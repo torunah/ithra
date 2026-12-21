@@ -358,7 +358,7 @@ test('every monster has valid gear intervals, with Epics on all and Legendaries 
       tiers.add(data.items[id].rarity)
       assert.equal(lootAt(table,start),id)
       assert.equal(lootAt(table,start+weight-1),id)
-      if(data.items[id].rarity===4 && foe.level<10)assert.equal(lootChance(weight),'0.005%')
+      if(data.items[id].rarity===4 && foe.level<10)assert.equal(lootChance(weight),'0.05%')
       start+=weight
     }
     assert.ok(start<lootScale)
