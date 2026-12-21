@@ -1,0 +1,78 @@
+#classes{min-height:var(--field);margin-left:var(--rail);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px 2vw;gap:14px}
+#classes p{color:#f4ead4;text-shadow:0 1px 5px #000}
+.roster{width:min(1110px,100%);display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:6px auto}
+.hunter,.ranger,[data-role=ranger],[data-role=""]{--sprite:url(../art/ranger.svg);--setting:url(../art/vale-hunt.png);--accent:#8debac}
+.vanguard,[data-role=vanguard]{--sprite:url(../art/vanguard.svg);--setting:url(../art/reach.png);--accent:#ff976e}
+.arcanist,[data-role=arcanist]{--sprite:url(../art/arcanist.svg);--setting:url(../art/tower.png);--accent:#91cdff}
+.classArt,.portraitArt:not(.land){isolation:isolate;position:relative;image-rendering:pixelated;background:linear-gradient(transparent 62%,#11111e99),var(--setting) center/cover no-repeat}
+.classArt:before,.portraitArt:not(.land):before,#paperDoll:before{content:'';position:absolute;inset:0;z-index:-1;image-rendering:pixelated;background:var(--sprite) center 40%/auto 69% no-repeat;filter:drop-shadow(0 4px #12101d77)}
+.portraitArt:not(.land):before{background-size:auto 76%;background-position:center 25%}
+.classArt{display:flex;align-items:flex-end;height:clamp(200px,35vh,360px);max-height:30vw}
+.classArt>div{background:linear-gradient(transparent,#090805f2);color:white;display:flex;align-items:center;justify-content:space-between;width:100%;padding:45px 17px 11px;text-shadow:0 2px 6px black}
+.classArt h2{font:700 29px 'Cormorant Garamond',Georgia,serif}
+.classArt span{color:var(--accent);font-weight:bold;font-size:15px}
+.paths{padding:10px;display:grid;gap:8px}
+.paths button,.fighterBody button.special{display:flex;justify-content:start;padding:9px;min-height:58px;background:var(--base);text-align:left;gap:10px}
+.paths button:hover,.paths button[aria-pressed=true]{border-color:var(--accent);background:var(--soft)}
+.paths b{color:var(--gold);font-size:17px}
+.paths small,.special small{display:block;font-size:14px}
+.targetCount{font-size:13px;margin-left:auto;color:var(--accent)}
+.emblem{width:38px;height:38px;display:grid;place-items:center;flex-shrink:0;border:1px solid currentColor;border-radius:4px;box-shadow:0 1px 3px #0009,inset 0 0 8px #0008;color:var(--glow);background:radial-gradient(var(--tint),#101016)}
+.rain,.pierce,[data-fx=rain],[data-fx=pierce]{--tint:#175631;--glow:#aafaa3}
+.sunder,.cyclone,[data-fx=sunder],[data-fx=cyclone]{--tint:#9b291d;--glow:#ffb780}
+.ember,[data-fx=ember]{--tint:#c33613;--glow:#fff095}
+.storm,[data-fx=storm]{--tint:#3647af;--glow:#a4f4ff}
+body[data-page=classes] .tools [data-page=classes]{color:var(--gold);box-shadow:inset 0 -3px var(--gold)}
+.fighterBody button.special{width:100%;padding:5px 8px;margin-top:8px;background:var(--soft);min-height:0;font-size:15px}
+.encounter{margin-top:10px}
+.encounter button{flex:1;padding:9px 5px;font-size:14px}
+.healthGroup{display:flex;gap:3px}
+.hp{flex:1}
+.portraitArt{position:relative;overflow:hidden}
+.portraitArt .between{position:relative;z-index:1}
+#paperDoll{isolation:isolate;position:relative;image-rendering:pixelated}
+#paperDoll:before{background-size:62% auto;background-position:center 36%}
+.castFX{position:absolute;inset:0;pointer-events:none;opacity:0;display:flex;align-items:center;justify-content:space-evenly;filter:drop-shadow(0 0 7px var(--glow))}
+.castFX i{width:26%;height:90%;background:var(--spell) center/contain no-repeat;image-rendering:pixelated}
+[data-fx=rain],[data-fx=pierce]{--spell:url(../art/arrow.svg)}
+[data-fx=rain] .castFX{transform:rotate(15deg)}
+[data-fx=storm]{--spell:url(../art/bolt.svg)}
+[data-fx=sunder]{--spell:url(../art/slash.svg)}
+[data-fx=pierce] .castFX{transform:rotate(58deg)}
+:is([data-fx=sunder],[data-fx=pierce],[data-fx=ember],[data-fx=cyclone]) .castFX i:not(:first-child){display:none}
+[data-fx=ember]{--spell:url(../art/fire.svg)}
+[data-fx=cyclone]{--spell:url(../art/spin.svg)}
+[data-fx=ember] .castFX i{width:30%}
+[data-fx=cyclone] .castFX i,[data-fx=sunder] .castFX i{width:74%}
+@media(prefers-reduced-motion:no-preference){
+ [data-cast=a] .castFX{animation:spellA .85s steps(9)}
+ [data-cast=b] .castFX{animation:spellB .85s steps(9)}
+ @keyframes spellA{0%{translate:0 -40%;scale:.5;opacity:0}24%,53%{opacity:1}100%{translate:0 20%;scale:1.35;opacity:0}}
+ @keyframes spellB{0%{translate:0 -40%;scale:.5;opacity:0}24%,53%{opacity:1}100%{translate:0 20%;scale:1.35;opacity:0}}
+}
+@media(min-width:901px) and (max-width:1320px){.brand span,#hudIcon{display:none}.brand{margin:0}#skillHud{padding:0 10px;flex:1;width:auto}.tools button{min-width:55px;padding-inline:5px}header{gap:6px}}
+@media(max-height:790px) and (min-width:801px){
+ .fight{padding-block:7px;gap:7px}.duel{max-width:960px}.fighterBody .details{margin:4px 0}
+ .fighterBody .details .between{padding-block:2px}.fighterBody button.special{padding-block:2px}
+ .special small{display:inline;margin-left:10px}.attackLabel{margin-top:3px}
+}
+@media(max-width:1060px){.roster{gap:10px}.paths{padding:6px}.paths button{padding:5px;gap:6px}.paths small{font-size:13px}.targetCount{font-size:12px}.classArt h2{font-size:24px}}
+@media(max-width:850px){
+ .roster{grid-template-columns:1fr;max-width:570px}
+ .profession{display:grid;grid-template-columns:36% 1fr}
+ .classArt{height:auto;max-height:none;background-size:cover;background-repeat:no-repeat;background-color:#100f0d}
+ .classArt:before{background-position:center 14%;background-size:auto 66%}
+ .classArt>div{display:block;padding:18px 4px 4px}
+ .classArt h2{font-size:21px}.classArt span{font-size:13px}
+}
+@media(max-width:600px){
+ #classes{padding:14px 10px;gap:7px;justify-content:start}
+ #classes p{font-size:14px}
+ .paths b,.fighterBody button.special{font-size:14px}.paths button{min-height:54px}
+ .emblem{width:29px;height:29px}.emblem svg{width:20px}
+ .paths button{gap:5px}.paths small,.special small,.targetCount{font-size:12px}
+ .fighterBody button.special{padding:3px;gap:4px}.encounter button{padding:9px 2px;font-size:13px}
+ .healthGroup .hp:not(:only-child) strong{font-size:11px}
+ .portraitArt h2{font-size:14px}
+}
+@media(max-width:380px){.paths .emblem{display:none}.classArt h2{font-size:18px}}

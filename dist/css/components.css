@@ -1,0 +1,97 @@
+.coins{gap:13px;font-variant-numeric:tabular-nums;font-weight:600}
+.coins span{gap:5px}
+.coin{display:inline-block;width:13px;height:13px;border-radius:50%;border:1px solid var(--hi);
+  background:radial-gradient(circle at 34% 25%,var(--hi),var(--lo));box-shadow:inset 0 0 0 2px var(--lo),0 1px 3px #0003}
+.c0{--hi:#ffe68b;--lo:#b78627}.c1{--hi:#e2eef8;--lo:#8094a6}.c2{--hi:#ffb987;--lo:#ad5b34}
+.records,.preferences{padding:8px 24px}
+.preferences label{padding:15px 0}
+.preferences p{padding:13px 0}
+.buttons{flex-wrap:wrap;margin:5px 0 15px}
+dialog{background:var(--box);color:var(--ink);border-color:var(--trim);padding:24px;
+  width:min(440px,93vw);box-shadow:0 16px 55px #0007}
+dialog::backdrop{background:#070c12c4;backdrop-filter:blur(4px)}
+dialog p{margin:15px 0}dialog input{width:100%}
+#issue{color:var(--red)}
+.summary{background:var(--base);padding:16px;border-radius:8px}
+.summary .between+.between{margin-top:10px}
+.summary .item{padding:10px 0 0}
+#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);z-index:7;color:var(--gold);
+  border:1px solid var(--trim);border-radius:7px;background:var(--base);padding:12px 21px;box-shadow:0 5px 22px #0004}
+@font-face {
+  font-family: "Cormorant Garamond";
+  src: url("../fonts/CormorantGaramond_700Bold.ttf") format("truetype");
+  font-weight: 700;
+  font-display: swap;
+}
+#skill {
+  font-family: "Cormorant Garamond", var(--serif);
+  font-weight: 700;
+  font-variant-caps: small-caps;
+  letter-spacing: .025em;
+}
+h2,h3{font-family:inherit;font-weight:650}
+h2{font-size:18px}h3{font-size:21px}
+h1,#skill{font:700 38px/1.1 'Cormorant Garamond',Georgia,serif;font-variant-caps:small-caps;letter-spacing:.02em;color:var(--gold)}
+.skillHead{margin-bottom:16px}.skillHead img:not(.pixel){width:40px;height:40px}
+.guide{margin-left:auto;font-size:14px;padding:7px 12px;background:var(--box)}
+.track{background:#10141e;height:7px;margin-top:5px;overflow:hidden;border-radius:2px;box-shadow:inset 0 1px 3px #0007}
+.track i{display:block;height:100%;width:0;background:linear-gradient(#f6ce74,#d49c41)}
+.frame,#experience{background:var(--box);border:1px solid var(--line);border-radius:5px;box-shadow:0 3px 6px var(--shadow),inset 0 1px #ffffff08;overflow:hidden}
+#experience{padding:14px 21px;gap:24px}
+small{font-size:13px;color:var(--dim);font-weight:500}
+.levelGroup strong,.metric strong{display:block;font-size:19px;line-height:1.4;font-variant-numeric:tabular-nums}
+.levelGroup strong{color:var(--gold);font-size:21px}
+.levelGroup em{font-size:15px;font-style:normal;color:var(--dim)}
+.metric{min-width:112px;padding-left:24px;border-left:1px solid var(--line)}
+.grow{flex:1;font-size:14px;font-variant-numeric:tabular-nums}
+#rate,#percent,.xp,.entry b{color:var(--teal)}
+#levelBar{background:linear-gradient(#65dc94,#279464)}
+.grow .track{height:13px;border:1px solid #111622;margin-top:8px}
+.switch{border:1px solid var(--line);background:var(--base);border-radius:4px;gap:0;overflow:hidden}
+.switch button{padding:6px 13px;background:none;border:none;border-radius:0;font-size:13px;color:var(--dim)}
+.switch [aria-pressed=true]{color:var(--ink);background:var(--soft);box-shadow:inset 0 -2px var(--gold)}
+.scene{background-size:cover;background-position:center 55%;height:clamp(130px,11vw,195px);position:relative;
+ border-bottom:1px solid var(--line);box-shadow:inset 0 -24px 25px -20px #0009}
+.timing{display:flex;align-items:center;gap:5px;position:absolute;top:10px;right:11px;
+ font-size:13px;font-weight:600;color:white;background:#0e1424e8;padding:4px 9px;border:1px solid #ffffff44;border-radius:4px}
+.routeContent{padding:15px 19px 17px}
+.rewards,.rewards>span{display:flex;align-items:center;gap:6px}
+.rewards{margin:12px 0 16px;flex-wrap:wrap;gap:10px 0;font-weight:550;font-size:14px}
+.rewards>span{padding:0 14px;border-left:1px solid var(--line)}
+.rewards>span:first-child{padding-left:0;border:0}.rewards>span:last-child{padding-right:0}
+.coins>span{gap:5px}.rewards .coins span{flex-direction:row-reverse}
+.route button,.primary{color:#f6faf8;border:1px solid #49af89;background:linear-gradient(#278565,#1d7257);box-shadow:inset 0 1px #ffffff14,0 1px 2px #1115}
+.route button{width:100%;padding:8px;position:relative;overflow:hidden;font-size:15px}
+.route button:hover{border-color:#9dddc0}
+.route.selected{border-color:#56c597}
+.selected button{background:#37465b;border-color:#63738e}
+.selected button:after{content:'';position:absolute;bottom:0;left:0;width:var(--fill);height:3px;background:#67e5ab}
+.cap{height:47px;padding:0 16px;border-bottom:1px solid var(--line);background:#070e201e}
+.cap h2{display:flex;align-items:center;gap:9px;font-size:16px}
+.link{color:var(--gold);font-size:14px;padding:4px 0}
+#totals,#recent{padding:0 17px}#recent{height:121px;overflow-y:auto;scrollbar-width:thin}
+.item{padding:13px 0;gap:12px;font-size:15px}
+.item strong{margin-left:auto;font-weight:600}
+#totals img{background:#141c2c;box-shadow:0 0 0 1px #766445;padding:3px;border-radius:3px;width:33px;height:33px}
+.item+.item,.preferences label+label,.entry+.entry{border-top:1px solid var(--line)}
+.empty{display:flex;align-items:center;justify-content:center;height:100%;gap:11px;color:var(--dim);font-size:14px}
+.entry{font-size:14px;min-height:40px;gap:14px}
+.entry time{color:var(--dim);font-size:12px;font-variant-numeric:tabular-nums}
+.entry b{margin-left:auto;white-space:nowrap}.entry .coins{min-width:54px;justify-content:end}
+.preferences label{font-size:15px}
+.records .item svg{color:var(--gold)}
+@media(max-width:760px){
+#experience{display:grid;grid-template-columns:auto 1fr;gap:9px 16px;padding:10px 15px}
+.metric{padding:7px 0 0;border:none;border-top:1px solid var(--line);min-width:0}
+.metric strong,.levelGroup strong{font-size:16px}
+small{font-size:12px}
+h1,#skill{font-size:28px}
+.skillHead{gap:7px;margin-bottom:12px}.skillHead img:not(.pixel){width:29px;height:29px}
+.guide{font-size:12px;padding:6px}.guide span{display:none}
+h2{font-size:16px}.switch button{padding:6px 8px;font-size:12px}
+.scene{height:clamp(100px,28vw,170px)}
+.routeContent{padding:12px 14px}.rewards{font-size:13px;margin:9px 0 12px}
+.rewards>span{padding:0 9px}.coins{gap:6px}.coin{width:11px;height:11px}
+.entry{gap:6px;font-size:13px}.entry time{display:none}
+#toast{width:max-content;max-width:92vw}.preferences,.records{padding:8px 14px}
+}

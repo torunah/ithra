@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#11181d">
+  <title>Ithra · Wayfinding</title>
+  <link rel="icon" href="art/compass.png">
+  <link rel="stylesheet" href="css/base.css?v=d215457cef69">
+  <link rel="stylesheet" href="css/components.css?v=881093637e2d">
+  <link rel="stylesheet" href="css/layout.css?v=abb0419dbde7">
+  <link rel="stylesheet" href="css/combat.css?v=54c38d55eb5e">
+  <link rel="stylesheet" href="css/inventory.css?v=c226ed02c175">
+  <link rel="stylesheet" href="css/classes.css?v=c55c2e6bc192">
+  <script type="importmap">{"imports":{"./js/main.js":"./js/main.js?v=5bff74928be8","./js/ui/loot.js":"./js/ui/loot.js?v=5bff74928be8","./js/core/formulas.js":"./js/core/formulas.js?v=5bff74928be8","./js/ui/common.js":"./js/ui/common.js?v=5bff74928be8","./js/ui/gearIcons.js":"./js/ui/gearIcons.js?v=5bff74928be8","./js/ui/classes.js":"./js/ui/classes.js?v=5bff74928be8","./js/ui/inventory.js":"./js/ui/inventory.js?v=5bff74928be8","./js/ui/hud.js":"./js/ui/hud.js?v=5bff74928be8","./js/systems/combat.js":"./js/systems/combat.js?v=5bff74928be8","./js/core/events.js":"./js/core/events.js?v=5bff74928be8","./js/core/game.js":"./js/core/game.js?v=5bff74928be8","./js/systems/equipment.js":"./js/systems/equipment.js?v=5bff74928be8","./js/core/tick.js":"./js/core/tick.js?v=5bff74928be8","./js/core/save.js":"./js/core/save.js?v=5bff74928be8","./js/systems/offline.js":"./js/systems/offline.js?v=5bff74928be8","./js/ui/adventure.js":"./js/ui/adventure.js?v=5bff74928be8","./js/ui/pages.js":"./js/ui/pages.js?v=5bff74928be8","./js/ui/hunts.js":"./js/ui/hunts.js?v=5bff74928be8"}}</script>
+</head>
+<body>
+
+  <header>
+    <button class="plain" id="menu" aria-label="Navigation" aria-expanded="false" data-icon="menu"></button>
+    <div class="brand"><img src="art/compass.png" alt="" width="42" height="42"><span id="brandName"></span></div>
+    <div class="tools">
+      <button data-page="classes"><span data-icon="helm"></span>Class</button>
+      <button data-page="inventory"><span data-icon="bag"></span>Inventory</button>
+      <button data-page="equipment"><span data-icon="gear-vest"></span>Equipment</button>
+      <button data-page="journal"><span data-icon="book"></span>Journal</button>
+      <button data-command="guide"><span data-icon="scroll"></span>Guide</button>
+    </div>
+    <div id="skillHud">
+      <span id="hudIcon"></span><div class="grow">
+        <div class="between"><strong id="hudSkill"></strong><span id="hudXP"></span></div>
+        <div class="track" role="progressbar" aria-label="Experience" aria-valuemin="0" aria-valuemax="100"><i id="hudFill"></i></div>
+      </div>
+      <b id="rank"></b>
+    </div>
+    <div id="wallet"></div>
+    <button class="square" id="saveNow" title="Save game" aria-label="Save game" data-icon="save"></button>
+    <button class="square" id="gear" data-page="settings" title="Settings" aria-label="Settings" data-icon="gear"></button>
+  </header>
+  <aside id="rail"><nav id="nav" aria-label="Game"></nav></aside>
+  <button id="shade" aria-label="Close navigation" hidden></button>
+  <main>
+    <noscript>Turn on JavaScript to play Ithra.</noscript>
+    <section id="home" hidden>
+      <div class="skillHead"><h1 id="skill"></h1></div>
+      <div class="workbench">
+        <section>
+          <div class="toolbar"><h2>Training routes</h2><div class="switch" aria-label="Reward rates"><button id="eachRate" aria-pressed="true">Per action</button><button id="hourRate" aria-pressed="false">Per hour</button></div></div>
+          <div id="routes"></div>
+        </section>
+        <section class="frame report">
+          <div class="cap"><h2><span data-icon="compass"></span>Route progress</h2></div>
+          <div id="experience">
+            <div class="between"><small>Skill level</small><strong id="level"></strong></div>
+            <div class="between"><b id="xp"></b><span id="percent"></span></div>
+            <div class="track" role="progressbar" aria-label="Skill experience" aria-valuemin="0" aria-valuemax="100"><i id="levelBar"></i></div>
+            <div class="between"><small>XP remaining</small><strong id="needed"></strong></div>
+            <div class="between"><small>XP / hour</small><strong id="rate"></strong></div>
+          </div>
+          <div class="cap"><h2><span data-icon="book"></span>Activity log</h2><button class="link" data-page="journal">Journal</button></div><div id="recent" role="log"></div>
+        </section>
+      </div>
+    </section>
+    <section id="classes" hidden></section>
+    <section id="hunts" hidden></section>
+    <section id="inventory" class="gearPage" hidden>
+      <div class="between"><h1>Inventory</h1><button data-page="equipment"><span data-icon="gear-vest"></span> Equipment</button><button class="square" data-page="back" aria-label="Close" data-icon="x"></button></div>
+      <div class="gearColumns">
+        <div class="frame storage">
+          <div class="between bagTools"><input id="searchBag" placeholder="Search items" type="search" aria-label="Search items">
+            <select id="orderBag" aria-label="Sort items"><option value="default">Default order</option><option value="name">Name</option><option value="quantity">Quantity</option><option value="rarity">Rarity</option></select>
+          </div>
+          <div class="between categories"><div class="switch"><button data-filter="all">All</button><button data-filter="gear">Gear</button><button data-filter="materials">Materials</button></div><small id="bagSize"></small></div>
+          <div id="bagGrid"></div>
+          <div class="between coinsRow"><small>Currency</small><span id="bagCoins"></span></div>
+        </div>
+        <section class="frame inspect"><h2>Item details</h2><div id="details"></div></section>
+      </div>
+    </section>
+    <section id="equipment" class="gearPage" hidden>
+      <div class="between"><h1>Equipment</h1><button data-page="inventory"><span data-icon="bag"></span> Inventory</button><button class="square" data-page="back" aria-label="Close" data-icon="x"></button></div>
+      <div class="gearColumns">
+        <div class="frame character">
+          <div class="between"><div><h2 id="className">Wayfarer</h2><small id="combatRank"></small></div><small id="worn"></small></div>
+          <div id="paperDoll"></div>
+        </div>
+        <div class="gearSide">
+          <section class="frame inspect"><h2>Combat stats</h2><div id="bonuses"></div></section>
+          <section class="frame inspect" id="slotDetails"></section>
+        </div>
+      </div>
+    </section>
+    <section id="journal" hidden></section>
+    <section id="settings" hidden></section>
+  </main>
+  <footer>
+    <span id="zone"></span>
+    <button class="running" id="follow" title="View current activity">
+      <span class="between"><b id="current">Idle</b><span id="timer"></span></span>
+      <span class="track" role="progressbar" aria-label="Current activity" aria-valuemin="0" aria-valuemax="100"><i id="progress"></i></span>
+    </button>
+    <button id="pause" class="square" hidden></button>
+    <div id="rates" title="Estimated rewards per hour at your current level"></div>
+    <span id="saved" role="status">Starting…</span>
+  </footer>
+  <dialog id="dialog" aria-labelledby="modalHeading"></dialog>
+  <div id="toast" role="status" hidden></div>
+  <script src="data/skills.js?v=302233be09b3"></script>
+  <script src="data/classes.js?v=5acaf9a7734a"></script>
+  <script src="data/items.js?v=33b8ba23035b"></script>
+  <script src="data/monsters.js?v=b432bcbbc107"></script>
+  <script src="data/zones.js?v=4bb7d5e06a44"></script>
+  <script src="data/actions.js?v=ba84509a1cac"></script>
+  <script>
+    // Hosted pages load ES modules. Double-click launches the included portable copy.
+    const app = document.createElement('script')
+    if (location.protocol==='file:') app.src='js/local.js'
+    else { app.type='module'; app.src='js/main.js?v=5bff74928be8' }
+    app.onerror=()=>{document.getElementById('saved').textContent='Extract the entire folder and open index.html again.'}
+    document.body.appendChild(app)
+  </script>
+</body>
+</html>
