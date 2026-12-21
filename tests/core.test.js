@@ -299,7 +299,7 @@ test('new zones have two distinct level gates, and blocked hunts preserve the ac
     assert.equal(z.range[0],previous+1)
     previous=z.range[1]
     const entries=Object.entries(data.actions).filter(([,a])=>a.zone===zone)
-    assert.equal(entries.length,2)
+    assert.equal(entries.length,3)
     assert.equal(entries[0][1].foe.level,z.range[0])
     for(const [id,a] of entries){
       assert.ok(a.foe.level<=z.range[1])
@@ -320,7 +320,7 @@ test('new zones have two distinct level gates, and blocked hunts preserve the ac
     }
   }
 })
-test('all ten new pack hunts roll per kill and stack equipment across offline sessions',()=>{
+test('all monster hunts roll per kill and stack equipment across offline sessions',()=>{
   for(const [id,a] of Object.entries(data.actions).filter(([,a])=>a.foe?.level>1)){
     const {state,game}=setup()
     game.specialize('arcanist','storm',3)
@@ -345,7 +345,7 @@ test('all ten new pack hunts roll per kill and stack equipment across offline se
 })
 
 import {lootAt,lootScale,lootChance,rollLoot} from '../dist/js/core/formulas.js'
-test('every monster has valid gear intervals, with Epics on all and Legendaries only at 30+',()=>{
+test('every monster has valid gear intervals, with Epics on regular hunts and boss hoards',()=>{
   const included=new Set()
   for(const foe of Object.values(data.monsters)){
     const table=Object.entries(foe.loot),tiers=new Set()
@@ -358,15 +358,30 @@ test('every monster has valid gear intervals, with Epics on all and Legendaries 
       tiers.add(data.items[id].rarity)
       assert.equal(lootAt(table,start),id)
       assert.equal(lootAt(table,start+weight-1),id)
-      if(data.items[id].rarity===4 && foe.level<10)assert.equal(lootChance(weight),'0.05%')
+      if(!foe.boss && data.items[id].rarity===4 && foe.level<10)assert.equal(lootChance(weight),'0.05%')
       start+=weight
     }
     assert.ok(start<lootScale)
     assert.equal(lootAt(table,start),null)
-    assert.deepEqual([...tiers],foe.level<30?[1,2,3,4]:[1,2,3,4,5])
+    assert.deepEqual([...tiers],foe.boss?(foe.level>=30?[4,5]:[4]):foe.level<30?[1,2,3,4]:[1,2,3,4,5])
   }
   assert.equal(included.size,Object.values(data.items).filter(item=>item.slot&&!item.starter).length)
 })
+test('each zone has one boss with four epic drops and late bosses have one legendary',()=>{
+  const bosses=Object.entries(data.monsters).filter(([,foe])=>foe.boss)
+  assert.equal(bosses.length,Object.keys(data.zones).length)
+  for(const [zone,z] of Object.entries(data.zones)){
+    const bossId=z.hunts.find(id=>data.monsters[id].boss)
+    assert.ok(bossId)
+    const boss=data.monsters[bossId]
+    assert.equal(boss.level,z.range[1])
+    const tiers=Object.keys(boss.loot).map(id=>data.items[id].rarity)
+    assert.equal(tiers.filter(rarity=>rarity===4).length,4)
+    assert.equal(tiers.filter(rarity=>rarity===5).length,zone==='grove'||zone==='keep'?1:0)
+    assert.equal(Object.keys(boss.items).length,1)
+  }
+})
+
 test('first kill can roll an Epic and passing 75 kills grants nothing special',()=>{
   const {state,game}=setup()
   for(const count of [0,74,75000]){
@@ -378,7 +393,7 @@ test('first kill can roll an Epic and passing 75 kills grants nothing special',(
     assert.equal(copy.items.longbow,0)
     assert.equal(copy.items.cloak,0)
   }
-  // Choose a deterministic fixture landing in the actual 50-ticket interval.
+  // Choose a deterministic fixture landing in the actual 500-ticket interval.
   for(let n=0;n<100000;n++){
     const r={lootRoll:n,finds:[]},items={}
     rollLoot(r,data.monsters.wolf,1,items,data)

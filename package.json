@@ -8,5 +8,8 @@
     "test": "node --test tests/*.test.js",
     "portable": "node tools/portable.js",
     "build": "node tools/portable.js"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "^1.2.1"
   }
 }
