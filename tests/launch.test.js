@@ -1115,3 +1115,23 @@ for(const width of [375,1440])test('quick find previews recipes and enemies with
   assert.equal(read().active,'copperOre')
   assert.equal(read().running,true)
 })
+
+for(const width of [375,1440])test('tool rack previews every profession during work at '+width,()=>{
+  const {mock,element,click,run,read,handlers}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'mining'})
+  click({route:'copperOre'})
+  for(const [prof,t] of Object.entries(mock.IthraData.tools)){
+    click({page:'workshop',prof})
+    assert.equal(element('workshop').hidden,false)
+    assert.ok(element('workshop').innerHTML.includes(t.type+' progression'))
+    assert.ok(element('workshop').innerHTML.includes('data-improve="'+prof+'"'))
+    click({page:prof})
+    assert.ok(element(prof).innerHTML.includes('data-prof="'+prof+'"'))
+  }
+  run(3000)
+  handlers.pagehide()
+  assert.equal(read().active,'copperOre')
+  assert.equal(read().running,true)
+})

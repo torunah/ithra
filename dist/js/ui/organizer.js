@@ -1,3 +1,4 @@
+import { paidCrafts,workPeriod } from '../core/formulas.js'
 import { planBatch,returnGear,validOrder,saleOffer,protectedItem } from '../systems/organizer.js'
 import { duration,miningPeriod,missingClear,level,craftLimit } from '../core/formulas.js'
 import { standing } from '../systems/world.js'
@@ -72,7 +73,7 @@ function queueWindow(s,d,refresh=false){
   const order=s.queue[0],running=s.scheduled&&s.running
   const rows=s.queue.map(({id,left},i)=>{
     const a=d.actions[id],reason=i?'':blockReason(s,d,id)
-    const inputs=Object.entries(a.inputs||{}).map(([k,n])=>fmt(n*left,false)+' × '+d.items[k].name).join(' · ')
+    const inputs=Object.entries(a.inputs||{}).map(([k,n])=>fmt(n*(1+paidCrafts(s,a,id,left-1)),false)+' × '+d.items[k].name).join(' · ')
     return `<div class="orderRow"><span>${i+1}</span><div><b>${a.name}</b><small>${fmt(left,false)} ${a.rooms?'clears':a.foe?'kills':'actions'} left${!i&&running?' · Running':''}</small>
       ${inputs?'<small>'+inputs+'</small>':''}${reason?'<small class="minus">'+reason+'</small>':''}</div>
       ${i&&(!running||i>1)?'<button data-earlier="'+i+'" aria-label="Move earlier">↑</button>':''}
@@ -194,7 +195,7 @@ function batchPreview(s,d,id,n,append,commit){
   }
   const total=steps.reduce((ms,{id,left})=>{
     const a=d.actions[id]
-    return ms+left*(a.skill==='mining'?miningPeriod(a,s,d):duration(a))
+    return ms+left*(workPeriod(a,s,d))
   },0)
   const choices=[1,5,10,50,100].map(count=>`<button data-plan-batch="${id}" data-amount="${count}" aria-pressed="${n===count}">×${count}</button>`).join('')
   const rows=steps.map(({id,left},i)=>{

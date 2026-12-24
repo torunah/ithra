@@ -1,3 +1,4 @@
+import { workPeriod } from '../core/formulas.js'
 import { lootLabel,lootSource } from './loot.js'
 import { killPeriod } from '../systems/combat.js'
 import { duration,curve,miningPeriod,attributes,rewards,xpProgress } from '../core/formulas.js'
@@ -24,12 +25,12 @@ export function drawHud(s,data,skill){
   }
   if(a.foe?.rare){el('rates').textContent='Rare encounter · One victory per sighting';return}
   if(a.inputs){
-    el('rates').textContent=n(Math.floor(3600000/a.durationMs))+(a.skill==='cooking'?' batches/h · ':' crafts/h · ')+n(s.counts[s.active])+' completed'
+    el('rates').textContent=n(Math.floor(3600000/workPeriod(a,s,data)))+(a.skill==='cooking'?' batches/h · ':' crafts/h · ')+n(s.counts[s.active])+' completed'
     return
   }
-  if(a.skill==='herbalism'){el('rates').textContent=n(Math.floor(3600000/duration(a)))+' gathers/h';return}
+  if(a.skill==='herbalism'){el('rates').textContent=n(Math.floor(3600000/workPeriod(a,s,data)))+' gathers/h';return}
   if(a.skill==='fishing'){
-    const casts=Math.floor(3600000/duration(a))
+    const casts=Math.floor(3600000/workPeriod(a,s,data))
     el('rates').textContent=n(casts)+' casts/h'
     return
   }

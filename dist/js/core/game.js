@@ -4,7 +4,7 @@ import { storeItem,roomFor,purchaseBag,collectStack } from '../systems/bags.js'
 import { trainingAction } from '../systems/training.js'
 import { recoverAtRest,eatRation,newHunt,advanceHunt,encounterSize } from '../systems/combat.js'
 import { redeemGear,swapGear,outfitChange } from '../systems/equipment.js'
-import { apothecaryYield,missingClear,combatGain, invest,masteryLevel,trainKills,fishingDrops,fightStats,craftLimit,craftBatch,curve, miningPeriod, miningDrops, attributes, tradePrice, tradeLimit, rollLoot, balance, duration, level, rewards } from './formulas.js'
+import { toolExtras,toolOffer,paidCrafts,workPeriod,apothecaryYield,missingClear,combatGain, invest,masteryLevel,trainKills,fishingDrops,fightStats,craftLimit,craftBatch,curve, miningPeriod, miningDrops, attributes, tradePrice, tradeLimit, rollLoot, balance, duration, level, rewards } from './formulas.js'
 import { consumeTicks } from './tick.js'
 
 export function createGame(state,data,bus) {
@@ -100,7 +100,7 @@ export function createGame(state,data,bus) {
       const id=state.active,a=data.actions[id],order=state.scheduled&&state.queue[0]
       let slice=time
       if(!a.foe&&(order||a.inputs)){
-        const period=a.skill==='mining'?miningPeriod(a,state,data):duration(a)
+        const period=workPeriod(a,state,data)
         const n=Math.min(order?order.left:Infinity,a.inputs?craftLimit(state,a):Infinity)
         if(!n){state.running=false;bus.emit('queue',id);break}
         slice=Math.min(time,n*period-state.elapsed-state.remainder)
@@ -158,7 +158,7 @@ export function createGame(state,data,bus) {
     }
     else {
       if(state.hunt.injury||state.hunt.foodClock)recoverAtRest(state.hunt,msFixed,fightStats(null,state.xp.adventuring,gear).health)
-      const period=key==='mining'?miningPeriod(action,state,data):duration(action)
+      const period=workPeriod(action,state,data)
       state.elapsed+=msFixed
       count=Math.floor(state.elapsed/period)
       state.elapsed%=period
@@ -187,7 +187,7 @@ export function createGame(state,data,bus) {
     }
     // A material stack can empty only on the last craft. Resolve earlier
     // qualities before releasing that slot, just as individual ticks do.
-    const split=action.outputs?.length>1&&count>1&&Object.entries(action.inputs).some(([id,n])=>state.items[id]===n*count)
+    const split=action.outputs?.length>1&&count>1&&Object.entries(action.inputs).some(([id,n])=>state.items[id]===n*paidCrafts(state,action,state.active,count))
     if(split){
       pay.items=craftBatch(state,action,count-1,data)
       for(const [id,n] of Object.entries(pay.items))storeItem(state,data,id,n)
@@ -203,6 +203,11 @@ export function createGame(state,data,bus) {
     if(key==='herbalism')pay.items[state.active]=apothecaryYield(data,state.counts[state.active],count)
     if(key==='fishing')fishingDrops(state,data,count,pay.items)
     if(key==='mining')miningDrops(state,data,count,pay.items)
+    if(['mining','herbalism','alchemy','cooking'].includes(key)){
+      const output=action.outputs?.[0]||state.active
+      pay.items[output]+=toolExtras(state,key,state.counts[state.active],count)
+    }
+    if(action.inputs)pay.consumed=paidCrafts(state,action,state.active,count)
     state.xp[key]+=pay.xp
     state.copper+=pay.copper
     if(action.region)gatherRegion(state,data,action.region,count,pay)
@@ -235,16 +240,28 @@ export function createGame(state,data,bus) {
     bus.emit('change',state.active)
     return true
   }
-  function upgradePick(index){
-    const pick=data.mining.picks[index]
-    if(!pick || index!==state.pick+1 || level(state.xp.mining)<pick.level || state.copper<pick.price)return false
+  function upgradeTool(key,rank,stage){
+    const deal=toolOffer(state,data,key)
+    if(!deal?.ready||deal.rank!==rank||deal.stage!==stage)return false
+    const {trial,inputs,next}=deal
     const a=data.actions[state.active]
-    const fraction=a?.skill==='mining'?state.elapsed/miningPeriod(a,state,data):0
-    state.pick=index
-    state.copper-=pick.price
-    if(fraction)state.elapsed=Math.floor(fraction*miningPeriod(a,state,data)/balance.tick)*balance.tick
+    const fraction=a?.skill===key?state.elapsed/workPeriod(a,state,data):0
+    for(const [id,n] of Object.entries(inputs))state.items[id]-=n
+    state.copper-=next.price
+    if(trial)state.spentMarks[trial.zone]=(state.spentMarks[trial.zone]||0)+trial.marks
+    if(trial&&stage+1<data.tools[key].trials.length)state.trials[key]=stage+1
+    else{
+      delete state.trials[key]
+      if(key==='mining')state.pick++
+      else state.tools[key]=rank+1
+      if(fraction)state.elapsed=Math.floor(fraction*workPeriod(a,state,data)/balance.tick)*balance.tick
+    }
+    if(a?.inputs&&!craftLimit(state,a))state.running=false
     bus.emit('change',state.active)
     return true
+  }
+  function upgradePick(index){
+    return index<=3&&upgradeTool('mining',index-1,0)
   }
   function bulk(offer){
     if(!sellOffer(state,data,offer))return false
@@ -260,5 +277,5 @@ export function createGame(state,data,bus) {
     bus.emit('change',state.active)
     return true
   }
-  return {runQueue,bulk,manage,eat,choose,pause,advance,equip,train,specialize,trade,upgradePick}
+  return {runQueue,bulk,manage,eat,choose,pause,advance,equip,train,specialize,trade,upgradePick,upgradeTool}
 }

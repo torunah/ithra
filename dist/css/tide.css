@@ -257,3 +257,29 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
  body .mineLayout .forgeTabs{overflow-x:auto}
  body .mineLayout .forgeTabs button{font-size:12px;min-width:max-content;padding:8px 6px}
 }
+
+/* Highmere toolwright */
+.toolGrid{display:grid;grid-template-columns:minmax(208px, .85fr) minmax(290px,1.35fr) minmax(222px,1fr);gap:14px;align-items:start}
+.toolGrid :is(.toolBench,.toolPath){display:grid;gap:12px;padding:18px;min-width:0}
+.toolRack{display:grid;gap:6px}
+.toolRack button,.toolHero,.toolGrid .between span{display:flex;align-items:center;text-align:left;gap:10px}
+.toolRack button{padding:10px}
+.toolRack b{margin-left:auto;font-size:12px}
+.toolRack button[aria-pressed=true]{border-color:var(--teal)!important;box-shadow:inset 3px 0 var(--teal)!important}
+.toolGrid svg{flex-shrink:0}
+.toolGrid small{display:block;color:var(--dim);line-height:1.45}
+.toolGrid :is(h2,h3,p){margin:0}
+.toolGrid h2{font-size:19px}
+.toolGrid .between{gap:6px;font-size:14px}
+.toolGrid strong{white-space:nowrap}
+.toolHero{padding:18px 12px;border-radius:12px;background:radial-gradient(circle at 15%,#286064,#142236 72%);color:#eafffa}
+.toolHero small{color:#86ecd2}
+.toolHero h2{margin:4px 0;color:#ffdb91}
+.toolPath [aria-current],.toolBench p{color:var(--teal)}
+.workHeading{flex-wrap:wrap}
+@media(max-width:1100px){
+ .toolGrid{grid-template-columns:1fr 1fr}
+ .toolRack{grid-column:1/-1;display:flex;overflow:auto;padding-bottom:6px}
+ .toolRack button{flex:none}
+}
+@media(max-width:670px){.toolGrid{grid-template-columns:minmax(0,1fr)}.toolGrid .toolBench{padding:13px}}

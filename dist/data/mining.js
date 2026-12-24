@@ -33,3 +33,44 @@
     d.items[id].sale=Math.floor(price/4)
   }
 }
+
+// Highmere's toolwright. The original four picks retain their save indices.
+{
+  const d=globalThis.IthraData
+  d.tools={}
+  const jobs={
+    mining:['Pickaxe','Deepheart','extra ore','herb_vale0'],
+    fishing:['Rod','Tidecaller','rare catch','cut_copper'],
+    herbalism:['Sickle','Briar Moon','extra herb','minnow'],
+    smithing:['Hammer','Dawnstrike','inputs saved','herb_reach0'],
+    cooking:['Skillet','Everflame','extra serving','trout'],
+    alchemy:['Retort','Starwell','extra potion','herb_vale1'],
+    jewels:['Loupe','Prism Eye','inputs saved','copperOre']
+  }
+  for(const [key,[type,legend,effect,material]] of Object.entries(jobs)){
+    const tiers=['Worn','Copper','Iron','Steel','Mithril','Adamant','Dragonstone',legend].map((name,i)=>({
+      name,level:[1,5,15,25,35,45,55,60][i],speed:[0,3,6,9,13,17,22,28][i],
+      price:[0,250,1200][i]||0
+    }))
+    if(key==='mining'){
+      tiers.splice(0,4,...d.mining.picks)
+      for(let i=4;i<8;i++){
+        tiers[i].level=[44,48,55,60][i-4]
+        tiers[i].speed=[32,34,36,40][i-4]
+      }
+      tiers[4].name='Starforged'
+      d.mining.picks=tiers
+    }
+    for(const [i,t] of tiers.entries()){
+      t.inputs=i<3||key==='mining'&&i===3?{}:{
+        [['ironBar','mithrilBar','adamantiteBar','celestiumBar','dragonstoneBar'][i-3]]:[8,14,20,25,40][i-3],
+        [material]:[12,25,40,60,100][i-3]
+      }
+    }
+    d.tools[key]={type,effect,tiers,trials:[
+      {name:'I · Temper the core',zone:'hollowdeep',marks:12,inputs:{darksteelBar:30,cut_mithril:12}},
+      {name:'II · Bind the tide',zone:'belfry',marks:8,inputs:{riverPearl:6,flask_valeFury:30}},
+      {name:'III · Awaken '+legend,zone:'moonfall',marks:5,inputs:{...tiers[7].inputs,cut_dragonstone:10}}
+    ]}
+  }
+}

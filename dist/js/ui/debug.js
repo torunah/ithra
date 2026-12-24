@@ -69,7 +69,8 @@ export function debugEdit(state,d,key,value,item){
       s.elapsed=s.remainder=0
       s.hunt=newHunt()
     }
-    if(d.mining.picks[s.pick].level>level(s.xp.mining))s.pick=0
+    if(d.mining.picks[s.pick].level>level(s.xp.mining)){s.pick=0;delete s.trials.mining}
+    if(s.tools[key]&&d.tools[key].tiers[s.tools[key]].level>value){delete s.tools[key];delete s.trials[key]}
     message=skill.name+' set to level '+value
   }else if(key==='gold'){
     s.copper+=value*balance.gold

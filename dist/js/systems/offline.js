@@ -10,7 +10,7 @@ export function catchUp(state,now,advance) {
     if(result){
       log.push(result)
       for(const [id,n] of Object.entries(result.items))collected[id]=(collected[id]||0)+n
-      for(const [id,n] of Object.entries(inputs||{}))used[id]=(used[id]||0)+n*result.count
+      for(const [id,n] of Object.entries(inputs||{}))used[id]=(used[id]||0)+n*(result.consumed??result.count)
     }
     for(const [id,n] of Object.entries(food||{}))used[id]=(used[id]||0)+n
   })

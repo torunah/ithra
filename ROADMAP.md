@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 50 • Tools of the Trade
+
+Seven shared tools and three-stage legendary commissions shipped. Next, consider profession mastery and passive milestones.
+
 ## Update 49.1 • Nightfall
 
 Quick Find and inventory links now connect gathering, crafting and combat previews. Profession tools remain planned for Update 50.

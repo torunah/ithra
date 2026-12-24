@@ -51,7 +51,7 @@ export function drawCity(s,data){
     ${questPanel(s,data,stall,asking)}
     <div class="counter between"><h2>${shop.keeper}</h2>${coins(s.copper,false,true)}</div>
     ${stall==='goods'&&mode==='buy'?bagOffer(s,data):''}
-    ${shop.gear&&mode==='buy'?pickShop(s,data):''}
+    ${shop.gear&&mode==='buy'?pickShop(s,data)+'<button class="wide" data-page="workshop">Highmere toolwright · All professions</button>':''}
     <div class="tradeTools between"><div>${['buy','sell'].map(k=>`<button data-mode="${k}" aria-pressed="${mode===k}">${k==='buy'?'Buy':'Sell'}</button>`).join('')}</div>
     <div>${choices}</div></div>
     ${mode==='sell'?'<button class="wide" data-bulk="yes">Sell by rarity</button>':''}

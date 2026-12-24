@@ -11,7 +11,7 @@ The runtime is entirely in dist. index.html loads data scripts in order into glo
 
 ## Persistence
 
-js/core/save.js stores version 28 at ithra.wayfinding. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
+js/core/save.js stores version 29 at ithra.wayfinding. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
 
 ## Assets and validation
 
@@ -44,3 +44,7 @@ data/alchemy.js defines plant locations and recipes. counts drives apothecaryYie
 ## Interface 49.1
 
 ui/finder.js builds destinations from registered skills, actions, ingredients and zones. Navigation previews a destination without issuing a game action. All profession pages use professionHeading to derive the next level milestone. No save format change.
+
+## Profession equipment
+
+Tool definitions and trial costs live in dist/data/mining.js. Save v29 preserves pick indices, initializes tools and trials for older saves and spends the existing dungeon marks. workPeriod rounds to the fixed tick. paidCrafts tracks net ingredient use while craftLimit requires ingredients on hand even on a free craft. Rod drops use the opposite end of the existing pearl roll to preserve saved random streams.

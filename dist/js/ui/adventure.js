@@ -1,3 +1,4 @@
+import { workPeriod } from '../core/formulas.js'
 import { defeatText } from './survival.js'
 import { dungeonCards } from './dungeons.js'
 import { timerFill } from './timers.js'
@@ -27,7 +28,7 @@ export function updateTimer(s,data) {
     timerFill(el('progress'),s.elapsed,speed,!s.hunt.respawn)
     return
   }
-  const period=a?.skill==='mining'?miningPeriod(a,s,data):a?duration(a):1
+  const period=a?workPeriod(a,s,data):1
   if(a?.skill==='cooking'&&!el('cooking').hidden&&el('cookFill')?.dataset.recipe===s.active)timerFill(el('cookFill'),s.elapsed,period,true)
   if((a?.skill==='herbalism'||a?.skill==='alchemy')&&!el(a.skill).hidden){
     const fill=el(a.skill+'Fill')

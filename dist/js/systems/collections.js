@@ -31,6 +31,7 @@ export function fieldRecords(s,d){
   for(const v of Object.values(d.city.vendors))for(const id in v.stock)source(id,v.name)
   for(const id in d.mining.finds)source(id,'Mining')
   source('riverPearl','Fishing')
+  source('lanternfin','Fishing · Copper rod or better')
   for(const q of Object.values(d.quests))source(q.item,q.title)
   const items=[]
   for(const [id,item] of Object.entries(d.items)){

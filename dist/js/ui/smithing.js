@@ -1,3 +1,4 @@
+import { workPeriod } from '../core/formulas.js'
 import { professionHeading } from './finder.js'
 import { standing } from '../systems/world.js'
 import { scenery } from './scenery.js'
@@ -18,14 +19,14 @@ export function drawForge(s,d,skill){
   const rank=level(s.xp[skill]),{cap,name}=d.skills[skill]
   const a=d.actions[pattern],running=s.running&&s.active===pattern
   const restricted=a.province&&standing(s,d,a.province).rank<2
-  const limit=restricted?0:craftLimit(s,a),locked=rank<a.level
+  const limit=restricted?0:craftLimit(s,a,pattern),locked=rank<a.level
   const recipes=Object.entries(d.actions).filter(([,r])=>r.skill===skill)
   const tabs=[...new Set(recipes.map(([,r])=>r.category))].map(group=>{
     const first=recipes.find(([,r])=>r.category===group)[0]
     return `<button data-pattern="${first}" aria-pressed="${group===a.category}">${group}</button>`
   }).join('')
   const list=recipes.filter(([,r])=>r.category===a.category).sort((x,y)=>x[1].level-y[1].level).map(([id,r])=>
-    `<button data-pattern="${id}" aria-pressed="${pattern===id}">${icon(r.icon,35)}<span>${r.label}<small>Lv. ${r.level} · ${duration(r)/1000}s</small></span><small>${rank<r.level||r.province&&standing(s,d,r.province).rank<2||r.plan&&!s.items[r.plan]?icon('lock',15):s.active===id&&s.running?icon('play',16):'×'+craftLimit(s,r)}</small></button>`).join('')
+    `<button data-pattern="${id}" aria-pressed="${pattern===id}">${icon(r.icon,35)}<span>${r.label}<small>Lv. ${r.level} · ${workPeriod(r,s,d)/1000}s</small></span><small>${rank<r.level||r.province&&standing(s,d,r.province).rank<2||r.plan&&!s.items[r.plan]?icon('lock',15):s.active===id&&s.running?icon('play',16):'×'+craftLimit(s,r)}</small></button>`).join('')
   const ingredients=Object.entries(a.inputs).map(([id,n])=>`<div class="between"><span title="${d.items[id].description}">${icon(d.items[id].icon,26)}${d.items[id].name}</span><b class="${s.items[id]<n?'short':''}">${s.items[id]} / ${n}</b></div>`).join('')
   const mastery=d.forge.mastery.filter(n=>s.counts[pattern]>=n).length-1
   const weights=qualityWeights(s.counts[pattern],d)
@@ -41,7 +42,7 @@ export function drawForge(s,d,skill){
     <section class="frame"><div class="between mineTitle"><h2>Recipes</h2><b>Level ${rank} / ${cap}</b></div>
       <div class="forgeTabs">${tabs}</div><div class="veins" id="${listId}">${list}</div></section>
     <section class="frame">
-      <div class="illustration anvilScene">${scenery('forge')}${icon(a.icon,74)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:a.xp} XP · ${duration(a)/1000}s</span></div>
+      <div class="illustration anvilScene">${scenery('forge')}${icon(a.icon,74)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:a.xp} XP · ${workPeriod(a,s,d)/1000}s</span></div>
       <div class="mineInfo"><div class="between"><h2>Materials</h2><small>${limit} available crafts</small></div>
       ${boss?'<b class="'+(missing?'short':'')+'">'+(missing?'Plans from '+boss.name+' · '+lootChance(boss.plan.weight)+' per kill':'Plans learned · '+boss.name)+'</b>':''}
       ${a.province?'<button class="wide" data-preview="'+a.province+'">'+a.localName+' · '+(restricted?'Trusted required':'Gather materials')+'</button>':''}

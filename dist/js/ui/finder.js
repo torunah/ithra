@@ -1,8 +1,10 @@
+import { toolShortcut } from './tools.js'
 import { el,icon,modal,fmt } from './common.js'
 import { level,skillCurve,craftLimit } from '../core/formulas.js'
 
 // A destination only opens a preview. Starting an action always takes another click.
 const destinations=[
+  ['workshop','Profession tools','anvil'],
   ['hunts','Combat','ui-adventuring'],['inventory','Inventory','ui-inventory'],
   ['equipment','Equipment','ui-equipment'],['classes','Hero roster','helm'],
   ['dungeons','Dungeons','ui-dungeons'],['home','Adventuring','compass'],
@@ -28,7 +30,7 @@ export function finderResults(s,d,query){
       const label=a.rooms?a.name:a.foe.name
       add(label,(a.rooms?'Dungeon':d.zones[a.zone].name)+' · Lv. '+a.foe.level,a.foe.art+'.png',a.rooms?'data-page="dungeons"':'data-hunts-key="'+a.zone+'"',a.foe.name)
     }else if(d.skills[a.skill].cap){
-      const info=a.inputs?' · '+craftLimit(s,a)+' ready':''
+      const info=a.inputs?' · '+craftLimit(s,a,id)+' ready':''
       add(a.label||a.name,d.skills[a.skill].name+' · Lv. '+a.level+info,a.icon,'data-resource="'+id+'"',a.name+' '+Object.keys(a.inputs||{}).map(k=>d.items[k].name).join(' '))
     }
   }
@@ -46,7 +48,7 @@ export function professionHeading(s,d,skill){
   const next=Object.values(d.actions).filter(a=>a.skill===skill&&a.level>rank).sort((a,b)=>a.level-b.level)[0]
   const target=next?.level||info.cap
   const gap=skillCurve(skill)[target]-s.xp[skill]
-  return `<div class="workHeading"><h1>${icon(info.icon,32)}${info.name}</h1>
+  return `<div class="workHeading"><h1>${icon(info.icon,32)}${info.name}</h1>${toolShortcut(s,d,skill)}
    <button data-command="unlocks"><span>${next?'Next · '+(next.label||next.name):gap?'Next · Max level':'Max level reached'}</span>
    <small>Lv. ${target}${gap>0?' · '+fmt(gap,false)+' XP left':''}</small>${icon('right',14)}</button></div>`
 }

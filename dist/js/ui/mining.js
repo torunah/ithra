@@ -12,7 +12,7 @@ export function pickShop(s,data){
   const pick=data.mining.picks[s.pick],next=data.mining.picks[s.pick+1]
   const locked=next&&level(s.xp.mining)<next.level
   return `<div class="pickShop">${icon('pick',36)}<div><b>${pick.name} pickaxe</b><small>${next?'Next · '+next.name+' pickaxe · Mining '+next.level+' · '+next.speed+'% shorter swings':'Fully upgraded'}</small></div>
-    ${next?`<button data-upgrade="${s.pick+1}" ${locked||s.copper<next.price?'disabled':''}>Upgrade ${coins(next.price,false)}</button>`:''}</div>`
+    ${next&&!next.price?'<button data-page="workshop" data-prof="mining">Toolwright</button>':next?`<button data-upgrade="${s.pick+1}" ${locked||s.copper<next.price?'disabled':''}>Upgrade ${coins(next.price,false)}</button>`:''}</div>`
 }
 export function drawMine(s,data,visible){
   const rank=level(s.xp.mining),cap=data.skills.mining.cap

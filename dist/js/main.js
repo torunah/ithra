@@ -1,3 +1,4 @@
+import { drawTools } from './ui/tools.js'
 import { openFinder,finderResults } from './ui/finder.js'
 import { toolClick,orderSelect,clearTools,updateOrders } from './ui/organizer.js'
 import { paceTracker } from './ui/pace.js'
@@ -45,6 +46,7 @@ bus.on('queue',next=>{
 let state,game,lastFrame,lastSave,hidden=false,recovering=false,blocked=false
 let hourly=false,rawSave=null,historyRows=[],page='home',dirty=true
 
+let toolKey='mining'
 let lastSkill='hunts'
 function hudSkillKey(){
   if(page==='dungeons'||page==='hunts'&&data.actions[state.active]?.region&&state.running)return 'wayfinding'
@@ -63,6 +65,7 @@ function showFieldGain(result){
 }
 function render() {
   clearTimers()
+  if(page==='workshop')drawTools(state,data,toolKey)
   if(page==='mastery')talentPage(state,data)
   if(page==='classes')classPicker(state,data)
   updateSidebar(state,data)
@@ -106,7 +109,7 @@ function go(next,stall,selection) {
   page=next
   document.body.dataset.page=page
   menu(false)
-  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city','cooking','fishing','mining','smithing','jewels','alchemy','herbalism','dungeons']) el(key).hidden=key!==page
+  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city','cooking','fishing','mining','smithing','jewels','alchemy','herbalism','dungeons','workshop']) el(key).hidden=key!==page
   for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page&&(!b.dataset.stall||b.dataset.stall===(stall||'training')))
   if(page==='city')openCity(data,stall)
   if(page==='settings') settings(state)
@@ -373,11 +376,17 @@ document.addEventListener('click',event=>{
     }
   }
   if(b.dataset.page){
+    if(b.dataset.prof)toolKey=b.dataset.prof
     if(b.dataset.page==='hunts')selectMap(false)
     return go(b.dataset.page,b.dataset.stall)
   }
   step()
   if(blocked && b.dataset.command!=='reload' && b.dataset.command!=='export') return
+  if(b.dataset.improve&&page==='workshop'){
+    const k=b.dataset.improve
+    if(game.upgradeTool(k,Number(b.dataset.rank),Number(b.dataset.stage)))toast(state.trials[k]?'Trial complete':data.tools[k].type+' equipped')
+    return
+  }
   if(b.dataset.pace){menu(false);return pace.report(state,data)}
   if(b.dataset.orders)menu(false)
   if(toolClick(b,state,data,game,()=>{save();render()}))return

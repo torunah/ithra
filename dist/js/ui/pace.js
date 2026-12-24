@@ -1,3 +1,4 @@
+import { workPeriod } from '../core/formulas.js'
 import { combatGain, xpProgress,attributes,rewards,miningPeriod,duration,craftLimit } from '../core/formulas.js'
 import { killPeriod } from '../systems/combat.js'
 import { el,fmt,timeText,modal,icon } from './common.js'
@@ -29,7 +30,7 @@ export function paceTracker(){
     const key=a.skill,xp=s.xp[key],{rank,goal}=xpProgress(xp,s.options.virtual,key)
     const cap=!goal||rank>=d.skills[key].cap
     const t=samples.get(scoped(s.active,key,s.role)),points=a.foe?combatGain(a,xp):rewards(a).xp
-    const ms=a.foe?killPeriod(a,s.xp[key],attributes(s.equipped,d,s),s.size):key==='mining'?miningPeriod(a,s,d):duration(a)
+    const ms=a.foe?killPeriod(a,s.xp[key],attributes(s.equipped,d,s),s.size):workPeriod(a,s,d)
     const live=t?.total>0&&t.time>0
     const rate=cap?0:live?t.total*3600000/Math.min(300000,t.time):points*3600000/ms
     const need=Math.ceil((goal-xp)/points)

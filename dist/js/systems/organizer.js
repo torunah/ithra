@@ -1,4 +1,4 @@
-import { attributes,fightStats,fits,tradePrice,balance } from '../core/formulas.js'
+import { paidCrafts,toolExtras,attributes,fightStats,fits,tradePrice,balance } from '../core/formulas.js'
 import { storeItem } from './bags.js'
 
 export const newOrganizer=()=>({queue:[],scheduled:false,tabs:[],locked:[],loadouts:{},reserves:{}})
@@ -106,7 +106,7 @@ export function sellOffer(s,d,offer){
 // Reserve inventory as the recipe tree is traversed. Only deterministic sources can
 // be scheduled. A rare drop or a combat ingredient must already be in the bag.
 export function planBatch(s,d,recipe,amount){
-  const stock={...s.items},steps=[],missing={},sources={}
+  const planned={},stock={...s.items},steps=[],missing={},sources={}
   for(const [id,a] of Object.entries(d.actions)){
     if(a.province||a.region)continue
     if(a.outputs?.length===1)sources[a.outputs[0]]=id
@@ -114,12 +114,30 @@ export function planBatch(s,d,recipe,amount){
   }
   function produce(id,left){
     const a=d.actions[id]
+    const offset=planned[id]||0
+    planned[id]=offset+left
+    const required=1+paidCrafts(s,a,id,left-1,offset)
     for(const [key,n] of Object.entries(a.inputs||{})){
-      const use=Math.min(stock[key],n*left)
+      const use=Math.min(stock[key],n*required)
       stock[key]-=use
-      const need=n*left-use
+      const need=n*required-use
+      stock[key]+=n*(required-paidCrafts(s,a,id,left,offset))
       if(!need)continue
-      if(sources[key])produce(sources[key],need)
+      if(sources[key]){
+        const source=sources[key],skill=d.actions[source].skill
+        let amount=need
+        if(["mining","herbalism"].includes(skill)){
+          const done=s.counts[source]+(planned[source]||0)
+          let lo=1
+          while(lo<amount){
+            const mid=Math.floor((lo+amount)/2)
+            if(mid+toolExtras(s,skill,done,mid)>=need)amount=mid
+            else lo=mid+1
+          }
+          stock[key]+=amount+toolExtras(s,skill,done,amount)-need
+        }
+        produce(source,amount)
+      }
       else missing[key]=(missing[key]||0)+need
     }
     const last=a.inputs?steps.at(-1):steps.find(step=>step.id===id)

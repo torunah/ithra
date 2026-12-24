@@ -1,6 +1,17 @@
 // Each species has its own pixel map. Palette order: back, scales, light,
 // belly, fin shadow, fin light, accent. Black and white are shared.
 const fishTiles={
+lanternfin:['272562 6555ae 90d0f9 fcecc4 5c378c d984ff ffbd40',`
+....sss.....f
+...s...s...ff
+..g....as.fff.....f
+.gwg..aaasssf....ff
+..g..llsssasss..fef
+....lwkgglslssafee
+...slkkllllglaaaef
+..lshhhsseesss..ffe
+....ahhhasea.....ef
+.....aaa..ee......f`],
 minnow:['984223 ff9b22 ffda4a fff3af cd4819 ff8524 fff993',`
 ..........ff......l
 ........fff......lf

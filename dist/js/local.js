@@ -2,132 +2,273 @@
 (()=>{
 'use strict'
 
-// ui/gearIcons.js
-// Each silhouette has a base, a lit face and trim. Empty slots reuse the same art.
-const gearShapes={
-  ranged:['M5 10 16 6Q36 11 42 32L38 44 34 31Q30 19 16 14Z','M9 10 16 7Q37 12 41 32L37 29Q31 13 9 10','M20 14 29 9 28 17 20 21ZM31 7 42 5 39 15 36 11 8 40 5 37 34 9Z'],
-  chest:['M4 10 16 4 24 11 32 4 44 10 37 22 38 41 24 45 10 41 11 22Z','M6 11 15 6 22 13 22 29 12 25ZM26 13 33 6 42 11 34 24 26 29','M9 29 22 32 37 29 37 34 24 37 10 34ZM18 12 24 15 30 12 24 24Z'],
-  feet:['M7 4 23 5 20 23 26 30 23 36 4 36 4 24ZM25 9 42 8 39 30 46 36 44 42 23 42 23 29Z','M8 8 16 9 12 24 5 29ZM26 13 35 14 31 30 24 36','M6 4 23 5 22 11 5 9ZM24 9 43 7 43 14 24 15ZM25 25 40 22 40 26 24 29Z'],
-  back:['M16 5 31 5 38 11 34 16 44 41 31 38 24 45 17 40 4 43 14 16 9 12Z','M17 8 25 9 15 38 8 40ZM24 16 32 34 24 42','M10 12 24 16 38 10 34 17 24 22 14 17Z'],
-  neck:['M4 6 8 5Q24 37 40 5L44 6Q37 24 26 25L27 31 20 31 22 25Q10 22 4 6','M6 6Q22 40 42 6Q23 34 6 6','M15 25 25 21 32 27Q31 38 17 45Q23 33 15 25'],
-  hands:['M4 23 7 17 16 21 11 7 16 5 22 17 21 4 27 3 29 16 33 6 38 9 35 21 42 16 44 21 34 34 34 43 14 43 15 34Z','M6 22 12 21 24 30 17 32ZM17 18 31 16 33 26 25 29','M13 33 35 31 35 39 13 41Z'],
-  ring:['M7 28A17 17 0 1 1 41 28A17 17 0 1 1 7 28M14 28A10 10 0 1 0 34 28A10 10 0 1 0 14 28','M10 35Q3 16 23 13L20 17Q10 21 10 35','M11 10 17 3 31 3 37 10 24 23Z'],
-  main:['M4 40 15 27 14 22 37 4 45 3 43 12 24 34 19 32 9 45Z','M16 23 42 5 22 28','M9 19 16 21 27 32 29 40 21 36 13 26ZM2 38 10 39 11 46 4 45Z'],
-  off:['M4 10 24 3 44 10 40 31 24 46 8 31Z','M8 13 23 7 23 40 12 29','M24 12 34 23 24 35 14 23Z'],
-  head:['M4 28 7 14 16 6 31 6 41 15 44 29 39 39 28 44 30 28 24 24 17 28 20 44 9 39Z','M9 18 18 8 24 8 18 21 6 25','M20 4 28 4 26 31 22 34ZM4 28 17 22 17 26 6 33ZM44 28 32 22 32 26 42 33Z'],
-  legs:['M8 4 40 4 39 43 26 43 23 24 21 43 8 43Z','M10 12 22 13 15 40 10 40ZM28 14 38 11 30 38','M7 5 41 5 41 11 7 11ZM7 29 21 32 21 36 7 34ZM26 32 40 29 40 34 26 36Z'],
-  shoulders:['M2 25 7 11 16 6 22 11 19 30 6 38ZM46 25 41 11 32 6 26 11 29 30 42 38Z','M5 22 10 12 16 9 20 13ZM29 13 33 8 40 13 44 21','M2 24 22 15 20 23 3 30ZM26 15 46 24 45 30 28 23Z'],
-  trinket:['M17 5 30 5 37 12 35 35 24 45 12 34 10 12Z','M14 13 22 7 20 36 15 32','M24 10 33 22 24 36 15 22Z']
-}
-function gearIcon(type,rarity=0,size=40){
-  const [base,face,trim]=gearShapes[type]
-  const [body,light,metal]=[
-    ['#393833','#53514a','#777266'],['#804123','#d48942','#ffdc87'],['#125a49','#56b579','#ffda7e'],
-    ['#334a7e','#92cae9','#ffdd8a'],['#593281','#cd97ff','#ffe2a2']
-  ][rarity]||['#c3521f','#ffb256','#fff5a9']
-  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" stroke="#181411" stroke-linejoin="round"><path fill="${body}" stroke-width="2.4" d="${base}"/><path fill="${light}" stroke="none" d="${face}"/><path fill="${metal}" stroke-width="1.4" d="${trim}"/></svg>`
+// ui/fishSprite.js
+// Each species has its own pixel map. Palette order: back, scales, light,
+// belly, fin shadow, fin light, accent. Black and white are shared.
+const fishTiles={
+lanternfin:['272562 6555ae 90d0f9 fcecc4 5c378c d984ff ffbd40',`
+....sss.....f
+...s...s...ff
+..g....as.fff.....f
+.gwg..aaasssf....ff
+..g..llsssasss..fef
+....lwkgglslssafee
+...slkkllllglaaaef
+..lshhhsseesss..ffe
+....ahhhasea.....ef
+.....aaa..ee......f`],
+minnow:['984223 ff9b22 ffda4a fff3af cd4819 ff8524 fff993',`
+..........ff......l
+........fff......lf
+......ffss.....lff
+....llsssss...lffs
+..lllslslsassfffs
+.llwkllllllllsss
+slwkkslhllllllllf
+.hhhllffshh...fffl
+..hhhhhf.......fffl
+.....ef.........ffl
+..................l`],
+perch:['224638 519353 a9cd51 f5e388 bd4023 ff8934 ffd15d',`
+.......f..f..f
+......lf.lf.lf.f
+.....lflflflflff..ff
+....saaassaassaasfff...ef
+...slsaaslsaassasss...fff
+..lllssasllasslassassffef
+.llwwlslssllssllslsasffee
+llwkklllslsllslllslsseff
+slakklalsllsllllllsssfe
+.llllaalllaaasslllssefff
+..lllahllleffflhlls..feef
+...hhhhhhheffhhhsff....ef
+.....hhhhhhehh...ef
+.......fff
+........ef`],
+trout:['203d48 3a887f 78d4b8 ffeac4 ab3b54 ff8587 ffce67',`
+............ss
+..........slss..........
+.........sllssa.....s......l
+.....llssassssaas..ss....lsl
+...llsalssalsassssasas..lsss
+..lllsllllsslllsllssasssssas
+.llwklfflffflfflffflfffsssa
+lswkkaffffffffffffffffffss
+.llllashhlhhffllhhlhhlssssa
+llshlasllssshhhhhhhss...lsss
+..hhhlhhhsffshhh..ff.....lss
+....hhhhhhhs....ff.........l
+...........ff`],
+carp:['a13221 e56923 ffaf29 ffe294 c94414 ffcb43 fff584',`
+.........lf
+........lfffee
+.......lfefefffee
+.....llssslssssefff......f
+....llhllsllslllssee....ff
+...lhllslhlllhlllsee...ffe
+..lhllsllssllssllslsa.ffee
+.llwwllshlllhlllhllssffef
+slwkklasllslllslllslsffe
+llakklaalllhlllhllsssffef
+.llllaasfffsslllslsse.ffee
+s.hhhalhefffflllhhse...ffe
+s..hhhhlhefeffhhhs......ff
+.s..hhhhhhhehhhsffe......f
+......hhhhhhs...eeff
+........fffe
+.........ef`],
+pike:['183938 427252 8cac52 e4df88 48613a e8b746 fff68b',`
+......................lls
+.....................lssl
+....................lslse.....f
+.............sssssaaasssa....ff
+.......llllssasslssslssssaa.fff
+.....lslsssslsssssslssllssseffe
+....llwkaallsllsllssllssllssfef
+..lllakklsllslsllsllsllslllsfe
+llsssssslaashhllhhllhhlllssefff
+aaahhhhhahhseffshhhhhhhs....eff
+.hhhhhhhhhhhheff...fffe.......f
+..............ef....eef`],
+bream:['812139 dc3431 fd7540 ffd669 be2320 ff9625 fff38b',`
+.........g
+........gf..f
+.......gff.ff
+.......fegfff.f
+......ffeefefff
+.....llssseeeff
+....llglllsasee.....g
+...lghgllsslsas....gf
+..llgllsslllslsa..ffe
+.lgwwlsaalllsslseffef
+llwkklssaaallsssaeef
+slaaklassgfsaassaee
+.llllaasfffgfaslefff
+..lhllleffflssle..fef
+...lhhhheffllse....ff
+....lhhhhhlsee......f
+.....llhhseeff
+.......eeffef
+........eff.f
+.........ef`],
+mackerel:['172954 3d70a4 4bc6db e5faff 344d8b 709ab9 ffe464',`
+..........l.................l
+.........ls...............ls
+........lss....ls........ls
+......lsaasaasalss.l.l..lsa
+....llalslassalslasass.lsa
+..lllsallallallallallaass
+.llwklsssassassassassssaa
+llwkklaalllllllllllllllg
+.hhhhlashhhwwwhhhhhhhhssa
+...hhhhaaaashhhhhhs.g.g.sa
+......hhhhaashh...ss.....sa
+..........ss..............sa
+...........................s`],
+snapper:['731c42 c12345 f24c54 ffb7a2 a91943 ff6062 ffe37e',`
+.........l
+........gl.l.l..l
+.......lflflfflfll
+......lfeefeefefeffff
+.....llsssssasasssssee....f
+....lgllllllssllsslss...lf
+...lgllsllsllsllsllsss.lff
+..lgllssllsllsllsllslsefff
+.lgwwgllgllgllgllglsseffe
+llwkkglssllsllsllsssaeee
+ssakkllasssffeesssssefeff
+aalllllassfeeelllle...eeff
+.wawaaashhheelllseff....ef
+lllhhlhhhhhhhlse..eff.....f
+...hhhhhhhhssee
+......fffe...ef
+.......ee`],
+salmon:['263b54 477582 91cfc2 ffd2ad 913450 f56961 ffa466',`
+.............ll
+..........lllss
+........llslsssa....l
+......llslsaaaaasa.ls....sl
+.....lllsasssssasaaaa...lsl
+....llsassffffffffffssslsss
+...llssafffgffgffgfffssssa
+..llwklsfffffffffffffffss
+.llakklaefffffffffffffsssa
+llslslaasfffeeeffggghs..sss
+..aalahhheffffhhhhhsse...sl
+laahhhhhhhseehhhs..see....l
+.hhhhhh.....ff......ss
+.............e`],
+icefin:['193366 3863b0 58d4f7 c1faff 383492 799afc f4feff',`
+.......................w
+......................gl..g
+..................g..gll.gl
+.................gl.glflgfl....w
+................glfglfflfef...gl
+............g..glfflfefefee..gl
+.........ggglllglllsslssssa.glf
+......gllslsslllsslssllssssllff
+....glwwssllglslglslgllslglefe
+...glgkkllllllglllglllglllsff
+.gllllslsahhhhhhhhhhhhhsllseff
+llssaaaahhhlfffehhh..hff....gff
+.gghhhhhh...lfffe.....lff....glf
+.............g..ff.....gl.....gl
+.................g......g......g`],
+grouper:['251e44 594080 9265bd e8b2df 3a285e 794996 ffc45c',`
+.......l.l..l..l
+......lflfflfflflll
+.....llsssssseefffff
+....llgllslgllssseff...ll
+...lllsllsssllglssse..lfff
+..llgggssglsslllslss.lffee
+.llgwkkgsllsllgsllssefffee
+.lsskkkaslssgssssssaeffeee
+llsssaaassllffffssaaefffee
+ssllllsaasffeeffasgs.efeee
+...aaaaaasffeeeesss...ffee
+lllsssaashhseeeesae....ff
+.sllssahhhhsssaeeff
+..sshhhhhhssaae..fe
+....hhhhssfffe
+..........eee`],
+marlin:['142552 274b9d 3ca6ed caf7ff 30296b 5e52bd ffd562',`
+.............gg
+............glfg
+...........glfffg
+...........glfeffg
+..........glfeefffg
+..........glfeeffffg.............g
+.........gllfeefffffg..........gl
+.........lllllssssaaa........gls
+........llslsslsslsslssa....ls
+.......glwkslgslgslgslsss.glss
+gggggggllkkllsllsllsllslsssaa
+......aahhhasgggggggggggssa
+.........hhhaaaashhhhs...gssa
+............haaaas..ss.....gsa
+..............aaaas..........gs
+................ass............g
+..................s`],
+koi:['42206a e87818 ffc53f fff2ce 7a3bb3 cb79f5 ffe879',`
+..........................w
+...........gf.............g
+..........gfff...........gf
+.........gfefef......w..gff
+....w...gfeeffff.......gffe
+.......hhlllhhfff.....gffef
+......whlllllhhhhf...gffef
+.....whhlsslhlhhhhf.gffef
+....whhhslshhhsshhhfefef..g
+...whlllhlhhhlllhhhfeef..gf
+...hgsslhhhlhlllhlheeeffgf
+..hgwwshhhllhhhlhhhefffff
+..hgkkhhhlshhhlhhsheeefffg
+.gllkklhhlhhhhshhheff...ffg
+g.hhlhhahgfhhhhhsheeff....f
+..hhhhaagfffhhlhh...eff
+.g.hhhhgffefhhhg.....ffg
+g...hhgffef.hhff......fg
+.....gffef...gfff......g
+....gffef......gff
+....gff..........g
+...gf.......w
+...g`],
+pearl:['899fd6 899fd6 d1f6fc fff4ce 899fd6 899fd6 fff4ce',`
+...hhh
+..hwwll
+.hwwwwll
+hwwwwllsl
+hwwlllsls
+hllllssss
+.lsssss
+..ssss`]
 }
 
-const armoryGlyphs={
-  knellHammer:[
-    '.......kkk......','......kgwgk.....','.....kgwwggkk...','....kgggggrgdk..',
-    '....kkgrragrrdk.','.....kkgabagrdkk','......kkgagrrdgk','.....kgrkgrrdggk',
-    '....kgrk.kkdggk.','...kgrk....kkk..','..kgrk..........','.kgrk...........',
-    'kggk............','kbk.............','kk..............','................'],
-  tideStaff:[
-    '..........k..kk.','.........kgkkbk.','.........kgkbwk.','.........krkbbkk',
-    '.........kgkakgk','........kggggrk.','.......kgrkkk...','......kbak......',
-    '.....kgrk.......','....kgrk........','...kbak.........','..kgrk..........',
-    '.kgrk...........','kggk............','kbk.............','kk..............'],
-  reedBow:[
-    '...kk...........','...kgkk.........','...kbgdkk.......','...kkaggrk......',
-    '...k.kkrggkk....','...k...kkrrgkk..','...k.....kgbbk..','...k......kagkk.',
-    '...k.....kgbbk..','...k...kkrrgkk..','...k.kkrggkk....','...kkaggrk......',
-    '...kbgdkk.......','...kgkk.........','...kk...........','................'],
-
-  spellstaff:[
-    '..........kk....','.........kgwk...','........kbwwbk..','.......kgbaabgk.',
-    '.......kgbbbbgk.','........kgbbgk..','.......kkgggk...','......kgdkkk....',
-    '.....kgrk.......','....kgrk........','...kgrk.........','..kgrk..........',
-    '.kgrk...........','kggk............','kgk.............','.k..............'],
-  oathsteel:[
-    '.............kk.','............kwk.','...........kwbk.','..........kwbak.',
-    '.........kwbak..','........kwbak...','...kk..kwbak....','...kgkkwbak.....',
-    '....kggbak......','.....kggkk......','....krkgggk.....','...krk.kkgk.....',
-    '..krk....kk.....','.kgk............','.kk.............','................'],
-  thornshot:[
-    '....kkkk........','...kggddkk......','....kkgrrdk..kkk','......kkgrdk.kwk',
-    '........kgrkkgbk','.........kgggkk.','.........kggrk..','........kgkkgk..',
-    '.......kgk.krdk.','......kgk..krdk.','...kkkgk...kgdk.','..kbbgk....kgk..',
-    '.kbagbk...kgk...','kakkkbk..kgk....','kk..kk..kkk.....','................']
+const fishPaths=new Map()
+function compileFish(tile){
+  const [palette,pixels]=tile
+  const grid=pixels.trim().split('\n')
+  // Preserve leading dots in each row and outline all exposed sides.
+  const colors={k:'#190f26',w:'#ffffff'}
+  palette.split(' ').forEach((value,i)=>colors['aslhefg'[i]]='#'+value)
+  return compileTile(grid.join('\n'),colors)
 }
-Object.assign(armoryGlyphs,{
-  Sword:armoryGlyphs.oathsteel,Bow:armoryGlyphs.thornshot,Staff:armoryGlyphs.tideStaff,
-  Axe:[
-    '.........kkk....','.......kkwwbk.k.','.....kkwwbakkgk.','....kwbbbakgrk..',
-    '....kbbbakgrkk..','...kbaakgrkawk..','...kakkgrkabwk..','...kkkgrkaabwk..',
-    '....kgrkkabbwk..','...kgrk.kbbwk...','..krdk..kkwk....','.krdk.....k.....',
-    'kgdk............','kgk.............','.k..............','................'],
-  Wand:[
-    '..........kkk...','.........kbwbk..','......b.kbwwbak.','........kabbbak.',
-    '.......kgkaakk..','.......krgkk..b.','........kggk....','.......kgkrk....',
-    '......krkkk.....','..b..krk........','....kgk.........','...krk..........',
-    '..kgk...........','.kbk............','.kk.............','................'],
-  Crossbow:[
-    '....kk..........','...kgrkk....kkk.','....krgrkk.kwwk.','.....kkgrkkbbk..',
-    '......kkgkbkk...','.....kdkgbkgk...','....kdkgbkkrgk..','...kdkgbkdkkrk..',
-    '..kdkgakdk..kgk.','.kdkrgkdk...krk.','..kgrkdk.....kgk','..krgkk......krk',
-    '.krdk.........k.','kgdk............','kgk.............','.k..............']
-})
-// Quartermaster silhouettes on a shared 16-pixel grid. Each order has its own trim.
-const regalia={
-  head:['.....kkkkkk.....','...kkabwwbakk...','..kabbbwwbbbak..','..kabbaggbbbak..','.kkagggrrgggakk.','.kabakkggkkabak.','.kaakkkggkkkaak.','.kaakkkggkkkaak.','.kabbakggkabbak.','..kaabakkkbaak..','..kkabbkkbbakk..','...kkabkkbakk...','.....kk..kk.....'],
-  chest:['..kkkk....kkkk..','.kbbbgk..kgbbbk.','kbbbaagkkgaabbbk','kggaaaagaaaaggak','kkkgabbggbbagkkk','..kabbgwwgbbak..','..kaabaggbbaak..','...kaaabbaaak...','...kgggrrgggk...','...kddrwwrddk...','..kabagrrgabak..','..kaakgkkgkaak..','..kkk.k..k.kkk..'],
-  feet:['.kkkkk...kkkkk..','.kgbbgk..kgbbgk.','.kaabk...kaabk..','.kabbk...kabbk..','.kaagk...kaagk..','.kgggk...kgggk..','.kabbbkk.kaabbkk','.kaabbbbkkaabbbk','.kggaaaakkggaaak','.kddddddkkdddddk','..kkkkkk..kkkkk.'],
-  hands:['.....kk.kk......','..kk.kbkbbkk....','..kbkkbkbbkbk...','..kabkbkbbkbk...','..kabbbbbbbk.kk.','..kaaaabbabkkbk.','...kaabggbbbak..','...kaagwwgaak...','....kabggbak....','...kgggrrgggk...','...kaaaggbbak...','...kaaaabbabk...','....kkkkkkkk....']
-}
-for(const role of ['vanguard','ranger','arcanist']){
-  for(const [slot,grid] of Object.entries(regalia)){
-    const rows=['................',...grid]
-    if(slot==='head'&&role==='arcanist')rows[0]='.......gg.......'
-    if(slot==='head'&&role==='ranger')rows[0]='..........gbbk..'
-    if(slot==='chest'&&role==='arcanist')rows.splice(-2,2,'..kaabgkkgbaak..','.kaabbgkkgbbaak.','kggggggkkggggggk')
-    armoryGlyphs[role+'_'+slot]=rows
+function compileTile(pixels,palette){
+  const grid=pixels.split('\n')
+  const colors={k:'#190f26',...palette}
+  const paths={}
+  const width=Math.max(...grid.map(row=>row.length))
+  const at=(x,y)=>colors[grid[y]?.[x]]
+  for(let y=-1;y<=grid.length;y++)for(let x=-1;x<=width;x++){
+    let ink=at(x,y)
+    if(!ink&&(at(x-1,y)||at(x+1,y)||at(x,y-1)||at(x,y+1)))ink=colors.k
+    if(ink)paths[ink]=(paths[ink]||'')+'M'+(x+1)+' '+(y+1)+'h1v1h-1z'
   }
+  return 'viewBox="0 0 '+(width+2)+' '+(grid.length+2)+'" shape-rendering="crispEdges" aria-hidden="true">'+Object.entries(paths).map(([color,d])=>'<path fill="'+color+'" d="'+d+'"/>').join('')
 }
-// Facets use the material tint from the recipe and a silhouette for each slot.
-const jewelShapes={
-  stone:['......kkk.......','....kkwbakk.....','...kwwbbbaak....','..kbwbbbbbaak...','.kbbwbbaaaaadk..','kabbbaaaaaddddk.','kgggggggggggggk.','.kbbaaaaaadddk..','..kbbaaaadddk...','...kbbaadddk....','....kbbaadk.....','.....kbadk......','......kdk.......','.......k........'],
-  ring:['.....kkkkk......','....kwbbbak.....','...kwbbbaadk....','...kgbbaadgk....','..kgkgggggkgk...','.kggrkkkkkrggk..','kggrk.....krggk.','kgwk.......kwgk.','kggk.......kgrk.','krgk.......kgrk.','.krgk.....kgrk..','..kgrkkkkkrgk...','...krgggggrk....','....kkkkkkk.....'],
-  neck:['kgk..........kgk','.kgk........kgk.','.krk........krk.','..kgk......kgk..','...kgk....kgk...','....krkkkkrk....','.....kgwwgk.....','....kgwbbagk....','...kgwbbbaagk...','...kgbbbaadgk...','....kgbaadgk....','.....kgadgk.....','......kggk......','.......kk.......'],
-  trinket:['.......kk.......','......kggk......','..kk..kgwk..kk..','..kgkkgbbgkkgk..','...kgbbwwbbgk...','..kgabbwbbaagk..','kkgbbbwwwbbbggkk','kggabbwwbbbaaggk','.kkgaabbbaadgkk.','...kgaaaaadgk...','..kgkkgddgkkgk..','..kk..kggk..kk..','......kgrk......','.......kk.......']
-}
-const apothecaryShapes={
-  bloom:['......kkk.......','...kkkwwbkkk....','..kwbbwbabbwk...','..kbbbagabbak...','...kbagwgabk....','..kwbbgggbbak...','..kbbabbabbbk...','...kkkaabkkk....','.kkk..kak...kkk.','.kwggkkrk.kkgwk.','..kaggrrkkggak..','...kkarrgakk....','.....krgkk......','.....krk........','.....kk.........'],
-  fern:['...........kkk..','..........kbwk..','......kk.kbbak..','......kbkabkk...','.....kabkgkkkk..','...kkkabgkbbwk..','...kbkaggbakk...','..kabbggkkk.....','..kkkgakgggak...','.kkkagkkkakk....','.kgggkagk.......','..kkgkggak......','...kgkkakk......','..krk...........','.kkk............'],
-  cap:['......kkk.......','....kkbwbkk.....','...kwwbbbwbk....','..kbbbbabbabk...','.kabbwbbbaabak..','kbaaaaaaaaadddk.','kgggggggggggggk.','.kkkkrwwrkkkk...','.....kwwrk..kk..','....kwwgrkkgbbk.','....kwgrkbggaak.','..kkkwgrkkggrk..','.kggkrrrkkrrkk..','..kkggggggkk....'],
-  spire:['......kk........','.....kwbk.......','....kwbbak......','.....kabkbk.....','...kwbbkbwak....','...kaabkabk.....','..kwbbkbwbak....','...kbbkabak.....','....kkgkk..kkk..','..kk.krk.kkgwk..','.kwgkkrkkggak...','..kaggrgakk.....','...kkkrkk.......','.....kgk........','.....kk.........'],
-  bell:['....kkkkk.......','...kgggagkk.....','..kgrkkkrggkk...','..krkkbbkkrgak..','..krkbbwbkkakk..','..krkbbbaak.....','..krkbbbaak.....','..kkbwbabaak....','..kbbbaaaaak....','...kkkgkgkk.....','..kk..kgk.......','.kwgkkkrk..kkk..','..kaggkrkkggwk..','...kkgrgggakk...','.....krkkk......'],
-  fury:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','.....kwddak.....','....kwddddak....','...kwddabbaak...','..kwdbbbbaaaak..','..kwbbbbbbaaak..','..kbbwbbbbaaak..','..kbbbbbbbaaak..','..kabbbbbaaaak..','...kaaaaaaaak...','....kkkkkkkk....'],
-  guard:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','...kkwwddakkk...','..kwddddddddak..','..kwbbbbbbbaak..','..kwbbgggbbaak..','..kbbbgwgbbaak..','..kggggwgggggk..','..kabbgggbbaak..','..kabbbaaaaadk..','..kggggggggggk..','...kkkkkkkkkk...'],
-  renew:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','.....kwddak.....','.....kwddak.....','....kwbbbaak....','....kwbbbaak....','...kwbbgbaaak...','...kbbgwgbaak...','..kbbggwggbaak..','..kabbgwgbaadk..','.kaabbbgbaaaadk.','.kggggggggggggk.','..kkkkkkkkkkkk..']
-}
-function armoryGlyph(id,size){
-  const item=globalThis.IthraData.items[id]
-  const grid=item?.sprite?apothecaryShapes[item.sprite]:item?.tint?jewelShapes[item.slot||'stone']:armoryGlyphs[id]
-  if(!grid)return ''
-  const colors={k:'#100e18',g:'#f8c667',r:'#ae6035',d:'#713128',w:'#fffded',a:'#436fbc',b:'#89e4ff'}
-  if(item?.tint)Object.assign(colors,{b:item.tint,a:item.tint.replace(/[0-9a-f]{2}/gi,v=>Math.round(parseInt(v,16)*.59).toString(16).padStart(2,'0')),d:'#36244a'})
-  if(item?.sprite&&!item.potion)Object.assign(colors,{r:'#568e47',g:'#bbdb58'})
-  if(id.startsWith('vanguard_'))Object.assign(colors,{a:'#576681',b:'#b1c6da',r:'#bd3331'})
-  if(id.startsWith('arcanist_'))Object.assign(colors,{a:'#6942a1',b:'#bd8fee',g:'#60ebfe'})
-  if(id.startsWith('ranger_'))Object.assign(colors,{a:'#235e4b',b:'#68be76',g:'#efb669'})
-  if(['knellHammer','tideStaff','reedBow'].includes(id))Object.assign(colors,{a:'#16838c',b:'#69ffe1'})
-  return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${Object.entries(colors).map(([key,color])=>{
-    let path=''
-    grid.forEach((row,y)=>[...row].forEach((v,x)=>{if(v===key)path+='M'+x+' '+y+'h1v1h-1Z'}))
-    return `<path fill="${color}" d="${path}"/>`
-  }).join('')}</svg>`
+function fishSprite(id,size){
+  if(!fishPaths.has(id))fishPaths.set(id,compileFish(fishTiles[id]||fishTiles.minnow))
+  return '<svg width="'+size+'" height="'+size+'" '+fishPaths.get(id)+'</svg>'
 }
 
 
@@ -468,9 +609,12 @@ function miningDrops(s,data,count,items){
   }
 }
 
-function craftLimit(s,a){
+function craftLimit(s,a,id=s.active){
   if(a.quest&&s.quests[a.quest]!=='done'||a.plan&&!s.items[a.plan])return 0
-  return Math.min(...Object.entries(a.inputs).map(([id,n])=>Math.floor(s.items[id]/n)))
+  const stock=Math.min(...Object.entries(a.inputs).map(([id,n])=>Math.floor(s.items[id]/n)))
+  const step=['smithing','jewels'].includes(a.skill)&&toolInterval(s,a.skill)
+  // Even a preserved craft needs a full set on hand to start.
+  return stock&&step?stock+Math.floor((stock-1+(s.counts[id]||0)%step)/(step-1)):stock
 }
 function qualityWeights(count,d){
   const rank=d.forge.mastery.filter(n=>n<=count).length-1
@@ -478,7 +622,7 @@ function qualityWeights(count,d){
 }
 function craftBatch(s,a,count,d,offset=0){
   const items={}
-  for(const [id,n] of Object.entries(a.inputs))s.items[id]-=n*count
+  for(const [id,n] of Object.entries(a.inputs))s.items[id]-=n*paidCrafts(s,a,s.active,count,offset)
   if(a.skill==='cooking'){
     let servings=count
     for(let i=0;i<count;i++){
@@ -513,7 +657,9 @@ function fishingDrops(s,d,count,items){
     const casts=s.counts[s.active]+i
     if(casts===m.next)m=fishMastery(casts,d)
     if(roll()*100<m.bonus)items[s.active]++
-    if(roll()<d.fishing.pearlChance)items.riverPearl=(items.riverPearl||0)+1
+    const rare=roll()
+    if(rare>=1-toolRank(s,'fishing')/100)items.lanternfin=(items.lanternfin||0)+1
+    if(rare<d.fishing.pearlChance)items.riverPearl=(items.riverPearl||0)+1
   }
 }
 function packFish(s,d,id){
@@ -621,263 +767,164 @@ function potionRegen(health,potion){
   return potion?.effect==='regen'?Math.ceil(health*potion.power/100):0
 }
 
-
-// ui/fishSprite.js
-// Each species has its own pixel map. Palette order: back, scales, light,
-// belly, fin shadow, fin light, accent. Black and white are shared.
-const fishTiles={
-minnow:['984223 ff9b22 ffda4a fff3af cd4819 ff8524 fff993',`
-..........ff......l
-........fff......lf
-......ffss.....lff
-....llsssss...lffs
-..lllslslsassfffs
-.llwkllllllllsss
-slwkkslhllllllllf
-.hhhllffshh...fffl
-..hhhhhf.......fffl
-.....ef.........ffl
-..................l`],
-perch:['224638 519353 a9cd51 f5e388 bd4023 ff8934 ffd15d',`
-.......f..f..f
-......lf.lf.lf.f
-.....lflflflflff..ff
-....saaassaassaasfff...ef
-...slsaaslsaassasss...fff
-..lllssasllasslassassffef
-.llwwlslssllssllslsasffee
-llwkklllslsllslllslsseff
-slakklalsllsllllllsssfe
-.llllaalllaaasslllssefff
-..lllahllleffflhlls..feef
-...hhhhhhheffhhhsff....ef
-.....hhhhhhehh...ef
-.......fff
-........ef`],
-trout:['203d48 3a887f 78d4b8 ffeac4 ab3b54 ff8587 ffce67',`
-............ss
-..........slss..........
-.........sllssa.....s......l
-.....llssassssaas..ss....lsl
-...llsalssalsassssasas..lsss
-..lllsllllsslllsllssasssssas
-.llwklfflffflfflffflfffsssa
-lswkkaffffffffffffffffffss
-.llllashhlhhffllhhlhhlssssa
-llshlasllssshhhhhhhss...lsss
-..hhhlhhhsffshhh..ff.....lss
-....hhhhhhhs....ff.........l
-...........ff`],
-carp:['a13221 e56923 ffaf29 ffe294 c94414 ffcb43 fff584',`
-.........lf
-........lfffee
-.......lfefefffee
-.....llssslssssefff......f
-....llhllsllslllssee....ff
-...lhllslhlllhlllsee...ffe
-..lhllsllssllssllslsa.ffee
-.llwwllshlllhlllhllssffef
-slwkklasllslllslllslsffe
-llakklaalllhlllhllsssffef
-.llllaasfffsslllslsse.ffee
-s.hhhalhefffflllhhse...ffe
-s..hhhhlhefeffhhhs......ff
-.s..hhhhhhhehhhsffe......f
-......hhhhhhs...eeff
-........fffe
-.........ef`],
-pike:['183938 427252 8cac52 e4df88 48613a e8b746 fff68b',`
-......................lls
-.....................lssl
-....................lslse.....f
-.............sssssaaasssa....ff
-.......llllssasslssslssssaa.fff
-.....lslsssslsssssslssllssseffe
-....llwkaallsllsllssllssllssfef
-..lllakklsllslsllsllsllslllsfe
-llsssssslaashhllhhllhhlllssefff
-aaahhhhhahhseffshhhhhhhs....eff
-.hhhhhhhhhhhheff...fffe.......f
-..............ef....eef`],
-bream:['812139 dc3431 fd7540 ffd669 be2320 ff9625 fff38b',`
-.........g
-........gf..f
-.......gff.ff
-.......fegfff.f
-......ffeefefff
-.....llssseeeff
-....llglllsasee.....g
-...lghgllsslsas....gf
-..llgllsslllslsa..ffe
-.lgwwlsaalllsslseffef
-llwkklssaaallsssaeef
-slaaklassgfsaassaee
-.llllaasfffgfaslefff
-..lhllleffflssle..fef
-...lhhhheffllse....ff
-....lhhhhhlsee......f
-.....llhhseeff
-.......eeffef
-........eff.f
-.........ef`],
-mackerel:['172954 3d70a4 4bc6db e5faff 344d8b 709ab9 ffe464',`
-..........l.................l
-.........ls...............ls
-........lss....ls........ls
-......lsaasaasalss.l.l..lsa
-....llalslassalslasass.lsa
-..lllsallallallallallaass
-.llwklsssassassassassssaa
-llwkklaalllllllllllllllg
-.hhhhlashhhwwwhhhhhhhhssa
-...hhhhaaaashhhhhhs.g.g.sa
-......hhhhaashh...ss.....sa
-..........ss..............sa
-...........................s`],
-snapper:['731c42 c12345 f24c54 ffb7a2 a91943 ff6062 ffe37e',`
-.........l
-........gl.l.l..l
-.......lflflfflfll
-......lfeefeefefeffff
-.....llsssssasasssssee....f
-....lgllllllssllsslss...lf
-...lgllsllsllsllsllsss.lff
-..lgllssllsllsllsllslsefff
-.lgwwgllgllgllgllglsseffe
-llwkkglssllsllsllsssaeee
-ssakkllasssffeesssssefeff
-aalllllassfeeelllle...eeff
-.wawaaashhheelllseff....ef
-lllhhlhhhhhhhlse..eff.....f
-...hhhhhhhhssee
-......fffe...ef
-.......ee`],
-salmon:['263b54 477582 91cfc2 ffd2ad 913450 f56961 ffa466',`
-.............ll
-..........lllss
-........llslsssa....l
-......llslsaaaaasa.ls....sl
-.....lllsasssssasaaaa...lsl
-....llsassffffffffffssslsss
-...llssafffgffgffgfffssssa
-..llwklsfffffffffffffffss
-.llakklaefffffffffffffsssa
-llslslaasfffeeeffggghs..sss
-..aalahhheffffhhhhhsse...sl
-laahhhhhhhseehhhs..see....l
-.hhhhhh.....ff......ss
-.............e`],
-icefin:['193366 3863b0 58d4f7 c1faff 383492 799afc f4feff',`
-.......................w
-......................gl..g
-..................g..gll.gl
-.................gl.glflgfl....w
-................glfglfflfef...gl
-............g..glfflfefefee..gl
-.........ggglllglllsslssssa.glf
-......gllslsslllsslssllssssllff
-....glwwssllglslglslgllslglefe
-...glgkkllllllglllglllglllsff
-.gllllslsahhhhhhhhhhhhhsllseff
-llssaaaahhhlfffehhh..hff....gff
-.gghhhhhh...lfffe.....lff....glf
-.............g..ff.....gl.....gl
-.................g......g......g`],
-grouper:['251e44 594080 9265bd e8b2df 3a285e 794996 ffc45c',`
-.......l.l..l..l
-......lflfflfflflll
-.....llsssssseefffff
-....llgllslgllssseff...ll
-...lllsllsssllglssse..lfff
-..llgggssglsslllslss.lffee
-.llgwkkgsllsllgsllssefffee
-.lsskkkaslssgssssssaeffeee
-llsssaaassllffffssaaefffee
-ssllllsaasffeeffasgs.efeee
-...aaaaaasffeeeesss...ffee
-lllsssaashhseeeesae....ff
-.sllssahhhhsssaeeff
-..sshhhhhhssaae..fe
-....hhhhssfffe
-..........eee`],
-marlin:['142552 274b9d 3ca6ed caf7ff 30296b 5e52bd ffd562',`
-.............gg
-............glfg
-...........glfffg
-...........glfeffg
-..........glfeefffg
-..........glfeeffffg.............g
-.........gllfeefffffg..........gl
-.........lllllssssaaa........gls
-........llslsslsslsslssa....ls
-.......glwkslgslgslgslsss.glss
-gggggggllkkllsllsllsllslsssaa
-......aahhhasgggggggggggssa
-.........hhhaaaashhhhs...gssa
-............haaaas..ss.....gsa
-..............aaaas..........gs
-................ass............g
-..................s`],
-koi:['42206a e87818 ffc53f fff2ce 7a3bb3 cb79f5 ffe879',`
-..........................w
-...........gf.............g
-..........gfff...........gf
-.........gfefef......w..gff
-....w...gfeeffff.......gffe
-.......hhlllhhfff.....gffef
-......whlllllhhhhf...gffef
-.....whhlsslhlhhhhf.gffef
-....whhhslshhhsshhhfefef..g
-...whlllhlhhhlllhhhfeef..gf
-...hgsslhhhlhlllhlheeeffgf
-..hgwwshhhllhhhlhhhefffff
-..hgkkhhhlshhhlhhsheeefffg
-.gllkklhhlhhhhshhheff...ffg
-g.hhlhhahgfhhhhhsheeff....f
-..hhhhaagfffhhlhh...eff
-.g.hhhhgffefhhhg.....ffg
-g...hhgffef.hhff......fg
-.....gffef...gfff......g
-....gffef......gff
-....gff..........g
-...gf.......w
-...g`],
-pearl:['899fd6 899fd6 d1f6fc fff4ce 899fd6 899fd6 fff4ce',`
-...hhh
-..hwwll
-.hwwwwll
-hwwwwllsl
-hwwlllsls
-hllllssss
-.lsssss
-..ssss`]
+function toolRank(s,key){
+  return key==='mining'?s.pick:s.tools?.[key]||0
+}
+function workPeriod(a,s,d){
+  if(a.skill==='mining')return miningPeriod(a,s,d)
+  const speed=d.tools?.[a.skill]?.tiers[toolRank(s,a.skill)].speed||0
+  return Math.max(1,Math.round(duration(a)*(100-speed)/100/balance.tick))*balance.tick
+}
+// Lifetime action milestones ensure identical batches across reloads.
+function toolInterval(s,key,rank=toolRank(s,key)){
+  return [0,50,33,25,20,16,12,10][rank]
+}
+function toolExtras(s,key,done,n){
+  const step=toolInterval(s,key)
+  return step?Math.floor((done%step+n)/step):0
+}
+function paidCrafts(s,a,id,count,offset=0){
+  if(!['smithing','jewels'].includes(a.skill))return count
+  return count-toolExtras(s,a.skill,(s.counts[id]||0)+offset,count)
+}
+function toolOffer(s,d,key){
+  if(!Object.hasOwn(d.tools,key))return null
+  const {tiers,trials}=d.tools[key],rank=toolRank(s,key),next=tiers[rank+1]
+  if(!next)return null
+  const stage=s.trials[key]||0,trial=rank===tiers.length-2?trials[stage]:null
+  const inputs=trial?.inputs||next.inputs
+  const ready=level(s.xp[key])>=next.level&&s.copper>=next.price&&
+    (!trial||dungeonMarks(s,trial.zone)>=trial.marks)&&Object.entries(inputs).every(([k,n])=>s.items[k]>=n)
+  return {next,inputs,trial,ready,rank,stage}
 }
 
-const fishPaths=new Map()
-function compileFish(tile){
-  const [palette,pixels]=tile
-  const grid=pixels.trim().split('\n')
-  // Preserve leading dots in each row and outline all exposed sides.
-  const colors={k:'#190f26',w:'#ffffff'}
-  palette.split(' ').forEach((value,i)=>colors['aslhefg'[i]]='#'+value)
-  return compileTile(grid.join('\n'),colors)
+
+// ui/gearIcons.js
+// Each silhouette has a base, a lit face and trim. Empty slots reuse the same art.
+const gearShapes={
+  ranged:['M5 10 16 6Q36 11 42 32L38 44 34 31Q30 19 16 14Z','M9 10 16 7Q37 12 41 32L37 29Q31 13 9 10','M20 14 29 9 28 17 20 21ZM31 7 42 5 39 15 36 11 8 40 5 37 34 9Z'],
+  chest:['M4 10 16 4 24 11 32 4 44 10 37 22 38 41 24 45 10 41 11 22Z','M6 11 15 6 22 13 22 29 12 25ZM26 13 33 6 42 11 34 24 26 29','M9 29 22 32 37 29 37 34 24 37 10 34ZM18 12 24 15 30 12 24 24Z'],
+  feet:['M7 4 23 5 20 23 26 30 23 36 4 36 4 24ZM25 9 42 8 39 30 46 36 44 42 23 42 23 29Z','M8 8 16 9 12 24 5 29ZM26 13 35 14 31 30 24 36','M6 4 23 5 22 11 5 9ZM24 9 43 7 43 14 24 15ZM25 25 40 22 40 26 24 29Z'],
+  back:['M16 5 31 5 38 11 34 16 44 41 31 38 24 45 17 40 4 43 14 16 9 12Z','M17 8 25 9 15 38 8 40ZM24 16 32 34 24 42','M10 12 24 16 38 10 34 17 24 22 14 17Z'],
+  neck:['M4 6 8 5Q24 37 40 5L44 6Q37 24 26 25L27 31 20 31 22 25Q10 22 4 6','M6 6Q22 40 42 6Q23 34 6 6','M15 25 25 21 32 27Q31 38 17 45Q23 33 15 25'],
+  hands:['M4 23 7 17 16 21 11 7 16 5 22 17 21 4 27 3 29 16 33 6 38 9 35 21 42 16 44 21 34 34 34 43 14 43 15 34Z','M6 22 12 21 24 30 17 32ZM17 18 31 16 33 26 25 29','M13 33 35 31 35 39 13 41Z'],
+  ring:['M7 28A17 17 0 1 1 41 28A17 17 0 1 1 7 28M14 28A10 10 0 1 0 34 28A10 10 0 1 0 14 28','M10 35Q3 16 23 13L20 17Q10 21 10 35','M11 10 17 3 31 3 37 10 24 23Z'],
+  main:['M4 40 15 27 14 22 37 4 45 3 43 12 24 34 19 32 9 45Z','M16 23 42 5 22 28','M9 19 16 21 27 32 29 40 21 36 13 26ZM2 38 10 39 11 46 4 45Z'],
+  off:['M4 10 24 3 44 10 40 31 24 46 8 31Z','M8 13 23 7 23 40 12 29','M24 12 34 23 24 35 14 23Z'],
+  head:['M4 28 7 14 16 6 31 6 41 15 44 29 39 39 28 44 30 28 24 24 17 28 20 44 9 39Z','M9 18 18 8 24 8 18 21 6 25','M20 4 28 4 26 31 22 34ZM4 28 17 22 17 26 6 33ZM44 28 32 22 32 26 42 33Z'],
+  legs:['M8 4 40 4 39 43 26 43 23 24 21 43 8 43Z','M10 12 22 13 15 40 10 40ZM28 14 38 11 30 38','M7 5 41 5 41 11 7 11ZM7 29 21 32 21 36 7 34ZM26 32 40 29 40 34 26 36Z'],
+  shoulders:['M2 25 7 11 16 6 22 11 19 30 6 38ZM46 25 41 11 32 6 26 11 29 30 42 38Z','M5 22 10 12 16 9 20 13ZM29 13 33 8 40 13 44 21','M2 24 22 15 20 23 3 30ZM26 15 46 24 45 30 28 23Z'],
+  trinket:['M17 5 30 5 37 12 35 35 24 45 12 34 10 12Z','M14 13 22 7 20 36 15 32','M24 10 33 22 24 36 15 22Z']
 }
-function compileTile(pixels,palette){
-  const grid=pixels.split('\n')
-  const colors={k:'#190f26',...palette}
-  const paths={}
-  const width=Math.max(...grid.map(row=>row.length))
-  const at=(x,y)=>colors[grid[y]?.[x]]
-  for(let y=-1;y<=grid.length;y++)for(let x=-1;x<=width;x++){
-    let ink=at(x,y)
-    if(!ink&&(at(x-1,y)||at(x+1,y)||at(x,y-1)||at(x,y+1)))ink=colors.k
-    if(ink)paths[ink]=(paths[ink]||'')+'M'+(x+1)+' '+(y+1)+'h1v1h-1z'
+function gearIcon(type,rarity=0,size=40){
+  const [base,face,trim]=gearShapes[type]
+  const [body,light,metal]=[
+    ['#393833','#53514a','#777266'],['#804123','#d48942','#ffdc87'],['#125a49','#56b579','#ffda7e'],
+    ['#334a7e','#92cae9','#ffdd8a'],['#593281','#cd97ff','#ffe2a2']
+  ][rarity]||['#c3521f','#ffb256','#fff5a9']
+  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" stroke="#181411" stroke-linejoin="round"><path fill="${body}" stroke-width="2.4" d="${base}"/><path fill="${light}" stroke="none" d="${face}"/><path fill="${metal}" stroke-width="1.4" d="${trim}"/></svg>`
+}
+
+const armoryGlyphs={
+  knellHammer:[
+    '.......kkk......','......kgwgk.....','.....kgwwggkk...','....kgggggrgdk..',
+    '....kkgrragrrdk.','.....kkgabagrdkk','......kkgagrrdgk','.....kgrkgrrdggk',
+    '....kgrk.kkdggk.','...kgrk....kkk..','..kgrk..........','.kgrk...........',
+    'kggk............','kbk.............','kk..............','................'],
+  tideStaff:[
+    '..........k..kk.','.........kgkkbk.','.........kgkbwk.','.........krkbbkk',
+    '.........kgkakgk','........kggggrk.','.......kgrkkk...','......kbak......',
+    '.....kgrk.......','....kgrk........','...kbak.........','..kgrk..........',
+    '.kgrk...........','kggk............','kbk.............','kk..............'],
+  reedBow:[
+    '...kk...........','...kgkk.........','...kbgdkk.......','...kkaggrk......',
+    '...k.kkrggkk....','...k...kkrrgkk..','...k.....kgbbk..','...k......kagkk.',
+    '...k.....kgbbk..','...k...kkrrgkk..','...k.kkrggkk....','...kkaggrk......',
+    '...kbgdkk.......','...kgkk.........','...kk...........','................'],
+
+  spellstaff:[
+    '..........kk....','.........kgwk...','........kbwwbk..','.......kgbaabgk.',
+    '.......kgbbbbgk.','........kgbbgk..','.......kkgggk...','......kgdkkk....',
+    '.....kgrk.......','....kgrk........','...kgrk.........','..kgrk..........',
+    '.kgrk...........','kggk............','kgk.............','.k..............'],
+  oathsteel:[
+    '.............kk.','............kwk.','...........kwbk.','..........kwbak.',
+    '.........kwbak..','........kwbak...','...kk..kwbak....','...kgkkwbak.....',
+    '....kggbak......','.....kggkk......','....krkgggk.....','...krk.kkgk.....',
+    '..krk....kk.....','.kgk............','.kk.............','................'],
+  thornshot:[
+    '....kkkk........','...kggddkk......','....kkgrrdk..kkk','......kkgrdk.kwk',
+    '........kgrkkgbk','.........kgggkk.','.........kggrk..','........kgkkgk..',
+    '.......kgk.krdk.','......kgk..krdk.','...kkkgk...kgdk.','..kbbgk....kgk..',
+    '.kbagbk...kgk...','kakkkbk..kgk....','kk..kk..kkk.....','................']
+}
+Object.assign(armoryGlyphs,{
+  Sword:armoryGlyphs.oathsteel,Bow:armoryGlyphs.thornshot,Staff:armoryGlyphs.tideStaff,
+  Axe:[
+    '.........kkk....','.......kkwwbk.k.','.....kkwwbakkgk.','....kwbbbakgrk..',
+    '....kbbbakgrkk..','...kbaakgrkawk..','...kakkgrkabwk..','...kkkgrkaabwk..',
+    '....kgrkkabbwk..','...kgrk.kbbwk...','..krdk..kkwk....','.krdk.....k.....',
+    'kgdk............','kgk.............','.k..............','................'],
+  Wand:[
+    '..........kkk...','.........kbwbk..','......b.kbwwbak.','........kabbbak.',
+    '.......kgkaakk..','.......krgkk..b.','........kggk....','.......kgkrk....',
+    '......krkkk.....','..b..krk........','....kgk.........','...krk..........',
+    '..kgk...........','.kbk............','.kk.............','................'],
+  Crossbow:[
+    '....kk..........','...kgrkk....kkk.','....krgrkk.kwwk.','.....kkgrkkbbk..',
+    '......kkgkbkk...','.....kdkgbkgk...','....kdkgbkkrgk..','...kdkgbkdkkrk..',
+    '..kdkgakdk..kgk.','.kdkrgkdk...krk.','..kgrkdk.....kgk','..krgkk......krk',
+    '.krdk.........k.','kgdk............','kgk.............','.k..............']
+})
+// Quartermaster silhouettes on a shared 16-pixel grid. Each order has its own trim.
+const regalia={
+  head:['.....kkkkkk.....','...kkabwwbakk...','..kabbbwwbbbak..','..kabbaggbbbak..','.kkagggrrgggakk.','.kabakkggkkabak.','.kaakkkggkkkaak.','.kaakkkggkkkaak.','.kabbakggkabbak.','..kaabakkkbaak..','..kkabbkkbbakk..','...kkabkkbakk...','.....kk..kk.....'],
+  chest:['..kkkk....kkkk..','.kbbbgk..kgbbbk.','kbbbaagkkgaabbbk','kggaaaagaaaaggak','kkkgabbggbbagkkk','..kabbgwwgbbak..','..kaabaggbbaak..','...kaaabbaaak...','...kgggrrgggk...','...kddrwwrddk...','..kabagrrgabak..','..kaakgkkgkaak..','..kkk.k..k.kkk..'],
+  feet:['.kkkkk...kkkkk..','.kgbbgk..kgbbgk.','.kaabk...kaabk..','.kabbk...kabbk..','.kaagk...kaagk..','.kgggk...kgggk..','.kabbbkk.kaabbkk','.kaabbbbkkaabbbk','.kggaaaakkggaaak','.kddddddkkdddddk','..kkkkkk..kkkkk.'],
+  hands:['.....kk.kk......','..kk.kbkbbkk....','..kbkkbkbbkbk...','..kabkbkbbkbk...','..kabbbbbbbk.kk.','..kaaaabbabkkbk.','...kaabggbbbak..','...kaagwwgaak...','....kabggbak....','...kgggrrgggk...','...kaaaggbbak...','...kaaaabbabk...','....kkkkkkkk....']
+}
+for(const role of ['vanguard','ranger','arcanist']){
+  for(const [slot,grid] of Object.entries(regalia)){
+    const rows=['................',...grid]
+    if(slot==='head'&&role==='arcanist')rows[0]='.......gg.......'
+    if(slot==='head'&&role==='ranger')rows[0]='..........gbbk..'
+    if(slot==='chest'&&role==='arcanist')rows.splice(-2,2,'..kaabgkkgbaak..','.kaabbgkkgbbaak.','kggggggkkggggggk')
+    armoryGlyphs[role+'_'+slot]=rows
   }
-  return 'viewBox="0 0 '+(width+2)+' '+(grid.length+2)+'" shape-rendering="crispEdges" aria-hidden="true">'+Object.entries(paths).map(([color,d])=>'<path fill="'+color+'" d="'+d+'"/>').join('')
 }
-function fishSprite(id,size){
-  if(!fishPaths.has(id))fishPaths.set(id,compileFish(fishTiles[id]||fishTiles.minnow))
-  return '<svg width="'+size+'" height="'+size+'" '+fishPaths.get(id)+'</svg>'
+// Facets use the material tint from the recipe and a silhouette for each slot.
+const jewelShapes={
+  stone:['......kkk.......','....kkwbakk.....','...kwwbbbaak....','..kbwbbbbbaak...','.kbbwbbaaaaadk..','kabbbaaaaaddddk.','kgggggggggggggk.','.kbbaaaaaadddk..','..kbbaaaadddk...','...kbbaadddk....','....kbbaadk.....','.....kbadk......','......kdk.......','.......k........'],
+  ring:['.....kkkkk......','....kwbbbak.....','...kwbbbaadk....','...kgbbaadgk....','..kgkgggggkgk...','.kggrkkkkkrggk..','kggrk.....krggk.','kgwk.......kwgk.','kggk.......kgrk.','krgk.......kgrk.','.krgk.....kgrk..','..kgrkkkkkrgk...','...krgggggrk....','....kkkkkkk.....'],
+  neck:['kgk..........kgk','.kgk........kgk.','.krk........krk.','..kgk......kgk..','...kgk....kgk...','....krkkkkrk....','.....kgwwgk.....','....kgwbbagk....','...kgwbbbaagk...','...kgbbbaadgk...','....kgbaadgk....','.....kgadgk.....','......kggk......','.......kk.......'],
+  trinket:['.......kk.......','......kggk......','..kk..kgwk..kk..','..kgkkgbbgkkgk..','...kgbbwwbbgk...','..kgabbwbbaagk..','kkgbbbwwwbbbggkk','kggabbwwbbbaaggk','.kkgaabbbaadgkk.','...kgaaaaadgk...','..kgkkgddgkkgk..','..kk..kggk..kk..','......kgrk......','.......kk.......']
+}
+const apothecaryShapes={
+  bloom:['......kkk.......','...kkkwwbkkk....','..kwbbwbabbwk...','..kbbbagabbak...','...kbagwgabk....','..kwbbgggbbak...','..kbbabbabbbk...','...kkkaabkkk....','.kkk..kak...kkk.','.kwggkkrk.kkgwk.','..kaggrrkkggak..','...kkarrgakk....','.....krgkk......','.....krk........','.....kk.........'],
+  fern:['...........kkk..','..........kbwk..','......kk.kbbak..','......kbkabkk...','.....kabkgkkkk..','...kkkabgkbbwk..','...kbkaggbakk...','..kabbggkkk.....','..kkkgakgggak...','.kkkagkkkakk....','.kgggkagk.......','..kkgkggak......','...kgkkakk......','..krk...........','.kkk............'],
+  cap:['......kkk.......','....kkbwbkk.....','...kwwbbbwbk....','..kbbbbabbabk...','.kabbwbbbaabak..','kbaaaaaaaaadddk.','kgggggggggggggk.','.kkkkrwwrkkkk...','.....kwwrk..kk..','....kwwgrkkgbbk.','....kwgrkbggaak.','..kkkwgrkkggrk..','.kggkrrrkkrrkk..','..kkggggggkk....'],
+  spire:['......kk........','.....kwbk.......','....kwbbak......','.....kabkbk.....','...kwbbkbwak....','...kaabkabk.....','..kwbbkbwbak....','...kbbkabak.....','....kkgkk..kkk..','..kk.krk.kkgwk..','.kwgkkrkkggak...','..kaggrgakk.....','...kkkrkk.......','.....kgk........','.....kk.........'],
+  bell:['....kkkkk.......','...kgggagkk.....','..kgrkkkrggkk...','..krkkbbkkrgak..','..krkbbwbkkakk..','..krkbbbaak.....','..krkbbbaak.....','..kkbwbabaak....','..kbbbaaaaak....','...kkkgkgkk.....','..kk..kgk.......','.kwgkkkrk..kkk..','..kaggkrkkggwk..','...kkgrgggakk...','.....krkkk......'],
+  fury:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','.....kwddak.....','....kwddddak....','...kwddabbaak...','..kwdbbbbaaaak..','..kwbbbbbbaaak..','..kbbwbbbbaaak..','..kbbbbbbbaaak..','..kabbbbbaaaak..','...kaaaaaaaak...','....kkkkkkkk....'],
+  guard:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','...kkwwddakkk...','..kwddddddddak..','..kwbbbbbbbaak..','..kwbbgggbbaak..','..kbbbgwgbbaak..','..kggggwgggggk..','..kabbgggbbaak..','..kabbbaaaaadk..','..kggggggggggk..','...kkkkkkkkkk...'],
+  renew:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','.....kwddak.....','.....kwddak.....','....kwbbbaak....','....kwbbbaak....','...kwbbgbaaak...','...kbbgwgbaak...','..kbbggwggbaak..','..kabbgwgbaadk..','.kaabbbgbaaaadk.','.kggggggggggggk.','..kkkkkkkkkkkk..']
+}
+function armoryGlyph(id,size){
+  const item=globalThis.IthraData.items[id]
+  const grid=item?.sprite?apothecaryShapes[item.sprite]:item?.tint?jewelShapes[item.slot||'stone']:armoryGlyphs[id]
+  if(!grid)return ''
+  const colors={k:'#100e18',g:'#f8c667',r:'#ae6035',d:'#713128',w:'#fffded',a:'#436fbc',b:'#89e4ff'}
+  if(item?.tint)Object.assign(colors,{b:item.tint,a:item.tint.replace(/[0-9a-f]{2}/gi,v=>Math.round(parseInt(v,16)*.59).toString(16).padStart(2,'0')),d:'#36244a'})
+  if(item?.sprite&&!item.potion)Object.assign(colors,{r:'#568e47',g:'#bbdb58'})
+  if(id.startsWith('vanguard_'))Object.assign(colors,{a:'#576681',b:'#b1c6da',r:'#bd3331'})
+  if(id.startsWith('arcanist_'))Object.assign(colors,{a:'#6942a1',b:'#bd8fee',g:'#60ebfe'})
+  if(id.startsWith('ranger_'))Object.assign(colors,{a:'#235e4b',b:'#68be76',g:'#efb669'})
+  if(['knellHammer','tideStaff','reedBow'].includes(id))Object.assign(colors,{a:'#16838c',b:'#69ffe1'})
+  return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${Object.entries(colors).map(([key,color])=>{
+    let path=''
+    grid.forEach((row,y)=>[...row].forEach((v,x)=>{if(v===key)path+='M'+x+' '+y+'h1v1h-1Z'}))
+    return `<path fill="${color}" d="${path}"/>`
+  }).join('')}</svg>`
 }
 
 
@@ -1001,12 +1048,77 @@ function modal(title,html) {
 }
 
 
+// ui/tools.js
+
+
+
+
+const silhouettes={
+  mining:'..wwmm/....mmmd/......dmmd/......ghmmd/.....gh..dm/....gh....d/...gh/..gh/.gh/gg',
+  fishing:'.......wmmm/......wm..s/.....wm...s/....wm....s/...wm.....s/...gh.....s/..gmmd....g/.ghwmd...gd/gh.dd.....g/g',
+  smithing:'....wwm/....wmmm/...dmggmm/....dmggmw/....ghdmmw/...gh..dm/..gh/.gh/gd',
+  cooking:'.....wwmm/....wmddmm/...wmddggdm/...mddgwgdm/...mdddgddm/...dmddddm/..ghdmmmd/.gh/gh/g',
+  herbalism:'...wwmm/......mmm/.......dmm/........wm/.......wmm/......wmm/....gmmmd/...ghdd/..gh/.gh/gd',
+  alchemy:'...gggg/...dmm/....wm/....wm/...wmmmss/..wmddmm.s/.wmgwwgmm.s/.wmggggdm.g/.dmgggddm/..dddddd',
+  jewels:'....wgggg/...gwmmssg/..gwmwsdmsg/..gmswdmmsg/..gsdmmmsg/...gsmmmg/..ghdggg/.gh/gh/g'
+}
+const toolArt=new Map()
+function sprite(key,i,size){
+  const id=key+i
+  if(!toolArt.has(id)){
+    const m=['#98a0a9','#df8255','#bdcfe0','#76aace','#65e8c1','#b69efa','#ff576b','#ffc84b'][i]
+    toolArt.set(id,compileTile(silhouettes[key].replaceAll('/','\n'),{m,d:'#504861',w:'#fff9da',g:i===7?'#68ffdb':'#efa651',h:'#914831',s:'#74def8'}))
+  }
+  return `<svg width="${size}" height="${size}" ${toolArt.get(id)}</svg>`
+}
+function benefit(s,d,key,i){
+  const step=toolInterval(s,key,i)
+  if(!step)return 'Standard speed'
+  const bonus=key==='fishing'?i+'% Lanternfin chance':d.tools[key].effect+' every '+step
+  return '−'+d.tools[key].tiers[i].speed+'% time · '+bonus
+}
+function toolShortcut(s,d,key){
+  const i=toolRank(s,key),tool=d.tools[key]
+  return `<button data-page="workshop" data-prof="${key}"><span>${tool.tiers[i].name} ${tool.type}</span><small>${benefit(s,d,key,i)}</small>${sprite(key,i,28)}</button>`
+}
+function drawTools(s,d,key){
+  const scroll=el('toolRack')?.scrollLeft||0
+  const {type,tiers,trials}=d.tools[key],i=toolRank(s,key),offer=toolOffer(s,d,key)
+  const menu=Object.entries(d.tools).map(([k,t])=>{
+    const rank=toolRank(s,k)
+    return `<button data-page="workshop" data-prof="${k}" aria-pressed="${key===k}">${sprite(k,rank,34)}<span>${d.skills[k].name}<small>${t.tiers[rank].name} ${t.type}</small></span><b>${rank+1}/8</b></button>`
+  }).join('')
+  let deal='<h2>Legendary tool complete</h2>'
+  if(offer){
+    const {next,inputs,ready,trial,stage}=offer
+    const row=(name,n,need,art)=>`<div class="between"><span>${art} ${name}</span><strong class="${n>=need?'plus':'minus'}">${n} / ${need}</strong></div>`
+    deal=`<h2>${trial?trial.name:next.name+' '+type}</h2><p>${benefit(s,d,key,i+1)}</p>
+      ${row(d.skills[key].name,level(s.xp[key]),next.level,icon(d.skills[key].icon,24))}
+      ${trial?row(d.dungeons[trial.zone].name+' marks',dungeonMarks(s,trial.zone),trial.marks,icon('seal',24)):''}
+      ${Object.entries(inputs).map(([id,n])=>row(d.items[id].name,s.items[id],n,icon(d.items[id].icon,24))).join('')}
+      <button class="wide primary" data-improve="${key}" data-rank="${i}" data-stage="${stage}" ${ready?'':'disabled'}>${trial?'Turn in · '+(stage+1)+' / 3':next.price?'Buy · '+coins(next.price,false):'Craft & equip'}</button>
+      <small>${trial?'Each stage spends the listed marks and materials. Complete all three to equip the legendary tool.':next.price?'Sold by the Highmere toolwright.':'Crafting consumes the materials shown.'}</small>`
+  }
+  const ladder=tiers.map((t,r)=>`<div class="between" ${r===i?'aria-current="true"':''}><span>${sprite(key,r,26)} ${t.name}</span><small>Lv. ${t.level} · −${t.speed}% ${r<=i?'✓':''}</small></div>`).join('')
+  el('workshop').innerHTML=`<div class="skillHead"><h1>Profession tools</h1></div>
+    <div class="toolGrid"><div class="toolRack" id="toolRack">${menu}</div>
+    <section class="frame toolBench"><div class="toolHero">${sprite(key,i,66)}<div><small>Highmere · Equipped</small><h2>${tiers[i].name} ${type}</h2>${benefit(s,d,key,i)}</div></div>
+    ${deal}<button data-page="${key}">Open ${d.skills[key].name}</button></section>
+    <section class="frame toolPath"><h2>${type} progression</h2>${ladder}
+    <small>Shared by all heroes. Tools switch automatically, including offline. Times round to 0.1s. Milestones count separately for each recipe or resource.</small>
+    <h3>Legendary trials</h3>${trials.map((t,j)=>`<small>${i===7||j<(s.trials[key]||0)?'✓ ':''}${t.name} · ${t.marks} ${d.dungeons[t.zone].name} marks</small>`).join('')}</section></div>`
+  el('toolRack').scrollLeft=scroll
+}
+
+
 // ui/finder.js
+
 
 
 
 // A destination only opens a preview. Starting an action always takes another click.
 const destinations=[
+  ['workshop','Profession tools','anvil'],
   ['hunts','Combat','ui-adventuring'],['inventory','Inventory','ui-inventory'],
   ['equipment','Equipment','ui-equipment'],['classes','Hero roster','helm'],
   ['dungeons','Dungeons','ui-dungeons'],['home','Adventuring','compass'],
@@ -1032,7 +1144,7 @@ function finderResults(s,d,query){
       const label=a.rooms?a.name:a.foe.name
       add(label,(a.rooms?'Dungeon':d.zones[a.zone].name)+' · Lv. '+a.foe.level,a.foe.art+'.png',a.rooms?'data-page="dungeons"':'data-hunts-key="'+a.zone+'"',a.foe.name)
     }else if(d.skills[a.skill].cap){
-      const info=a.inputs?' · '+craftLimit(s,a)+' ready':''
+      const info=a.inputs?' · '+craftLimit(s,a,id)+' ready':''
       add(a.label||a.name,d.skills[a.skill].name+' · Lv. '+a.level+info,a.icon,'data-resource="'+id+'"',a.name+' '+Object.keys(a.inputs||{}).map(k=>d.items[k].name).join(' '))
     }
   }
@@ -1050,7 +1162,7 @@ function professionHeading(s,d,skill){
   const next=Object.values(d.actions).filter(a=>a.skill===skill&&a.level>rank).sort((a,b)=>a.level-b.level)[0]
   const target=next?.level||info.cap
   const gap=skillCurve(skill)[target]-s.xp[skill]
-  return `<div class="workHeading"><h1>${icon(info.icon,32)}${info.name}</h1>
+  return `<div class="workHeading"><h1>${icon(info.icon,32)}${info.name}</h1>${toolShortcut(s,d,skill)}
    <button data-command="unlocks"><span>${next?'Next · '+(next.label||next.name):gap?'Next · Max level':'Max level reached'}</span>
    <small>Lv. ${target}${gap>0?' · '+fmt(gap,false)+' XP left':''}</small>${icon('right',14)}</button></div>`
 }
@@ -1165,7 +1277,7 @@ function sellOffer(s,d,offer){
 // Reserve inventory as the recipe tree is traversed. Only deterministic sources can
 // be scheduled. A rare drop or a combat ingredient must already be in the bag.
 function planBatch(s,d,recipe,amount){
-  const stock={...s.items},steps=[],missing={},sources={}
+  const planned={},stock={...s.items},steps=[],missing={},sources={}
   for(const [id,a] of Object.entries(d.actions)){
     if(a.province||a.region)continue
     if(a.outputs?.length===1)sources[a.outputs[0]]=id
@@ -1173,12 +1285,30 @@ function planBatch(s,d,recipe,amount){
   }
   function produce(id,left){
     const a=d.actions[id]
+    const offset=planned[id]||0
+    planned[id]=offset+left
+    const required=1+paidCrafts(s,a,id,left-1,offset)
     for(const [key,n] of Object.entries(a.inputs||{})){
-      const use=Math.min(stock[key],n*left)
+      const use=Math.min(stock[key],n*required)
       stock[key]-=use
-      const need=n*left-use
+      const need=n*required-use
+      stock[key]+=n*(required-paidCrafts(s,a,id,left,offset))
       if(!need)continue
-      if(sources[key])produce(sources[key],need)
+      if(sources[key]){
+        const source=sources[key],skill=d.actions[source].skill
+        let amount=need
+        if(["mining","herbalism"].includes(skill)){
+          const done=s.counts[source]+(planned[source]||0)
+          let lo=1
+          while(lo<amount){
+            const mid=Math.floor((lo+amount)/2)
+            if(mid+toolExtras(s,skill,done,mid)>=need)amount=mid
+            else lo=mid+1
+          }
+          stock[key]+=amount+toolExtras(s,skill,done,amount)-need
+        }
+        produce(source,amount)
+      }
       else missing[key]=(missing[key]||0)+need
     }
     const last=a.inputs?steps.at(-1):steps.find(step=>step.id===id)
@@ -1228,6 +1358,7 @@ function gatherRegion(s,d,key,count,pay){
 
 
 // ui/organizer.js
+
 
 
 
@@ -1302,7 +1433,7 @@ function queueWindow(s,d,refresh=false){
   const order=s.queue[0],running=s.scheduled&&s.running
   const rows=s.queue.map(({id,left},i)=>{
     const a=d.actions[id],reason=i?'':blockReason(s,d,id)
-    const inputs=Object.entries(a.inputs||{}).map(([k,n])=>fmt(n*left,false)+' × '+d.items[k].name).join(' · ')
+    const inputs=Object.entries(a.inputs||{}).map(([k,n])=>fmt(n*(1+paidCrafts(s,a,id,left-1)),false)+' × '+d.items[k].name).join(' · ')
     return `<div class="orderRow"><span>${i+1}</span><div><b>${a.name}</b><small>${fmt(left,false)} ${a.rooms?'clears':a.foe?'kills':'actions'} left${!i&&running?' · Running':''}</small>
       ${inputs?'<small>'+inputs+'</small>':''}${reason?'<small class="minus">'+reason+'</small>':''}</div>
       ${i&&(!running||i>1)?'<button data-earlier="'+i+'" aria-label="Move earlier">↑</button>':''}
@@ -1424,7 +1555,7 @@ function batchPreview(s,d,id,n,append,commit){
   }
   const total=steps.reduce((ms,{id,left})=>{
     const a=d.actions[id]
-    return ms+left*(a.skill==='mining'?miningPeriod(a,s,d):duration(a))
+    return ms+left*(workPeriod(a,s,d))
   },0)
   const choices=[1,5,10,50,100].map(count=>`<button data-plan-batch="${id}" data-amount="${count}" aria-pressed="${n===count}">×${count}</button>`).join('')
   const rows=steps.map(({id,left},i)=>{
@@ -1664,6 +1795,7 @@ function recoverAtRest(h,ms,health){
 
 
 
+
 // Retain the last five active minutes per activity, excluding pauses and catch-up.
 function paceTracker(){
   const samples=new Map(),session=new Map()
@@ -1691,7 +1823,7 @@ function paceTracker(){
     const key=a.skill,xp=s.xp[key],{rank,goal}=xpProgress(xp,s.options.virtual,key)
     const cap=!goal||rank>=d.skills[key].cap
     const t=samples.get(scoped(s.active,key,s.role)),points=a.foe?combatGain(a,xp):rewards(a).xp
-    const ms=a.foe?killPeriod(a,s.xp[key],attributes(s.equipped,d,s),s.size):key==='mining'?miningPeriod(a,s,d):duration(a)
+    const ms=a.foe?killPeriod(a,s.xp[key],attributes(s.equipped,d,s),s.size):workPeriod(a,s,d)
     const live=t?.total>0&&t.time>0
     const rate=cap?0:live?t.total*3600000/Math.min(300000,t.time):points*3600000/ms
     const need=Math.ceil((goal-xp)/points)
@@ -1749,6 +1881,7 @@ function fieldRecords(s,d){
   for(const v of Object.values(d.city.vendors))for(const id in v.stock)source(id,v.name)
   for(const id in d.mining.finds)source(id,'Mining')
   source('riverPearl','Fishing')
+  source('lanternfin','Fishing · Copper rod or better')
   for(const q of Object.values(d.quests))source(q.item,q.title)
   const items=[]
   for(const [id,item] of Object.entries(d.items)){
@@ -2284,6 +2417,7 @@ function inventoryFilter(field){
 
 
 
+
 let pattern
 function openForge(s,d,skill){
   pattern=d.actions[s.active]?.skill===skill?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill===skill)
@@ -2297,14 +2431,14 @@ function drawForge(s,d,skill){
   const rank=level(s.xp[skill]),{cap,name}=d.skills[skill]
   const a=d.actions[pattern],running=s.running&&s.active===pattern
   const restricted=a.province&&standing(s,d,a.province).rank<2
-  const limit=restricted?0:craftLimit(s,a),locked=rank<a.level
+  const limit=restricted?0:craftLimit(s,a,pattern),locked=rank<a.level
   const recipes=Object.entries(d.actions).filter(([,r])=>r.skill===skill)
   const tabs=[...new Set(recipes.map(([,r])=>r.category))].map(group=>{
     const first=recipes.find(([,r])=>r.category===group)[0]
     return `<button data-pattern="${first}" aria-pressed="${group===a.category}">${group}</button>`
   }).join('')
   const list=recipes.filter(([,r])=>r.category===a.category).sort((x,y)=>x[1].level-y[1].level).map(([id,r])=>
-    `<button data-pattern="${id}" aria-pressed="${pattern===id}">${icon(r.icon,35)}<span>${r.label}<small>Lv. ${r.level} · ${duration(r)/1000}s</small></span><small>${rank<r.level||r.province&&standing(s,d,r.province).rank<2||r.plan&&!s.items[r.plan]?icon('lock',15):s.active===id&&s.running?icon('play',16):'×'+craftLimit(s,r)}</small></button>`).join('')
+    `<button data-pattern="${id}" aria-pressed="${pattern===id}">${icon(r.icon,35)}<span>${r.label}<small>Lv. ${r.level} · ${workPeriod(r,s,d)/1000}s</small></span><small>${rank<r.level||r.province&&standing(s,d,r.province).rank<2||r.plan&&!s.items[r.plan]?icon('lock',15):s.active===id&&s.running?icon('play',16):'×'+craftLimit(s,r)}</small></button>`).join('')
   const ingredients=Object.entries(a.inputs).map(([id,n])=>`<div class="between"><span title="${d.items[id].description}">${icon(d.items[id].icon,26)}${d.items[id].name}</span><b class="${s.items[id]<n?'short':''}">${s.items[id]} / ${n}</b></div>`).join('')
   const mastery=d.forge.mastery.filter(n=>s.counts[pattern]>=n).length-1
   const weights=qualityWeights(s.counts[pattern],d)
@@ -2320,7 +2454,7 @@ function drawForge(s,d,skill){
     <section class="frame"><div class="between mineTitle"><h2>Recipes</h2><b>Level ${rank} / ${cap}</b></div>
       <div class="forgeTabs">${tabs}</div><div class="veins" id="${listId}">${list}</div></section>
     <section class="frame">
-      <div class="illustration anvilScene">${scenery('forge')}${icon(a.icon,74)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:a.xp} XP · ${duration(a)/1000}s</span></div>
+      <div class="illustration anvilScene">${scenery('forge')}${icon(a.icon,74)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:a.xp} XP · ${workPeriod(a,s,d)/1000}s</span></div>
       <div class="mineInfo"><div class="between"><h2>Materials</h2><small>${limit} available crafts</small></div>
       ${boss?'<b class="'+(missing?'short':'')+'">'+(missing?'Plans from '+boss.name+' · '+lootChance(boss.plan.weight)+' per kill':'Plans learned · '+boss.name)+'</b>':''}
       ${a.province?'<button class="wide" data-preview="'+a.province+'">'+a.localName+' · '+(restricted?'Trusted required':'Gather materials')+'</button>':''}
@@ -2478,7 +2612,7 @@ function trainingAction(s,d,key,verb,id){
 
 
 const SAVE_KEY='ithra.wayfinding'
-const VERSION=28
+const VERSION=29
 function emptyTable(source) {
   return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
@@ -2494,7 +2628,7 @@ function startingItems(data){
   return items
 }
 function fresh(data,now=Date.now()) {
-  return {version:VERSION,flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
+  return {version:VERSION,tools:{},trials:{},flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
     xp:emptyTable(data.skills),items:startingItems(data),equipped:emptySlots(data),counts:emptyTable(data.actions),copper:0,
     options:{theme:'midnight',compact:true,autosave:balance.autosave,cap:balance.defaultCap,
       virtual:false,confirmSell:true}}
@@ -2593,7 +2727,8 @@ const migrations={
   24: old=>({...old,version:25}),
   25: old=>({...old,version:26,spentMarks:{}}),
   26: old=>({...old,version:27,xp:{jewels:0,...old.xp}}),
-  27: old=>({...old,version:28,flasks:{}})
+  27: old=>({...old,version:28,flasks:{}}),
+  28: old=>({...old,version:29,tools:{},trials:{}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -2659,6 +2794,14 @@ function restore(raw,data) {
   const action=data.actions[v.active]
   guard(!action?.zone || v.active===v.target)
   clean.pick=number(v.pick,data.mining.picks.length-1)
+  for(const field of ['tools','trials']){
+    guard(v[field]&&typeof v[field]==='object'&&!Array.isArray(v[field]))
+    for(const [key,n] of Object.entries(v[field])){
+      guard(Object.hasOwn(data.tools,key)&&!(field==='tools'&&key==='mining'))
+      clean[field][key]=number(n,field==='tools'?data.tools[key].tiers.length-1:data.tools[key].trials.length-1)
+    }
+  }
+  for(const key in clean.trials)guard((key==='mining'?clean.pick:clean.tools[key])===data.tools[key].tiers.length-2)
   guard(v.food==='ration'||(typeof v.food==='string'&&data.items[v.food]?.heal))
   clean.food=v.food
   guard(v.flasks&&typeof v.flasks==='object'&&!Array.isArray(v.flasks))
@@ -2682,7 +2825,7 @@ function restore(raw,data) {
     return id
   })
   const stats=fightStats(action?.foe,number(v.xp?.adventuring??0),attributes(clean.equipped,data,clean))
-  clean.elapsed=number(v.elapsed,action?.foe?stats.swing-1:(action?.skill==='mining'?miningPeriod(action,clean,data):action?duration(action):1)-1)
+  clean.elapsed=number(v.elapsed,action?.foe?stats.swing-1:(action?workPeriod(action,clean,data):1)-1)
   if(action?.foe){
     const room=number(v.hunt?.room,action.rooms? action.rooms.length-1 : 0)
     clean.hunt=restoreHunt(v.hunt,action.rooms?.[room]||action.foe,stats,encounterSize(action,clean.size,room),technique(data,clean))
@@ -2734,6 +2877,7 @@ function restore(raw,data) {
   guard(clean.xp.jewels<=curve[data.skills.jewels.cap])
   guard(clean.xp.smithing<=curve[data.skills.smithing.cap])
   guard(clean.xp.mining<=curve[data.skills.mining.cap] && clean.items.pebble<=1)
+  for(const [key,n] of Object.entries(clean.tools))guard(level(clean.xp[key])>=data.tools[key].tiers[n].level)
   guard(level(clean.xp.mining)>=data.mining.picks[clean.pick].level)
   if(action?.level)guard(level(clean.xp[action.skill],false,action.skill)>=action.level)
   if(clean.target){
@@ -2971,7 +3115,7 @@ function createGame(state,data,bus) {
       const id=state.active,a=data.actions[id],order=state.scheduled&&state.queue[0]
       let slice=time
       if(!a.foe&&(order||a.inputs)){
-        const period=a.skill==='mining'?miningPeriod(a,state,data):duration(a)
+        const period=workPeriod(a,state,data)
         const n=Math.min(order?order.left:Infinity,a.inputs?craftLimit(state,a):Infinity)
         if(!n){state.running=false;bus.emit('queue',id);break}
         slice=Math.min(time,n*period-state.elapsed-state.remainder)
@@ -3029,7 +3173,7 @@ function createGame(state,data,bus) {
     }
     else {
       if(state.hunt.injury||state.hunt.foodClock)recoverAtRest(state.hunt,msFixed,fightStats(null,state.xp.adventuring,gear).health)
-      const period=key==='mining'?miningPeriod(action,state,data):duration(action)
+      const period=workPeriod(action,state,data)
       state.elapsed+=msFixed
       count=Math.floor(state.elapsed/period)
       state.elapsed%=period
@@ -3058,7 +3202,7 @@ function createGame(state,data,bus) {
     }
     // A material stack can empty only on the last craft. Resolve earlier
     // qualities before releasing that slot, just as individual ticks do.
-    const split=action.outputs?.length>1&&count>1&&Object.entries(action.inputs).some(([id,n])=>state.items[id]===n*count)
+    const split=action.outputs?.length>1&&count>1&&Object.entries(action.inputs).some(([id,n])=>state.items[id]===n*paidCrafts(state,action,state.active,count))
     if(split){
       pay.items=craftBatch(state,action,count-1,data)
       for(const [id,n] of Object.entries(pay.items))storeItem(state,data,id,n)
@@ -3074,6 +3218,11 @@ function createGame(state,data,bus) {
     if(key==='herbalism')pay.items[state.active]=apothecaryYield(data,state.counts[state.active],count)
     if(key==='fishing')fishingDrops(state,data,count,pay.items)
     if(key==='mining')miningDrops(state,data,count,pay.items)
+    if(['mining','herbalism','alchemy','cooking'].includes(key)){
+      const output=action.outputs?.[0]||state.active
+      pay.items[output]+=toolExtras(state,key,state.counts[state.active],count)
+    }
+    if(action.inputs)pay.consumed=paidCrafts(state,action,state.active,count)
     state.xp[key]+=pay.xp
     state.copper+=pay.copper
     if(action.region)gatherRegion(state,data,action.region,count,pay)
@@ -3106,16 +3255,28 @@ function createGame(state,data,bus) {
     bus.emit('change',state.active)
     return true
   }
-  function upgradePick(index){
-    const pick=data.mining.picks[index]
-    if(!pick || index!==state.pick+1 || level(state.xp.mining)<pick.level || state.copper<pick.price)return false
+  function upgradeTool(key,rank,stage){
+    const deal=toolOffer(state,data,key)
+    if(!deal?.ready||deal.rank!==rank||deal.stage!==stage)return false
+    const {trial,inputs,next}=deal
     const a=data.actions[state.active]
-    const fraction=a?.skill==='mining'?state.elapsed/miningPeriod(a,state,data):0
-    state.pick=index
-    state.copper-=pick.price
-    if(fraction)state.elapsed=Math.floor(fraction*miningPeriod(a,state,data)/balance.tick)*balance.tick
+    const fraction=a?.skill===key?state.elapsed/workPeriod(a,state,data):0
+    for(const [id,n] of Object.entries(inputs))state.items[id]-=n
+    state.copper-=next.price
+    if(trial)state.spentMarks[trial.zone]=(state.spentMarks[trial.zone]||0)+trial.marks
+    if(trial&&stage+1<data.tools[key].trials.length)state.trials[key]=stage+1
+    else{
+      delete state.trials[key]
+      if(key==='mining')state.pick++
+      else state.tools[key]=rank+1
+      if(fraction)state.elapsed=Math.floor(fraction*workPeriod(a,state,data)/balance.tick)*balance.tick
+    }
+    if(a?.inputs&&!craftLimit(state,a))state.running=false
     bus.emit('change',state.active)
     return true
+  }
+  function upgradePick(index){
+    return index<=3&&upgradeTool('mining',index-1,0)
   }
   function bulk(offer){
     if(!sellOffer(state,data,offer))return false
@@ -3131,7 +3292,7 @@ function createGame(state,data,bus) {
     bus.emit('change',state.active)
     return true
   }
-  return {runQueue,bulk,manage,eat,choose,pause,advance,equip,train,specialize,trade,upgradePick}
+  return {runQueue,bulk,manage,eat,choose,pause,advance,equip,train,specialize,trade,upgradePick,upgradeTool}
 }
 
 
@@ -3224,7 +3385,8 @@ function debugEdit(state,d,key,value,item){
       s.elapsed=s.remainder=0
       s.hunt=newHunt()
     }
-    if(d.mining.picks[s.pick].level>level(s.xp.mining))s.pick=0
+    if(d.mining.picks[s.pick].level>level(s.xp.mining)){s.pick=0;delete s.trials.mining}
+    if(s.tools[key]&&d.tools[key].tiers[s.tools[key]].level>value){delete s.tools[key];delete s.trials[key]}
     message=skill.name+' set to level '+value
   }else if(key==='gold'){
     s.copper+=value*balance.gold
@@ -3281,7 +3443,7 @@ function pickShop(s,data){
   const pick=data.mining.picks[s.pick],next=data.mining.picks[s.pick+1]
   const locked=next&&level(s.xp.mining)<next.level
   return `<div class="pickShop">${icon('pick',36)}<div><b>${pick.name} pickaxe</b><small>${next?'Next · '+next.name+' pickaxe · Mining '+next.level+' · '+next.speed+'% shorter swings':'Fully upgraded'}</small></div>
-    ${next?`<button data-upgrade="${s.pick+1}" ${locked||s.copper<next.price?'disabled':''}>Upgrade ${coins(next.price,false)}</button>`:''}</div>`
+    ${next&&!next.price?'<button data-page="workshop" data-prof="mining">Toolwright</button>':next?`<button data-upgrade="${s.pick+1}" ${locked||s.copper<next.price?'disabled':''}>Upgrade ${coins(next.price,false)}</button>`:''}</div>`
 }
 function drawMine(s,data,visible){
   const rank=level(s.xp.mining),cap=data.skills.mining.cap
@@ -3548,7 +3710,7 @@ function drawCity(s,data){
     ${questPanel(s,data,stall,asking)}
     <div class="counter between"><h2>${shop.keeper}</h2>${coins(s.copper,false,true)}</div>
     ${stall==='goods'&&mode==='buy'?bagOffer(s,data):''}
-    ${shop.gear&&mode==='buy'?pickShop(s,data):''}
+    ${shop.gear&&mode==='buy'?pickShop(s,data)+'<button class="wide" data-page="workshop">Highmere toolwright · All professions</button>':''}
     <div class="tradeTools between"><div>${['buy','sell'].map(k=>`<button data-mode="${k}" aria-pressed="${mode===k}">${k==='buy'?'Buy':'Sell'}</button>`).join('')}</div>
     <div>${choices}</div></div>
     ${mode==='sell'?'<button class="wide" data-bulk="yes">Sell by rarity</button>':''}
@@ -3598,6 +3760,7 @@ function cityClick(b,s,data,game){
 
 
 
+
 function drawHud(s,data,skill){
   const n=v=>fmt(v,s.options.compact)
   const xp=s.xp[skill],{rank,goal,ratio}=xpProgress(xp,s.options.virtual,skill)
@@ -3619,12 +3782,12 @@ function drawHud(s,data,skill){
   }
   if(a.foe?.rare){el('rates').textContent='Rare encounter · One victory per sighting';return}
   if(a.inputs){
-    el('rates').textContent=n(Math.floor(3600000/a.durationMs))+(a.skill==='cooking'?' batches/h · ':' crafts/h · ')+n(s.counts[s.active])+' completed'
+    el('rates').textContent=n(Math.floor(3600000/workPeriod(a,s,data)))+(a.skill==='cooking'?' batches/h · ':' crafts/h · ')+n(s.counts[s.active])+' completed'
     return
   }
-  if(a.skill==='herbalism'){el('rates').textContent=n(Math.floor(3600000/duration(a)))+' gathers/h';return}
+  if(a.skill==='herbalism'){el('rates').textContent=n(Math.floor(3600000/workPeriod(a,s,data)))+' gathers/h';return}
   if(a.skill==='fishing'){
-    const casts=Math.floor(3600000/duration(a))
+    const casts=Math.floor(3600000/workPeriod(a,s,data))
     el('rates').textContent=n(casts)+' casts/h'
     return
   }
@@ -3665,7 +3828,7 @@ function catchUp(state,now,advance) {
     if(result){
       log.push(result)
       for(const [id,n] of Object.entries(result.items))collected[id]=(collected[id]||0)+n
-      for(const [id,n] of Object.entries(inputs||{}))used[id]=(used[id]||0)+n*result.count
+      for(const [id,n] of Object.entries(inputs||{}))used[id]=(used[id]||0)+n*(result.consumed??result.count)
     }
     for(const [id,n] of Object.entries(food||{}))used[id]=(used[id]||0)+n
   })
@@ -3676,6 +3839,7 @@ function catchUp(state,now,advance) {
 
 
 // ui/apothecary.js
+
 
 
 
@@ -3724,7 +3888,7 @@ function drawBench(s,d,skill){
     <div class="veins botanical" id="${listId}">${list}</div></section>
     <section class="frame"><div class="botanicalScene" style="background-image:linear-gradient(#121a23a3,#07121ce6),url(art/${d.zones[region].art}.png)">
     <small>${d.zones[region].name}</small>${icon(item.icon,90)}<h2>${a.label}</h2>
-    <span>Lv. ${a.level} · +${rank===cap?0:a.xp} XP · ${duration(a)/1000}s · ${s.items[id]} in bag</span></div>
+    <span>Lv. ${a.level} · +${rank===cap?0:a.xp} XP · ${workPeriod(a,s,d)/1000}s · ${s.items[id]} in bag</span></div>
     <div class="mineInfo"><b>${brew?item.description:'Gather one '+a.label+' per action.'}</b>
     <div class="track" role="progressbar" aria-label="${name} progress"><i id="${skill}Fill" data-recipe="${id}"></i></div>
     <button class="wide ${running?'stop':'primary'}" data-route="${id}" ${need&&!running?'disabled':''}>${running?'Pause':need||a.name}</button>
@@ -3840,6 +4004,7 @@ function quartermaster(s,d,role,review){
 
 
 
+
 const cycles=a=>Math.floor(3600000/duration(a))
 function routeCards(data) {
   return Object.entries(data.actions).filter(([,a])=>a.skill==='wayfinding'&&!a.region).map(([id,a])=>`
@@ -3862,7 +4027,7 @@ function updateTimer(s,data) {
     timerFill(el('progress'),s.elapsed,speed,!s.hunt.respawn)
     return
   }
-  const period=a?.skill==='mining'?miningPeriod(a,s,data):a?duration(a):1
+  const period=a?workPeriod(a,s,data):1
   if(a?.skill==='cooking'&&!el('cooking').hidden&&el('cookFill')?.dataset.recipe===s.active)timerFill(el('cookFill'),s.elapsed,period,true)
   if((a?.skill==='herbalism'||a?.skill==='alchemy')&&!el(a.skill).hidden){
     const fill=el(a.skill+'Fill')
@@ -3965,6 +4130,7 @@ function navigation(data){
     <button data-page="dungeons">${icon('ui-dungeons',27)} Dungeons</button>
     ${skill('wayfinding','home','levelNav')}
     <h3>Professions</h3>
+    <button data-page="workshop">${icon('anvil',26)} Profession tools</button>
     ${skill('mining','mining','mineNav')}${skill('fishing','fishing','fishNav')}${skill('cooking','cooking','cookNav')}${skill('smithing','smithing','smithNav')}${skill('jewels','jewels','jewelNav')}
     ${skill('herbalism','herbalism','herbalismNav')}${skill('alchemy','alchemy','alchemyNav')}
     <h3>Highmere</h3>
@@ -4449,6 +4615,7 @@ function updateFight(s,data){
 
 
 
+
 let shoal
 function openFishing(s,d,id){
   shoal=id||(d.actions[s.active]?.skill==='fishing'?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill==='fishing'))
@@ -4463,7 +4630,7 @@ function drawFishing(s,d,visible){
   const list=d.fishing.waters.map((water,i)=>{
     const entries=Object.entries(d.actions).filter(([,v])=>v.skill==='fishing'&&v.water===i)
     return `<h3>${water}</h3>`+entries.map(([key,v])=>`<button data-shoal="${key}" aria-pressed="${key===shoal}" title="${water}">
-      ${icon(v.icon,44)}<span>${v.label}<small>${duration(v)/1000}s · ${fmt(s.counts[key],false)} casts</small></span>
+      ${icon(v.icon,44)}<span>${v.label}<small>${workPeriod(v,s,d)/1000}s · ${fmt(s.counts[key],false)} casts</small></span>
       <small>${rank<v.level?icon('lock',13):key===s.active&&s.running?icon('play',14):''} Lv. ${v.level}</small></button>`).join('')
   }).join('')
   el('fishing').innerHTML=`${professionHeading(s,d,'fishing')}
@@ -4473,13 +4640,13 @@ function drawFishing(s,d,visible){
         <div class="illustration fishScene water${a.water}">${scenery('water',a.water)}${icon(f.icon,178)}<h2>${a.place}</h2></div>
         <div class="mineInfo">
           <div class="between"><h2>${f.name}</h2><span>${icon('bag')} ${fmt(s.items[shoal],false)} in bag</span></div>
-          <div class="between"><span>1 fish · +${rank===cap?0:a.xp} XP</span><span>${duration(a)/1000}s per cast</span></div>
+          <div class="between"><span>1 fish · +${rank===cap?0:a.xp} XP</span><span>${workPeriod(a,s,d)/1000}s per cast</span></div>
           <div class="track" role="progressbar" aria-label="Fishing progress" aria-valuenow="0"><i id="fishFill" data-shoal="${shoal}"></i></div>
           <button class="wide ${active&&s.running?'stop':'primary'}" data-route="${shoal}" ${locked?'disabled':''}>${locked?'Requires Fishing '+a.level:active?s.running?'Pause fishing':'Resume fishing':'Cast line'}</button>
           <div class="between"><b>Mastery ${m.rank} / ${d.fishing.mastery.length-1}</b><small>${m.next?s.counts[shoal]+' / '+m.next+' casts':'Max mastery'}</small></div>
           <div class="track"><i style="width:${100*m.progress}%"></i></div>
           <small>${m.bonus}% double catch · +${d.fishing.doublePerRank}% per rank</small>
-          <div class="finds"><span>${icon('fish-pearl',23)} Moon pearl <b>${d.fishing.pearlChance*100}%</b></span><span>Sale per fish ${coins(f.sale,false)}</span></div>
+          <div class="finds"><span>${icon('fish-pearl',23)} Moon pearl <b>${d.fishing.pearlChance*100}%</b></span><span>Lanternfin ${s.tools.fishing||0}%</span><span>Sale per fish ${coins(f.sale,false)}</span></div>
           <div class="between"><span>Trail rations ×${s.items.ration}</span><button data-pack-fish="${shoal}" ${s.items[shoal]?'':'disabled'}>Pack 1 fish → ${a.rations} ration${a.rations===1?'':'s'}</button></div>
           <button data-page="city" data-stall="goods">Visit Trading Post</button>
         </div>
@@ -4491,6 +4658,7 @@ function drawFishing(s,d,visible){
 
 
 // ui/cooking.js
+
 
 
 
@@ -4535,7 +4703,7 @@ function drawKitchen(s,d,visible){
     <section class="frame"><div class="between mineTitle"><h2>Recipe book</h2><b>Level ${rank} / ${cap}</b></div>
       <div class="forgeTabs">${tabs}</div><div class="veins" id="cookList">${recipes}</div></section>
     <section class="frame">
-      <div class="illustration hearth">${scenery('hearth')}${icon(a.icon,84)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:a.xp} XP · ${duration(a)/1000}s</span></div>
+      <div class="illustration hearth">${scenery('hearth')}${icon(a.icon,84)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:a.xp} XP · ${workPeriod(a,s,d)/1000}s</span></div>
       <div class="mineInfo"><div class="between"><h2>Ingredients</h2><small>${limit} available batches</small></div>
       ${a.source?'<b class="'+(missing?'short':'')+'">'+(missing?a.source:'Recipe learned')+'</b>':''}
       ${inputs}
@@ -4554,6 +4722,7 @@ function drawKitchen(s,d,visible){
 
 
 // main.js
+
 
 
 
@@ -4601,6 +4770,7 @@ bus.on('queue',next=>{
 let state,game,lastFrame,lastSave,hidden=false,recovering=false,blocked=false
 let hourly=false,rawSave=null,historyRows=[],page='home',dirty=true
 
+let toolKey='mining'
 let lastSkill='hunts'
 function hudSkillKey(){
   if(page==='dungeons'||page==='hunts'&&data.actions[state.active]?.region&&state.running)return 'wayfinding'
@@ -4619,6 +4789,7 @@ function showFieldGain(result){
 }
 function render() {
   clearTimers()
+  if(page==='workshop')drawTools(state,data,toolKey)
   if(page==='mastery')talentPage(state,data)
   if(page==='classes')classPicker(state,data)
   updateSidebar(state,data)
@@ -4662,7 +4833,7 @@ function go(next,stall,selection) {
   page=next
   document.body.dataset.page=page
   menu(false)
-  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city','cooking','fishing','mining','smithing','jewels','alchemy','herbalism','dungeons']) el(key).hidden=key!==page
+  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city','cooking','fishing','mining','smithing','jewels','alchemy','herbalism','dungeons','workshop']) el(key).hidden=key!==page
   for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page&&(!b.dataset.stall||b.dataset.stall===(stall||'training')))
   if(page==='city')openCity(data,stall)
   if(page==='settings') settings(state)
@@ -4929,11 +5100,17 @@ document.addEventListener('click',event=>{
     }
   }
   if(b.dataset.page){
+    if(b.dataset.prof)toolKey=b.dataset.prof
     if(b.dataset.page==='hunts')selectMap(false)
     return go(b.dataset.page,b.dataset.stall)
   }
   step()
   if(blocked && b.dataset.command!=='reload' && b.dataset.command!=='export') return
+  if(b.dataset.improve&&page==='workshop'){
+    const k=b.dataset.improve
+    if(game.upgradeTool(k,Number(b.dataset.rank),Number(b.dataset.stage)))toast(state.trials[k]?'Trial complete':data.tools[k].type+' equipped')
+    return
+  }
   if(b.dataset.pace){menu(false);return pace.report(state,data)}
   if(b.dataset.orders)menu(false)
   if(toolClick(b,state,data,game,()=>{save();render()}))return
