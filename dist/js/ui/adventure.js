@@ -56,7 +56,8 @@ export function showAdventure(s,data,history,hourly=false) {
   el('needed').textContent=goal?fmt(goal-total,compact):'Max'
   el('rate').textContent=a?.skill==='wayfinding'&&s.running?fmt(rewards(a,cycles(a)).xp,compact):'0'
   bar('levelBar',ratio)
-  el('current').textContent=a?(s.defeat?'Defeated · ':s.running?'':'Paused · ')+a.name:'Idle'
+  el('current').textContent=a?(s.defeat?'Defeated · ':s.running?'':'Paused · ')+a.name:'Idle · Find an activity'
+  el('follow').title=a?'View current activity':'Find an activity'
   el('pause').hidden=!a
   el('pause').innerHTML=icon(s.running?'pause':'play',16)
   el('pause').title=s.running?'Pause activity':'Resume activity'

@@ -1,3 +1,4 @@
+import { professionHeading } from './finder.js'
 import { scenery } from './scenery.js'
 import { el,icon,modal } from './common.js'
 import { level,duration,craftLimit,cookBonus } from '../core/formulas.js'
@@ -36,7 +37,7 @@ export function drawKitchen(s,d,visible){
     <small>${d.actions[id]?.place||item.description.split('.')[0]}</small>`
   }).join('')
   const old=el('cookList'),top=old?.scrollTop||0,left=old?.scrollLeft||0
-  el('cooking').innerHTML=`<div class="skillHead"><h1>Cooking</h1></div>
+  el('cooking').innerHTML=`${professionHeading(s,d,'cooking')}
     <div class="mineLayout">
     <section class="frame"><div class="between mineTitle"><h2>Recipe book</h2><b>Level ${rank} / ${cap}</b></div>
       <div class="forgeTabs">${tabs}</div><div class="veins" id="cookList">${recipes}</div></section>

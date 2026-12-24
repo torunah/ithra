@@ -1,3 +1,4 @@
+import { professionHeading } from './finder.js'
 import { el,icon,modal,fmt } from './common.js'
 import { level,duration,craftLimit } from '../core/formulas.js'
 
@@ -40,7 +41,7 @@ export function drawBench(s,d,skill){
   const need=rank<a.level?'Requires '+name+' '+a.level:brew&&!craftLimit(s,a)?'Missing herbs':''
   const materials=brew?Object.entries(a.inputs).map(([k,q])=>`<button class="wide between" data-bench="${k}">${icon(d.items[k].icon,28)}${d.items[k].name} · ${s.items[k]} / ${q} ›</button>`).join(''):
     Object.entries(d.actions).filter(([,r])=>r.skill==='alchemy'&&r.inputs[id]).map(([k,r])=>`<button class="wide between" data-bench="${k}">${icon(r.icon,28)}${r.label} · ${r.inputs[id]} needed ›</button>`).join('')
-  el(skill).innerHTML=`<div class="skillHead"><h1>${name}</h1></div><div class="mineLayout">
+  el(skill).innerHTML=`${professionHeading(s,d,skill)}<div class="mineLayout">
     <section class="frame"><div class="between mineTitle"><h2>${brew?'Potion recipes':'Gathering sites'}</h2><b>Level ${rank} / ${cap}</b></div>
     <div class="veins botanical" id="${listId}">${list}</div></section>
     <section class="frame"><div class="botanicalScene" style="background-image:linear-gradient(#121a23a3,#07121ce6),url(art/${d.zones[region].art}.png)">

@@ -1,3 +1,4 @@
+import { professionHeading } from './finder.js'
 import { standing } from '../systems/world.js'
 import { scenery } from './scenery.js'
 import { el,icon } from './common.js'
@@ -35,7 +36,7 @@ export function drawForge(s,d,skill){
   const boss=a.plan&&Object.values(d.monsters).find(f=>f.plan?.id===a.plan)
   const missing=boss&&!s.items[a.plan]
   const before=el(listId),top=before?.scrollTop||0,left=before?.scrollLeft||0
-  el(skill).innerHTML=`<div class="skillHead"><h1>${name}</h1></div>
+  el(skill).innerHTML=`${professionHeading(s,d,skill)}
     <div class="mineLayout">
     <section class="frame"><div class="between mineTitle"><h2>Recipes</h2><b>Level ${rank} / ${cap}</b></div>
       <div class="forgeTabs">${tabs}</div><div class="veins" id="${listId}">${list}</div></section>

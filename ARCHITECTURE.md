@@ -40,3 +40,7 @@ planBatch reserves current bag quantities recursively using single-output recipe
 ## Herbalism and Alchemy (v28)
 
 data/alchemy.js defines plant locations and recipes. counts drives apothecaryYield for both skills. The planner uses base yields. Per-hero flasks store selected and active item IDs plus remaining combat milliseconds. Migration from v27 starts empty. The simulation includes expiry in event boundaries and resolves hits on the last tick with the outgoing dose. Item use is included in offline consumable totals. Previews never spend stock.
+
+## Interface 49.1
+
+ui/finder.js builds destinations from registered skills, actions, ingredients and zones. Navigation previews a destination without issuing a game action. All profession pages use professionHeading to derive the next level milestone. No save format change.

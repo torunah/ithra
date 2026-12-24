@@ -52,6 +52,12 @@ function compareGear(s,data,id,key){
     <div class="diff">${compareView(s,data,key,id)}</div>
     <button class="primary wide" data-wear="${id}" data-where="${key}">${old?'Replace':'Equip'}${compatible(data,id).length>1?' · '+data.slots[key]:''}</button></div>`
 }
+function recipeLinks(s,d,id){
+  const uses=Object.entries(d.actions).filter(([,a])=>a.inputs?.[id])
+  if(!uses.length)return ''
+  return `<section class="recipeLinks"><h3>Used in</h3>${uses.map(([key,a])=>
+    `<button data-resource="${key}">${icon(a.icon,25)}<span>${a.label||a.name}<small>${d.skills[a.skill].name} · Lv. ${a.level}</small></span><b>×${a.inputs[id]}</b></button>`).join('')}</section>`
+}
 export function drawInventory(s,data){
   el("tabStrip").innerHTML=bankStrip(s)
   const owned=Object.keys(data.items).filter(k=>s.items[k])
@@ -76,6 +82,7 @@ export function drawInventory(s,data){
     <div class="between"><small>In inventory</small><b>${fmt(s.items[selected],false)}</b></div>
     ${item.slot?'<div class="diff">'+summary(data,item)+'</div>':''}
     ${bankItem(s,selected)}<p>${source(data,selected)}</p>${item.starter?'<p>'+item.description+'</p>':''}
+    ${recipeLinks(s,data,selected)}
     ${compatible(data,selected).map(key=>compareGear(s,data,selected,key)).join('')}`:
     `<p>${owned.length?'No items match these filters.':'Your inventory is empty. Start a hunt or a route to collect items.'}</p>`
 }

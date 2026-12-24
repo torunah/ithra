@@ -1,3 +1,4 @@
+import { openFinder,finderResults } from './ui/finder.js'
 import { toolClick,orderSelect,clearTools,updateOrders } from './ui/organizer.js'
 import { paceTracker } from './ui/pace.js'
 import { investigate } from './systems/world.js'
@@ -97,16 +98,16 @@ function menu(open) {
 function go(next,stall,selection) {
   if(next==='back') next=lastSkill
   if(next==='alchemy'||next==='herbalism')openBench(state,data,next,selection)
-  if(next==='cooking')openKitchen(state,data)
+  if(next==='cooking')openKitchen(state,data,selection)
   if(next==='smithing'||next==='jewels')openForge(state,data,next)
-  if(next==='fishing')openFishing(state,data)
+  if(next==='fishing')openFishing(state,data,selection)
   if(next==='mining')openMine(state,data)
   if(next==='alchemy'||next==='herbalism'||next==='jewels'||next==='cooking'||next==='fishing'||next==='smithing'||next==='mining'||next==='home'||next==='hunts') lastSkill=next
   page=next
   document.body.dataset.page=page
   menu(false)
   for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city','cooking','fishing','mining','smithing','jewels','alchemy','herbalism','dungeons']) el(key).hidden=key!==page
-  for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page)
+  for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page&&(!b.dataset.stall||b.dataset.stall===(stall||'training')))
   if(page==='city')openCity(data,stall)
   if(page==='settings') settings(state)
   render()
@@ -342,6 +343,7 @@ document.addEventListener('click',event=>{
     game.specialize(state.role,state.job,Number(b.dataset.size))
     return
   }
+  if(b.id==='follow'&&!state.active)return openFinder(state,data)
   if(b.id==='follow'&&data.actions[state.active]?.region){
     selectMap(true,data.actions[state.active].region,'work')
     return go('hunts')
@@ -362,6 +364,14 @@ document.addEventListener('click',event=>{
   if(b.id==='menu'||b.id==='quickMenu') return menu(true)
   if(b.id==='shade') return menu(false)
   if(b.dataset.localStory){selectMap(true,b.dataset.localStory);return go('hunts')}
+  if(b.dataset.findGame){menu(false);return openFinder(state,data)}
+  if(b.dataset.page||b.dataset.resource||b.dataset.areaKey||b.dataset.huntsKey){
+    if(el('dialog').open)el('dialog').close()
+    if(b.dataset.areaKey||b.dataset.huntsKey){
+      selectMap(true,b.dataset.areaKey||b.dataset.huntsKey,b.dataset.huntsKey?'hunts':'town')
+      return go('hunts')
+    }
+  }
   if(b.dataset.page){
     if(b.dataset.page==='hunts')selectMap(false)
     return go(b.dataset.page,b.dataset.stall)
@@ -393,7 +403,6 @@ document.addEventListener('click',event=>{
     const id=b.dataset.resource,skill=data.actions[id].skill
     go(skill,undefined,id)
     if(skill==='mining')selectVein(id)
-    if(skill==='fishing')openFishing(state,data,id)
     if(skill==='smithing'||skill==='jewels')selectPattern(id)
     return render()
   }
@@ -552,7 +561,16 @@ document.addEventListener('click',event=>{
   if(b.dataset.route) return toggleAction(b.dataset.route)
 })
 document.addEventListener('keydown',e=>{
-  if(el('dialog').open)return
+  if(el('dialog').open){
+    if(e.target?.id==='findGame'&&e.key==='Enter'){
+      e.preventDefault()
+      el('findList').querySelector('button')?.click()
+    }
+    return
+  }
+  if((e.key==='/'||(e.ctrlKey||e.metaKey)&&e.key?.toLowerCase()==='k')&&!e.repeat&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)){
+    e.preventDefault();menu(false);return openFinder(state,data)
+  }
   if(e.key==='Escape'){
     if(el('rail').classList.contains('open'))menu(false)
     else if(page==='dungeons'||page==='city'||page==='classes'||page==='journal'||page==='settings'||page==='equipment'||page==='inventory')go('back')
@@ -565,6 +583,7 @@ document.addEventListener('keydown',e=>{
   }
 })
 document.addEventListener('input',e=>{
+  if(e.target.id==='findGame')return finderResults(state,data,e.target.value)
   if(e.target.id==='dbg-search')return debugFilter(state,data,e.target.value)
   if(e.target.id==='searchBag'||e.target.id==='orderBag'){
     inventoryFilter(e.target)

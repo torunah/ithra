@@ -1,3 +1,4 @@
+import { professionHeading } from './finder.js'
 import { level,duration,fishMastery } from '../core/formulas.js'
 import { scenery } from './scenery.js'
 import { el,icon,coins,fmt } from './common.js'
@@ -19,7 +20,7 @@ export function drawFishing(s,d,visible){
       ${icon(v.icon,44)}<span>${v.label}<small>${duration(v)/1000}s · ${fmt(s.counts[key],false)} casts</small></span>
       <small>${rank<v.level?icon('lock',13):key===s.active&&s.running?icon('play',14):''} Lv. ${v.level}</small></button>`).join('')
   }).join('')
-  el('fishing').innerHTML=`<div class="skillHead"><h1>Fishing</h1></div>
+  el('fishing').innerHTML=`${professionHeading(s,d,'fishing')}
     <div class="mineLayout">
       <section class="frame"><div class="between mineTitle"><h2>Fishing waters</h2><b>Level ${rank} / ${cap}</b></div><div class="veins" id="waters">${list}</div></section>
       <section class="frame veinView">

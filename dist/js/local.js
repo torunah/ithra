@@ -2,6 +2,135 @@
 (()=>{
 'use strict'
 
+// ui/gearIcons.js
+// Each silhouette has a base, a lit face and trim. Empty slots reuse the same art.
+const gearShapes={
+  ranged:['M5 10 16 6Q36 11 42 32L38 44 34 31Q30 19 16 14Z','M9 10 16 7Q37 12 41 32L37 29Q31 13 9 10','M20 14 29 9 28 17 20 21ZM31 7 42 5 39 15 36 11 8 40 5 37 34 9Z'],
+  chest:['M4 10 16 4 24 11 32 4 44 10 37 22 38 41 24 45 10 41 11 22Z','M6 11 15 6 22 13 22 29 12 25ZM26 13 33 6 42 11 34 24 26 29','M9 29 22 32 37 29 37 34 24 37 10 34ZM18 12 24 15 30 12 24 24Z'],
+  feet:['M7 4 23 5 20 23 26 30 23 36 4 36 4 24ZM25 9 42 8 39 30 46 36 44 42 23 42 23 29Z','M8 8 16 9 12 24 5 29ZM26 13 35 14 31 30 24 36','M6 4 23 5 22 11 5 9ZM24 9 43 7 43 14 24 15ZM25 25 40 22 40 26 24 29Z'],
+  back:['M16 5 31 5 38 11 34 16 44 41 31 38 24 45 17 40 4 43 14 16 9 12Z','M17 8 25 9 15 38 8 40ZM24 16 32 34 24 42','M10 12 24 16 38 10 34 17 24 22 14 17Z'],
+  neck:['M4 6 8 5Q24 37 40 5L44 6Q37 24 26 25L27 31 20 31 22 25Q10 22 4 6','M6 6Q22 40 42 6Q23 34 6 6','M15 25 25 21 32 27Q31 38 17 45Q23 33 15 25'],
+  hands:['M4 23 7 17 16 21 11 7 16 5 22 17 21 4 27 3 29 16 33 6 38 9 35 21 42 16 44 21 34 34 34 43 14 43 15 34Z','M6 22 12 21 24 30 17 32ZM17 18 31 16 33 26 25 29','M13 33 35 31 35 39 13 41Z'],
+  ring:['M7 28A17 17 0 1 1 41 28A17 17 0 1 1 7 28M14 28A10 10 0 1 0 34 28A10 10 0 1 0 14 28','M10 35Q3 16 23 13L20 17Q10 21 10 35','M11 10 17 3 31 3 37 10 24 23Z'],
+  main:['M4 40 15 27 14 22 37 4 45 3 43 12 24 34 19 32 9 45Z','M16 23 42 5 22 28','M9 19 16 21 27 32 29 40 21 36 13 26ZM2 38 10 39 11 46 4 45Z'],
+  off:['M4 10 24 3 44 10 40 31 24 46 8 31Z','M8 13 23 7 23 40 12 29','M24 12 34 23 24 35 14 23Z'],
+  head:['M4 28 7 14 16 6 31 6 41 15 44 29 39 39 28 44 30 28 24 24 17 28 20 44 9 39Z','M9 18 18 8 24 8 18 21 6 25','M20 4 28 4 26 31 22 34ZM4 28 17 22 17 26 6 33ZM44 28 32 22 32 26 42 33Z'],
+  legs:['M8 4 40 4 39 43 26 43 23 24 21 43 8 43Z','M10 12 22 13 15 40 10 40ZM28 14 38 11 30 38','M7 5 41 5 41 11 7 11ZM7 29 21 32 21 36 7 34ZM26 32 40 29 40 34 26 36Z'],
+  shoulders:['M2 25 7 11 16 6 22 11 19 30 6 38ZM46 25 41 11 32 6 26 11 29 30 42 38Z','M5 22 10 12 16 9 20 13ZM29 13 33 8 40 13 44 21','M2 24 22 15 20 23 3 30ZM26 15 46 24 45 30 28 23Z'],
+  trinket:['M17 5 30 5 37 12 35 35 24 45 12 34 10 12Z','M14 13 22 7 20 36 15 32','M24 10 33 22 24 36 15 22Z']
+}
+function gearIcon(type,rarity=0,size=40){
+  const [base,face,trim]=gearShapes[type]
+  const [body,light,metal]=[
+    ['#393833','#53514a','#777266'],['#804123','#d48942','#ffdc87'],['#125a49','#56b579','#ffda7e'],
+    ['#334a7e','#92cae9','#ffdd8a'],['#593281','#cd97ff','#ffe2a2']
+  ][rarity]||['#c3521f','#ffb256','#fff5a9']
+  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" stroke="#181411" stroke-linejoin="round"><path fill="${body}" stroke-width="2.4" d="${base}"/><path fill="${light}" stroke="none" d="${face}"/><path fill="${metal}" stroke-width="1.4" d="${trim}"/></svg>`
+}
+
+const armoryGlyphs={
+  knellHammer:[
+    '.......kkk......','......kgwgk.....','.....kgwwggkk...','....kgggggrgdk..',
+    '....kkgrragrrdk.','.....kkgabagrdkk','......kkgagrrdgk','.....kgrkgrrdggk',
+    '....kgrk.kkdggk.','...kgrk....kkk..','..kgrk..........','.kgrk...........',
+    'kggk............','kbk.............','kk..............','................'],
+  tideStaff:[
+    '..........k..kk.','.........kgkkbk.','.........kgkbwk.','.........krkbbkk',
+    '.........kgkakgk','........kggggrk.','.......kgrkkk...','......kbak......',
+    '.....kgrk.......','....kgrk........','...kbak.........','..kgrk..........',
+    '.kgrk...........','kggk............','kbk.............','kk..............'],
+  reedBow:[
+    '...kk...........','...kgkk.........','...kbgdkk.......','...kkaggrk......',
+    '...k.kkrggkk....','...k...kkrrgkk..','...k.....kgbbk..','...k......kagkk.',
+    '...k.....kgbbk..','...k...kkrrgkk..','...k.kkrggkk....','...kkaggrk......',
+    '...kbgdkk.......','...kgkk.........','...kk...........','................'],
+
+  spellstaff:[
+    '..........kk....','.........kgwk...','........kbwwbk..','.......kgbaabgk.',
+    '.......kgbbbbgk.','........kgbbgk..','.......kkgggk...','......kgdkkk....',
+    '.....kgrk.......','....kgrk........','...kgrk.........','..kgrk..........',
+    '.kgrk...........','kggk............','kgk.............','.k..............'],
+  oathsteel:[
+    '.............kk.','............kwk.','...........kwbk.','..........kwbak.',
+    '.........kwbak..','........kwbak...','...kk..kwbak....','...kgkkwbak.....',
+    '....kggbak......','.....kggkk......','....krkgggk.....','...krk.kkgk.....',
+    '..krk....kk.....','.kgk............','.kk.............','................'],
+  thornshot:[
+    '....kkkk........','...kggddkk......','....kkgrrdk..kkk','......kkgrdk.kwk',
+    '........kgrkkgbk','.........kgggkk.','.........kggrk..','........kgkkgk..',
+    '.......kgk.krdk.','......kgk..krdk.','...kkkgk...kgdk.','..kbbgk....kgk..',
+    '.kbagbk...kgk...','kakkkbk..kgk....','kk..kk..kkk.....','................']
+}
+Object.assign(armoryGlyphs,{
+  Sword:armoryGlyphs.oathsteel,Bow:armoryGlyphs.thornshot,Staff:armoryGlyphs.tideStaff,
+  Axe:[
+    '.........kkk....','.......kkwwbk.k.','.....kkwwbakkgk.','....kwbbbakgrk..',
+    '....kbbbakgrkk..','...kbaakgrkawk..','...kakkgrkabwk..','...kkkgrkaabwk..',
+    '....kgrkkabbwk..','...kgrk.kbbwk...','..krdk..kkwk....','.krdk.....k.....',
+    'kgdk............','kgk.............','.k..............','................'],
+  Wand:[
+    '..........kkk...','.........kbwbk..','......b.kbwwbak.','........kabbbak.',
+    '.......kgkaakk..','.......krgkk..b.','........kggk....','.......kgkrk....',
+    '......krkkk.....','..b..krk........','....kgk.........','...krk..........',
+    '..kgk...........','.kbk............','.kk.............','................'],
+  Crossbow:[
+    '....kk..........','...kgrkk....kkk.','....krgrkk.kwwk.','.....kkgrkkbbk..',
+    '......kkgkbkk...','.....kdkgbkgk...','....kdkgbkkrgk..','...kdkgbkdkkrk..',
+    '..kdkgakdk..kgk.','.kdkrgkdk...krk.','..kgrkdk.....kgk','..krgkk......krk',
+    '.krdk.........k.','kgdk............','kgk.............','.k..............']
+})
+// Quartermaster silhouettes on a shared 16-pixel grid. Each order has its own trim.
+const regalia={
+  head:['.....kkkkkk.....','...kkabwwbakk...','..kabbbwwbbbak..','..kabbaggbbbak..','.kkagggrrgggakk.','.kabakkggkkabak.','.kaakkkggkkkaak.','.kaakkkggkkkaak.','.kabbakggkabbak.','..kaabakkkbaak..','..kkabbkkbbakk..','...kkabkkbakk...','.....kk..kk.....'],
+  chest:['..kkkk....kkkk..','.kbbbgk..kgbbbk.','kbbbaagkkgaabbbk','kggaaaagaaaaggak','kkkgabbggbbagkkk','..kabbgwwgbbak..','..kaabaggbbaak..','...kaaabbaaak...','...kgggrrgggk...','...kddrwwrddk...','..kabagrrgabak..','..kaakgkkgkaak..','..kkk.k..k.kkk..'],
+  feet:['.kkkkk...kkkkk..','.kgbbgk..kgbbgk.','.kaabk...kaabk..','.kabbk...kabbk..','.kaagk...kaagk..','.kgggk...kgggk..','.kabbbkk.kaabbkk','.kaabbbbkkaabbbk','.kggaaaakkggaaak','.kddddddkkdddddk','..kkkkkk..kkkkk.'],
+  hands:['.....kk.kk......','..kk.kbkbbkk....','..kbkkbkbbkbk...','..kabkbkbbkbk...','..kabbbbbbbk.kk.','..kaaaabbabkkbk.','...kaabggbbbak..','...kaagwwgaak...','....kabggbak....','...kgggrrgggk...','...kaaaggbbak...','...kaaaabbabk...','....kkkkkkkk....']
+}
+for(const role of ['vanguard','ranger','arcanist']){
+  for(const [slot,grid] of Object.entries(regalia)){
+    const rows=['................',...grid]
+    if(slot==='head'&&role==='arcanist')rows[0]='.......gg.......'
+    if(slot==='head'&&role==='ranger')rows[0]='..........gbbk..'
+    if(slot==='chest'&&role==='arcanist')rows.splice(-2,2,'..kaabgkkgbaak..','.kaabbgkkgbbaak.','kggggggkkggggggk')
+    armoryGlyphs[role+'_'+slot]=rows
+  }
+}
+// Facets use the material tint from the recipe and a silhouette for each slot.
+const jewelShapes={
+  stone:['......kkk.......','....kkwbakk.....','...kwwbbbaak....','..kbwbbbbbaak...','.kbbwbbaaaaadk..','kabbbaaaaaddddk.','kgggggggggggggk.','.kbbaaaaaadddk..','..kbbaaaadddk...','...kbbaadddk....','....kbbaadk.....','.....kbadk......','......kdk.......','.......k........'],
+  ring:['.....kkkkk......','....kwbbbak.....','...kwbbbaadk....','...kgbbaadgk....','..kgkgggggkgk...','.kggrkkkkkrggk..','kggrk.....krggk.','kgwk.......kwgk.','kggk.......kgrk.','krgk.......kgrk.','.krgk.....kgrk..','..kgrkkkkkrgk...','...krgggggrk....','....kkkkkkk.....'],
+  neck:['kgk..........kgk','.kgk........kgk.','.krk........krk.','..kgk......kgk..','...kgk....kgk...','....krkkkkrk....','.....kgwwgk.....','....kgwbbagk....','...kgwbbbaagk...','...kgbbbaadgk...','....kgbaadgk....','.....kgadgk.....','......kggk......','.......kk.......'],
+  trinket:['.......kk.......','......kggk......','..kk..kgwk..kk..','..kgkkgbbgkkgk..','...kgbbwwbbgk...','..kgabbwbbaagk..','kkgbbbwwwbbbggkk','kggabbwwbbbaaggk','.kkgaabbbaadgkk.','...kgaaaaadgk...','..kgkkgddgkkgk..','..kk..kggk..kk..','......kgrk......','.......kk.......']
+}
+const apothecaryShapes={
+  bloom:['......kkk.......','...kkkwwbkkk....','..kwbbwbabbwk...','..kbbbagabbak...','...kbagwgabk....','..kwbbgggbbak...','..kbbabbabbbk...','...kkkaabkkk....','.kkk..kak...kkk.','.kwggkkrk.kkgwk.','..kaggrrkkggak..','...kkarrgakk....','.....krgkk......','.....krk........','.....kk.........'],
+  fern:['...........kkk..','..........kbwk..','......kk.kbbak..','......kbkabkk...','.....kabkgkkkk..','...kkkabgkbbwk..','...kbkaggbakk...','..kabbggkkk.....','..kkkgakgggak...','.kkkagkkkakk....','.kgggkagk.......','..kkgkggak......','...kgkkakk......','..krk...........','.kkk............'],
+  cap:['......kkk.......','....kkbwbkk.....','...kwwbbbwbk....','..kbbbbabbabk...','.kabbwbbbaabak..','kbaaaaaaaaadddk.','kgggggggggggggk.','.kkkkrwwrkkkk...','.....kwwrk..kk..','....kwwgrkkgbbk.','....kwgrkbggaak.','..kkkwgrkkggrk..','.kggkrrrkkrrkk..','..kkggggggkk....'],
+  spire:['......kk........','.....kwbk.......','....kwbbak......','.....kabkbk.....','...kwbbkbwak....','...kaabkabk.....','..kwbbkbwbak....','...kbbkabak.....','....kkgkk..kkk..','..kk.krk.kkgwk..','.kwgkkrkkggak...','..kaggrgakk.....','...kkkrkk.......','.....kgk........','.....kk.........'],
+  bell:['....kkkkk.......','...kgggagkk.....','..kgrkkkrggkk...','..krkkbbkkrgak..','..krkbbwbkkakk..','..krkbbbaak.....','..krkbbbaak.....','..kkbwbabaak....','..kbbbaaaaak....','...kkkgkgkk.....','..kk..kgk.......','.kwgkkkrk..kkk..','..kaggkrkkggwk..','...kkgrgggakk...','.....krkkk......'],
+  fury:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','.....kwddak.....','....kwddddak....','...kwddabbaak...','..kwdbbbbaaaak..','..kwbbbbbbaaak..','..kbbwbbbbaaak..','..kbbbbbbbaaak..','..kabbbbbaaaak..','...kaaaaaaaak...','....kkkkkkkk....'],
+  guard:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','...kkwwddakkk...','..kwddddddddak..','..kwbbbbbbbaak..','..kwbbgggbbaak..','..kbbbgwgbbaak..','..kggggwgggggk..','..kabbgggbbaak..','..kabbbaaaaadk..','..kggggggggggk..','...kkkkkkkkkk...'],
+  renew:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','.....kwddak.....','.....kwddak.....','....kwbbbaak....','....kwbbbaak....','...kwbbgbaaak...','...kbbgwgbaak...','..kbbggwggbaak..','..kabbgwgbaadk..','.kaabbbgbaaaadk.','.kggggggggggggk.','..kkkkkkkkkkkk..']
+}
+function armoryGlyph(id,size){
+  const item=globalThis.IthraData.items[id]
+  const grid=item?.sprite?apothecaryShapes[item.sprite]:item?.tint?jewelShapes[item.slot||'stone']:armoryGlyphs[id]
+  if(!grid)return ''
+  const colors={k:'#100e18',g:'#f8c667',r:'#ae6035',d:'#713128',w:'#fffded',a:'#436fbc',b:'#89e4ff'}
+  if(item?.tint)Object.assign(colors,{b:item.tint,a:item.tint.replace(/[0-9a-f]{2}/gi,v=>Math.round(parseInt(v,16)*.59).toString(16).padStart(2,'0')),d:'#36244a'})
+  if(item?.sprite&&!item.potion)Object.assign(colors,{r:'#568e47',g:'#bbdb58'})
+  if(id.startsWith('vanguard_'))Object.assign(colors,{a:'#576681',b:'#b1c6da',r:'#bd3331'})
+  if(id.startsWith('arcanist_'))Object.assign(colors,{a:'#6942a1',b:'#bd8fee',g:'#60ebfe'})
+  if(id.startsWith('ranger_'))Object.assign(colors,{a:'#235e4b',b:'#68be76',g:'#efb669'})
+  if(['knellHammer','tideStaff','reedBow'].includes(id))Object.assign(colors,{a:'#16838c',b:'#69ffe1'})
+  return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${Object.entries(colors).map(([key,color])=>{
+    let path=''
+    grid.forEach((row,y)=>[...row].forEach((v,x)=>{if(v===key)path+='M'+x+' '+y+'h1v1h-1Z'}))
+    return `<path fill="${color}" d="${path}"/>`
+  }).join('')}</svg>`
+}
+
+
 // systems/armory.js
 function setPieces(set,equipped){
   const worn=new Set(Object.values(equipped))
@@ -493,306 +622,6 @@ function potionRegen(health,potion){
 }
 
 
-// systems/organizer.js
-
-
-
-const newOrganizer=()=>({queue:[],scheduled:false,tabs:[],locked:[],loadouts:{},reserves:{}})
-function validOrder(d,id,n){
-  return typeof id==='string'&&Object.hasOwn(d.actions,id)&&Number.isSafeInteger(n)&&n>=1&&n<=999999
-}
-function readOrganizer(s,v,d,guard){
-  const valid=id=>typeof id==='string'&&Object.hasOwn(d.items,id)
-  const ids=list=>Array.isArray(list)&&list.every(valid)&&new Set(list).size===list.length
-  guard(Array.isArray(v.queue)&&v.queue.length<=30&&typeof v.scheduled==='boolean')
-  for(const {id,left} of v.queue){
-    guard(validOrder(d,id,left))
-    s.queue.push({id,left})
-  }
-  guard(!v.scheduled||v.active===v.queue[0]?.id)
-  s.scheduled=v.scheduled
-  guard(ids(v.locked)&&Array.isArray(v.tabs)&&v.tabs.length<=12)
-  s.locked=v.locked
-  for(const {name,items} of v.tabs){
-    guard(typeof name==='string'&&name.trim()&&name.length<=24&&ids(items))
-    s.tabs.push({name,items})
-  }
-  guard(ids(s.tabs.flatMap(t=>t.items)))
-  guard(v.loadouts&&typeof v.loadouts==='object'&&!Array.isArray(v.loadouts))
-  for(const [role,set] of Object.entries(v.loadouts)){
-    guard(Object.hasOwn(d.classes,role)&&set&&typeof set==='object')
-    const gear={}
-    for(const slot of Object.keys(d.slots)){
-      const id=set[slot]
-      guard(id===null||valid(id)&&fits(d,id,slot)&&(!d.items[id].role||d.items[id].role===role))
-      gear[slot]=id
-    }
-    s.loadouts[role]=gear
-  }
-}
-
-// The active hero lives in the simulation. Only inactive heroes have reserve entries.
-function changeLoadout(s,d,role,size){
-  if(!s.role||role===s.role)return size
-  const {injury,foodClock}=s.hunt
-  s.reserves[s.role]={xp:s.xp.adventuring,injury,foodClock,fed:s.fed,power:s.power,size:s.size}
-  s.loadouts[s.role]=s.equipped
-  const hero=s.reserves[role]
-  s.equipped=s.loadouts[role]??Object.fromEntries(Object.keys(d.slots).map(k=>[k,null]))
-  s.xp.adventuring=hero?.xp??0
-  s.fed=hero?.fed??0
-  s.power=hero?.power??0
-  delete s.reserves[role]
-  delete s.loadouts[role]
-  // Paused fights and dungeon rooms cannot be passed to another hero.
-  if(d.actions[s.active]?.foe){
-    s.active=null
-    s.running=s.scheduled=false
-    s.elapsed=s.remainder=0
-  }
-  s.zone=s.target=s.defeat=null
-  Object.assign(s.hunt,{room:0,injury:hero?.injury??0,foodClock:hero?.foodClock??0})
-  return hero?.size??size
-}
-
-function returnGear(s,d,role){
-  const set=s.loadouts[role],hero=s.reserves[role]
-  if(!hero||!set||!Object.hasOwn(s.reserves,role))return false
-  for(const [slot,id] of Object.entries(set)){
-    if(id)storeItem(s,d,id,1)
-    set[slot]=null
-  }
-  const stats=heroStats(s,d,role)
-  hero.injury=Math.min(hero.injury,stats.health-1)
-  return true
-}
-
-function heroStats(s,d,role){
-  const active=role===s.role,hero=s.reserves[role]
-  const set=active?s.equipped:s.loadouts[role]
-  const xp=active?s.xp.adventuring:hero.xp
-  const view={...s,role,job:s.training[role].selected}
-  const {health}=fightStats(null,xp,attributes(set,d,view))
-  return {xp,health,hp:health-(active?s.hunt.injury:hero.injury),slots:Object.values(set).filter(Boolean).length}
-}
-function protectedItem(s,id){
-  return s.locked.includes(id)||Object.entries(s.loadouts).some(([role,set])=>role!==s.role&&Object.values(set).includes(id))
-}
-function saleOffer(s,d,rarity,kind){
-  const rows=[]
-  for(const [id,n] of Object.entries(s.items)){
-    const item=d.items[id]
-    if(!n||item.rarity!==rarity||protectedItem(s,id)||item.recipe||item.bound||item.starter)continue
-    if(kind!=='all'&&(kind==='gear')!==!!item.slot)continue
-    const price=tradePrice(d,item.slot?'forge':'goods',id,'sell')
-    if(price)rows.push({id,n,price})
-  }
-  return {rarity,kind,rows,total:rows.reduce((sum,r)=>sum+r.price*r.n,0)}
-}
-function sellOffer(s,d,offer){
-  if(!offer?.rows.length||s.copper+offer.total>balance.xpLimit)return false
-  // Only sell quantities shown at confirmation, even when new loot arrives.
-  const current=saleOffer(s,d,offer.rarity,offer.kind)
-  if(!offer.rows.every(r=>current.rows.some(c=>c.id===r.id&&c.n>=r.n&&c.price===r.price)))return false
-  for(const row of offer.rows)s.items[row.id]-=row.n
-  s.copper+=offer.total
-  return true
-}
-
-// Reserve inventory as the recipe tree is traversed. Only deterministic sources can
-// be scheduled. A rare drop or a combat ingredient must already be in the bag.
-function planBatch(s,d,recipe,amount){
-  const stock={...s.items},steps=[],missing={},sources={}
-  for(const [id,a] of Object.entries(d.actions)){
-    if(a.province||a.region)continue
-    if(a.outputs?.length===1)sources[a.outputs[0]]=id
-    if(['mining','fishing','herbalism'].includes(a.skill)&&a.items[id]===1)sources[id]=id
-  }
-  function produce(id,left){
-    const a=d.actions[id]
-    for(const [key,n] of Object.entries(a.inputs||{})){
-      const use=Math.min(stock[key],n*left)
-      stock[key]-=use
-      const need=n*left-use
-      if(!need)continue
-      if(sources[key])produce(sources[key],need)
-      else missing[key]=(missing[key]||0)+need
-    }
-    const last=a.inputs?steps.at(-1):steps.find(step=>step.id===id)
-    if(last?.id===id)last.left+=left
-    else steps.push({id,left})
-  }
-  if(!validOrder(d,recipe,amount)||!d.actions[recipe].inputs)return null
-  produce(recipe,amount)
-  return {steps,missing}
-}
-
-
-// systems/world.js
-// Reputation is derived from lifetime progress. Old hunts count, but never replace local stories.
-function standing(s,d,key){
-  const p=d.provinces[key]
-  const hunts=d.zones[key].hunts.reduce((n,id)=>n+s.counts[d.monsters[id].huntId||id],0)
-  const score=Math.min(30,hunts)+Math.min(60,s.counts[p.gather])+p.steps.filter(k=>s.quests[k]==='done').length*20+
-    Math.min(30,10*s.counts[p.rareId])+(s.secrets.includes(key)?20:0)
-  const rank=d.standing.filter(([,n])=>score>=n).length-1
-  return {score,rank}
-}
-function investigate(s,d,key,index){
-  const p=d.provinces[key]
-  if(!p||s.secrets.includes(key)||standing(s,d,key).rank<1||index!==p.answer)return false
-  s.secrets.push(key)
-  return true
-}
-// One saved sighting per province. Idle batches stop rolling at the first success.
-function gatherRegion(s,d,key,count,pay){
-  const p=d.provinces[key],start=s.counts[p.gather]
-  const score=standing(s,d,key).score
-  const toHonour=score>=150?0:Math.min(60,start)+150-score>60?Infinity:150-score
-  if(count>toHonour)pay.items[p.mat]+=Math.floor((start+count)/5)-Math.floor((start+toHonour)/5)
-  let missed=s.tracks[key]||0
-  if(missed===-1)return
-  for(let n=0;n<count;n++){
-    s.trackSeed=(Math.imul(s.trackSeed,1664525)+1013904223)>>>0
-    if(++missed>=d.tracking.limit||s.trackSeed/4294967296<d.tracking.chance){
-      missed=-1
-      pay.sighting=p.rare[0]
-      break
-    }
-  }
-  s.tracks[key]=missed
-}
-
-
-// ui/gearIcons.js
-// Each silhouette has a base, a lit face and trim. Empty slots reuse the same art.
-const gearShapes={
-  ranged:['M5 10 16 6Q36 11 42 32L38 44 34 31Q30 19 16 14Z','M9 10 16 7Q37 12 41 32L37 29Q31 13 9 10','M20 14 29 9 28 17 20 21ZM31 7 42 5 39 15 36 11 8 40 5 37 34 9Z'],
-  chest:['M4 10 16 4 24 11 32 4 44 10 37 22 38 41 24 45 10 41 11 22Z','M6 11 15 6 22 13 22 29 12 25ZM26 13 33 6 42 11 34 24 26 29','M9 29 22 32 37 29 37 34 24 37 10 34ZM18 12 24 15 30 12 24 24Z'],
-  feet:['M7 4 23 5 20 23 26 30 23 36 4 36 4 24ZM25 9 42 8 39 30 46 36 44 42 23 42 23 29Z','M8 8 16 9 12 24 5 29ZM26 13 35 14 31 30 24 36','M6 4 23 5 22 11 5 9ZM24 9 43 7 43 14 24 15ZM25 25 40 22 40 26 24 29Z'],
-  back:['M16 5 31 5 38 11 34 16 44 41 31 38 24 45 17 40 4 43 14 16 9 12Z','M17 8 25 9 15 38 8 40ZM24 16 32 34 24 42','M10 12 24 16 38 10 34 17 24 22 14 17Z'],
-  neck:['M4 6 8 5Q24 37 40 5L44 6Q37 24 26 25L27 31 20 31 22 25Q10 22 4 6','M6 6Q22 40 42 6Q23 34 6 6','M15 25 25 21 32 27Q31 38 17 45Q23 33 15 25'],
-  hands:['M4 23 7 17 16 21 11 7 16 5 22 17 21 4 27 3 29 16 33 6 38 9 35 21 42 16 44 21 34 34 34 43 14 43 15 34Z','M6 22 12 21 24 30 17 32ZM17 18 31 16 33 26 25 29','M13 33 35 31 35 39 13 41Z'],
-  ring:['M7 28A17 17 0 1 1 41 28A17 17 0 1 1 7 28M14 28A10 10 0 1 0 34 28A10 10 0 1 0 14 28','M10 35Q3 16 23 13L20 17Q10 21 10 35','M11 10 17 3 31 3 37 10 24 23Z'],
-  main:['M4 40 15 27 14 22 37 4 45 3 43 12 24 34 19 32 9 45Z','M16 23 42 5 22 28','M9 19 16 21 27 32 29 40 21 36 13 26ZM2 38 10 39 11 46 4 45Z'],
-  off:['M4 10 24 3 44 10 40 31 24 46 8 31Z','M8 13 23 7 23 40 12 29','M24 12 34 23 24 35 14 23Z'],
-  head:['M4 28 7 14 16 6 31 6 41 15 44 29 39 39 28 44 30 28 24 24 17 28 20 44 9 39Z','M9 18 18 8 24 8 18 21 6 25','M20 4 28 4 26 31 22 34ZM4 28 17 22 17 26 6 33ZM44 28 32 22 32 26 42 33Z'],
-  legs:['M8 4 40 4 39 43 26 43 23 24 21 43 8 43Z','M10 12 22 13 15 40 10 40ZM28 14 38 11 30 38','M7 5 41 5 41 11 7 11ZM7 29 21 32 21 36 7 34ZM26 32 40 29 40 34 26 36Z'],
-  shoulders:['M2 25 7 11 16 6 22 11 19 30 6 38ZM46 25 41 11 32 6 26 11 29 30 42 38Z','M5 22 10 12 16 9 20 13ZM29 13 33 8 40 13 44 21','M2 24 22 15 20 23 3 30ZM26 15 46 24 45 30 28 23Z'],
-  trinket:['M17 5 30 5 37 12 35 35 24 45 12 34 10 12Z','M14 13 22 7 20 36 15 32','M24 10 33 22 24 36 15 22Z']
-}
-function gearIcon(type,rarity=0,size=40){
-  const [base,face,trim]=gearShapes[type]
-  const [body,light,metal]=[
-    ['#393833','#53514a','#777266'],['#804123','#d48942','#ffdc87'],['#125a49','#56b579','#ffda7e'],
-    ['#334a7e','#92cae9','#ffdd8a'],['#593281','#cd97ff','#ffe2a2']
-  ][rarity]||['#c3521f','#ffb256','#fff5a9']
-  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" stroke="#181411" stroke-linejoin="round"><path fill="${body}" stroke-width="2.4" d="${base}"/><path fill="${light}" stroke="none" d="${face}"/><path fill="${metal}" stroke-width="1.4" d="${trim}"/></svg>`
-}
-
-const armoryGlyphs={
-  knellHammer:[
-    '.......kkk......','......kgwgk.....','.....kgwwggkk...','....kgggggrgdk..',
-    '....kkgrragrrdk.','.....kkgabagrdkk','......kkgagrrdgk','.....kgrkgrrdggk',
-    '....kgrk.kkdggk.','...kgrk....kkk..','..kgrk..........','.kgrk...........',
-    'kggk............','kbk.............','kk..............','................'],
-  tideStaff:[
-    '..........k..kk.','.........kgkkbk.','.........kgkbwk.','.........krkbbkk',
-    '.........kgkakgk','........kggggrk.','.......kgrkkk...','......kbak......',
-    '.....kgrk.......','....kgrk........','...kbak.........','..kgrk..........',
-    '.kgrk...........','kggk............','kbk.............','kk..............'],
-  reedBow:[
-    '...kk...........','...kgkk.........','...kbgdkk.......','...kkaggrk......',
-    '...k.kkrggkk....','...k...kkrrgkk..','...k.....kgbbk..','...k......kagkk.',
-    '...k.....kgbbk..','...k...kkrrgkk..','...k.kkrggkk....','...kkaggrk......',
-    '...kbgdkk.......','...kgkk.........','...kk...........','................'],
-
-  spellstaff:[
-    '..........kk....','.........kgwk...','........kbwwbk..','.......kgbaabgk.',
-    '.......kgbbbbgk.','........kgbbgk..','.......kkgggk...','......kgdkkk....',
-    '.....kgrk.......','....kgrk........','...kgrk.........','..kgrk..........',
-    '.kgrk...........','kggk............','kgk.............','.k..............'],
-  oathsteel:[
-    '.............kk.','............kwk.','...........kwbk.','..........kwbak.',
-    '.........kwbak..','........kwbak...','...kk..kwbak....','...kgkkwbak.....',
-    '....kggbak......','.....kggkk......','....krkgggk.....','...krk.kkgk.....',
-    '..krk....kk.....','.kgk............','.kk.............','................'],
-  thornshot:[
-    '....kkkk........','...kggddkk......','....kkgrrdk..kkk','......kkgrdk.kwk',
-    '........kgrkkgbk','.........kgggkk.','.........kggrk..','........kgkkgk..',
-    '.......kgk.krdk.','......kgk..krdk.','...kkkgk...kgdk.','..kbbgk....kgk..',
-    '.kbagbk...kgk...','kakkkbk..kgk....','kk..kk..kkk.....','................']
-}
-Object.assign(armoryGlyphs,{
-  Sword:armoryGlyphs.oathsteel,Bow:armoryGlyphs.thornshot,Staff:armoryGlyphs.tideStaff,
-  Axe:[
-    '.........kkk....','.......kkwwbk.k.','.....kkwwbakkgk.','....kwbbbakgrk..',
-    '....kbbbakgrkk..','...kbaakgrkawk..','...kakkgrkabwk..','...kkkgrkaabwk..',
-    '....kgrkkabbwk..','...kgrk.kbbwk...','..krdk..kkwk....','.krdk.....k.....',
-    'kgdk............','kgk.............','.k..............','................'],
-  Wand:[
-    '..........kkk...','.........kbwbk..','......b.kbwwbak.','........kabbbak.',
-    '.......kgkaakk..','.......krgkk..b.','........kggk....','.......kgkrk....',
-    '......krkkk.....','..b..krk........','....kgk.........','...krk..........',
-    '..kgk...........','.kbk............','.kk.............','................'],
-  Crossbow:[
-    '....kk..........','...kgrkk....kkk.','....krgrkk.kwwk.','.....kkgrkkbbk..',
-    '......kkgkbkk...','.....kdkgbkgk...','....kdkgbkkrgk..','...kdkgbkdkkrk..',
-    '..kdkgakdk..kgk.','.kdkrgkdk...krk.','..kgrkdk.....kgk','..krgkk......krk',
-    '.krdk.........k.','kgdk............','kgk.............','.k..............']
-})
-// Quartermaster silhouettes on a shared 16-pixel grid. Each order has its own trim.
-const regalia={
-  head:['.....kkkkkk.....','...kkabwwbakk...','..kabbbwwbbbak..','..kabbaggbbbak..','.kkagggrrgggakk.','.kabakkggkkabak.','.kaakkkggkkkaak.','.kaakkkggkkkaak.','.kabbakggkabbak.','..kaabakkkbaak..','..kkabbkkbbakk..','...kkabkkbakk...','.....kk..kk.....'],
-  chest:['..kkkk....kkkk..','.kbbbgk..kgbbbk.','kbbbaagkkgaabbbk','kggaaaagaaaaggak','kkkgabbggbbagkkk','..kabbgwwgbbak..','..kaabaggbbaak..','...kaaabbaaak...','...kgggrrgggk...','...kddrwwrddk...','..kabagrrgabak..','..kaakgkkgkaak..','..kkk.k..k.kkk..'],
-  feet:['.kkkkk...kkkkk..','.kgbbgk..kgbbgk.','.kaabk...kaabk..','.kabbk...kabbk..','.kaagk...kaagk..','.kgggk...kgggk..','.kabbbkk.kaabbkk','.kaabbbbkkaabbbk','.kggaaaakkggaaak','.kddddddkkdddddk','..kkkkkk..kkkkk.'],
-  hands:['.....kk.kk......','..kk.kbkbbkk....','..kbkkbkbbkbk...','..kabkbkbbkbk...','..kabbbbbbbk.kk.','..kaaaabbabkkbk.','...kaabggbbbak..','...kaagwwgaak...','....kabggbak....','...kgggrrgggk...','...kaaaggbbak...','...kaaaabbabk...','....kkkkkkkk....']
-}
-for(const role of ['vanguard','ranger','arcanist']){
-  for(const [slot,grid] of Object.entries(regalia)){
-    const rows=['................',...grid]
-    if(slot==='head'&&role==='arcanist')rows[0]='.......gg.......'
-    if(slot==='head'&&role==='ranger')rows[0]='..........gbbk..'
-    if(slot==='chest'&&role==='arcanist')rows.splice(-2,2,'..kaabgkkgbaak..','.kaabbgkkgbbaak.','kggggggkkggggggk')
-    armoryGlyphs[role+'_'+slot]=rows
-  }
-}
-// Facets use the material tint from the recipe and a silhouette for each slot.
-const jewelShapes={
-  stone:['......kkk.......','....kkwbakk.....','...kwwbbbaak....','..kbwbbbbbaak...','.kbbwbbaaaaadk..','kabbbaaaaaddddk.','kgggggggggggggk.','.kbbaaaaaadddk..','..kbbaaaadddk...','...kbbaadddk....','....kbbaadk.....','.....kbadk......','......kdk.......','.......k........'],
-  ring:['.....kkkkk......','....kwbbbak.....','...kwbbbaadk....','...kgbbaadgk....','..kgkgggggkgk...','.kggrkkkkkrggk..','kggrk.....krggk.','kgwk.......kwgk.','kggk.......kgrk.','krgk.......kgrk.','.krgk.....kgrk..','..kgrkkkkkrgk...','...krgggggrk....','....kkkkkkk.....'],
-  neck:['kgk..........kgk','.kgk........kgk.','.krk........krk.','..kgk......kgk..','...kgk....kgk...','....krkkkkrk....','.....kgwwgk.....','....kgwbbagk....','...kgwbbbaagk...','...kgbbbaadgk...','....kgbaadgk....','.....kgadgk.....','......kggk......','.......kk.......'],
-  trinket:['.......kk.......','......kggk......','..kk..kgwk..kk..','..kgkkgbbgkkgk..','...kgbbwwbbgk...','..kgabbwbbaagk..','kkgbbbwwwbbbggkk','kggabbwwbbbaaggk','.kkgaabbbaadgkk.','...kgaaaaadgk...','..kgkkgddgkkgk..','..kk..kggk..kk..','......kgrk......','.......kk.......']
-}
-const apothecaryShapes={
-  bloom:['......kkk.......','...kkkwwbkkk....','..kwbbwbabbwk...','..kbbbagabbak...','...kbagwgabk....','..kwbbgggbbak...','..kbbabbabbbk...','...kkkaabkkk....','.kkk..kak...kkk.','.kwggkkrk.kkgwk.','..kaggrrkkggak..','...kkarrgakk....','.....krgkk......','.....krk........','.....kk.........'],
-  fern:['...........kkk..','..........kbwk..','......kk.kbbak..','......kbkabkk...','.....kabkgkkkk..','...kkkabgkbbwk..','...kbkaggbakk...','..kabbggkkk.....','..kkkgakgggak...','.kkkagkkkakk....','.kgggkagk.......','..kkgkggak......','...kgkkakk......','..krk...........','.kkk............'],
-  cap:['......kkk.......','....kkbwbkk.....','...kwwbbbwbk....','..kbbbbabbabk...','.kabbwbbbaabak..','kbaaaaaaaaadddk.','kgggggggggggggk.','.kkkkrwwrkkkk...','.....kwwrk..kk..','....kwwgrkkgbbk.','....kwgrkbggaak.','..kkkwgrkkggrk..','.kggkrrrkkrrkk..','..kkggggggkk....'],
-  spire:['......kk........','.....kwbk.......','....kwbbak......','.....kabkbk.....','...kwbbkbwak....','...kaabkabk.....','..kwbbkbwbak....','...kbbkabak.....','....kkgkk..kkk..','..kk.krk.kkgwk..','.kwgkkrkkggak...','..kaggrgakk.....','...kkkrkk.......','.....kgk........','.....kk.........'],
-  bell:['....kkkkk.......','...kgggagkk.....','..kgrkkkrggkk...','..krkkbbkkrgak..','..krkbbwbkkakk..','..krkbbbaak.....','..krkbbbaak.....','..kkbwbabaak....','..kbbbaaaaak....','...kkkgkgkk.....','..kk..kgk.......','.kwgkkkrk..kkk..','..kaggkrkkggwk..','...kkgrgggakk...','.....krkkk......'],
-  fury:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','.....kwddak.....','....kwddddak....','...kwddabbaak...','..kwdbbbbaaaak..','..kwbbbbbbaaak..','..kbbwbbbbaaak..','..kbbbbbbbaaak..','..kabbbbbaaaak..','...kaaaaaaaak...','....kkkkkkkk....'],
-  guard:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','...kkwwddakkk...','..kwddddddddak..','..kwbbbbbbbaak..','..kwbbgggbbaak..','..kbbbgwgbbaak..','..kggggwgggggk..','..kabbgggbbaak..','..kabbbaaaaadk..','..kggggggggggk..','...kkkkkkkkkk...'],
-  renew:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','.....kwddak.....','.....kwddak.....','....kwbbbaak....','....kwbbbaak....','...kwbbgbaaak...','...kbbgwgbaak...','..kbbggwggbaak..','..kabbgwgbaadk..','.kaabbbgbaaaadk.','.kggggggggggggk.','..kkkkkkkkkkkk..']
-}
-function armoryGlyph(id,size){
-  const item=globalThis.IthraData.items[id]
-  const grid=item?.sprite?apothecaryShapes[item.sprite]:item?.tint?jewelShapes[item.slot||'stone']:armoryGlyphs[id]
-  if(!grid)return ''
-  const colors={k:'#100e18',g:'#f8c667',r:'#ae6035',d:'#713128',w:'#fffded',a:'#436fbc',b:'#89e4ff'}
-  if(item?.tint)Object.assign(colors,{b:item.tint,a:item.tint.replace(/[0-9a-f]{2}/gi,v=>Math.round(parseInt(v,16)*.59).toString(16).padStart(2,'0')),d:'#36244a'})
-  if(item?.sprite&&!item.potion)Object.assign(colors,{r:'#568e47',g:'#bbdb58'})
-  if(id.startsWith('vanguard_'))Object.assign(colors,{a:'#576681',b:'#b1c6da',r:'#bd3331'})
-  if(id.startsWith('arcanist_'))Object.assign(colors,{a:'#6942a1',b:'#bd8fee',g:'#60ebfe'})
-  if(id.startsWith('ranger_'))Object.assign(colors,{a:'#235e4b',b:'#68be76',g:'#efb669'})
-  if(['knellHammer','tideStaff','reedBow'].includes(id))Object.assign(colors,{a:'#16838c',b:'#69ffe1'})
-  return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${Object.entries(colors).map(([key,color])=>{
-    let path=''
-    grid.forEach((row,y)=>[...row].forEach((v,x)=>{if(v===key)path+='M'+x+' '+y+'h1v1h-1Z'}))
-    return `<path fill="${color}" d="${path}"/>`
-  }).join('')}</svg>`
-}
-
-
 // ui/fishSprite.js
 // Each species has its own pixel map. Palette order: back, scales, light,
 // belly, fin shadow, fin light, accent. Black and white are shared.
@@ -1169,6 +998,232 @@ function modal(title,html) {
   const box=el('dialog')
   box.innerHTML=`<div class="between"><h2 id="modalHeading">${title}</h2><button class="plain" data-close aria-label="Close">${icon('x')}</button></div>${html}`
   if(!box.open) box.showModal()
+}
+
+
+// ui/finder.js
+
+
+
+// A destination only opens a preview. Starting an action always takes another click.
+const destinations=[
+  ['hunts','Combat','ui-adventuring'],['inventory','Inventory','ui-inventory'],
+  ['equipment','Equipment','ui-equipment'],['classes','Hero roster','helm'],
+  ['dungeons','Dungeons','ui-dungeons'],['home','Adventuring','compass'],
+  ['city','Trading Post','ui-city','goods'],['city','Quests','ui-quest','quests'],
+  ['city','Training Quarter','ui-adventuring','training'],['city','Ember & Anvil','anvil','forge'],
+  ['mastery','Mastery & talents','ui-gem'],['journal','Journal','ui-book'],['settings','Settings','ui-settings']
+]
+function finderResults(s,d,query){
+  const words=query.trim().toLowerCase().split(/\s+/)
+  const rows=[]
+  function add(name,detail,art,attr,more=''){
+    const text=[name,detail,more].join(' ').toLowerCase()
+    if(!words.every(w=>text.includes(w)))return
+    rows.push({name,detail,art,attr,priority:name.toLowerCase().startsWith(words[0])?0:1})
+  }
+  for(const [page,name,art,stall] of destinations)add(name,stall?'Highmere':'Open page',art,'data-page="'+page+'"'+(stall?' data-stall="'+stall+'"':''))
+  for(const [key,skill] of Object.entries(d.skills)){
+    if(skill.cap)add(skill.name,'Level '+level(s.xp[key])+' / '+skill.cap,skill.icon,'data-page="'+key+'"')
+  }
+  for(const [key,z] of Object.entries(d.zones))add(z.name,'World Zones · Lv. '+z.range.join('–'),'ui-world','data-area-key="'+key+'"',d.provinces[key]?.town)
+  for(const [id,a] of Object.entries(d.actions)){
+    if(a.foe){
+      const label=a.rooms?a.name:a.foe.name
+      add(label,(a.rooms?'Dungeon':d.zones[a.zone].name)+' · Lv. '+a.foe.level,a.foe.art+'.png',a.rooms?'data-page="dungeons"':'data-hunts-key="'+a.zone+'"',a.foe.name)
+    }else if(d.skills[a.skill].cap){
+      const info=a.inputs?' · '+craftLimit(s,a)+' ready':''
+      add(a.label||a.name,d.skills[a.skill].name+' · Lv. '+a.level+info,a.icon,'data-resource="'+id+'"',a.name+' '+Object.keys(a.inputs||{}).map(k=>d.items[k].name).join(' '))
+    }
+  }
+  const results=(query.trim()?rows:rows.slice(0,22)).sort((a,b)=>a.priority-b.priority)
+  el('findList').innerHTML=results.map(r=>`<button ${r.attr}>${icon(r.art,28)}<span>${r.name}<small>${r.detail}</small></span>${icon('right',14)}</button>`).join('')||'<p>No results. Try a skill, ingredient or region.</p>'
+  el('findList').scrollTop=0
+}
+function openFinder(s,d){
+  modal('Quick find','<input id="findGame" type="search" aria-label="Search Ithra" placeholder="Skill, recipe, ingredient, enemy or zone…" autocomplete="off"><div id="findList"></div>')
+  finderResults(s,d,'')
+  el('findGame').focus()
+}
+function professionHeading(s,d,skill){
+  const rank=level(s.xp[skill]),info=d.skills[skill]
+  const next=Object.values(d.actions).filter(a=>a.skill===skill&&a.level>rank).sort((a,b)=>a.level-b.level)[0]
+  const target=next?.level||info.cap
+  const gap=skillCurve(skill)[target]-s.xp[skill]
+  return `<div class="workHeading"><h1>${icon(info.icon,32)}${info.name}</h1>
+   <button data-command="unlocks"><span>${next?'Next · '+(next.label||next.name):gap?'Next · Max level':'Max level reached'}</span>
+   <small>Lv. ${target}${gap>0?' · '+fmt(gap,false)+' XP left':''}</small>${icon('right',14)}</button></div>`
+}
+
+
+// systems/organizer.js
+
+
+
+const newOrganizer=()=>({queue:[],scheduled:false,tabs:[],locked:[],loadouts:{},reserves:{}})
+function validOrder(d,id,n){
+  return typeof id==='string'&&Object.hasOwn(d.actions,id)&&Number.isSafeInteger(n)&&n>=1&&n<=999999
+}
+function readOrganizer(s,v,d,guard){
+  const valid=id=>typeof id==='string'&&Object.hasOwn(d.items,id)
+  const ids=list=>Array.isArray(list)&&list.every(valid)&&new Set(list).size===list.length
+  guard(Array.isArray(v.queue)&&v.queue.length<=30&&typeof v.scheduled==='boolean')
+  for(const {id,left} of v.queue){
+    guard(validOrder(d,id,left))
+    s.queue.push({id,left})
+  }
+  guard(!v.scheduled||v.active===v.queue[0]?.id)
+  s.scheduled=v.scheduled
+  guard(ids(v.locked)&&Array.isArray(v.tabs)&&v.tabs.length<=12)
+  s.locked=v.locked
+  for(const {name,items} of v.tabs){
+    guard(typeof name==='string'&&name.trim()&&name.length<=24&&ids(items))
+    s.tabs.push({name,items})
+  }
+  guard(ids(s.tabs.flatMap(t=>t.items)))
+  guard(v.loadouts&&typeof v.loadouts==='object'&&!Array.isArray(v.loadouts))
+  for(const [role,set] of Object.entries(v.loadouts)){
+    guard(Object.hasOwn(d.classes,role)&&set&&typeof set==='object')
+    const gear={}
+    for(const slot of Object.keys(d.slots)){
+      const id=set[slot]
+      guard(id===null||valid(id)&&fits(d,id,slot)&&(!d.items[id].role||d.items[id].role===role))
+      gear[slot]=id
+    }
+    s.loadouts[role]=gear
+  }
+}
+
+// The active hero lives in the simulation. Only inactive heroes have reserve entries.
+function changeLoadout(s,d,role,size){
+  if(!s.role||role===s.role)return size
+  const {injury,foodClock}=s.hunt
+  s.reserves[s.role]={xp:s.xp.adventuring,injury,foodClock,fed:s.fed,power:s.power,size:s.size}
+  s.loadouts[s.role]=s.equipped
+  const hero=s.reserves[role]
+  s.equipped=s.loadouts[role]??Object.fromEntries(Object.keys(d.slots).map(k=>[k,null]))
+  s.xp.adventuring=hero?.xp??0
+  s.fed=hero?.fed??0
+  s.power=hero?.power??0
+  delete s.reserves[role]
+  delete s.loadouts[role]
+  // Paused fights and dungeon rooms cannot be passed to another hero.
+  if(d.actions[s.active]?.foe){
+    s.active=null
+    s.running=s.scheduled=false
+    s.elapsed=s.remainder=0
+  }
+  s.zone=s.target=s.defeat=null
+  Object.assign(s.hunt,{room:0,injury:hero?.injury??0,foodClock:hero?.foodClock??0})
+  return hero?.size??size
+}
+
+function returnGear(s,d,role){
+  const set=s.loadouts[role],hero=s.reserves[role]
+  if(!hero||!set||!Object.hasOwn(s.reserves,role))return false
+  for(const [slot,id] of Object.entries(set)){
+    if(id)storeItem(s,d,id,1)
+    set[slot]=null
+  }
+  const stats=heroStats(s,d,role)
+  hero.injury=Math.min(hero.injury,stats.health-1)
+  return true
+}
+
+function heroStats(s,d,role){
+  const active=role===s.role,hero=s.reserves[role]
+  const set=active?s.equipped:s.loadouts[role]
+  const xp=active?s.xp.adventuring:hero.xp
+  const view={...s,role,job:s.training[role].selected}
+  const {health}=fightStats(null,xp,attributes(set,d,view))
+  return {xp,health,hp:health-(active?s.hunt.injury:hero.injury),slots:Object.values(set).filter(Boolean).length}
+}
+function protectedItem(s,id){
+  return s.locked.includes(id)||Object.entries(s.loadouts).some(([role,set])=>role!==s.role&&Object.values(set).includes(id))
+}
+function saleOffer(s,d,rarity,kind){
+  const rows=[]
+  for(const [id,n] of Object.entries(s.items)){
+    const item=d.items[id]
+    if(!n||item.rarity!==rarity||protectedItem(s,id)||item.recipe||item.bound||item.starter)continue
+    if(kind!=='all'&&(kind==='gear')!==!!item.slot)continue
+    const price=tradePrice(d,item.slot?'forge':'goods',id,'sell')
+    if(price)rows.push({id,n,price})
+  }
+  return {rarity,kind,rows,total:rows.reduce((sum,r)=>sum+r.price*r.n,0)}
+}
+function sellOffer(s,d,offer){
+  if(!offer?.rows.length||s.copper+offer.total>balance.xpLimit)return false
+  // Only sell quantities shown at confirmation, even when new loot arrives.
+  const current=saleOffer(s,d,offer.rarity,offer.kind)
+  if(!offer.rows.every(r=>current.rows.some(c=>c.id===r.id&&c.n>=r.n&&c.price===r.price)))return false
+  for(const row of offer.rows)s.items[row.id]-=row.n
+  s.copper+=offer.total
+  return true
+}
+
+// Reserve inventory as the recipe tree is traversed. Only deterministic sources can
+// be scheduled. A rare drop or a combat ingredient must already be in the bag.
+function planBatch(s,d,recipe,amount){
+  const stock={...s.items},steps=[],missing={},sources={}
+  for(const [id,a] of Object.entries(d.actions)){
+    if(a.province||a.region)continue
+    if(a.outputs?.length===1)sources[a.outputs[0]]=id
+    if(['mining','fishing','herbalism'].includes(a.skill)&&a.items[id]===1)sources[id]=id
+  }
+  function produce(id,left){
+    const a=d.actions[id]
+    for(const [key,n] of Object.entries(a.inputs||{})){
+      const use=Math.min(stock[key],n*left)
+      stock[key]-=use
+      const need=n*left-use
+      if(!need)continue
+      if(sources[key])produce(sources[key],need)
+      else missing[key]=(missing[key]||0)+need
+    }
+    const last=a.inputs?steps.at(-1):steps.find(step=>step.id===id)
+    if(last?.id===id)last.left+=left
+    else steps.push({id,left})
+  }
+  if(!validOrder(d,recipe,amount)||!d.actions[recipe].inputs)return null
+  produce(recipe,amount)
+  return {steps,missing}
+}
+
+
+// systems/world.js
+// Reputation is derived from lifetime progress. Old hunts count, but never replace local stories.
+function standing(s,d,key){
+  const p=d.provinces[key]
+  const hunts=d.zones[key].hunts.reduce((n,id)=>n+s.counts[d.monsters[id].huntId||id],0)
+  const score=Math.min(30,hunts)+Math.min(60,s.counts[p.gather])+p.steps.filter(k=>s.quests[k]==='done').length*20+
+    Math.min(30,10*s.counts[p.rareId])+(s.secrets.includes(key)?20:0)
+  const rank=d.standing.filter(([,n])=>score>=n).length-1
+  return {score,rank}
+}
+function investigate(s,d,key,index){
+  const p=d.provinces[key]
+  if(!p||s.secrets.includes(key)||standing(s,d,key).rank<1||index!==p.answer)return false
+  s.secrets.push(key)
+  return true
+}
+// One saved sighting per province. Idle batches stop rolling at the first success.
+function gatherRegion(s,d,key,count,pay){
+  const p=d.provinces[key],start=s.counts[p.gather]
+  const score=standing(s,d,key).score
+  const toHonour=score>=150?0:Math.min(60,start)+150-score>60?Infinity:150-score
+  if(count>toHonour)pay.items[p.mat]+=Math.floor((start+count)/5)-Math.floor((start+toHonour)/5)
+  let missed=s.tracks[key]||0
+  if(missed===-1)return
+  for(let n=0;n<count;n++){
+    s.trackSeed=(Math.imul(s.trackSeed,1664525)+1013904223)>>>0
+    if(++missed>=d.tracking.limit||s.trackSeed/4294967296<d.tracking.chance){
+      missed=-1
+      pay.sighting=p.rare[0]
+      break
+    }
+  }
+  s.tracks[key]=missed
 }
 
 
@@ -2133,6 +2188,12 @@ function compareGear(s,data,id,key){
     <div class="diff">${compareView(s,data,key,id)}</div>
     <button class="primary wide" data-wear="${id}" data-where="${key}">${old?'Replace':'Equip'}${compatible(data,id).length>1?' · '+data.slots[key]:''}</button></div>`
 }
+function recipeLinks(s,d,id){
+  const uses=Object.entries(d.actions).filter(([,a])=>a.inputs?.[id])
+  if(!uses.length)return ''
+  return `<section class="recipeLinks"><h3>Used in</h3>${uses.map(([key,a])=>
+    `<button data-resource="${key}">${icon(a.icon,25)}<span>${a.label||a.name}<small>${d.skills[a.skill].name} · Lv. ${a.level}</small></span><b>×${a.inputs[id]}</b></button>`).join('')}</section>`
+}
 function drawInventory(s,data){
   el("tabStrip").innerHTML=bankStrip(s)
   const owned=Object.keys(data.items).filter(k=>s.items[k])
@@ -2157,6 +2218,7 @@ function drawInventory(s,data){
     <div class="between"><small>In inventory</small><b>${fmt(s.items[selected],false)}</b></div>
     ${item.slot?'<div class="diff">'+summary(data,item)+'</div>':''}
     ${bankItem(s,selected)}<p>${source(data,selected)}</p>${item.starter?'<p>'+item.description+'</p>':''}
+    ${recipeLinks(s,data,selected)}
     ${compatible(data,selected).map(key=>compareGear(s,data,selected,key)).join('')}`:
     `<p>${owned.length?'No items match these filters.':'Your inventory is empty. Start a hunt or a route to collect items.'}</p>`
 }
@@ -2221,6 +2283,7 @@ function inventoryFilter(field){
 
 
 
+
 let pattern
 function openForge(s,d,skill){
   pattern=d.actions[s.active]?.skill===skill?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill===skill)
@@ -2252,7 +2315,7 @@ function drawForge(s,d,skill){
   const boss=a.plan&&Object.values(d.monsters).find(f=>f.plan?.id===a.plan)
   const missing=boss&&!s.items[a.plan]
   const before=el(listId),top=before?.scrollTop||0,left=before?.scrollLeft||0
-  el(skill).innerHTML=`<div class="skillHead"><h1>${name}</h1></div>
+  el(skill).innerHTML=`${professionHeading(s,d,skill)}
     <div class="mineLayout">
     <section class="frame"><div class="between mineTitle"><h2>Recipes</h2><b>Level ${rank} / ${cap}</b></div>
       <div class="forgeTabs">${tabs}</div><div class="veins" id="${listId}">${list}</div></section>
@@ -3207,6 +3270,7 @@ function paintTimers(offset){
 
 
 
+
 let vein,previousMine
 function openMine(s,data){
   if(data.actions[s.active]?.skill==='mining')vein=s.active
@@ -3238,7 +3302,7 @@ function drawMine(s,data,visible){
       <small>${gated?icon('lock',13):s.active===id&&s.running?icon('play',14):''} Lv. ${v.level}</small></button>`
   }).join('')
   const finds=Object.entries(data.mining.finds).map(([id,w])=>`<span title="${data.items[id].description}">${icon(data.items[id].icon,31)}${data.items[id].name} <b>${s.items[id]&&data.items[id].bound?'Found':w/100+'%'}</b></span>`).join('')
-  el('mining').innerHTML=`<div class="skillHead"><h1>Mining</h1></div>
+  el('mining').innerHTML=`${professionHeading(s,data,'mining')}
     <div class="mineLayout">
       <section class="frame"><div class="between mineTitle"><h2>Ore veins</h2><b>Level ${rank} / ${cap}</b></div><div class="veins" id="veinList">${veins}</div></section>
       <section class="frame veinView">
@@ -3615,6 +3679,7 @@ function catchUp(state,now,advance) {
 
 
 
+
 const bench={}
 function openBench(s,d,skill,id){
   bench[skill]=id||(d.actions[s.active]?.skill===skill?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill===skill))
@@ -3654,7 +3719,7 @@ function drawBench(s,d,skill){
   const need=rank<a.level?'Requires '+name+' '+a.level:brew&&!craftLimit(s,a)?'Missing herbs':''
   const materials=brew?Object.entries(a.inputs).map(([k,q])=>`<button class="wide between" data-bench="${k}">${icon(d.items[k].icon,28)}${d.items[k].name} · ${s.items[k]} / ${q} ›</button>`).join(''):
     Object.entries(d.actions).filter(([,r])=>r.skill==='alchemy'&&r.inputs[id]).map(([k,r])=>`<button class="wide between" data-bench="${k}">${icon(r.icon,28)}${r.label} · ${r.inputs[id]} needed ›</button>`).join('')
-  el(skill).innerHTML=`<div class="skillHead"><h1>${name}</h1></div><div class="mineLayout">
+  el(skill).innerHTML=`${professionHeading(s,d,skill)}<div class="mineLayout">
     <section class="frame"><div class="between mineTitle"><h2>${brew?'Potion recipes':'Gathering sites'}</h2><b>Level ${rank} / ${cap}</b></div>
     <div class="veins botanical" id="${listId}">${list}</div></section>
     <section class="frame"><div class="botanicalScene" style="background-image:linear-gradient(#121a23a3,#07121ce6),url(art/${d.zones[region].art}.png)">
@@ -3826,7 +3891,8 @@ function showAdventure(s,data,history,hourly=false) {
   el('needed').textContent=goal?fmt(goal-total,compact):'Max'
   el('rate').textContent=a?.skill==='wayfinding'&&s.running?fmt(rewards(a,cycles(a)).xp,compact):'0'
   bar('levelBar',ratio)
-  el('current').textContent=a?(s.defeat?'Defeated · ':s.running?'':'Paused · ')+a.name:'Idle'
+  el('current').textContent=a?(s.defeat?'Defeated · ':s.running?'':'Paused · ')+a.name:'Idle · Find an activity'
+  el('follow').title=a?'View current activity':'Find an activity'
   el('pause').hidden=!a
   el('pause').innerHTML=icon(s.running?'pause':'play',16)
   el('pause').title=s.running?'Pause activity':'Resume activity'
@@ -3891,6 +3957,7 @@ function navigation(data){
     return `<button title="${name}" aria-label="${name}" data-page="${page}" class="navSkill" id="nav-${id}">${icon('ui-'+id,28)}<span class="navLabel">${name}</span><small id="${label}"></small><i id="xp-${id}"></i></button>`
   }
   return `<button id="profile" data-page="classes" title="Hero roster and specializations"></button>
+    <button id="finder" data-find-game="yes" title="Quick find (Ctrl + K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Quick find<kbd>/</kbd></button>
     <button data-orders="yes">${icon('ui-quest',27)} Action queue <small id="queueBadge"></small></button>
     <h3>Expeditions</h3>
     ${skill('adventuring','hunts','huntNav')}
@@ -4381,6 +4448,7 @@ function updateFight(s,data){
 
 
 
+
 let shoal
 function openFishing(s,d,id){
   shoal=id||(d.actions[s.active]?.skill==='fishing'?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill==='fishing'))
@@ -4398,7 +4466,7 @@ function drawFishing(s,d,visible){
       ${icon(v.icon,44)}<span>${v.label}<small>${duration(v)/1000}s · ${fmt(s.counts[key],false)} casts</small></span>
       <small>${rank<v.level?icon('lock',13):key===s.active&&s.running?icon('play',14):''} Lv. ${v.level}</small></button>`).join('')
   }).join('')
-  el('fishing').innerHTML=`<div class="skillHead"><h1>Fishing</h1></div>
+  el('fishing').innerHTML=`${professionHeading(s,d,'fishing')}
     <div class="mineLayout">
       <section class="frame"><div class="between mineTitle"><h2>Fishing waters</h2><b>Level ${rank} / ${cap}</b></div><div class="veins" id="waters">${list}</div></section>
       <section class="frame veinView">
@@ -4423,6 +4491,7 @@ function drawFishing(s,d,visible){
 
 
 // ui/cooking.js
+
 
 
 
@@ -4461,7 +4530,7 @@ function drawKitchen(s,d,visible){
     <small>${d.actions[id]?.place||item.description.split('.')[0]}</small>`
   }).join('')
   const old=el('cookList'),top=old?.scrollTop||0,left=old?.scrollLeft||0
-  el('cooking').innerHTML=`<div class="skillHead"><h1>Cooking</h1></div>
+  el('cooking').innerHTML=`${professionHeading(s,d,'cooking')}
     <div class="mineLayout">
     <section class="frame"><div class="between mineTitle"><h2>Recipe book</h2><b>Level ${rank} / ${cap}</b></div>
       <div class="forgeTabs">${tabs}</div><div class="veins" id="cookList">${recipes}</div></section>
@@ -4485,6 +4554,7 @@ function drawKitchen(s,d,visible){
 
 
 // main.js
+
 
 
 
@@ -4584,16 +4654,16 @@ function menu(open) {
 function go(next,stall,selection) {
   if(next==='back') next=lastSkill
   if(next==='alchemy'||next==='herbalism')openBench(state,data,next,selection)
-  if(next==='cooking')openKitchen(state,data)
+  if(next==='cooking')openKitchen(state,data,selection)
   if(next==='smithing'||next==='jewels')openForge(state,data,next)
-  if(next==='fishing')openFishing(state,data)
+  if(next==='fishing')openFishing(state,data,selection)
   if(next==='mining')openMine(state,data)
   if(next==='alchemy'||next==='herbalism'||next==='jewels'||next==='cooking'||next==='fishing'||next==='smithing'||next==='mining'||next==='home'||next==='hunts') lastSkill=next
   page=next
   document.body.dataset.page=page
   menu(false)
   for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city','cooking','fishing','mining','smithing','jewels','alchemy','herbalism','dungeons']) el(key).hidden=key!==page
-  for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page)
+  for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page&&(!b.dataset.stall||b.dataset.stall===(stall||'training')))
   if(page==='city')openCity(data,stall)
   if(page==='settings') settings(state)
   render()
@@ -4829,6 +4899,7 @@ document.addEventListener('click',event=>{
     game.specialize(state.role,state.job,Number(b.dataset.size))
     return
   }
+  if(b.id==='follow'&&!state.active)return openFinder(state,data)
   if(b.id==='follow'&&data.actions[state.active]?.region){
     selectMap(true,data.actions[state.active].region,'work')
     return go('hunts')
@@ -4849,6 +4920,14 @@ document.addEventListener('click',event=>{
   if(b.id==='menu'||b.id==='quickMenu') return menu(true)
   if(b.id==='shade') return menu(false)
   if(b.dataset.localStory){selectMap(true,b.dataset.localStory);return go('hunts')}
+  if(b.dataset.findGame){menu(false);return openFinder(state,data)}
+  if(b.dataset.page||b.dataset.resource||b.dataset.areaKey||b.dataset.huntsKey){
+    if(el('dialog').open)el('dialog').close()
+    if(b.dataset.areaKey||b.dataset.huntsKey){
+      selectMap(true,b.dataset.areaKey||b.dataset.huntsKey,b.dataset.huntsKey?'hunts':'town')
+      return go('hunts')
+    }
+  }
   if(b.dataset.page){
     if(b.dataset.page==='hunts')selectMap(false)
     return go(b.dataset.page,b.dataset.stall)
@@ -4880,7 +4959,6 @@ document.addEventListener('click',event=>{
     const id=b.dataset.resource,skill=data.actions[id].skill
     go(skill,undefined,id)
     if(skill==='mining')selectVein(id)
-    if(skill==='fishing')openFishing(state,data,id)
     if(skill==='smithing'||skill==='jewels')selectPattern(id)
     return render()
   }
@@ -5039,7 +5117,16 @@ document.addEventListener('click',event=>{
   if(b.dataset.route) return toggleAction(b.dataset.route)
 })
 document.addEventListener('keydown',e=>{
-  if(el('dialog').open)return
+  if(el('dialog').open){
+    if(e.target?.id==='findGame'&&e.key==='Enter'){
+      e.preventDefault()
+      el('findList').querySelector('button')?.click()
+    }
+    return
+  }
+  if((e.key==='/'||(e.ctrlKey||e.metaKey)&&e.key?.toLowerCase()==='k')&&!e.repeat&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)){
+    e.preventDefault();menu(false);return openFinder(state,data)
+  }
   if(e.key==='Escape'){
     if(el('rail').classList.contains('open'))menu(false)
     else if(page==='dungeons'||page==='city'||page==='classes'||page==='journal'||page==='settings'||page==='equipment'||page==='inventory')go('back')
@@ -5052,6 +5139,7 @@ document.addEventListener('keydown',e=>{
   }
 })
 document.addEventListener('input',e=>{
+  if(e.target.id==='findGame')return finderResults(state,data,e.target.value)
   if(e.target.id==='dbg-search')return debugFilter(state,data,e.target.value)
   if(e.target.id==='searchBag'||e.target.id==='orderBag'){
     inventoryFilter(e.target)

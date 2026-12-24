@@ -1,3 +1,4 @@
+import { professionHeading } from './finder.js'
 import { curve,level,miningPeriod,veinMastery } from '../core/formulas.js'
 import { el,icon,fmt,coins } from './common.js'
 
@@ -32,7 +33,7 @@ export function drawMine(s,data,visible){
       <small>${gated?icon('lock',13):s.active===id&&s.running?icon('play',14):''} Lv. ${v.level}</small></button>`
   }).join('')
   const finds=Object.entries(data.mining.finds).map(([id,w])=>`<span title="${data.items[id].description}">${icon(data.items[id].icon,31)}${data.items[id].name} <b>${s.items[id]&&data.items[id].bound?'Found':w/100+'%'}</b></span>`).join('')
-  el('mining').innerHTML=`<div class="skillHead"><h1>Mining</h1></div>
+  el('mining').innerHTML=`${professionHeading(s,data,'mining')}
     <div class="mineLayout">
       <section class="frame"><div class="between mineTitle"><h2>Ore veins</h2><b>Level ${rank} / ${cap}</b></div><div class="veins" id="veinList">${veins}</div></section>
       <section class="frame veinView">

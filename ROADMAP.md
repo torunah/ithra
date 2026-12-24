@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 49.1 • Nightfall
+
+Quick Find and inventory links now connect gathering, crafting and combat previews. Profession tools remain planned for Update 50.
+
 ## Update 49 • Herbalism and Alchemy
 
 Regional gathering now supplies three potion lines for combat. Consider profession tools and equipment next.
