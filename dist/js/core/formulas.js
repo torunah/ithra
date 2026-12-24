@@ -166,6 +166,9 @@ export function attributes(equipped,data,state){
   if(passive?.caster){
     totals.caster=true
     totals.focusPower=totals.spellPower
+    // Starweave stacks additively with talents and item effects.
+    totals.starweave=Math.min(passive.critDamageCap,totals.intelligence*passive.critDamagePerInt)
+    totals.criticalBonus=(totals.criticalBonus||0)+totals.starweave/100
   }else if(passive?.step){
     const steps=Math.min(passive.cap,Math.floor(totals.agility/passive.step))
     totals.focusPower=steps*passive.power

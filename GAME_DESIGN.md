@@ -21,3 +21,7 @@ Apply the active class passive once after equipment and set bonuses. Keen Eye gr
 ## Update 43 • Arcanist
 
 Arcanists use Intelligence for spell damage (+1 per point) and crit (+0.5 percentage points per point, maximum +25 points from Intelligence). Spell Power adds another 1 damage per point. Apply these to base hits before ability and crit multipliers, including each area target. Agility and Strength give no spell bonuses. Ranger and Vanguard ignore both caster stats. Shared equipment keeps its physical stats. Gear IDs and saves remain unchanged.
+
+## Update 44 • Starweave
+
+Base spell scaling remains unchanged. Starweave adds one percentage point of critical damage per Intelligence, capped at 40 points. Add this to the 200% base and any talent and gear bonuses. Each target rolls independently.

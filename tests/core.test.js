@@ -1398,3 +1398,15 @@ test('Arcanist Equip Best chooses spell gear and keeps it through a save round t
   const gear=attributes(saved.equipped,data,saved)
   assert.ok(gear.intelligence>=6&&gear.spellPower>=8)
 })
+
+test('Starweave boosts crit damage only, stacks with talents and caps independently',()=>{
+  const stats={intelligence:15,spellPower:30,agility:80}
+  const d={...data,items:{...data.items,fixture:{stats}}}
+  const gear=()=>attributes({neck:'fixture'},d,{role:'arcanist',job:'storm',builds:{storm:[0,1,0,0,0,0]}})
+  assert.equal(gear().starweave,15)
+  assert.equal(fightStats(null,0,gear()).criticalBonus,.25)
+  stats.intelligence=60
+  assert.equal(gear().starweave,40)
+  assert.equal(fightStats(null,0,gear()).criticalBonus,.5)
+  assert.equal(attributes({neck:'fixture'},d,{role:'ranger'}).starweave,undefined)
+})
