@@ -4,7 +4,7 @@ globalThis.IthraData = {
   region: 'Aelvar',
   zone: 'Briarwood Vale',
   skills: {
-    wayfinding: { name: 'Wayfinding', icon: 'compass' }
+    wayfinding: { name: 'Adventuring', icon: 'compass' }
   }
 }
-globalThis.IthraData.skills.adventuring={name:'Adventuring',icon:'helm'}
+globalThis.IthraData.skills.adventuring={name:'Combat',icon:'helm'}

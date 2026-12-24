@@ -15,7 +15,7 @@ globalThis.IthraData.slots={
 }
 globalThis.IthraData.rarities=['Poor','Common','Uncommon','Rare','Epic','Legendary']
 globalThis.IthraData.attributes={
-  agility:'Agility',stamina:'Stamina',armour:'Armour'
+  strength:'Strength',agility:'Agility',stamina:'Stamina',armour:'Armour'
 }
 Object.assign(globalThis.IthraData.items,{
   bow:{name:'Ashwood Bow',slot:'ranged',weapon:{min:5,max:9,swing:2000},stats:{agility:3},starter:true,description:'A light hunting bow cut from a single branch of ash.'},
@@ -39,7 +39,7 @@ Object.assign(globalThis.IthraData.items,{
 // Materials are guaranteed. Equipment comes from the monster tables.
 Object.assign(globalThis.IthraData.items,{
   cloth:{name:'Linen',icon:'cloth.png',description:'Rough cloth cut from a bandit’s scarf.'},
-  ore:{name:'Pyrite',icon:'ore.png',description:'A glint of false gold in the mill tunnels.'},
+  ore:{name:'Pyrite',sale:10,icon:'ore.png',description:'A glint of false gold in the mill tunnels.'},
   scrap:{name:'Iron scrap',icon:'scrap.png',description:'A piece of battered orc mail.'},
   rune:{name:'Storm rune',icon:'rune.png',description:'A stone that crackles in your palm.'},
   reed:{name:'Spearwood',icon:'reed.png',description:'A straight shaft of seasoned marsh cane.'},
@@ -98,8 +98,139 @@ Object.assign(globalThis.IthraData.items,{
   shroud:{name:'Grave Shroud',slot:'back',rarity:3,stats:{agility:4,stamina:5}},
   diadem:{name:'Crown of Cinders',slot:'head',rarity:4,stats:{agility:7,stamina:8,armour:80}}
 })
+// Exclusive boss rewards. Item IDs persist in inventory and equipment saves.
+Object.assign(globalThis.IthraData.items,{
+  rimecloak:{name:'Mantle of Rime',slot:'back',rarity:4,stats:{agility:3,stamina:3}},
+  icefang:{name:'Winterfang Pendant',slot:'neck',rarity:4,stats:{agility:4,armour:15}},
+  packring:{name:'Band of the Pack',slot:'ring',rarity:4,stats:{agility:3,stamina:2}},
+
+  brasstreads:{name:'Brasshide Treads',slot:'feet',rarity:4,stats:{stamina:3,armour:35}},
+  rushguard:{name:'Redstone Rampart',slot:'off',rarity:4,stats:{agility:2,armour:55}},
+  tuskbreaker:{name:'Tuskbreaker',slot:'main',rarity:4,stats:{agility:4,stamina:2}},
+
+  jackhood:{name:'Hood of the Outlaw King',slot:'head',rarity:4,stats:{agility:5,stamina:3}},
+  cutpurse:{name:'Jack’s Loaded Dice',slot:'trinket',rarity:4,stats:{agility:5,armour:25}},
+  highwaybow:{name:'The Toll Collector',slot:'ranged',rarity:4,weapon:{min:8,max:12,swing:1700},stats:{agility:6,stamina:2}},
+
+  warpauldrons:{name:'Ironjaw Pauldrons',slot:'shoulders',rarity:4,stats:{agility:5,armour:60}},
+  graskaxe:{name:'Grask’s Splitter',slot:'main',rarity:4,stats:{agility:7,stamina:3}},
+  ironjaw:{name:'Warlord’s Warhorn',slot:'trinket',rarity:4,stats:{agility:6,stamina:5}},
+
+  rootplate:{name:'Barkskin Greaves',slot:'legs',rarity:4,stats:{agility:6,armour:78}},
+  fengrasp:{name:'Grasp of the Fen',slot:'hands',rarity:4,stats:{agility:7,stamina:5}},
+  seedheart:{name:'Heartwood Locket',slot:'neck',rarity:4,stats:{agility:6,stamina:7}},
+
+  starveil:{name:'Veil of Falling Stars',slot:'back',rarity:4,stats:{agility:8,armour:55}},
+  lunarband:{name:'Band of the Crescent',slot:'ring',rarity:4,stats:{agility:7,stamina:7}},
+  moonstride:{name:'Moonstriders',slot:'feet',rarity:4,stats:{agility:7,armour:65}},
+  eclipse:{name:'Eclipse, Eye of the Grove',slot:'trinket',rarity:5,stats:{agility:12,stamina:9,armour:45}},
+
+  kingmail:{name:'Mail of the Fallen King',slot:'chest',rarity:4,stats:{agility:8,stamina:7,armour:100}},
+  ashcrown:{name:'Ashen Warhelm',slot:'head',rarity:4,stats:{agility:9,armour:75}},
+  pyreguard:{name:'Pyreguard',slot:'off',rarity:4,stats:{agility:8,armour:110}},
+  lastflame:{name:'Last Flame of Cinderwatch',slot:'main',rarity:5,stats:{agility:15,stamina:10,armour:65}}
+})
 for(const [id,item] of Object.entries(globalThis.IthraData.items)){
   item.rarity??=1
   item.icon??='gear-'+id
 }
 globalThis.IthraData.basicBow={min:5,max:7,swing:1600}
+
+// Prices are in copper. Only merchant stock can be bought.
+globalThis.IthraData.city={
+  name:'Highmere',art:'highmere', resale:[1,25,90,350,1800,12000],
+  vendors:{
+    forge:{name:'Ember & Anvil',keeper:'Bren the Smith',icon:'gear-vest',gear:true,
+      stock:{rivets:95,citycap:160,guardblade:280,watchshield:450,elmguard:725,chaincoat:1100,highbow:1850,signet:2800}},
+    goods:{name:'The Trading Post',keeper:'Mira the Supplier',icon:'shop',gear:false,
+      stock:{pelt:12,tusk:16,cloth:25,scrap:55,rune:80,reed:115,moss:150,silk:220,shard:300,bone:410,ember:550,note:8,seal:35}}
+  }
+}
+Object.assign(globalThis.IthraData.items,{
+  rivets:{name:'Riveted Gloves',slot:'hands',rarity:1,stats:{agility:1}},
+  citycap:{name:'Watchman’s Cap',slot:'head',rarity:1,stats:{armour:12,stamina:1}},
+  guardblade:{name:'Guard’s Shortsword',slot:'main',rarity:1,stats:{agility:2}},
+  watchshield:{name:'Gatekeeper’s Shield',slot:'off',rarity:2,stats:{armour:28,stamina:1}},
+  elmguard:{name:'Elmwood Bow',slot:'ranged',rarity:2,stats:{agility:3},weapon:{min:6,max:9,swing:1800}},
+  chaincoat:{name:'Highmere Hauberk',slot:'chest',rarity:2,stats:{armour:35,stamina:2}},
+  highbow:{name:'Cityguard Longbow',slot:'ranged',rarity:3,stats:{agility:4},weapon:{min:7,max:10,swing:1800}},
+  signet:{name:'Guild Signet',slot:'ring',rarity:3,stats:{agility:3,stamina:1}}
+})
+for(const id of Object.keys(globalThis.IthraData.city.vendors.forge.stock)){
+  const item=globalThis.IthraData.items[id]
+  item.icon='gear-'+id
+  item.description='Highmere · Ember & Anvil'
+}
+{
+  const d=globalThis.IthraData
+  for(const [id,name,icon] of [['brush','Fox brush','pelt'],['hide','Bear hide','pelt'],['sting','Scorpion barb','tusk'],['scale','Canyon scale','tusk']]){
+    d.items[id]={name,icon,rarity:1,description:'A crafting material from a starter hunt.'}
+  }
+  for(const [prefix,names] of Object.entries({
+    fox:['Russet Wrap','Quickstep Boots','Briar Signet','Emberwhisker'],
+    bear:['Hide Mantle','Honeycomb Boots','Bearheart Band','Ursine Claw'],
+    scorpion:['Dust Cape','Dunewalkers','Amber Coil','Stingblade'],
+    drake:['Crest Cape','Scale Treads','Sunscale Ring','Redspine']
+  }))names.forEach((name,i)=>{
+    const id=prefix+i
+    d.items[id]={name,slot:['back','feet','ring','main'][i],icon:'gear-'+id,rarity:i+1,
+      stats:[{armour:9},{stamina:1,armour:10},{agility:2,stamina:1},{agility:4,armour:15}][i]}
+  })
+}
+
+// Provisions are sold alongside supplies at Highmere's Trading Post.
+globalThis.IthraData.items.ration={name:'Trail ration',icon:'bag',rarity:1,starting:15,
+  description:'Restores 35% of maximum health. Shared 4s eating cooldown.'}
+globalThis.IthraData.city.vendors.goods.stock={ration:6,...globalThis.IthraData.city.vendors.goods.stock}
+
+globalThis.IthraData.bags={base:24,tiers:[
+  ['Waxed Satchel',8,250],['Hide Knapsack',12,1000],['Farwalker’s Pack',16,4000],
+  ['Ironbound Haversack',24,12000],['Runestitched Bag',32,30000],['Bottomless Holdall',128,90000]
+]}
+
+{
+  const d=globalThis.IthraData
+  for(const [id,name,role,slot,stats,min,max,swing] of [
+    ['thornshot','Thornstring','ranger','ranged',{agility:4},6,10,1600],
+    ['oathsteel','Oathsteel Saber','vanguard','main',{strength:3,armour:12},6,9,1500],
+    ['spellstaff','Lamplight Staff','arcanist','main',{agility:4},9,14,2100]
+  ]){
+    d.items[id]={name,role,slot,stats,rarity:3,icon:'gear-'+id,weapon:{min,max,swing},description:'Highmere · Ember & Anvil'}
+    d.city.vendors.forge.stock[id]=1600
+  }
+  for(const [id,strength,min,max,swing] of [
+    ['knife',1,5,7,1400],['guardblade',1,5,8,1500],['ironaxe',3,8,13,1800],
+    ['outlaw',2,6,9,1400],['barbed',4,10,16,1700],['dawn',7,13,20,1500],
+    ['tuskbreaker',3,9,14,1800],['graskaxe',6,14,21,1900],['lastflame',10,17,26,1600],
+    ['fox3',2,6,9,1400],['bear3',3,8,12,1700],['scorpion3',2,6,10,1400],['drake3',3,8,13,1700]
+  ]){
+    d.items[id].stats.strength=strength
+    d.items[id].weapon={min,max,swing}
+  }
+  for(const [id,n] of Object.entries({bracers:1,guard:1,helmBoar:1,rivets:1,chaincoat:2,plate:3,warbelt:2,bloodplate:3,warpauldrons:4,rootplate:4,bones:5,kingmail:6,ashcrown:5}))d.items[id].stats.strength=n
+  for(const [id,name,chance,power] of [
+    ['thornshot','Briar Volley',10,65],['oathsteel','Riposte',12,60],['spellstaff','Wickfire',15,60],
+    ['longbow','Frost Arrow',5,150],['highwaybow','Double Toll',12,100],['nightfall','Moonstrike',15,140],
+    ['tuskbreaker','Gore',10,100],['graskaxe','Sundering Echo',16,110],['dawn','Daybreak',18,120],
+    ['lastflame','Cinderstorm',20,150]
+  ])d.items[id].proc={name,chance,power}
+  d.effects={
+    rimecloak:['Winter Hide','guard',3],icefang:['Cold Snap','precision',3],packring:['Pack Instinct','criticalBonus',10],
+    brasstreads:['Second March','recovery',3],rushguard:['Brace','guard',4],jackhood:['Ambush','criticalBonus',15],
+    cutpurse:['Lucky Six','precision',4],warpauldrons:['Ironwall','guard',4],ironjaw:['War Cry','criticalBonus',20],
+    rootplate:['Thick Bark','guard',5],fengrasp:['Viper Grip','precision',4],seedheart:['Regrowth','recovery',6],
+    starveil:['Stardust','precision',5],lunarband:['Waxing Moon','criticalBonus',25],moonstride:['Moonwell','recovery',5],
+    eclipse:['Total Eclipse','criticalBonus',35],kingmail:['Last Stand','guard',6],ashcrown:['Ashen Sight','precision',6],
+    pyreguard:['Ember Ward','guard',7],bulwark:['Wall of Stone','guard',8],pyreheart:['Rekindle','recovery',9]
+  }
+  d.gearSets={
+    trails:{name:'Trailguard',ids:['helmBoar','guard','cloak','gloves'],two:{armour:18},four:{strength:2,agility:2}},
+    winter:{name:'Frostbound Hunt',ids:['rimecloak','icefang','packring','longbow'],two:{agility:2},four:{precision:5}},
+    depths:{name:'Hollowdeep Watch',ids:['lampCap','oreGrips','korrSeal','shaftBoots'],two:{stamina:2},four:{recovery:5}},
+    iron:{name:'Ironjaw Legion',ids:['warpauldrons','graskaxe','ironjaw','bloodplate'],two:{strength:3},four:{criticalBonus:25}},
+    moon:{name:'Court of Stars',ids:['starveil','lunarband','moonstride','eclipse'],two:{agility:4},four:{precision:7}},
+    ash:{name:'Cinderwatch Guard',ids:['kingmail','ashcrown','pyreguard','lastflame'],two:{armour:50},four:{guard:8}}
+  }
+  for(const set of Object.values(d.gearSets))for(const id of set.ids)if(d.items[id])d.items[id].set=set.name
+  for(const [id,e] of Object.entries(d.effects))d.items[id].effect=e
+}

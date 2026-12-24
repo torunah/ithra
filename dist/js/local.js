@@ -2,9 +2,79 @@
 (()=>{
 'use strict'
 
+// systems/armory.js
+function setPieces(set,equipped){
+  const worn=new Set(Object.values(equipped))
+  return set.ids.filter(id=>worn.has(id)).length
+}
+function armoryStats(totals,equipped,d,role){
+  function add(stats){
+    for(const [key,n] of Object.entries(stats)){
+      if(Object.hasOwn(d.attributes,key))totals[key]+=n
+      else if(key==='guard')totals.guard=1-(1-(totals.guard||0))*(1-n/100)
+      else totals[key]=(totals[key]||0)+n/100
+    }
+  }
+  totals.precision??=0
+  for(const id of new Set(Object.values(equipped))){
+    const effect=d.effects[id]
+    if(effect)add({[effect[1]]:effect[2]})
+  }
+  for(const set of Object.values(d.gearSets)){
+    const count=setPieces(set,equipped)
+    if(count>=2)add(set.two)
+    if(count>=4)add(set.four)
+  }
+  const main=d.items[equipped.main]
+  const weapon=role==='arcanist'?(main?.role===role?main:null):role==='vanguard'?main:d.items[equipped.ranged]
+  totals.weapon=weapon?.weapon||d.classes[role]?.weapon||d.basicBow
+  totals.proc=weapon?.proc
+  totals.meleePower=role==='vanguard'?totals.strength:0
+  totals.weaponName=weapon?.name||d.classes[role]?.attack||'Bow shot'
+}
+
+
+// systems/bags.js
+function stackCount(s){return Object.values(s.items).filter(Boolean).length}
+function capacity(s,d){
+  return s.bagBase+d.bags.tiers.slice(0,s.bagTier).reduce((sum,t)=>sum+t[1],0)
+}
+function roomFor(s,d,id){
+  return !!s.items[id]||stackCount(s)<capacity(s,d)
+}
+// Earned items always survive a full bag, including offline batches.
+function storeItem(s,d,id,n){
+  if(!n)return
+  s.found[id]=true
+  if(!roomFor(s,d,id)){
+    s.overflow[id]=(s.overflow[id]||0)+n
+    return
+  }
+  s.items[id]+=n+(s.overflow[id]||0)
+  delete s.overflow[id]
+}
+function collectStack(s,d,id){
+  if(!Object.hasOwn(s.overflow,id)||!roomFor(s,d,id))return false
+  s.items[id]+=s.overflow[id]
+  delete s.overflow[id]
+  return true
+}
+function purchaseBag(s,d,index){
+  const bag=d.bags.tiers[index]
+  if(index!==s.bagTier||!bag||s.copper<bag[2])return false
+  s.copper-=bag[2]
+  s.bagTier++
+  for(const id of Object.keys(s.overflow))collectStack(s,d,id)
+  return true
+}
+
+
 // core/formulas.js
+
+
 // Balance constants. Inventory amounts and money are always whole units.
 const balance = Object.freeze({
+  regenPeriod:5000,restHeal:.15,regen:.03,victoryHeal:.12,foodHeal:.35,foodDelay:4000,eatAt:[0,35,50,70],
   tick: 100, respawn:600, miss:.05, dodge:.05, crit:.05, maxLevel: 99, virtualMax: 120, xpLimit: 1e15,
   defaultCap: 12, capLimit: 12, autosave: 30, saveChoices: [10,30,60,120],
   actionSpeed: 1, xpRate: 1, coinRate: 1, silver: 100, gold: 10000
@@ -21,7 +91,27 @@ function makeCurve(max = balance.virtualMax) {
   return curve
 }
 const curve = makeCurve()
-function level(xp, virtual=false) {
+// Tune cumulative XP at milestones. Interpolate smoothly between them.
+function progression(points){
+  const result=[0,0]
+  for(let i=1;i<points.length;i++){
+    const [from,startXP]=points[i-1],[to,endXP]=points[i]
+    for(let n=from+1;n<=to;n++){
+      const fraction=(n-from)/(to-from)
+      result[n]=Math.round(startXP+(endXP-startXP)*fraction*(.6+.4*fraction))
+    }
+  }
+  return Object.freeze(result)
+}
+const combatCurve=progression([[1,0],[2,240],[5,3200],[10,23000],[20,240000],[30,1400000],[40,5000000],[50,16000000],[60,38000000],[99,130000000],[120,400000000]])
+const routeCurve=progression([[1,0],[2,180],[5,2600],[10,17000],[20,115000],[30,460000],[40,1400000],[50,3200000],[60,7000000],[99,22000000],[120,120000000]])
+const classCurve=progression([[1,0],[2,180],[3,800],[5,2300],[10,14000],[20,125000],[30,700000],[40,2500000],[50,7000000],[60,15000000],[99,45000000],[120,160000000]])
+// Historic save IDs predate the rename of Wayfinding to Adventuring.
+function skillCurve(skill){
+  return skill==='adventuring'?combatCurve:skill==='wayfinding'?routeCurve:skill==='class'?classCurve:curve
+}
+function level(xp, virtual=false,skill) {
+  const curve=skillCurve(skill)
   let lo=1, hi=virtual ? balance.virtualMax : balance.maxLevel
   while (lo<hi) {
     const mid=Math.ceil((lo+hi)/2)
@@ -30,25 +120,36 @@ function level(xp, virtual=false) {
   }
   return lo
 }
-function xpProgress(xp,virtual) {
-  const rank=level(xp,virtual)
+function xpProgress(xp,virtual,skill) {
+  const curve=skillCurve(skill)
+  const rank=level(xp,virtual,skill)
   const capped=rank===(virtual ? balance.virtualMax : balance.maxLevel)
   const goal=capped ? null : curve[rank+1]
   return {rank,goal,ratio:capped ? 1 : (xp-curve[rank])/(goal-curve[rank])}
 }
+// Equipment comparisons and the combat HUD must use the same opponent.
+function currentOpponent(s,d){
+  const a=d.actions[s.target]
+  return a?.rooms?.[s.hunt.room]||a?.foe||{level:level(s.xp.adventuring,false,'adventuring'),min:0,max:0}
+}
 function mitigation(armour,enemyLevel){
-  return Math.min(.75,armour/(armour+100+10*enemyLevel))
+  return Math.min(.75,armour/(armour+120+8*enemyLevel))
 }
 function fightStats(foe,xp=0,gear={}) {
-  const rank=level(xp)
+  const rank=level(xp,false,'adventuring')
   const {min,max,swing}=gear.weapon
-  const bonus=Math.min(6,Math.floor((rank-1)/2))+gear.agility
-  const crit=balance.crit+Math.min(.25,gear.agility*.005)
-  const reduction=mitigation(gear.armour,foe?.level||1)
+  const bonus=Math.min(6,Math.floor((rank-1)/2))+gear.agility+(gear.meleePower||0)
+  const crit=balance.crit+Math.min(.25,gear.agility*.005)+(gear.precision||0)
+  const reduction=1-(1-mitigation(gear.armour,foe?.level||1))*(1-(gear.guard||0))
   const mean=(min+max)/2+bonus
-  return {min:min+bonus,max:max+bonus,swing,crit,reduction,health:40+rank*10+gear.stamina*10,
-    dps:mean*(1-balance.miss-balance.dodge+crit)*1000/swing,
-    enemyMin:foe?.min,enemyMax:foe?.max}
+  const pressure=foe?1+Math.min(.5,Math.max(0,foe.level-rank)*.06):1
+  const landed=1-balance.miss-balance.dodge
+  const factor=landed+crit*(1+(gear.criticalBonus||0))
+  const rotation=gear.job?1+(gear.job.damage/100-1)/Math.ceil(gear.job.cooldown/swing):1
+  const extra=gear.proc?landed*gear.proc.chance*gear.proc.power/10000:0
+  return {proc:gear.proc,min:min+bonus,max:max+bonus,swing,crit,reduction,criticalBonus:gear.criticalBonus||0,health:40+rank*10+gear.stamina*10,
+    dps:mean*(factor*rotation+extra)*1000/swing,
+    enemyMin:foe&&Math.round(foe.min*pressure),enemyMax:foe&&Math.round(foe.max*pressure)}
 }
 // Small reproducible game RNG. Saving the cursor prevents reloading to reroll a hit.
 function draw(s){
@@ -63,22 +164,24 @@ function rollHit(s,stats,outgoing,percent=100){
   const critical=chance<avoid+(outgoing?stats.crit:balance.crit)
   const low=outgoing?stats.min:stats.enemyMin,high=outgoing?stats.max:stats.enemyMax
   const roll=low+Math.floor(draw(s)*(high-low+1))
-  const damage=roll*percent/100*(critical?2:1)*(outgoing?1:1-stats.reduction)
-  return {kind:critical?'Critical':'Hit',amount:Math.max(1,Math.round(damage))}
+  const damage=roll*percent/100*(critical?2+(outgoing?stats.criticalBonus||0:0):1)*(outgoing?1:1-stats.reduction)
+  const extra=outgoing&&stats.proc&&draw(s)*100<stats.proc.chance?Math.max(1,Math.round(roll*stats.proc.power/100)):0
+  return {kind:critical?'Critical':'Hit',amount:Math.max(1,Math.round(damage))+extra,extra}
 }
 // Expected shots include overkill, avoidance and critical hits. Cache by damage profile.
 const estimates=new Map()
 function expectedPeriod(foe,stats){
-  const {min,max,crit,swing}=stats
-  const key=[foe.health,min,max,crit,swing].join('/')
+  const {min,max,crit,swing,criticalBonus=0}=stats
+  const key=[foe.health,min,max,crit,swing,criticalBonus].join('/')
   if(estimates.has(key))return estimates.get(key)
   const chance=1-balance.miss-balance.dodge,shots=[0]
   for(let hp=1;hp<=foe.health;hp++){
     let left=0
-    for(let d=min;d<=max;d++)left+=(chance-crit)*(shots[hp-d]||0)+crit*(shots[hp-2*d]||0)
+    for(let d=min;d<=max;d++)left+=(chance-crit)*(shots[hp-d]||0)+crit*(shots[hp-Math.round(d*(2+criticalBonus))]||0)
     shots[hp]=(1+left/(max-min+1))/chance
   }
   const estimate=shots[foe.health]*swing+balance.respawn
+  if(estimates.size>=300)estimates.clear()
   estimates.set(key,estimate)
   return estimate
 }
@@ -91,6 +194,25 @@ function rewards(a,count=1) {
   return {xp:times(a.xp*balance.xpRate),copper:times(a.copper*balance.coinRate),
     items:Object.fromEntries(Object.entries(a.items).map(([k,n])=>[k,times(n)]))}
 }
+// Stop increasing the gap at the highest available encounter.
+function combatScale(a,rank){
+  const gap=Math.min(rank,49)-a.foe.level
+  return gap<=5 ? 1 : gap<=10 ? .6 : gap<=15 ? .3 : .1
+}
+// Batch up to each level boundary so idle and live kills pay identically.
+function combatGain(a,start,count=1){
+  const base=Math.round(a.xp*balance.xpRate)
+  if(!base)return 0
+  let total=0
+  while(count>0){
+    const rank=level(start+total,false,'adventuring')
+    const per=Math.max(1,Math.round(base*combatScale(a,rank)))
+    const batch=rank>=49?count:Math.min(count,Math.ceil((combatCurve[rank+1]-start-total)/per))
+    total+=batch*per
+    count-=batch
+  }
+  return total
+}
 function splitCoins(copper) {
   return [Math.floor(copper/balance.gold), Math.floor(copper%balance.gold/balance.silver),copper%balance.silver]
 }
@@ -101,8 +223,16 @@ function attributes(equipped,data,state){
     if(id)for(const [k,n] of Object.entries(data.items[id].stats))totals[k]+=n
   }
   const role=data.classes?.[state?.role]
-  totals.job=role?.jobs[state.job]||null
-  totals.weapon=role?.weapon||data.items[equipped.ranged]?.weapon||data.basicBow
+  if(state?.job){
+    const [aim,deep,iron,guard,,wind]=buildRanks(state)
+    totals.precision=aim*.01
+    totals.criticalBonus=deep*.1
+    totals.armour+=iron*12
+    totals.guard=guard*.03
+    totals.recovery=wind*.02
+  }
+  totals.job=role?technique(data,state):null
+  armoryStats(totals,equipped,data,state?.role)
   return totals
 }
 function fits(data,id,slot) {
@@ -125,16 +255,310 @@ function lootAt(table,ticket){
 }
 function rollLoot(state,foe,count,items,data){
   const table=Object.entries(foe.loot)
+  if(foe.plan)table.push([foe.plan.id,foe.plan.weight])
   for(let n=0;n<count;n++){
     state.lootRoll=(Math.imul(state.lootRoll,1664525)+1013904223)>>>0
     const id=lootAt(table,Math.floor(state.lootRoll/4294967296*lootScale))
-    if(!id)continue
+    if(!id || (id===foe.plan?.id && (state.items[id]||state.overflow?.[id]||items[id])))continue
     items[id]=(items[id]||0)+1
     if(data.items[id].rarity>=3){
       state.finds.unshift(id)
       state.finds.length=Math.min(12,state.finds.length)
     }
   }
+}
+
+// Vendor stock resells for a quarter of its price. Loot uses its rarity.
+function tradePrice(data,vendor,id,side){
+  const shop=data.city.vendors[vendor], item=data.items[id]
+  if(shop?.stock?.[id]&&item?.recipe&&side==='buy')return shop.stock[id]
+  if(!shop?.stock || !item || item.bound || item.starter || Boolean(item.slot)!==shop.gear)return 0
+  const cost=Object.hasOwn(shop.stock,id)?shop.stock[id]:0
+  if(side==='buy')return cost
+  if(side!=='sell')return 0
+  if(item.sale)return item.sale
+  return cost?Math.max(1,Math.floor(cost/4)):data.city.resale[item.rarity]
+}
+function tradeLimit(state,price,id,side){
+  if(!price)return 0
+  return side==='buy'?Math.min(Math.floor(state.copper/price),balance.xpLimit-state.items[id]):
+    Math.min(state.items[id],Math.floor((balance.xpLimit-state.copper)/price))
+}
+
+function miningPeriod(action,s,data){
+  const pick=data.mining.picks[s.pick]
+  return Math.round(duration(action)*(100-pick.speed)/100/balance.tick)*balance.tick
+}
+function veinMastery(count,data){
+  const ranks=data.mining.mastery
+  const rank=ranks.filter(n=>count>=n).length-1
+  const next=ranks[rank+1],base=ranks[rank]
+  return {rank,next,bonus:rank*5,progress:next?(count-base)/(next-base):1}
+}
+function miningDrops(s,data,count,items){
+  // Separate stream so switching to mining never re-rolls a combat reward.
+  const roll=()=>((s.mineRoll=(Math.imul(s.mineRoll,1664525)+1013904223)>>>0)/4294967296)
+  const finds=Object.entries(data.mining.finds)
+  let mastery=veinMastery(s.counts[s.active],data)
+  for(let i=0;i<count;i++){
+    const total=s.counts[s.active]+i
+    if(total===mastery.next)mastery=veinMastery(total,data)
+    if(roll()*100<mastery.bonus)items[s.active]++
+    let ticket=roll()*10000
+    for(const [id,weight] of finds){
+      if(ticket<weight){
+        if(!data.items[id].bound||(!s.items[id]&&!s.overflow?.[id]&&!items[id]))items[id]=(items[id]||0)+1
+        break
+      }
+      ticket-=weight
+    }
+  }
+}
+
+function craftLimit(s,a){
+  if(a.quest&&s.quests[a.quest]!=='done'||a.plan&&!s.items[a.plan])return 0
+  return Math.min(...Object.entries(a.inputs).map(([id,n])=>Math.floor(s.items[id]/n)))
+}
+function qualityWeights(count,d){
+  const rank=d.forge.mastery.filter(n=>n<=count).length-1
+  return d.forge.quality.map((w,i)=>w+rank*d.forge.shift[i])
+}
+function craftBatch(s,a,count,d,offset=0){
+  const items={}
+  for(const [id,n] of Object.entries(a.inputs))s.items[id]-=n*count
+  if(a.skill==='cooking'){
+    let servings=count
+    for(let i=0;i<count;i++){
+      s.cookRoll=(Math.imul(s.cookRoll,1664525)+1013904223)>>>0
+      if(s.cookRoll/4294967296*100<cookBonus(s.counts[s.active]+i,d))servings++
+    }
+    return {[a.outputs[0]]:servings}
+  }
+  if(a.outputs.length===1)return {[a.outputs[0]]:count}
+  for(let i=0;i<count;i++){
+    let ticket=draw(s)*1000
+    const index=qualityWeights(s.counts[s.active]+offset+i,d).findIndex(w=>(ticket-=w)<0)
+    const key=a.outputs[index]
+    items[key]=(items[key]||0)+1
+  }
+  return items
+}
+
+function fishMastery(casts,d){
+  const steps=d.fishing.mastery
+  const rank=steps.filter(x=>casts>=x).length-1
+  const next=steps[rank+1],base=steps[rank]
+  return {rank,next,bonus:rank*d.fishing.doublePerRank,progress:next?(casts-base)/(next-base):1}
+}
+function fishingDrops(s,d,count,items){
+  // Roll each cast in order so offline batches cross mastery thresholds correctly.
+  const roll=()=>((s.fishRoll=(Math.imul(s.fishRoll,1664525)+1013904223)>>>0)/4294967296)
+  let m=fishMastery(s.counts[s.active],d)
+  for(let i=0;i<count;i++){
+    const casts=s.counts[s.active]+i
+    if(casts===m.next)m=fishMastery(casts,d)
+    if(roll()*100<m.bonus)items[s.active]++
+    if(roll()<d.fishing.pearlChance)items.riverPearl=(items.riverPearl||0)+1
+  }
+}
+function packFish(s,d,id){
+  const a=d.actions[id]
+  if(a?.skill!=='fishing'||!s.items[id]||s.items.ration+a.rations>balance.xpLimit)return 0
+  s.items[id]--
+  storeItem(s,d,'ration',a.rations)
+  return a.rations
+}
+
+function cookBonus(n,d){
+  return (d.cooking.mastery.filter(x=>n>=x).length-1)*d.cooking.extra
+}
+function readyFood(s,d){
+  return s.food && s.items[s.food] && d?.items[s.food]?.heal ? s.food : 'ration'
+}
+function foodHealing(s,d,hp){
+  const id=readyFood(s,d)
+  return Math.ceil(hp*(id==='ration'?balance.foodHeal:d.items[id].heal/100))
+}
+
+// Process whole encounters identically during live and offline play.
+function trainKills(s,data,a,count){
+  const record=s.training[s.role],rules=data.training
+  const start=record.xp,cap=classCurve[rules.cap],base=rewards(a).xp
+  for(let i=0;i<count && record.xp<cap;i++){
+    const gap=level(record.xp,false,'class')-a.foe.level
+    const scale=gap>10 ? .25 : gap>5 ? .5 : 1
+    record.xp=Math.min(cap,record.xp+Math.max(1,Math.round(base*.75*scale)))
+  }
+  const size=data.classes[s.role].jobs[record.trial]?.targets,trial=rules.trials[size]
+  const ready=trial&&record.progress<trial.total
+  if(ready&&!a.rooms&&s.size===size&&
+      (!a.foe.boss||s.size===1)&&a.foe.level>=trial.minimum){
+    record.progress=Math.min(trial.total,record.progress+count)
+  }
+  return {classXP:record.xp-start,className:data.classes[s.role].name,classLevel:level(record.xp,false,'class')>level(start,false,'class')?level(record.xp,false,'class'):0,trialReady:!!ready&&record.progress===trial.total}
+}
+function technique(data,s){
+  const role=data.classes[s.role],r=s.training?.[s.role]
+  if(!role||!r?.rank)return null
+  const base=role.jobs[s.job]||{...Object.values(role.jobs)[0],name:role.name,ability:data.training.mentors[s.role][2],damage:145}
+  const lv=s.job?masteryLevel(s.mastery?.[s.job]):0
+  return {...base,moves:data.paths[s.job],mastery:lv,damage:base.damage+data.training.lessons[r.rank-1][2]+masteryPower(lv)+buildRanks(s)[4]*5}
+}
+
+// A separate XP curve for the six paths. Level 100 takes 990,000 XP.
+const masteryGoal=n=>100*n*(n-1)
+function masteryLevel(xp=0){
+  return Math.min(100,Math.floor((1+Math.sqrt(1+xp/25))/2))
+}
+function pointBudget(xp){return Math.max(0,Math.floor((level(xp,false,'class')-5)/5))}
+function buildRanks(s,id=s.job){return s.builds?.[id]||[0,0,0,0,0,0]}
+function validBuild(ranks,budget){
+  return Array.isArray(ranks)&&ranks.length===6&&ranks.every((v,i)=>
+    Number.isInteger(v)&&v>=0&&v<=3&&(!v||i%2===0||ranks[i-1]>=2))&&
+    ranks.reduce((a,b)=>a+b,0)<=budget
+}
+function invest(s,d,index){
+  if(!s.job||s.running&&d.actions[s.active]?.foe)return false
+  const current=buildRanks(s)
+  if(index===-1){
+    if(!current.some(Boolean)||s.copper<500)return false
+    s.copper-=500
+    delete s.builds[s.job]
+    return true
+  }
+  if(!Number.isInteger(index)||index<0||index>=6)return false
+  const ranks=current.slice()
+  ranks[index]++
+  if(!validBuild(ranks,pointBudget(s.training[s.role].xp)))return false
+  s.builds[s.job]=ranks
+  return true
+}
+function masteryPower(lv){return [5,20,60,80,100].filter(n=>lv>=n).length*5}
+
+
+// systems/organizer.js
+
+
+
+const newOrganizer=()=>({queue:[],scheduled:false,tabs:[],locked:[],loadouts:{}})
+function validOrder(d,id,n){
+  return typeof id==='string'&&Object.hasOwn(d.actions,id)&&Number.isSafeInteger(n)&&n>=1&&n<=999999
+}
+function readOrganizer(s,v,d,guard){
+  const valid=id=>typeof id==='string'&&Object.hasOwn(d.items,id)
+  const ids=list=>Array.isArray(list)&&list.every(valid)&&new Set(list).size===list.length
+  guard(Array.isArray(v.queue)&&v.queue.length<=30&&typeof v.scheduled==='boolean')
+  for(const {id,left} of v.queue){
+    guard(validOrder(d,id,left))
+    s.queue.push({id,left})
+  }
+  guard(!v.scheduled||v.active===v.queue[0]?.id)
+  s.scheduled=v.scheduled
+  guard(ids(v.locked)&&Array.isArray(v.tabs)&&v.tabs.length<=12)
+  s.locked=v.locked
+  for(const {name,items} of v.tabs){
+    guard(typeof name==='string'&&name.trim()&&name.length<=24&&ids(items))
+    s.tabs.push({name,items})
+  }
+  guard(ids(s.tabs.flatMap(t=>t.items)))
+  guard(v.loadouts&&typeof v.loadouts==='object'&&!Array.isArray(v.loadouts))
+  for(const [role,set] of Object.entries(v.loadouts)){
+    guard(Object.hasOwn(d.classes,role)&&set&&typeof set==='object')
+    const gear={}
+    for(const slot of Object.keys(d.slots)){
+      const id=set[slot]
+      guard(id===null||valid(id)&&fits(d,id,slot)&&(!d.items[id].role||d.items[id].role===role))
+      gear[slot]=id
+    }
+    s.loadouts[role]=gear
+  }
+}
+
+// Gear is shared between classes. Move the net difference, including stored overflow.
+function changeLoadout(s,d,role){
+  if(role===s.role)return
+  if(s.role)s.loadouts[s.role]={...s.equipped}
+  const target=s.loadouts[role]
+  if(!target)return
+  const pool={...s.items}
+  for(const [id,n] of Object.entries(s.overflow))pool[id]+=n
+  for(const id of Object.values(s.equipped))if(id)pool[id]++
+  const delta={}
+  for(const [slot,id] of Object.entries(target)){
+    const old=s.equipped[slot]
+    if(old)delta[old]=(delta[old]||0)+1
+    s.equipped[slot]=id&&pool[id]>0?id:null
+    if(s.equipped[slot]){
+      pool[id]--
+      delta[id]=(delta[id]||0)-1
+    }
+  }
+  for(const [id,n] of Object.entries(delta))if(n<0){
+    if(s.overflow[id]){
+      s.overflow[id]+=n
+      if(!s.overflow[id])delete s.overflow[id]
+    }else s.items[id]+=n
+  }
+  for(const [id,n] of Object.entries(delta))if(n>0)storeItem(s,d,id,n)
+}
+function protectedItem(s,id){
+  return s.locked.includes(id)||Object.entries(s.loadouts).some(([role,set])=>role!==s.role&&Object.values(set).includes(id))
+}
+function saleOffer(s,d,rarity,kind){
+  const rows=[]
+  for(const [id,n] of Object.entries(s.items)){
+    const item=d.items[id]
+    if(!n||item.rarity!==rarity||protectedItem(s,id)||item.recipe||item.bound||item.starter)continue
+    if(kind!=='all'&&(kind==='gear')!==!!item.slot)continue
+    const price=tradePrice(d,item.slot?'forge':'goods',id,'sell')
+    if(price)rows.push({id,n,price})
+  }
+  return {rarity,kind,rows,total:rows.reduce((sum,r)=>sum+r.price*r.n,0)}
+}
+function sellOffer(s,d,offer){
+  if(!offer?.rows.length||s.copper+offer.total>balance.xpLimit)return false
+  // Only sell quantities shown at confirmation, even when new loot arrives.
+  const current=saleOffer(s,d,offer.rarity,offer.kind)
+  if(!offer.rows.every(r=>current.rows.some(c=>c.id===r.id&&c.n>=r.n&&c.price===r.price)))return false
+  for(const row of offer.rows)s.items[row.id]-=row.n
+  s.copper+=offer.total
+  return true
+}
+
+
+// systems/world.js
+// Reputation is derived from lifetime progress. Old hunts count, but never replace local stories.
+function standing(s,d,key){
+  const p=d.provinces[key]
+  const hunts=d.zones[key].hunts.reduce((n,id)=>n+s.counts[d.monsters[id].huntId||id],0)
+  const score=Math.min(30,hunts)+Math.min(60,s.counts[p.gather])+p.steps.filter(k=>s.quests[k]==='done').length*20+
+    Math.min(30,10*s.counts[p.rareId])+(s.secrets.includes(key)?20:0)
+  const rank=d.standing.filter(([,n])=>score>=n).length-1
+  return {score,rank}
+}
+function investigate(s,d,key,index){
+  const p=d.provinces[key]
+  if(!p||s.secrets.includes(key)||standing(s,d,key).rank<1||index!==p.answer)return false
+  s.secrets.push(key)
+  return true
+}
+// One saved sighting per province. Idle batches stop rolling at the first success.
+function gatherRegion(s,d,key,count,pay){
+  const p=d.provinces[key],start=s.counts[p.gather]
+  const score=standing(s,d,key).score
+  const toHonour=score>=150?0:Math.min(60,start)+150-score>60?Infinity:150-score
+  if(count>toHonour)pay.items[p.mat]+=Math.floor((start+count)/5)-Math.floor((start+toHonour)/5)
+  let missed=s.tracks[key]||0
+  if(missed===-1)return
+  for(let n=0;n<count;n++){
+    s.trackSeed=(Math.imul(s.trackSeed,1664525)+1013904223)>>>0
+    if(++missed>=d.tracking.limit||s.trackSeed/4294967296<d.tracking.chance){
+      missed=-1
+      pay.sighting=p.rare[0]
+      break
+    }
+  }
+  s.tracks[key]=missed
 }
 
 
@@ -164,6 +588,348 @@ function gearIcon(type,rarity=0,size=40){
   return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" stroke="#181411" stroke-linejoin="round"><path fill="${body}" stroke-width="2.4" d="${base}"/><path fill="${light}" stroke="none" d="${face}"/><path fill="${metal}" stroke-width="1.4" d="${trim}"/></svg>`
 }
 
+const armoryGlyphs={
+  knellHammer:[
+    '.......kkk......','......kgwgk.....','.....kgwwggkk...','....kgggggrgdk..',
+    '....kkgrragrrdk.','.....kkgabagrdkk','......kkgagrrdgk','.....kgrkgrrdggk',
+    '....kgrk.kkdggk.','...kgrk....kkk..','..kgrk..........','.kgrk...........',
+    'kggk............','kbk.............','kk..............','................'],
+  tideStaff:[
+    '..........k..kk.','.........kgkkbk.','.........kgkbwk.','.........krkbbkk',
+    '.........kgkakgk','........kggggrk.','.......kgrkkk...','......kbak......',
+    '.....kgrk.......','....kgrk........','...kbak.........','..kgrk..........',
+    '.kgrk...........','kggk............','kbk.............','kk..............'],
+  reedBow:[
+    '...kk...........','...kgkk.........','...kbgdkk.......','...kkaggrk......',
+    '...k.kkrggkk....','...k...kkrrgkk..','...k.....kgbbk..','...k......kagkk.',
+    '...k.....kgbbk..','...k...kkrrgkk..','...k.kkrggkk....','...kkaggrk......',
+    '...kbgdkk.......','...kgkk.........','...kk...........','................'],
+
+  spellstaff:[
+    '..........kk....','.........kgwk...','........kbwwbk..','.......kgbaabgk.',
+    '.......kgbbbbgk.','........kgbbgk..','.......kkgggk...','......kgdkkk....',
+    '.....kgrk.......','....kgrk........','...kgrk.........','..kgrk..........',
+    '.kgrk...........','kggk............','kgk.............','.k..............'],
+  oathsteel:[
+    '.............kk.','............kwk.','...........kwbk.','..........kwbak.',
+    '.........kwbak..','........kwbak...','...kk..kwbak....','...kgkkwbak.....',
+    '....kggbak......','.....kggkk......','....krkgggk.....','...krk.kkgk.....',
+    '..krk....kk.....','.kgk............','.kk.............','................'],
+  thornshot:[
+    '....kkkk........','...kggddkk......','....kkgrrdk..kkk','......kkgrdk.kwk',
+    '........kgrkkgbk','.........kgggkk.','.........kggrk..','........kgkkgk..',
+    '.......kgk.krdk.','......kgk..krdk.','...kkkgk...kgdk.','..kbbgk....kgk..',
+    '.kbagbk...kgk...','kakkkbk..kgk....','kk..kk..kkk.....','................']
+}
+function armoryGlyph(id,size){
+  const grid=armoryGlyphs[id]
+  if(!grid)return ''
+  const colors={k:'#100e18',g:'#f8c667',r:'#ae6035',d:'#713128',w:'#fffded',a:'#436fbc',b:'#89e4ff'}
+  if(['knellHammer','tideStaff','reedBow'].includes(id))Object.assign(colors,{a:'#16838c',b:'#69ffe1'})
+  return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${Object.entries(colors).map(([key,color])=>{
+    let path=''
+    grid.forEach((row,y)=>[...row].forEach((v,x)=>{if(v===key)path+='M'+x+' '+y+'h1v1h-1Z'}))
+    return `<path fill="${color}" d="${path}"/>`
+  }).join('')}</svg>`
+}
+
+
+// ui/fishSprite.js
+// Each species has its own pixel map. Palette order: back, scales, light,
+// belly, fin shadow, fin light, accent. Black and white are shared.
+const fishTiles={
+minnow:['984223 ff9b22 ffda4a fff3af cd4819 ff8524 fff993',`
+..........ff......l
+........fff......lf
+......ffss.....lff
+....llsssss...lffs
+..lllslslsassfffs
+.llwkllllllllsss
+slwkkslhllllllllf
+.hhhllffshh...fffl
+..hhhhhf.......fffl
+.....ef.........ffl
+..................l`],
+perch:['224638 519353 a9cd51 f5e388 bd4023 ff8934 ffd15d',`
+.......f..f..f
+......lf.lf.lf.f
+.....lflflflflff..ff
+....saaassaassaasfff...ef
+...slsaaslsaassasss...fff
+..lllssasllasslassassffef
+.llwwlslssllssllslsasffee
+llwkklllslsllslllslsseff
+slakklalsllsllllllsssfe
+.llllaalllaaasslllssefff
+..lllahllleffflhlls..feef
+...hhhhhhheffhhhsff....ef
+.....hhhhhhehh...ef
+.......fff
+........ef`],
+trout:['203d48 3a887f 78d4b8 ffeac4 ab3b54 ff8587 ffce67',`
+............ss
+..........slss..........
+.........sllssa.....s......l
+.....llssassssaas..ss....lsl
+...llsalssalsassssasas..lsss
+..lllsllllsslllsllssasssssas
+.llwklfflffflfflffflfffsssa
+lswkkaffffffffffffffffffss
+.llllashhlhhffllhhlhhlssssa
+llshlasllssshhhhhhhss...lsss
+..hhhlhhhsffshhh..ff.....lss
+....hhhhhhhs....ff.........l
+...........ff`],
+carp:['a13221 e56923 ffaf29 ffe294 c94414 ffcb43 fff584',`
+.........lf
+........lfffee
+.......lfefefffee
+.....llssslssssefff......f
+....llhllsllslllssee....ff
+...lhllslhlllhlllsee...ffe
+..lhllsllssllssllslsa.ffee
+.llwwllshlllhlllhllssffef
+slwkklasllslllslllslsffe
+llakklaalllhlllhllsssffef
+.llllaasfffsslllslsse.ffee
+s.hhhalhefffflllhhse...ffe
+s..hhhhlhefeffhhhs......ff
+.s..hhhhhhhehhhsffe......f
+......hhhhhhs...eeff
+........fffe
+.........ef`],
+pike:['183938 427252 8cac52 e4df88 48613a e8b746 fff68b',`
+......................lls
+.....................lssl
+....................lslse.....f
+.............sssssaaasssa....ff
+.......llllssasslssslssssaa.fff
+.....lslsssslsssssslssllssseffe
+....llwkaallsllsllssllssllssfef
+..lllakklsllslsllsllsllslllsfe
+llsssssslaashhllhhllhhlllssefff
+aaahhhhhahhseffshhhhhhhs....eff
+.hhhhhhhhhhhheff...fffe.......f
+..............ef....eef`],
+bream:['812139 dc3431 fd7540 ffd669 be2320 ff9625 fff38b',`
+.........g
+........gf..f
+.......gff.ff
+.......fegfff.f
+......ffeefefff
+.....llssseeeff
+....llglllsasee.....g
+...lghgllsslsas....gf
+..llgllsslllslsa..ffe
+.lgwwlsaalllsslseffef
+llwkklssaaallsssaeef
+slaaklassgfsaassaee
+.llllaasfffgfaslefff
+..lhllleffflssle..fef
+...lhhhheffllse....ff
+....lhhhhhlsee......f
+.....llhhseeff
+.......eeffef
+........eff.f
+.........ef`],
+mackerel:['172954 3d70a4 4bc6db e5faff 344d8b 709ab9 ffe464',`
+..........l.................l
+.........ls...............ls
+........lss....ls........ls
+......lsaasaasalss.l.l..lsa
+....llalslassalslasass.lsa
+..lllsallallallallallaass
+.llwklsssassassassassssaa
+llwkklaalllllllllllllllg
+.hhhhlashhhwwwhhhhhhhhssa
+...hhhhaaaashhhhhhs.g.g.sa
+......hhhhaashh...ss.....sa
+..........ss..............sa
+...........................s`],
+snapper:['731c42 c12345 f24c54 ffb7a2 a91943 ff6062 ffe37e',`
+.........l
+........gl.l.l..l
+.......lflflfflfll
+......lfeefeefefeffff
+.....llsssssasasssssee....f
+....lgllllllssllsslss...lf
+...lgllsllsllsllsllsss.lff
+..lgllssllsllsllsllslsefff
+.lgwwgllgllgllgllglsseffe
+llwkkglssllsllsllsssaeee
+ssakkllasssffeesssssefeff
+aalllllassfeeelllle...eeff
+.wawaaashhheelllseff....ef
+lllhhlhhhhhhhlse..eff.....f
+...hhhhhhhhssee
+......fffe...ef
+.......ee`],
+salmon:['263b54 477582 91cfc2 ffd2ad 913450 f56961 ffa466',`
+.............ll
+..........lllss
+........llslsssa....l
+......llslsaaaaasa.ls....sl
+.....lllsasssssasaaaa...lsl
+....llsassffffffffffssslsss
+...llssafffgffgffgfffssssa
+..llwklsfffffffffffffffss
+.llakklaefffffffffffffsssa
+llslslaasfffeeeffggghs..sss
+..aalahhheffffhhhhhsse...sl
+laahhhhhhhseehhhs..see....l
+.hhhhhh.....ff......ss
+.............e`],
+icefin:['193366 3863b0 58d4f7 c1faff 383492 799afc f4feff',`
+.......................w
+......................gl..g
+..................g..gll.gl
+.................gl.glflgfl....w
+................glfglfflfef...gl
+............g..glfflfefefee..gl
+.........ggglllglllsslssssa.glf
+......gllslsslllsslssllssssllff
+....glwwssllglslglslgllslglefe
+...glgkkllllllglllglllglllsff
+.gllllslsahhhhhhhhhhhhhsllseff
+llssaaaahhhlfffehhh..hff....gff
+.gghhhhhh...lfffe.....lff....glf
+.............g..ff.....gl.....gl
+.................g......g......g`],
+grouper:['251e44 594080 9265bd e8b2df 3a285e 794996 ffc45c',`
+.......l.l..l..l
+......lflfflfflflll
+.....llsssssseefffff
+....llgllslgllssseff...ll
+...lllsllsssllglssse..lfff
+..llgggssglsslllslss.lffee
+.llgwkkgsllsllgsllssefffee
+.lsskkkaslssgssssssaeffeee
+llsssaaassllffffssaaefffee
+ssllllsaasffeeffasgs.efeee
+...aaaaaasffeeeesss...ffee
+lllsssaashhseeeesae....ff
+.sllssahhhhsssaeeff
+..sshhhhhhssaae..fe
+....hhhhssfffe
+..........eee`],
+marlin:['142552 274b9d 3ca6ed caf7ff 30296b 5e52bd ffd562',`
+.............gg
+............glfg
+...........glfffg
+...........glfeffg
+..........glfeefffg
+..........glfeeffffg.............g
+.........gllfeefffffg..........gl
+.........lllllssssaaa........gls
+........llslsslsslsslssa....ls
+.......glwkslgslgslgslsss.glss
+gggggggllkkllsllsllsllslsssaa
+......aahhhasgggggggggggssa
+.........hhhaaaashhhhs...gssa
+............haaaas..ss.....gsa
+..............aaaas..........gs
+................ass............g
+..................s`],
+koi:['42206a e87818 ffc53f fff2ce 7a3bb3 cb79f5 ffe879',`
+..........................w
+...........gf.............g
+..........gfff...........gf
+.........gfefef......w..gff
+....w...gfeeffff.......gffe
+.......hhlllhhfff.....gffef
+......whlllllhhhhf...gffef
+.....whhlsslhlhhhhf.gffef
+....whhhslshhhsshhhfefef..g
+...whlllhlhhhlllhhhfeef..gf
+...hgsslhhhlhlllhlheeeffgf
+..hgwwshhhllhhhlhhhefffff
+..hgkkhhhlshhhlhhsheeefffg
+.gllkklhhlhhhhshhheff...ffg
+g.hhlhhahgfhhhhhsheeff....f
+..hhhhaagfffhhlhh...eff
+.g.hhhhgffefhhhg.....ffg
+g...hhgffef.hhff......fg
+.....gffef...gfff......g
+....gffef......gff
+....gff..........g
+...gf.......w
+...g`],
+pearl:['899fd6 899fd6 d1f6fc fff4ce 899fd6 899fd6 fff4ce',`
+...hhh
+..hwwll
+.hwwwwll
+hwwwwllsl
+hwwlllsls
+hllllssss
+.lsssss
+..ssss`]
+}
+
+const fishPaths=new Map()
+function compileFish(tile){
+  const [palette,pixels]=tile
+  const grid=pixels.trim().split('\n')
+  // Preserve leading dots in each row and outline all exposed sides.
+  const colors={k:'#190f26',w:'#ffffff'}
+  palette.split(' ').forEach((value,i)=>colors['aslhefg'[i]]='#'+value)
+  return compileTile(grid.join('\n'),colors)
+}
+function compileTile(pixels,palette){
+  const grid=pixels.split('\n')
+  const colors={k:'#190f26',...palette}
+  const paths={}
+  const width=Math.max(...grid.map(row=>row.length))
+  const at=(x,y)=>colors[grid[y]?.[x]]
+  for(let y=-1;y<=grid.length;y++)for(let x=-1;x<=width;x++){
+    let ink=at(x,y)
+    if(!ink&&(at(x-1,y)||at(x+1,y)||at(x,y-1)||at(x,y+1)))ink=colors.k
+    if(ink)paths[ink]=(paths[ink]||'')+'M'+(x+1)+' '+(y+1)+'h1v1h-1z'
+  }
+  return 'viewBox="0 0 '+(width+2)+' '+(grid.length+2)+'" shape-rendering="crispEdges" aria-hidden="true">'+Object.entries(paths).map(([color,d])=>'<path fill="'+color+'" d="'+d+'"/>').join('')
+}
+function fishSprite(id,size){
+  if(!fishPaths.has(id))fishPaths.set(id,compileFish(fishTiles[id]||fishTiles.minnow))
+  return '<svg width="'+size+'" height="'+size+'" '+fishPaths.get(id)+'</svg>'
+}
+
+
+// ui/dishes.js
+
+
+// Drawn on the same pixel grid as catches. Small silhouettes keep food legible in the bag.
+const plates={
+  steak:'...rrrr/.rrpprrr/rppprwprr/rprrwrrpr/rrpppprr/.dddddd',
+  roast:'....rrr/...rpppr/..rrpprr/.wwrdrd/ww..dd/w',
+  rib:'..ww.w/...www/.rppprr/rprwrpr/rprwrpr/.rpppr/.ddddd',
+  strip:'.....rp/...rrpr/..rpprd/.rpprd/rpprd/prrd/rd',
+  crisp:'......g...g/...yy.yg.g/.gyyggyyy/..oooyoyoy/.yoooooyo/wwwwwwwwwwww/.bbbbbbbbbb/..aaaaaaaa',
+  sear:'.......ggg/..oooo..g/.oydoodoo/yodoodooyo/oodoodooyo/.dddddddo/..aaaaaa',
+  joint:'.........ww/....ooo.ww/...oyoyoo/..oyododo/.oyododoo/.ooooood/ww.dddd/w',
+  broth:'..w....w/...w..w/..w....w/.aaaaaaa/wyygoyyyw/wooygyoow/abbbbbbbb/.abbbbbba/..aaaaaa',
+  pan:'....g.g/...gyyg/..aaaaaaa/.asswwssoa/asswoooyssa/asssygysassaaa/.asssssaa..aaa/..aaaaaa',
+  stew:'...w..w/..w....w/..aaaaaa/.aooryggra/abrrrrrrba/..wwwwww/..bbbbbb/...aaaa',
+  skewer:'.........y/.......goy/......gog/....oodg/...oyod/..gooo/.gggg/rogg/rrr/yy',
+  pie:'.....w/....w/..gg..w/..yyyyyy/.yooyyooy/yyoyoyoyyy/oooooooooo/.dddddddd/..aaaaaa',
+  plank:'........gg/...ooo.ggy/.oydoyoo/oyyodoyooo.y/oooyodoooyyy/dddooddd..oy/yyyyyyyyyyyy/dddddddddddd',
+  roll:'....aaaa/...awwppa/...awggwa/....aaaaa/.aaaa.bba/awwwpa.aa/awpgwa/.aaaaa/.bbbba/.aaaa',
+  feast:'....g....w/..gyyg..ww/.rrygg.oo/.orrroroyo/yyddoooooggg/.rdddddggyg/wwwwwwwwwwww/.bbbbbbaaaa/..aaaaaaaa',
+  chowder:'..w......y/...w....y/..w..w.y/.aaaaaaa/awywgwywwa/wwwwwwwwww/bbbbbbbbbb/.byyyyyyb/.bbbbbbbb/..aaaaaa',
+  coal:'...o...y/..oyo.yo/.oooooor/oooaraaoo/rrryryrrr/.aaaaaaa/.daddyadd/..aaraaa',
+  toast:'...yyyyyy/..ywwwggwy/.ywlslswwy/ywwslslwyy/ywlslswwyo/.yyyyyyoo/..oooooo',
+  ruby:'...gg.y/...gyyyg/.rppwgyrr/wprrwpprrw/wwwwwwwwww/.llllllll/...bbbb/....bb/...wwww',
+  lox:'....pppp/...pwrrrp/..pwrpwrp/.pwrpwrpp/pwrrpwrpg/pppppppgg/.gggggyy/..gg',
+  dumpling:'.....ww/....wlww/...wllwlw/..wwwwwwww/..llbllbll/.www..www/wwllwwlwlw/wwwwwlwwwww/lllllllllll/.bbbbbbbbb',
+  curry:'......ww/.....wlww/.ggywwwwww/goyggwwwlww/ryyyyoollll/oooooorbbbb/wwwwwwwwwww/.bblllllbb/..bbbbbbb',
+  cutlet:'....yy..g/...yyyg.gg/..aaaaaa/.alllwlba/awplpllbba/awplplllba/awplpwwlba/.abbbbbba/..aaaaaa',
+  stars:'.....w.....y/.y..wyw...yyy/.....w.....y/...ygggyy/...gwyywg/..yypwwpyy/.llyppppyll/wllvyyyyvllw/.vvvvvvvvvv/..yyyyyyyy/...vvvvvv/....yyyy'
+}
+const colors={a:'#211829',b:'#38717c',l:'#99deed',w:'#fff4ce',g:'#84be43',y:'#ffcf52',o:'#d77b29',r:'#b93730',p:'#ff9075',d:'#713329',v:'#9051d2',s:'#9c5541'}
+const platePaths={}
+function dishSprite(key,size){
+  const paths=platePaths[key]??=compileTile(plates[key].replaceAll('/','\n'),colors)
+  return `<svg width="${size}" height="${size}" ${paths}</svg>`
+}
+
 
 // ui/common.js
 
@@ -190,10 +956,21 @@ const shapes={
   pin:'M12 22S4 14 4 9a8 8 0 1 1 16 0q0 5-8 13ZM12 6a3 3 0 1 0 .01 0',
   x:'M5 5l14 14M5 19 19 5'
 }
+
+
+const emblems = ['adventuring','world','dungeons','wayfinding','mining','fishing','cooking','smithing','inventory','equipment','city','quest','trophy','book','gem','settings']
 function icon(name,size=20) {
+  const pos = name?.startsWith('ui-') ? emblems.indexOf(name.slice(3)) : -1
+  if(pos>=0) return `<span aria-hidden="true" class="emblem38" style="width:${size}px;height:${size}px;background-position:${pos%4*100/3}% ${Math.floor(pos/4)*100/3}%"></span>`
+  if(name?.startsWith('dish-'))return dishSprite(name.slice(5),size)
+  if(name?.startsWith('fish-'))return fishSprite(name.slice(5),size)
+  if(name?.startsWith('bar-')){
+    const metal=({1:'#e78d50',5:'#a2abb9',6:'#ba7539',10:'#768192',15:'#dce4ef',20:'#ffc744',25:'#75d1cd',30:'#a3ddff',35:'#7ac080',40:'#806f8f',45:'#b45f75',50:'#c897ef',55:'#56bdff',60:'#ff694c'})[name.slice(4)]
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" shape-rendering="crispEdges"><path fill="${metal}" stroke="#161321" d="M1 14 4 9 15 4 21 6 23 12 10 20 1 17Z"/><path fill="#fff7" d="M4 9 15 5 20 6 10 11Z"/><path fill="#21133277" d="M10 12 20 7 22 12 10 19Z"/></svg>`
+  }
   if(name?.endsWith('.png'))return `<img class="pixel" width="${size}" height="${size}" alt="" src="art/${name}">`
-  if(name?.startsWith('gear-')){const item=globalThis.IthraData.items[name.slice(5)];return gearIcon(item.slot,item.rarity,size)}
-  if(['compass','book','bag','pick','helm','shop','star','scroll','seal','pelt','tusk'].includes(name))
+  if(name?.startsWith('gear-')){const item=globalThis.IthraData.items[name.slice(5)];return armoryGlyph(name.slice(5),size)||gearIcon(item.slot,item.rarity,size)}
+  if(['compass','book','bag','pick','anvil','helm','shop','star','scroll','seal','pelt','tusk'].includes(name))
     return `<img class="pixel" width="${size}" height="${size}" alt="" src="art/${name}.png">`
 
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${name==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="${name==='pause'?3:1.6}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${shapes[name]||shapes.star}"/></svg>`
@@ -234,7 +1011,776 @@ function modal(title,html) {
 }
 
 
+// ui/organizer.js
+
+
+
+
+
+const tabText=name=>name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+let tabIndex=-1,offer,queueSkill='mining',queueChoice
+function clearTools(){
+  tabIndex=-1
+  offer=null
+  queueChoice=null
+}
+function inTab(s,id){
+  return tabIndex===-1||s.tabs[tabIndex]?.items.includes(id)
+}
+function bankStrip(s){
+  const button=(i,name)=>`<button data-bank="${i}" aria-pressed="${tabIndex===i}">${name}</button>`
+  return button(-1,'All items')+s.tabs.map((t,i)=>button(i,tabText(t.name))).join('')+
+    (s.tabs.length<12?'<button data-tab-edit="-1">+ New tab</button>':'')+
+    (tabIndex>=0?'<button data-tab-edit="'+tabIndex+'">Edit tab</button>':'')
+}
+function bankItem(s,id){
+  const locked=s.locked.includes(id)
+  const current=s.tabs.findIndex(t=>t.items.includes(id))
+  return `<div class="bankItem"><button data-lock="${id}" aria-pressed="${locked}">${icon('lock',16)} ${locked?'Unlock item':'Lock item'}</button>
+    <button data-file-item="${id}">${current<0?'Move to tab':tabText(s.tabs[current].name)+' · Move'}</button></div>
+    ${protectedItem(s,id)?'<small>Protected from sale · '+(locked?'Locked':'Class loadout')+'</small>':''}`
+}
+function tabEditor(s,i,filing=''){
+  modal(i<0?'Create bank tab':'Edit bank tab',`<p>Tabs organize the same inventory. New copies follow the item.</p>
+    <input id="tabTitle" placeholder="Tab name" aria-label="Tab name" maxlength="24" value="${i<0?'':tabText(s.tabs[i].name)}">
+    <div class="buttons"><button data-tab-save="${i}" data-filing="${filing}" class="primary">Save tab</button>
+    ${i<0?'':'<button data-drop-tab="'+i+'">Remove tab · Keep items</button>'}</div><p id="tabError"></p>`)
+  el('tabTitle').focus()
+}
+function bulkMenu(s,d,tier=1,kind='gear'){
+  offer=saleOffer(s,d,tier,kind)
+  const tabs=(list,action,current)=>list.map(([id,label])=>`<button data-${action}="${id}" aria-pressed="${id===current}">${label}</button>`).join('')
+  modal('Sell by rarity',`<div class="folioTabs">${tabs([['gear','Equipment'],['goods','Materials & food'],['all','Both']],'sell-kind',kind)}</div>
+    <div class="folioTabs">${tabs(d.rarities.map((r,i)=>[i,r]),'sell-tier',tier)}</div>
+    <p>Only ${d.rarities[tier]} items in your bag. Excludes locked, equipped, bound, starter and saved loadout items. Materials may be needed for your queue.</p>
+    <div class="saleRows">${offer.rows.map(({id,n,price})=>`<div class="between tier${tier}"><span>${icon(d.items[id].icon,24)} ${d.items[id].name} × ${fmt(n,false)}</span>${coins(price*n,false)}</div>`).join('')||'<p>No eligible items.</p>'}</div>
+    <div class="between"><b>${offer.rows.length} stacks</b>${coins(offer.total,false,true)}</div>
+    <div class="buttons"><button data-close>Cancel</button><button class="danger" data-sell-now="yes" ${offer.total?'':'disabled'}>Confirm sale</button></div>`)
+}
+function wardrobe(s,d){
+  modal('Class loadouts',`<p>Changing class at the Training Quarter saves the outfit you leave and equips the returning class’s last outfit. Shared pieces move with you. Missing items leave empty slots.</p>
+    ${Object.entries(d.classes).map(([id,c])=>{
+      const active=id===s.role,set=active?s.equipped:s.loadouts[id]
+      return `<section class="awayStep"><b>${c.name} · ${active?'Current':set?'Saved':'No outfit yet'}</b>
+      <div class="folioTabs">${set?Object.values(set).filter(Boolean).map(k=>'<span class="tile" title="'+d.items[k].name+'">'+icon(d.items[k].icon,30)+'</span>').join(''):''}</div>
+      ${set&&!active?'<button data-forget-outfit="'+id+'">Forget outfit</button>':''}</section>`
+    }).join('')}<small>Saved outfits protect their items from sale. Forgetting an outfit keeps the gear.</small>`)
+}
+function blockReason(s,d,id){
+  const a=d.actions[id]
+  if(a.foe&&!s.role)return 'Choose a class'
+  if(a.foe?.rare&&s.tracks[a.zone]!==-1)return 'Find rare tracks'
+  if(a.province&&standing(s,d,a.province).rank<2)return 'Requires Trusted standing'
+  const skill=a.gate||a.skill,required=a.required||a.foe?.level||a.level||1
+  if(level(s.xp[skill],false,skill)<required)return d.skills[skill].name+' Lv. '+required+' required'
+  if(a.inputs&&!craftLimit(s,a)){
+    const missing=Object.entries(a.inputs).filter(([id,n])=>s.items[id]<n)
+    return missing.length?'Need '+missing.map(([id,n])=>(n-s.items[id])+' × '+d.items[id].name).join(', '):'Recipe locked'
+  }
+  return ''
+}
+function queueWindow(s,d,refresh=false){
+  const options=Object.entries(d.actions).filter(([,a])=>a.skill===queueSkill)
+  if(!options.some(([k])=>k===queueChoice))queueChoice=options[0][0]
+  const order=s.queue[0],running=s.scheduled&&s.running
+  const rows=s.queue.map(({id,left},i)=>{
+    const a=d.actions[id],reason=i?'':blockReason(s,d,id)
+    const inputs=Object.entries(a.inputs||{}).map(([k,n])=>fmt(n*left,false)+' × '+d.items[k].name).join(' · ')
+    return `<div class="orderRow"><span>${i+1}</span><div><b>${a.name}</b><small>${fmt(left,false)} ${a.rooms?'clears':a.foe?'kills':'actions'} left${!i&&running?' · Running':''}</small>
+      ${inputs?'<small>'+inputs+'</small>':''}${reason?'<small class="minus">'+reason+'</small>':''}</div>
+      ${i&&(!running||i>1)?'<button data-earlier="'+i+'" aria-label="Move earlier">↑</button>':''}
+      ${i||!running?'<button data-unqueue="'+i+'" aria-label="Remove step">×</button>':''}</div>`
+  }).join('')
+  const controls=order?`<button class="primary" data-run-orders="yes">${running?'Pause queue':s.running?'Switch to queue':'Start queue'}</button>`:''
+  if(refresh){
+    el('orderList').innerHTML=rows||'<p>Queue complete.</p>'
+    el('orderControls').innerHTML=controls
+    return
+  }
+  modal('Action queue',`<p>Steps run in order, even offline. Count actions, kills or dungeon clears. A pack hit can defeat extra enemies. Requirements are checked when each step starts. Missing supplies or defeat stops the queue.</p>
+    <div class="queueForm"><select id="queueSkill" aria-label="Skill">${Object.entries(d.skills).map(([k,v])=>'<option value="'+k+'" '+(queueSkill===k?'selected':'')+'>'+v.name+'</option>').join('')}</select>
+    <select id="queueAction" aria-label="Activity">${options.map(([k,a])=>'<option value="'+k+'" '+(queueChoice===k?'selected':'')+'>'+a.name+'</option>').join('')}</select>
+    <label for="queueCount">Count</label><input type="number" id="queueCount" aria-label="Action count" min="1" max="999999" step="1" value="1">
+    <button data-enqueue="yes" ${s.queue.length>=30?'disabled':''}>+ Add</button></div><small id="queueError"></small>
+    <div class="orderList" id="orderList">${rows||'<p>No steps yet. Add a gathering action, then a recipe.</p>'}</div>
+    <div class="buttons"><span id="orderControls">${controls}</span>
+    <button data-close>Close</button></div>`)
+}
+function updateOrders(s,d){
+  if(el('dialog').open&&el('dialog').querySelector?.('#orderList'))queueWindow(s,d,true)
+}
+function orderSelect(field,s,d){
+  if(field.id==='queueSkill'){queueSkill=field.value;queueWindow(s,d)}
+  if(field.id==='queueAction')queueChoice=field.value
+}
+function toolClick(b,s,d,game,commit){
+  const x=b.dataset
+  const close=()=>el('dialog').close()
+  const changed=()=>{commit();return true}
+  if(x.orders){
+    if(s.active){queueSkill=d.actions[s.active].skill;queueChoice=s.active}
+    queueWindow(s,d)
+  }else if(x.enqueue||x.earlier||x.unqueue||x.runOrders){
+    const i=Number(x.earlier||x.unqueue)
+    if(x.enqueue){
+      const id=el('queueAction').value,left=Number(el('queueCount').value)
+      if(!validOrder(d,id,left)||s.queue.length>=30){
+        el('queueError').textContent='Enter 1–999,999 whole actions. Maximum 30 steps.'
+        return true
+      }
+      s.queue.push({id,left})
+    }else if(x.runOrders){
+      if(s.scheduled&&s.running)game.pause()
+      else if(game.runQueue()){close();toast('Queue started');return true}
+      else {el('queueError').textContent=blockReason(s,d,s.queue[0].id)||'Check current requirements.';return true}
+    }else if(s.queue[i]&&(!(s.scheduled&&s.running)||i>(x.earlier?1:0))){
+      if(!i||x.earlier&&i===1)s.scheduled=false
+      if(x.earlier)s.queue.splice(i-1,0,s.queue.splice(i,1)[0])
+      else s.queue.splice(i,1)
+    }
+    commit();queueWindow(s,d)
+  }else if(x.wardrobe)wardrobe(s,d)
+  else if(x.forgetOutfit){
+    delete s.loadouts[x.forgetOutfit];commit();wardrobe(s,d)
+  }else if(x.bulk)bulkMenu(s,d)
+  else if(x.sellTier||x.sellKind)bulkMenu(s,d,Number(x.sellTier??offer.rarity),x.sellKind||offer.kind)
+  else if(x.sellNow){
+    close()
+    toast(game.bulk(offer)?'Sold '+offer.rows.length+' stacks':'Inventory changed. Review the sale again.')
+    offer=null
+  }else if(x.bank){tabIndex=Number(x.bank);return changed()}
+  else if(x.tabEdit)tabEditor(s,Number(x.tabEdit),x.filing)
+  else if(x.tabSave){
+    const name=el('tabTitle').value.trim().slice(0,24),i=Number(x.tabSave)
+    if(!name||s.tabs.some((t,k)=>k!==i&&t.name.toLowerCase()===name.toLowerCase())){
+      el('tabError').textContent='Choose a unique, non-empty name.'
+      return true
+    }
+    if(i===-1){
+      if(x.filing)for(const t of s.tabs)t.items=t.items.filter(k=>k!==x.filing)
+      s.tabs.push({name,items:x.filing?[x.filing]:[]})
+    }
+    else s.tabs[i].name=name
+    close();return changed()
+  }else if(x.dropTab){
+    s.tabs.splice(Number(x.dropTab),1);tabIndex=-1;close();return changed()
+  }else if(x.fileItem){
+    const id=x.fileItem
+    modal('Move '+d.items[id].name,`<div class="folioTabs">${s.tabs.map((t,i)=>'<button data-move="'+id+'" data-to="'+i+'">'+tabText(t.name)+'</button>').join('')}
+      <button data-move="${id}" data-to="-1">Unfiled</button>${s.tabs.length<12?'<button data-tab-edit="-1" data-filing="${id}">+ New tab</button>':''}</div>`)
+  }else if(x.move){
+    for(const t of s.tabs)t.items=t.items.filter(k=>k!==x.move)
+    s.tabs[Number(x.to)]?.items.push(x.move)
+    close();return changed()
+  }else if(x.lock){
+    s.locked=s.locked.includes(x.lock)?s.locked.filter(id=>id!==x.lock):[...s.locked,x.lock]
+    return changed()
+  }else return false
+  return true
+}
+
+
+// systems/combat.js
+
+
+// A boss is always alone. Preserve the player's pack preference for the next hunt.
+function encounterSize(action,preferred,room=0){
+  if(action?.rooms)return action.rooms[room].boss?1:3
+  return action?.foe?.boss||action?.foe?.rare ? 1 : preferred
+}
+
+function newHunt(size=1){
+  return {foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,log:[]}
+}
+// A pack attacks together. Each living creature rolls its own hit and takes damage separately.
+function strike(s,foe,stats,outgoing,ability){
+  const h=s.hunt
+  let variant=0,extra=0
+  if(ability){
+    const wound=[h.wounds,...h.others].find(n=>n<foe.health)
+    if(ability.mastery>=10&&wound===0)variant=1
+    else if(ability.mastery>=40&&wound>=foe.health/2)variant=2
+  }
+  let amount=0,actual=0,targets=0,kills=0,kind='Miss'
+  for(let i=0;i<=h.others.length;i++){
+    const wound=i?h.others[i-1]:h.wounds
+    if(wound===foe.health)continue
+    if(outgoing && targets>=(ability?.targets||1))break
+    targets++
+    const hit=rollHit(s,stats,outgoing,ability?ability.damage+[0,15,30][variant]:100)
+    extra+=hit.extra||0
+    if(outgoing&&s.fed&&hit.amount)hit.amount+=s.power
+    if(kind!=='Critical'&&(hit.amount||!amount))kind=hit.kind
+    amount+=hit.amount
+    if(outgoing){
+      const dealt=Math.min(hit.amount,foe.health-wound)
+      actual+=dealt
+      if(i)h.others[i-1]+=dealt
+      else h.wounds+=dealt
+      if(wound+dealt===foe.health)kills++
+    }else{
+      const taken=Math.min(hit.amount,stats.health-h.injury)
+      actual+=taken
+      h.injury+=taken
+    }
+  }
+  if(outgoing)h.dealt+=actual
+  else h.taken+=actual
+  h.log.unshift({at:h.time,outgoing,kind,amount,actual,kill:kills>0,kills,targets,...(extra?{extra}:{}),...(variant?{variant}:{}),special:!!ability})
+  if(h.log.length>6)h.log.pop()
+  return kills
+}
+function eatRation(s,health,data){
+  const h=s.hunt
+  const id=readyFood(s,data)
+  if(!s.items[id]||!h.injury||h.foodClock||h.injury>=health)return false
+  h.injury=Math.max(0,h.injury-foodHealing(s,data,health))
+  h.foodClock=balance.foodDelay
+  s.items[id]--
+  if(data?.items[id]?.bonus){
+    s.power=data.items[id].bonus
+    s.fed=data.cooking.duration
+  }
+  return true
+}
+function autoEat(s,health,data){
+  if(s.autoEat && (health-s.hunt.injury)*100<=health*s.autoEat)eatRation(s,health,data)
+}
+function passTime(h,ms,health){
+  if(h.time%balance.regenPeriod+ms>=balance.regenPeriod)
+    h.injury=Math.max(0,h.injury-Math.ceil(health*balance.regen))
+  h.foodClock=Math.max(0,h.foodClock-ms)
+  h.time+=ms
+  h.cooldown=Math.max(0,h.cooldown-ms)
+}
+
+// Jump from event to event on long catch-ups. Player strikes resolve first on ties.
+function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
+  const h=s.hunt,xp=rewards(action).xp
+  let foe=action.rooms?.[h.room]||action.foe
+  let earned=0,count=0,stats=fightStats(foe,s.xp[action.skill],gear)
+  while(ms>0&&count<limit){
+    autoEat(s,stats.health,data)
+    const next=Math.min(ms,balance.regenPeriod-h.time%balance.regenPeriod,h.foodClock||Infinity)
+    if(h.respawn){
+      const step=Math.min(next,h.respawn)
+      if(s.fed)s.fed=Math.max(0,s.fed-step)
+      ms-=step;passTime(h,step,stats.health);h.respawn-=step
+      if(!h.respawn){
+        h.injury=Math.max(0,h.injury-Math.ceil(stats.health*(balance.victoryHeal+(gear.recovery||0))))
+        h.wounds=0
+        h.others.fill(0)
+        if(action.rooms){
+          // Keep the rotation cooldown and any time left in this batch.
+          h.room=(h.room+1)%action.rooms.length
+          h.log=[]
+          foe=action.rooms[h.room]
+          h.others=Array(encounterSize(action,s.size,h.room)-1).fill(0)
+          stats=fightStats(foe,s.xp[action.skill]+earned,gear)
+        }
+      }
+      continue
+    }
+    const step=Math.min(next,stats.swing-s.elapsed,foe.swing-h.enemyClock)
+    if(s.fed)s.fed=Math.max(0,s.fed-step)
+    ms-=step;passTime(h,step,stats.health);s.elapsed+=step;h.enemyClock+=step
+    if(s.elapsed===stats.swing){
+      s.elapsed=0
+      const cast=h.cooldown===0?gear.job:null
+      const kills=strike(s,foe,stats,true,cast)
+      if(cast)h.cooldown=cast.cooldown
+      if(kills){
+        if(s.roomKills&&action.rooms&&!foe.boss&&!preview){
+          const key=s.active+'-'+h.room
+          s.roomKills[key]=(s.roomKills[key]||0)+kills
+        }
+        if(!action.rooms || h.room===action.rooms.length-1){
+          earned+=combatGain(action,s.xp[action.skill]+earned,kills)
+          count+=kills
+          // Apply thresholds at the kill itself so offline combat uses the same rotation.
+          if(data&&s.job&&!preview){
+            const before=s.mastery[s.job]||0
+            const after=Math.min(masteryGoal(100),before+kills*Math.round(xp/2))
+            s.mastery[s.job]=after
+            if(masteryLevel(before)!==masteryLevel(after))gear.job=technique(data,s)
+          }
+        }
+        stats=fightStats(foe,s.xp[action.skill]+earned,gear)
+        if(h.wounds===foe.health && h.others.every(n=>n===foe.health)){
+          h.enemyClock=0
+          if(foe.rare&&data&&!preview){
+            s.running=false
+            h.wounds=0
+            h.injury=Math.max(0,h.injury-Math.ceil(stats.health*(balance.victoryHeal+(gear.recovery||0))))
+            return count
+          }
+          h.respawn=balance.respawn
+          continue
+        }
+      }
+    }
+    if(h.enemyClock===foe.swing){
+      h.enemyClock=0
+      strike(s,foe,stats,false,null)
+      if(!preview && h.injury>=stats.health){
+        s.defeat={id:s.active,room:h.room}
+        s.fed=s.power=0
+        s.deaths++
+        s.running=false
+        s.elapsed=s.remainder=0
+        s.hunt=newHunt(encounterSize(action,s.size))
+        return count
+      }
+      autoEat(s,stats.health,data)
+    }
+  }
+  return count
+}
+
+// Sample the real rotation on an isolated copy with fixed XP and seed.
+// Cache by relevant attributes so the preview never changes a live roll.
+const simulations=new Map()
+function killPeriod(action,xp,gear,preferred){
+  const size=encounterSize(action,preferred)
+  if(!action.foe||(!gear.job&&!gear.proc&&size===1))return duration(action,xp,gear)
+  const {min,max,swing,crit}=fightStats(action.foe,xp,gear)
+  const key=[action.rooms?"run":"hunt",action.zone,action.foe.art,action.foe.name,gear.job?.effect,gear.job?.cooldown,gear.job?.targets,gear.job?.damage,gear.job?.mastery,gear.precision,gear.criticalBonus,gear.guard,gear.recovery,gear.proc?.name,gear.meleePower,size,min,max,swing,crit].join('/')
+  if(!simulations.has(key)){
+    const sample={hunt:newHunt(size),elapsed:0,roll:1234,xp:{[action.skill]:xp}}
+    const time=900000
+    const kills=advanceHunt(sample,{...action,xp:0},time,gear,true)
+    if(simulations.size>=300)simulations.clear()
+    simulations.set(key,time/Math.max(1,kills))
+  }
+  return simulations.get(key)
+}
+
+// A fixed-seed, one-minute trial. No food, loot or changes to the player's RNG.
+const trials=new Map()
+function danger(action,xp,gear,preferred){
+  const size=encounterSize(action,preferred)
+  const key=[action.zone,action.foe.art,action.foe.name,gear.job?.effect,gear.job?.cooldown,gear.job?.targets,gear.job?.damage,gear.job?.mastery,gear.precision,gear.criticalBonus,gear.guard,gear.recovery,gear.proc?.name,gear.meleePower,size,fightStats(action.foe,xp,gear).health,gear.agility,gear.armour,gear.stamina,gear.weapon.min,gear.weapon.max,gear.weapon.swing].join('/')
+  if(!trials.has(key)){
+    const sample={hunt:newHunt(size),elapsed:0,roll:1234,xp:{[action.skill]:xp},active:action.zone,size,deaths:0}
+    advanceHunt(sample,{...action,xp:0},60000,gear)
+    const hp=fightStats(action.foe,xp,gear).health
+    if(trials.size>300)trials.clear()
+    trials.set(key,sample.defeat?'Deadly':sample.hunt.injury>=hp*.4?'Risky':'Favourable')
+  }
+  return trials.get(key)
+}
+
+// Other activities allow rest without making a quick page or skill switch a free heal.
+function recoverAtRest(h,ms,health){
+  if(!h.injury&&!h.foodClock)return
+  const total=h.time+ms
+  h.foodClock=Math.max(0,h.foodClock-ms)
+  const ticks=Math.floor(total/balance.regenPeriod)
+  h.injury=Math.max(0,h.injury-ticks*Math.ceil(health*balance.restHeal))
+  h.time=h.injury||h.foodClock?total%balance.regenPeriod:0
+}
+
+
+// ui/pace.js
+
+
+
+
+// Retain the last five active minutes per activity, excluding pauses and catch-up.
+function paceTracker(){
+  const samples=new Map(),session=new Map()
+  function record({id,ms,xp},d){
+    const key=d.actions[id].skill
+    if(!session.has(key))session.set(key,{time:0,total:0})
+    const skill=session.get(key)
+    skill.time+=ms
+    skill.total+=xp
+    if(!samples.has(id))samples.set(id,{time:0,total:0,events:[]})
+    const t=samples.get(id)
+    t.time+=ms
+    t.total+=xp
+    if(xp)t.events.push({time:t.time,xp})
+    while(t.events.length&&t.events[0].time<=t.time-300000)t.total-=t.events.shift().xp
+  }
+  function draw(s,d){
+    const a=d.actions[s.active],node=el('livePace')
+    node.hidden=!a||!s.running
+    if(node.hidden)return
+    const key=a.skill,xp=s.xp[key],{rank,goal}=xpProgress(xp,s.options.virtual,key)
+    const cap=!goal||rank>=d.skills[key].cap
+    const t=samples.get(s.active),points=a.foe?combatGain(a,xp):rewards(a).xp
+    const ms=a.foe?killPeriod(a,s.xp[key],attributes(s.equipped,d,s),s.size):key==='mining'?miningPeriod(a,s,d):duration(a)
+    const live=t?.total>0&&t.time>0
+    const rate=cap?0:live?t.total*3600000/Math.min(300000,t.time):points*3600000/ms
+    const need=Math.ceil((goal-xp)/points)
+    const eta=a.foe?(goal-xp)*3600000/rate:ms*need-s.elapsed-s.remainder
+    const short=a.inputs&&craftLimit(s,a)<need||a.foe?.rare&&need>1||s.scheduled&&s.queue[0].left<need
+    const label=cap?'Max level':'Lv. '+(rank+1)+' in '+timeText(Math.max(1000,Math.ceil(eta/1000)*1000))+(short?' *':'')
+    node.innerHTML='<b>'+(live||cap?'':'~')+fmt(Math.round(rate),s.options.compact)+' XP/h</b><small>'+label+'</small>'
+    node.title=d.skills[key].name+' · '+(live?'Measured over '+timeText(Math.min(300000,t.time))+' of active play':'Projected until first reward')+' · '+fmt(Math.round(rate),false)+' XP/h · '+(short?'* Requires more actions or supplies at this pace':label)
+  }
+  function report(s,d){
+    const rows=Object.entries(d.skills).map(([key,skill])=>{
+      const t=session.get(key),xp=s.xp[key],{rank,goal}=xpProgress(xp,s.options.virtual,key)
+      const rate=t?.time?t.total*3600000/t.time:0
+      const next=!goal||rank>=skill.cap?'Max level':rate?'Lv. '+(rank+1)+' in '+timeText(Math.ceil((goal-xp)*3600/rate)*1000):'Waiting for XP'
+      return `<div class="awayStep"><div class="between"><b>${icon(skill.icon,21)} ${skill.name} · ${rank}</b><b>${fmt(Math.round(rate),false)} XP/h</b></div>
+        <small>+${fmt(t?.total||0,false)} XP · ${timeText(t?.time||0)} active · ${next}</small></div>`
+    }).join('')
+    modal('Session rates','<p>Average per skill since loading this character, excluding pauses and offline time.</p>'+rows+'<p>The activity bar uses the last five active minutes of that action. ~ marks an estimate. * means the current supplies or step may run out before the next level.</p>')
+  }
+  return {record,draw,report,reset:()=>{samples.clear();session.clear()}}
+}
+
+
+// systems/collections.js
+// Reconstruct only rewards the old save can prove.
+function recoverLedger(s,d){
+  const found={}
+  for(const id of [...Object.keys(s.items).filter(k=>s.items[k]),...Object.keys(s.overflow),...Object.values(s.equipped),...s.finds])if(id)found[id]=true
+  for(const [id,a] of Object.entries(d.actions)){
+    if(!s.counts[id])continue
+    for(const key of Object.keys(a.items))found[key]=true
+    if(a.outputs?.length===1)found[a.outputs[0]]=true
+  }
+  for(const [id,q] of Object.entries(d.quests||{}))if(s.quests[id]==='done'&&q.item)found[q.item]=true
+  return found
+}
+
+function fieldRecords(s,d){
+  const beasts=[],sources={}
+  function source(id,name){
+    if(id)(sources[id]??=new Set()).add(name)
+  }
+  for(const [id,a] of Object.entries(d.actions)){
+    if(a.foe){
+      for(const [i,f] of (a.rooms||[a.foe]).entries()){
+        const kills=a.rooms&&!f.boss?s.roomKills[id+'-'+i]||0:s.counts[id]
+        beasts.push({id,f,kills,group:a.rooms?a.name:d.zones[a.zone].name,done:kills>0})
+      }
+      for(const key of Object.keys(a.foe.loot))source(key,a.foe.name)
+      source(a.foe.plan?.id,a.foe.name)
+    }
+    for(const key of Object.keys(a.items))source(key,a.foe?.name||a.name)
+    for(const key of a.outputs||[])source(key,d.skills[a.skill].name+' Lv. '+a.level)
+  }
+  for(const v of Object.values(d.city.vendors))for(const id in v.stock)source(id,v.name)
+  for(const id in d.mining.finds)source(id,'Mining')
+  source('riverPearl','Fishing')
+  for(const q of Object.values(d.quests))source(q.item,q.title)
+  const items=[]
+  for(const [id,item] of Object.entries(d.items)){
+    if(item.starter||item.starting)source(id,'Starting supplies')
+    if(sources[id])items.push({id,item,from:[...sources[id]].join(' · '),done:!!s.found[id]})
+  }
+  const quests=Object.entries(d.quests).map(([id,q])=>({name:q.title,icon:q.icon,detail:(q.local?d.provinces[q.local].town+' · ':'')+q.objective,done:s.quests[id]==='done'}))
+  const seals=Object.entries(d.zones).map(([id,z])=>({name:z.name,icon:'seal',detail:'Claim the region seal in World Zones',done:s.seals.includes(id)}))
+  const secrets=Object.entries(d.provinces||{}).map(([id,p])=>({name:s.secrets.includes(id)?p.sites[p.answer]:d.zones[id].name,icon:'compass',detail:s.secrets.includes(id)?p.secret:'Earn Known standing in '+p.town+' to reveal a clue.',done:s.secrets.includes(id)}))
+  return {beasts,items,quests,seals,secrets}
+}
+
+
+// systems/equipment.js
+
+
+
+// Swaps are atomic. Carry the fraction of an attack forward, rounded down to a game tick.
+function swapGear(s,data,slot,id){
+  if(!Object.hasOwn(data.slots,slot))return false
+  if(data.items[id]?.role&&data.items[id].role!==s.role)return false
+  const old=s.equipped[slot]
+  if(id===old || (id!==null && (!fits(data,id,slot)||!s.items[id])))return false
+  const a=data.actions[s.active]
+  const period=()=>fightStats(a.foe,s.xp[a.skill],attributes(s.equipped,data,s)).swing
+  const before=a?.foe?period():0
+  if(id){s.items[id]--;s.found[id]=true}
+  if(old)storeItem(s,data,old,1)
+  s.equipped[slot]=id
+  if(before)s.elapsed=Math.floor(s.elapsed*period()/(before*balance.tick))*balance.tick
+  s.hunt.injury=Math.min(s.hunt.injury,fightStats(null,s.xp.adventuring,attributes(s.equipped,data,s)).health-1)
+  return true
+}
+
+// Compare complete outfits so procs, weapon speed and set thresholds are included.
+function bestOutfit(s,d,mode){
+  const pool={...s.items},slots=Object.keys(d.slots)
+  for(const id of Object.values(s.equipped))if(id)pool[id]++
+  const choices=Object.keys(pool).filter(id=>pool[id]&&d.items[id].slot&&(!d.items[id].role||d.items[id].role===s.role))
+  const options=Object.fromEntries(slots.map(k=>[k,choices.filter(id=>fits(d,id,k))]))
+  const enemy=currentOpponent(s,d)
+  function rate(outfit){
+    const t=fightStats(enemy,s.xp.adventuring,attributes(outfit,d,s))
+    const hp=t.health/(1-t.reduction)
+    return mode==='damage'?[t.dps,hp]:mode==='survival'?[hp,t.dps]:[hp*t.dps,t.dps]
+  }
+  let best={...s.equipped},score=rate(best)
+  function tryOn(next){
+    const value=rate(next)
+    if(value[0]>score[0]||value[0]===score[0]&&value[1]>score[1]){
+      best=next
+      score=value
+    }
+  }
+  // Alternate individual upgrades with pairs and full sets to cross bonus thresholds.
+  for(let pass=0;pass<6;pass++){
+    const last=best
+    for(const slot of slots)for(const id of options[slot]){
+      if(best[slot]!==id&&Object.values(best).filter(v=>v===id).length<pool[id])tryOn({...best,[slot]:id})
+    }
+    for(const set of Object.values(d.gearSets)){
+      const ids=set.ids.filter(id=>choices.includes(id))
+      function fitSet(next,remaining,used){
+        if(!remaining.length)return tryOn(next)
+        const [id,...rest]=remaining
+        for(const slot of slots)if(!used.includes(slot)&&options[slot].includes(id)){
+          if(next[slot]!==id&&Object.values(next).includes(id))continue
+          fitSet({...next,[slot]:id},rest,[...used,slot])
+        }
+      }
+      for(let i=0;i<ids.length;i++)for(const id of ids.slice(i+1))fitSet(best,[ids[i],id],[])
+      if(ids.length===4)fitSet(best,ids,[])
+    }
+    if(last===best)break
+  }
+  return best
+}
+
+// Consume bag items first to free space. Recalculate injury and swing only once.
+function outfitChange(s,d,mode,expected){
+  const next=bestOutfit(s,d,mode)
+  if(expected&&Object.keys(next).some(k=>next[k]!==expected[k]))return false
+  const changed=Object.keys(next).filter(slot=>s.equipped[slot]!==next[slot])
+  if(!changed.length)return false
+  const a=d.actions[s.active]
+  const stats=gear=>fightStats(a?.foe,s.xp.adventuring,attributes(gear,d,s))
+  const before=stats(s.equipped),after=stats(next)
+  const delta={}
+  for(const slot of changed){
+    const old=s.equipped[slot],id=next[slot]
+    if(old)delta[old]=(delta[old]||0)+1
+    delta[id]=(delta[id]||0)-1
+    s.found[id]=true
+  }
+  for(const [id,n] of Object.entries(delta))if(n<0)s.items[id]+=n
+  for(const [id,n] of Object.entries(delta))if(n>0)storeItem(s,d,id,n)
+  s.equipped=next
+  if(a?.foe)s.elapsed=Math.floor(s.elapsed*after.swing/(before.swing*balance.tick))*balance.tick
+  s.hunt.injury=Math.min(s.hunt.injury,after.health-1)
+  return true
+}
+
+
+// ui/armory.js
+
+
+
+
+const effectNames={precision:'critical chance',criticalBonus:'critical damage',guard:'damage reduction',recovery:'max HP restored on victory'}
+function describeBonus(d,stats){
+  return Object.entries(stats).map(([k,n])=>'+'+n+(effectNames[k]?'% '+effectNames[k]:' '+d.attributes[k])).join(' · ')
+}
+function equipmentNote(d,item){
+  const effect=item.effect,p=item.proc
+  const role=item.role||(item.weapon?(item.slot==='ranged'?'ranger':'vanguard'):null)
+  return [role?d.classes[role].name+(item.role?' only':' weapon'):'',
+    p?p.name+' · '+p.chance+'% on hit for '+p.power+'% extra weapon damage':'',
+    effect?effect[0]+' · '+describeBonus(d,{[effect[1]]:effect[2]}):'',
+    item.set].filter(Boolean).join(' · ')
+}
+function armoryStatsView(s,d,equipped=s.equipped){
+  const gear=attributes(equipped,d,s)
+  const enemy=currentOpponent(s,d)
+  const stats=fightStats(enemy,s.xp.adventuring,gear)
+  return {gear,stats,ehp:Math.round(stats.health/(1-stats.reduction)),enemy:enemy.level}
+}
+function compareView(s,d,slot,id){
+  const item=d.items[id]
+  if(item.role&&item.role!==s.role)return '<small>'+d.classes[item.role].name+' only</small>'
+  const old=armoryStatsView(s,d),next=armoryStatsView(s,d,{...s.equipped,[slot]:id})
+  const diff=(n,label,precision=0)=>{
+    const value=Number(n.toFixed(precision))
+    return value?`<span class="${value>0?'plus':'minus'}">${value>0?'+':''}${value} ${label}</span>`:''
+  }
+  return [...Object.entries(d.attributes).map(([key,label])=>diff(next.gear[key]-old.gear[key],label)),
+    diff(next.stats.dps-old.stats.dps,'est. DPS',2),diff(next.ehp-old.ehp,'effective HP'),
+    diff(100*((next.gear.recovery||0)-(old.gear.recovery||0)),'% victory heal',1)].filter(Boolean).join(' ')||'<small>No stat change</small>'
+}
+function setView(s,d,set){
+  const count=setPieces(set,s.equipped)
+  return `<section class="setInfo"><b>${set.name} · ${count}/4</b>
+    <div class="setIcons">${set.ids.map(id=>`<span title="${d.items[id].name}" class="${Object.values(s.equipped).includes(id)?'wornPiece':''}">${icon(d.items[id].icon,28)}</span>`).join('')}</div>
+    <small class="${count>=2?'plus':''}">2 pieces · ${describeBonus(d,set.two)}</small>
+    <small class="${count>=4?'plus':''}">4 pieces · ${describeBonus(d,set.four)}</small></section>`
+}
+function gearBook(s,d,sets=false){
+  const encounters=Object.entries(d.actions).filter(([,a])=>a.foe?.boss)
+    .sort(([,a],[,b])=>a.foe.level-b.foe.level)
+  const rows=encounters.map(([id,a])=>`<button class="codexRow" data-loot="${id}" data-codex="yes">
+    ${icon(a.foe.art+'.png',46)}<span><b>${a.foe.name}</b><small>${a.rooms?a.name:d.zones[a.zone].name} · Lv. ${a.foe.level}</small></span>
+    <small>${s.counts[id]} ${a.rooms?'clears':'kills'} ›</small></button>`).join('')
+  const setsList=Object.values(d.gearSets).map(set=>setView(s,d,set)+set.ids.map(id=>{
+    const a=Object.values(d.actions).find(x=>x.foe?.loot[id])
+    return `<div class="between setSource"><span>${d.items[id].name}</span><small>${a.rooms?a.name:a.foe.name}</small></div>`
+  }).join('')).join('')
+  modal('Armory',`<div class="switch bookTabs"><button data-book="bosses" aria-pressed="${!sets}">Boss & dungeon loot</button><button data-book="sets" aria-pressed="${sets}">Gear sets</button></div>
+    <p>${sets?'Each unique piece counts once. Duplicate rings and trinkets keep their stats but repeat no named effect.':'Select a boss for drop rates and equipment effects. Compare gear against your current loadout.'}</p>
+    ${sets?setsList:rows}`)
+  el('dialog').scrollTop=0
+}
+
+
+// ui/collections.js
+
+
+
+
+
+const folios={log:'Completion log',beasts:'Bestiary',items:'Items',quests:'Quests',seals:'Seals',secrets:'Discoveries'}
+function recordBar(name,rows,key){
+  const n=rows.filter(r=>r.done).length
+  const tag=key?'button':'div'
+  return `<${tag} class="recordBar" ${key?'data-folio="'+key+'"':''}>
+    <span>${name}</span><b>${n} / ${rows.length}</b>
+    <i><em style="width:${100*n/rows.length}%"></em></i></${tag}>`
+}
+function recordLine(src,name,detail,status,done,attrs='',style=''){
+  const tag=attrs?'button':'div'
+  return `<${tag} class="recordLine ${done?'logged':'undiscovered'}" ${attrs}>
+    ${icon(src,36)}<span><b class="${style}">${name}</b><small>${detail}</small></span><strong>${status}</strong></${tag}>`
+}
+function collectionBook(s,d,tab='log',missing=false,group='all',pageNo=0){
+  const lists=fieldRecords(s,d),all=Object.values(lists).flat()
+  const link=(title,key,active,filter=false,category='all',num=0)=>
+    `<button data-folio="${key}" data-missing="${+filter}" data-group="${category}" data-num="${num}" aria-pressed="${active}">${title}</button>`
+  const tabs=Object.entries(folios).map(([k,title])=>link(title,k,k===tab)).join('')
+  let content=''
+  if(tab==='log'){
+    const pct=Math.floor(1000*all.filter(x=>x.done).length/all.length)/10
+    content=recordBar('Aelvar · '+pct+'%',all)+Object.entries(lists).map(([k,rows])=>recordBar(folios[k]+' ›',rows,k)).join('')+
+      '<p>Defeat each enemy, collect each item, finish quests and claim region seals. Each discovery counts once, even after selling or using an item.</p><small>Earlier saves use recorded kills, completed runs, guaranteed rewards, recent finds and owned items. Recollect any missing finds.</small>'
+  }else{
+    const rows=lists[tab]
+    content=recordBar(folios[tab],rows)+'<div class="folioTabs">'+link('All',tab,!missing,false,group)+link('Missing',tab,missing,true,group)+'</div>'
+    const category=r=>r.item?.slot?'gear':r.item?.heal?'food':'goods'
+    if(tab==='items')content+='<div class="folioTabs">'+Object.entries({all:'Everything',gear:'Equipment',food:'Food',goods:'Other'}).map(([key,title])=>link(title,tab,key===group,missing,key)).join('')+'</div>'
+    const filtered=rows.filter(r=>(!missing||!r.done)&&(group==='all'||category(r)===group))
+    if(!filtered.length)content+='<p>Nothing missing here.</p>'
+    if(tab==='items'){
+      filtered.sort((a,b)=>a.item.name.localeCompare(b.item.name))
+      const last=Math.max(0,Math.ceil(filtered.length/16)-1),num=Math.min(pageNo,last)
+      const pager=last?`<div class="between">${num?link('‹ Prev',tab,false,missing,group,num-1):'<span></span>'}<small>Page ${num+1} of ${last+1}</small>${num<last?link('Next ›',tab,false,missing,group,num+1):'<span></span>'}</div>`:''
+      content+=pager+filtered.slice(num*16,num*16+16).map(({item,from,done})=>recordLine(item.icon,item.name,from,done?'Found':'Missing',done,'','tier'+(item.rarity??1))).join('')+pager
+    }else if(tab==='beasts'){
+      let area=''
+      for(const {id,f,kills,group:zone,done} of filtered){
+        if(area!==zone){area=zone;content+='<h3>'+area+'</h3>'}
+        const stats='Lv. '+f.level+(f.boss?' · Boss':f.rare?' · Rare':'')+' · '+f.health+' HP · '+f.min+'–'+f.max+' damage'
+        content+=recordLine(f.art+'.png',f.name,stats+(f.loot?' · Loot ›':' · '+f.title),fmt(kills,false)+(kills===1?' kill':' kills'),done,f.loot?'data-loot="'+id+'" data-codex="beasts'+(+missing)+'"':'')
+      }
+    }else content+=filtered.map(r=>recordLine(r.icon,r.name,r.detail,r.done?'Complete':'Missing',r.done)).join('')
+  }
+  modal('Collections','<div class="folioTabs">'+tabs+'</div><section class="fieldBook">'+content+'</section>')
+  el('dialog').scrollTop=0
+}
+
+function outfitPreview(s,d,mode){
+  const next=bestOutfit(s,d,mode),before=armoryStatsView(s,d),after=armoryStatsView(s,d,next)
+  const changes=Object.keys(next).filter(k=>s.equipped[k]!==next[k])
+  const tabs=Object.entries({balanced:'Balanced',damage:'Damage',survival:'Survival'}).map(([id,label])=>
+    `<button data-best="${id}" aria-pressed="${id===mode}">${label}</button>`).join('')
+  const rows=changes.map(k=>{
+    const item=d.items[next[k]]
+    return recordLine(item.icon,item.name,'Replaces '+(d.items[s.equipped[k]]?.name||'empty slot'),d.slots[k],true,'','tier'+item.rarity)
+  }).join('')
+  modal('Equip Best',`<div class="folioTabs">${tabs}</div>
+    <p>${mode==='balanced'?'Balances estimated damage and effective health.':mode==='damage'?'Prioritizes estimated single-target damage.':'Prioritizes effective health against physical damage.'} Uses equipped gear and inventory, including set bonuses. Overflow stays in storage.</p>
+    <div class="between"><span>Estimated DPS</span><b>${before.stats.dps.toFixed(2)} → ${after.stats.dps.toFixed(2)}</b></div>
+    <div class="between"><span>Effective HP</span><b>${before.ehp} → ${after.ehp}</b></div>
+    <section class="fieldBook">${rows||'<p>No upgrades found for this preference.</p>'}</section>
+    <div class="buttons"><button data-close>Close</button>${changes.length?'<button class="primary" data-apply-best="'+mode+'">Equip '+changes.length+' pieces</button>':''}</div>`)
+  el('dialog').scrollTop=0
+  return next
+}
+
+
+// ui/mastery.js
+
+
+
+function talentPage(s,d){
+  const job=technique(d,s),r=s.training[s.role]
+  const trainer='<button data-page="city" data-stall="training">Training Quarter</button>'
+  const header='<div class="skillHead"><h1>Mastery &amp; talents</h1></div>'
+  if(!s.job){
+    el('mastery').innerHTML=header+`<div class="frame lockedPath">${icon('seal',44)}<h2>Earn a specialization</h2>
+      <p>Train a technique at class level 3. At level 10, complete a trial in Highmere to begin earning mastery.</p>
+      ${trainer} <button data-page="classes">Classes</button></div>`
+    return
+  }
+  const xp=s.mastery[s.job]||0,lv=masteryLevel(xp),next=masteryGoal(lv+1)
+  const ranks=buildRanks(s),budget=pointBudget(r.xp),spent=ranks.reduce((a,b)=>a+b,0)
+  const busy=s.running&&d.actions[s.active]?.foe
+  const path=d.paths[s.job]
+  function node(branch,row){
+    const i=branch*2+row,rank=ranks[i],locked=row&&ranks[i-1]<2
+    const name=branch===2&&!row?path[0]:d.trees[branch][1+row*2]
+    return `<button data-talent="${i}" ${busy||locked||rank===3||spent===budget?'disabled':''} class="talentNode ${rank?'invested':''}">
+      ${icon(['gear-knife','gear-vest','star','helm','gear-charm','seal'][i],32)}
+      <b>${name}</b><span>${d.trees[branch][2+row*2]} per rank</span>
+      <small>${locked?'Requires 2 ranks above':rank+' / 3'+(rank<3&&spent<budget?' · +1':'')}</small></button>`
+  }
+  el('mastery').innerHTML=header+`<div class="pathLayout">
+    <article class="frame school"><div class="classArt ${s.role}"><div><h2>${job.name}</h2><span>${lv===100?path[3]:'Mastery '+lv+' / 100'}</span></div></div>
+    <div class="lessons"><div class="between"><b>${job.ability} · ${job.damage}%</b><small>${lv===100?'Max':fmt(next-xp,false)+' XP left'}</small></div>
+    <div class="schoolXP"><i style="width:${lv===100?100:100*(xp-masteryGoal(lv))/(next-masteryGoal(lv))}%"></i></div>
+    ${d.masterySteps.map(([n,label])=>`<div class="pathStep ${lv>=n?'earned':''}"><b>${n}</b><span>${n===10?path[1]+' · +15% against fresh targets':n===40?path[2]+' · +30% at half HP or below':label}</span>${icon(lv>=n?'star':'lock',16)}</div>`).join('')}
+    <small>Earn half of base Combat XP toward your active path. Opening and finishing attacks replace a ready special based on the first living enemy.</small></div></article>
+    <article class="frame branches"><div class="between"><h2>${d.classes[s.role].name} talents</h2><b>${budget-spent} / ${budget} points left</b></div>
+    <p>One point at class level 10, then one every five levels. Each specialization keeps its own build.</p>
+    ${busy?'<button data-pause-training>Pause combat to spend points</button>':''}
+    <div class="talentTree">${d.trees.map(([name],i)=>`<div><h3>${name}</h3>${node(i,0)}<i></i>${node(i,1)}</div>`).join('')}</div>
+    <div class="between">${trainer}<button data-respec ${busy||!spent||s.copper<500?'disabled':''}>Reset · ${coins(500)}</button></div>
+    <h3>Learned paths</h3>${Object.entries(s.training).flatMap(([key,t])=>t.known.map(id=>`<div class="between pathRecord"><span>${d.classes[key].jobs[id].name}${s.job===id?' · Active':''}</span><b>Mastery ${masteryLevel(s.mastery[id])}</b></div>`)).join('')}</article>
+  </div>`
+}
+
+
+// ui/scenery.js
+function scenery(type,water=0){
+  return `<img class="backdrop" alt="" src="art/${type}${water}.svg">`
+}
+
+
+// ui/bags.js
+
+
+
+function packArt(tier){
+  const leather=['#ac713b','#8b5133','#467a57','#607380','#74549c','#337e82'][tier]
+  return `<svg width="44" height="44" viewBox="0 0 20 20" shape-rendering="crispEdges" aria-hidden="true">
+    <path fill="#180f15" d="M6 4V1h8v3h3v2h1v5h2v6h-3v2H3v-2H0v-6h2V6h1V4z"/><path fill="#e1ae63" d="M7 2h6v2h-1V3H8v1H7z"/>
+    <path fill="${leather}" d="M4 5h12v1h1v4H3V6h1zM4 11h12v7H4zM1 12h2v4H1zM17 12h2v4h-2z"/>
+    <path fill="#421f1e" d="M5 5h2v13H5zM13 5h2v13h-2zM3 9h14v1H3z"/>
+    <path fill="#ffce73" d="M5 9h2v2H5zM13 9h2v2h-2zM8 5h4v1H8z"/>
+    <path fill="#ffe2a1" d="M9 12h2v1h1v2h-1v1H9v-1H8v-2h1z"/></svg>`
+}
+function bagOffer(s,d){
+  const i=s.bagTier,bag=d.bags.tiers[i]
+  return `<div class="bagOffer">${bag?packArt(i):icon('bag',38)}<div><b>${bag?bag[0]:'All bags owned'}</b>
+    <small>${stackCount(s)} / ${capacity(s,d)} slots used${bag?' · Adds '+bag[1]+' permanent slots':''}</small></div>
+    ${bag?`<button class="primary" data-buy-bag="${i}" ${s.copper<bag[2]?'disabled':''}>Buy bag ${coins(bag[2],false)}</button>`:''}</div>`
+}
+function overflowList(s,d){
+  const ids=Object.keys(s.overflow)
+  return `<div class="between"><button data-page="city" data-stall="goods">${icon('bag',20)} Buy bags</button>
+    <small>${ids.length?'Overflow · '+ids.length+' stacks':capacity(s,d)-stackCount(s)+' slots free'}</small></div>
+    ${ids.length?`<small>These items are safe. Free a slot to collect a stack, or buy a bag to collect automatically.</small>
+      <div class="overflowList">${ids.map(id=>`<button data-collect="${id}" ${roomFor(s,d,id)?'':'disabled'}>${icon(d.items[id].icon,24)} ${d.items[id].name} ×${fmt(s.overflow[id],false)} · Collect</button>`).join('')}</div>`:''}`
+}
+
+
 // ui/loot.js
+
 
 
 
@@ -245,25 +1791,30 @@ function lootLabel(data,id,n=1){
   const item=data.items[id]
   return `<span class="lootLabel tier${item.rarity}">${icon(item.icon,23)}${item.name}${n>1?' ×'+fmt(n,false):''}</span>`
 }
-function lootTable(data,id){
+function lootTable(data,id,s,book){
   const foe=data.actions[id].foe
   const rows=Object.entries(foe.loot).sort(([a],[b])=>data.items[b].rarity-data.items[a].rarity)
   const gear=rows.map(([key,weight])=>{
     const item=data.items[key],weapon=item.weapon
     const stats=Object.entries(item.stats).map(([stat,n])=>'+'+n+' '+data.attributes[stat])
     if(weapon)stats.unshift(weapon.min+'–'+weapon.max+' damage / '+weapon.swing/1000+'s')
+    const comparison=s?Object.entries(data.slots).filter(([slot])=>slot.replace(/[12]$/,'')===item.slot).map(([slot,label])=>
+      '<div class="diff">'+label+' · '+(s.equipped[slot]===key?'Equipped':compareView(s,data,slot,key))+'</div>').join(''):''
     return `<div class="lootRow tier${item.rarity}">
       <div class="tile">${icon(item.icon,34)}</div>
-      <div><b>${item.name}</b><small>${data.rarities[item.rarity]} · ${data.slots[item.slot]||item.slot} · ${stats.join(' · ')}</small></div>
+      <div><b>${item.name}</b>${s?.found?.[key]?'<small class="plus">Collected</small>':''}<small>${data.rarities[item.rarity]} · ${data.slots[item.slot]||item.slot} · ${stats.join(' · ')}</small><small class="plus">${equipmentNote(data,item)}</small>${comparison}</div>
       <strong>${lootChance(weight)}</strong></div>`
   }).join('')
-  const guaranteed=Object.entries(foe.items).map(([key,n])=>lootLabel(data,key,n)).join('')
-  modal(foe.name+' loot',`<p>Each kill rolls once for gear, even offline. Every enemy in a pack rolls separately.</p>
+  const guaranteed=Object.entries(data.actions[id].items).map(([key,n])=>lootLabel(data,key,n)).join('')
+  const info=data.actions[id].rooms?'One guaranteed gear roll per clear. All rooms repeat automatically, including offline.':foe.rare?'One fight per sighting. Gather in the region to find new tracks.':foe.boss?'Solo boss · Level '+foe.level+'. Each victory can drop up to one piece of gear. The fight repeats automatically, including offline.':'Each kill rolls once for gear, even offline. Every enemy in a pack rolls separately.'
+  modal(foe.name+' loot',`<p>${info}</p>
     <div class="lootSheet">
-      <div class="between">${guaranteed}<small>Guaranteed</small></div>
+      ${guaranteed?'<div class="between">'+guaranteed+'<small>Guaranteed</small></div>':''}
+      ${foe.plan?'<div class="between">'+lootLabel(data,foe.plan.id)+'<strong>'+lootChance(foe.plan.weight)+' · once</strong></div>':''}
       ${gear}
       <div class="between"><small>No gear</small><strong>${lootChance(lootScale-rows.reduce((sum,[,w])=>sum+w,0))}</strong></div>
-    </div><button class="primary wide" data-close>Close</button>`)
+    </div>${book?.startsWith('beasts')?'<button class="wide" data-folio="beasts" data-missing="'+book.slice(-1)+'">Back to Bestiary</button>':book?'<button class="wide" data-book="bosses">Back to Armory</button>':'<button class="primary wide" data-close>Close</button>'}`)
+  el('dialog').scrollTop=0
 }
 function prizeSummary(gain,data){
   if(!gain)return ''
@@ -272,49 +1823,18 @@ function prizeSummary(gain,data){
   return keys.sort((a,b)=>data.items[b].rarity-data.items[a].rarity).map(id=>{
     const item=data.items[id],foe=data.actions[gain.id].foe
     return `<div class="prize tier${item.rarity}">
-      ${icon(item.icon,42)}<div><small>${data.rarities[item.rarity]} · ${lootChance(foe.loot[id])} per kill</small>
+      ${icon(item.icon,42)}<div><small>${data.rarities[item.rarity]} · ${foe?lootChance(foe.loot[id]??foe.plan?.weight)+ (data.actions[gain.id].rooms?' per clear':' per kill'):data.actions[gain.id].inputs?'Crafted':data.actions[gain.id].skill==='fishing'?'Fishing':(data.mining.finds[id]/100)+'% per swing'}</small>
       <b>${item.name}${gain.items[id]>1?' ×'+fmt(gain.items[id],false):''}</b></div></div>`
   }).join('')
 }
 
 
-// ui/classes.js
-
-
-const sigils={
-  pierce:'M3 21 20 4M12 5 21 3 19 12M4 13 10 7M11 20 17 14',
-  rain:'M3 5 9 11 3 17M9 5 15 11 9 17M15 5 21 11 15 17',
-  sunder:'M2 22 9 15M4 11 13 20M7 13 17 3 22 2 21 7 11 17',
-  cyclone:'M5 6Q16 -3 22 11Q12 2 6 12ZM18 17Q7 27 2 13Q12 22 18 12Z',
-  ember:'M12 2C14 9 23 10 19 18Q12 26 5 18Q2 12 8 8L9 13Q14 9 12 2ZM12 14 10 18 13 21 15 18Z',
-  storm:'M12 2 4 14 12 13 9 23 21 8 13 9 16 2Z'
-}
-function emblem(job){
-  return `<span class="emblem ${job.effect}"><svg width="26" height="26" viewBox="0 0 24 24" shape-rendering="crispEdges" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${sigils[job.effect]}"/></svg></span>`
-}
-function describe(job){
-  return job.damage+'% damage'+(job.targets>1?' to each enemy':' to one enemy')+' · '+job.cooldown/1000+'s cooldown'
-}
-function classPicker(s,data){
-  el('classes').innerHTML=`<div class="skillHead"><h1>Choose your class</h1></div>
-    <p>Select a specialization to play. You can switch freely and keep your gear and levels.</p>
-    <div class="roster">${Object.entries(data.classes).map(([key,role])=>`
-      <section class="frame profession">
-        <div class="classArt ${key}"><div><h2>${role.name}</h2><span>${role.style}</span></div></div>
-        <div class="paths">${Object.entries(role.jobs).map(([id,job])=>{
-          const active=key===s.role&&id===s.job
-          return `<button data-role="${key}" data-job="${id}" title="${describe(job)}" aria-pressed="${active}">
-            ${emblem(job)}<span><b>${job.name}</b><small>${job.ability} · ${job.damage}%</small></span>
-            <span class="targetCount">${active?'Selected':job.targets===1?'Single':'AoE ×3'}</span>
-          </button>`
-        }).join('')}</div>
-      </section>`).join('')}</div>
-    <p>Specials cast automatically. Switching specialization restarts the current encounter.</p>
-    ${s.role||s.zone?'<button data-page="back">Back to game</button>':''}`
-}
-
-
 // ui/inventory.js
+
+
+
+
+
 
 
 
@@ -333,63 +1853,60 @@ function compatible(data,id){
 function summary(data,item){
   const weapon=item.weapon
   const prefix=weapon?weapon.min+'–'+weapon.max+' damage · '+(weapon.swing/1000).toFixed(1)+'s · ':''
-  return prefix+Object.entries(item.stats||{}).map(([k,n])=>'+'+n+' '+data.attributes[k]).join(' · ')
+  return prefix+[...Object.entries(item.stats||{}).map(([k,n])=>'+'+n+' '+data.attributes[k]),equipmentNote(data,item)].filter(Boolean).join(' · ')
 }
 function source(data,id){
   const item=data.items[id]
   if(item.starter)return 'Starter gear'
   const hunt=lootSource(data,id)
   if(!hunt)return item.description
+  if(hunt.rooms)return hunt.name+' · '+lootChance(hunt.foe.loot[id])+' per clear'
   return data.zones[hunt.zone].name+' · '+hunt.foe.name+' · '+lootChance(hunt.foe.loot[id])+' per kill'
-}
-function changes(s,data,key,id){
-  const before=data.items[s.equipped[key]],after=data.items[id]
-  return Object.entries(data.attributes).map(([k,name])=>{
-    const d=(after?.stats[k]||0)-(before?.stats[k]||0)
-    return d?`<span class="${d>0?'plus':'minus'}">${d>0?'+':''}${d} ${name}</span>`:''
-  }).join('')||'<small>No stat change</small>'
 }
 function tooltip(s,data,id){
   const item=data.items[id]
   const labels=[item.name,summary(data,item),source(data,id)]
   for(const key of compatible(data,id)){
-    if(s.equipped[key]&&s.equipped[key]!==id)labels.push(data.slots[key]+' vs '+data.items[s.equipped[key]].name+' · '+changes(s,data,key,id).replace(/<[^>]+>/g,' '))
+    if(s.equipped[key]!==id)labels.push(data.slots[key]+' vs '+(data.items[s.equipped[key]]?.name||'empty')+' · '+compareView(s,data,key,id).replace(/<[^>]+>/g,' '))
   }
   return labels.filter(Boolean).join('&#10;')
 }
 function itemHeading(data,item){
   return `<div class="itemHeader tier${item.rarity}"><div class="tile">${icon(item.icon,48)}</div>
-    <div><h3>${item.name}</h3><small>${data.rarities[item.rarity]} · ${item.slot?data.slots[item.slot]||item.slot:'Material'}</small></div></div>`
+    <div><h3>${item.name}</h3><small>${data.rarities[item.rarity]} · ${item.slot?data.slots[item.slot]||item.slot:item.heal?'Meal':item.recipe?(data.actions[item.recipe]?.skill==='cooking'?'Cookbook':'Smithing plans'):item.bound?'Companion':'Material'}</small></div></div>`
 }
 function compareGear(s,data,id,key){
+  if(data.items[id].role&&data.items[id].role!==s.role)return '<div class="compare">Requires '+data.classes[data.items[id].role].name+'</div>'
   if(s.equipped[key]===id)return '<div class="compare">'+data.slots[key]+' · Equipped</div>'
   const old=data.items[s.equipped[key]]
   return `<div class="compare"><div class="between"><b>${data.slots[key]}</b><small>${old?.name||'Empty'}</small></div>
-    <div class="diff">${changes(s,data,key,id)}</div>
+    <div class="diff">${compareView(s,data,key,id)}</div>
     <button class="primary wide" data-wear="${id}" data-where="${key}">${old?'Replace':'Equip'}${compatible(data,id).length>1?' · '+data.slots[key]:''}</button></div>`
 }
 function drawInventory(s,data){
+  el("tabStrip").innerHTML=bankStrip(s)
   const owned=Object.keys(data.items).filter(k=>s.items[k])
   const entries=owned.filter(id=>{
     const item=data.items[id]
-    return (filter==='all'||(filter==='gear')===!!item.slot)&&item.name.toLowerCase().includes(query)
+    return inTab(s,id)&&(filter==='all'||(filter==='gear')===!!item.slot)&&item.name.toLowerCase().includes(query)
   })
   if(sort==='name')entries.sort((a,b)=>data.items[a].name.localeCompare(data.items[b].name))
   if(sort==='quantity')entries.sort((a,b)=>s.items[b]-s.items[a])
   if(sort==='rarity')entries.sort((a,b)=>data.items[b].rarity-data.items[a].rarity)
   if(!entries.includes(selected))selected=entries.find(id=>data.items[id].slot)||entries[0]
-  el('bagSize').textContent=owned.length+' stacks'
+  el('bagExtras').innerHTML=overflowList(s,data)
+  el('bagSize').textContent=(entries.length===owned.length?'':entries.length+' / ')+owned.length+' / '+capacity(s,data)+' slots'
   el('bagCoins').innerHTML=coins(s.copper,s.options.compact,true)
   for(const button of document.querySelectorAll('[data-filter]'))button.setAttribute('aria-pressed',String(filter===button.dataset.filter))
   el('bagGrid').innerHTML=entries.map(id=>{
     const item=data.items[id]
-    return `<button class="tile tier${item.rarity}" aria-label="${item.name}" title="${tooltip(s,data,id)}" data-item="${id}" aria-pressed="${selected===id}">${icon(item.icon,44)}<b>${fmt(s.items[id],s.options.compact)}</b></button>`
-  }).join('')+'<div class="tile blank"></div>'.repeat(Math.max(0,24-entries.length))
+    return `<button class="tile tier${item.rarity}" aria-label="${item.name}" title="${tooltip(s,data,id)}" data-item="${id}" aria-pressed="${selected===id}">${icon(item.icon,44)}${s.locked.includes(id)?'<i class="lockTag">'+icon('lock',15)+'</i>':''}<b>${fmt(s.items[id],s.options.compact)}</b></button>`
+  }).join('')+'<div class="tile blank"></div>'.repeat(Math.max(0,capacity(s,data)-owned.length))
   const item=data.items[selected]
   el('details').innerHTML=item?`${itemHeading(data,item)}
     <div class="between"><small>In inventory</small><b>${fmt(s.items[selected],false)}</b></div>
     ${item.slot?'<div class="diff">'+summary(data,item)+'</div>':''}
-    <p>${source(data,selected)}</p>${item.starter?'<p>'+item.description+'</p>':''}
+    ${bankItem(s,selected)}<p>${source(data,selected)}</p>${item.starter?'<p>'+item.description+'</p>':''}
     ${compatible(data,selected).map(key=>compareGear(s,data,selected,key)).join('')}`:
     `<p>${owned.length?'No items match these filters.':'Your inventory is empty. Start a hunt or a route to collect items.'}</p>`
 }
@@ -399,26 +1916,33 @@ function slotTile(s,data,key){
     title="${label} · ${item?tooltip(s,data,id):'Empty'}">${item?icon(item.icon,39):gearIcon(key.replace(/[12]$/,''))}</button>`
 }
 function drawEquipment(s,data){
-  const gear=attributes(s.equipped,data,s),stats=fightStats(null,s.xp.adventuring,gear)
+  const {gear,stats,ehp,enemy}=armoryStatsView(s,data)
   const id=s.equipped[slot],item=data.items[id]
   const row=keys=>keys.split(' ').map(key=>slotTile(s,data,key)).join('')
-  el('className').textContent=data.classes[s.role]?.jobs[s.job].name||'Wayfarer'
+  el('className').textContent=data.classes[s.role]?.jobs[s.job]?.name||data.classes[s.role]?.name||'Wayfarer'
   el('paperDoll').dataset.role=s.role||''
   el('paperDoll').innerHTML=`<div>${row('head shoulders chest hands legs feet')}</div>
     <div class="weapons">${row('main ranged off')}</div>
     <div>${row('neck back ring1 ring2 trinket1 trinket2')}</div>`
-  el('combatRank').textContent='Level '+level(s.xp.adventuring,s.options.virtual)+' · Adventuring'
+  el('combatRank').textContent='Level '+level(s.xp.adventuring,s.options.virtual,'adventuring')+' · Combat'
   el('worn').textContent=Object.values(s.equipped).filter(Boolean).length+' / '+Object.keys(data.slots).length+' equipped'
   el('bonuses').innerHTML=Object.entries(data.attributes).map(([k,label])=>`<div><small>${label}</small><b>+${gear[k]}</b></div>`).join('')+
-    `<div><small>Health</small><b>${stats.health}</b></div><div><small>Base hit</small><b>${stats.min}–${stats.max}</b></div><div><small>Base DPS</small><b>${stats.dps.toFixed(2)}</b></div>`
+    `<div><small>Health</small><b>${stats.health}</b></div><div><small>Base hit</small><b>${stats.min}–${stats.max}</b></div><div><small>Est. DPS</small><b>${stats.dps.toFixed(2)}</b></div><div><small>Crit</small><b>${(stats.crit*100).toFixed(1)}%</b></div><div><small>Effective HP</small><b>${ehp}</b></div>`
+  el('gearEffects').innerHTML=`<b>${gear.weaponName} · ${gear.weapon.swing/1000}s</b>
+    <small>Strength adds 1 damage per point for Vanguard. Agility adds damage and critical chance for every class.</small>
+    <small>Effective HP accounts for armour and damage reduction against level ${enemy}. DPS estimates one target without food or conditional mastery attacks.</small>
+    ${gear.proc?'<div class="plus">'+gear.proc.name+' · '+gear.proc.chance+'% on hit for '+gear.proc.power+'% extra weapon damage</div>':''}
+    ${[...new Set(Object.values(s.equipped))].filter(k=>data.effects[k]).map(k=>'<div class="plus">'+equipmentNote(data,data.items[k])+'</div>').join('')}
+    ${Object.values(data.gearSets).filter(set=>setPieces(set,s.equipped)).map(set=>setView(s,data,set)).join('')}
+    <button class="wide" data-book="sets">View all sets</button>`
   const choices=Object.keys(data.items).filter(k=>fits(data,k,slot))
   el('slotDetails').innerHTML=`<div class="between"><h2>${data.slots[slot]}</h2><small>${item?'Equipped':'Empty slot'}</small></div>
-    ${item?itemHeading(data,item)+'<div class="diff">'+summary(data,item)+'</div><button class="wide" data-remove="'+slot+'">Unequip</button>':''}
+    ${item?itemHeading(data,item)+'<div class="diff">'+summary(data,item)+'</div>'+bankItem(s,id)+'<button class="wide" data-remove="'+slot+'">Unequip</button>':''}
     ${choices.filter(k=>k!==id).map(k=>{
       const other=data.items[k],where=Object.keys(s.equipped).find(key=>s.equipped[key]===k)
-      return `<div class="option tier${other.rarity}">${icon(other.icon,34)}<div><b>${other.name}</b>
-      ${s.items[k]?'<div class="diff">'+changes(s,data,slot,k)+'</div>':'<small>'+(where?'Equipped · '+data.slots[where]:source(data,k))+'</small>'}</div>
-      ${s.items[k]?'<button class="primary" data-wear="'+k+'" data-where="'+slot+'">'+(item?'Swap':'Equip')+'</button>':''}</div>`
+      return `<div class="option tier${other.rarity}">${icon(other.icon,34)}<div><b>${other.name}</b><small>${equipmentNote(data,other)}</small>
+      ${s.items[k]?'<div class="diff">'+compareView(s,data,slot,k)+'</div>':'<small>'+(where?'Equipped · '+data.slots[where]:source(data,k))+'</small>'}</div>
+      ${s.items[k]&&(!other.role||other.role===s.role)?'<button class="primary" data-wear="'+k+'" data-where="'+slot+'">'+(item?'Swap':'Equip')+'</button>':''}</div>`
     }).join('')}`
 }
 function inventoryClick(button,game){
@@ -438,176 +1962,486 @@ function inventoryFilter(field){
 }
 
 
-// systems/combat.js
+// ui/smithing.js
 
 
-function newHunt(size=1){
-  return {enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,log:[]}
-}
-// A pack attacks together. Each living creature rolls its own hit and takes damage separately.
-function strike(s,foe,stats,outgoing,ability){
-  const h=s.hunt
-  let amount=0,actual=0,targets=0,kills=0,kind='Miss'
-  for(let i=0;i<=h.others.length;i++){
-    const wound=i?h.others[i-1]:h.wounds
-    if(wound===foe.health)continue
-    if(outgoing && targets>=(ability?.targets||1))break
-    targets++
-    const hit=rollHit(s,stats,outgoing,ability?.damage)
-    if(kind!=='Critical'&&(hit.amount||!amount))kind=hit.kind
-    amount+=hit.amount
-    if(outgoing){
-      const dealt=Math.min(hit.amount,foe.health-wound)
-      actual+=dealt
-      if(i)h.others[i-1]+=dealt
-      else h.wounds+=dealt
-      if(wound+dealt===foe.health)kills++
-    }else{
-      // Hunts remain safe through this phase.
-      const taken=Math.min(hit.amount,Math.max(0,stats.health-1-h.injury))
-      actual+=taken
-      h.injury+=taken
-    }
-  }
-  if(outgoing)h.dealt+=actual
-  else h.taken+=actual
-  h.log.unshift({at:h.time,outgoing,kind,amount,actual,kill:kills>0,kills,targets,special:!!ability})
-  if(h.log.length>6)h.log.pop()
-  return kills
-}
-function passTime(h,ms){
-  h.time+=ms
-  h.cooldown=Math.max(0,h.cooldown-ms)
-}
 
-// Jump from event to event on long catch-ups. Player strikes resolve first on ties.
-function advanceHunt(s,action,ms,gear){
-  const h=s.hunt,foe=action.foe,xp=rewards(action).xp
-  let count=0,stats=fightStats(foe,s.xp[action.skill],gear)
-  while(ms>0){
-    if(h.respawn){
-      const step=Math.min(ms,h.respawn)
-      ms-=step;passTime(h,step);h.respawn-=step
-      if(!h.respawn){h.injury=h.wounds=0;h.others.fill(0)}
-      continue
-    }
-    const step=Math.min(ms,stats.swing-s.elapsed,foe.swing-h.enemyClock)
-    ms-=step;passTime(h,step);s.elapsed+=step;h.enemyClock+=step
-    if(s.elapsed===stats.swing){
-      s.elapsed=0
-      const cast=h.cooldown===0?gear.job:null
-      const kills=strike(s,foe,stats,true,cast)
-      if(cast)h.cooldown=cast.cooldown
-      if(kills){
-        count+=kills
-        stats=fightStats(foe,s.xp[action.skill]+xp*count,gear)
-        if(h.wounds===foe.health && h.others.every(n=>n===foe.health)){
-          h.enemyClock=0
-          h.respawn=balance.respawn
-          continue
-        }
-      }
-    }
-    if(h.enemyClock===foe.swing){
-      h.enemyClock=0
-      strike(s,foe,stats,false,null)
-    }
-  }
-  return count
-}
 
-// Sample the real rotation on an isolated copy with fixed XP and seed.
-// Cache by relevant attributes so the preview never changes a live roll.
-const simulations=new Map()
-function killPeriod(action,xp,gear,size){
-  if(!action.foe||(!gear.job&&size===1))return duration(action,xp,gear)
-  const {min,max,swing,crit}=fightStats(action.foe,xp,gear)
-  const key=[action.zone,action.foe.art,gear.job?.effect,size,min,max,swing,crit].join('/')
-  if(!simulations.has(key)){
-    const sample={hunt:newHunt(size),elapsed:0,roll:1234,xp:{[action.skill]:xp}}
-    const time=900000
-    const kills=advanceHunt(sample,{...action,xp:0},time,gear)
-    simulations.set(key,time/Math.max(1,kills))
-  }
-  return simulations.get(key)
+
+
+let pattern
+function openForge(s,d){
+  pattern=d.actions[s.active]?.skill==='smithing'?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill==='smithing')
+}
+function selectPattern(id){pattern=id}
+function drawForge(s,d,visible){
+  const rank=level(s.xp.smithing),cap=d.skills.smithing.cap
+  el('smithNav').textContent=rank+' / '+cap
+  if(!visible)return
+  const a=d.actions[pattern],running=s.running&&s.active===pattern
+  const restricted=a.province&&standing(s,d,a.province).rank<2
+  const limit=restricted?0:craftLimit(s,a),locked=rank<a.level
+  const recipes=Object.entries(d.actions).filter(([,r])=>r.skill==='smithing')
+  const tabs=[...new Set(recipes.map(([,r])=>r.category))].map(group=>{
+    const first=recipes.find(([,r])=>r.category===group)[0]
+    return `<button data-pattern="${first}" aria-pressed="${group===a.category}">${group}</button>`
+  }).join('')
+  const list=recipes.filter(([,r])=>r.category===a.category).sort((x,y)=>x[1].level-y[1].level).map(([id,r])=>
+    `<button data-pattern="${id}" aria-pressed="${pattern===id}">${icon(r.icon,35)}<span>${r.label}<small>Lv. ${r.level} · ${duration(r)/1000}s</small></span><small>${rank<r.level||r.province&&standing(s,d,r.province).rank<2||r.plan&&!s.items[r.plan]?icon('lock',15):s.active===id&&s.running?icon('play',16):'×'+craftLimit(s,r)}</small></button>`).join('')
+  const ingredients=Object.entries(a.inputs).map(([id,n])=>`<div class="between"><span title="${d.items[id].description}">${icon(d.items[id].icon,26)}${d.items[id].name}</span><b class="${s.items[id]<n?'short':''}">${s.items[id]} / ${n}</b></div>`).join('')
+  const mastery=d.forge.mastery.filter(n=>s.counts[pattern]>=n).length-1
+  const weights=qualityWeights(s.counts[pattern],d)
+  const output=a.outputs.map((id,i)=>{
+    const item=d.items[id]
+    return `<div class="between"><span class="tier${item.rarity}">${icon(item.icon,24)}${item.slot?d.rarities[item.rarity]:item.name}</span><small>${summary(d,item)||s.items[id]+' in bag'}</small><b>${a.outputs.length===1?100:weights[i]/10}%</b></div>`
+  }).join('')
+  const boss=a.plan&&Object.values(d.monsters).find(f=>f.plan?.id===a.plan)
+  const missing=boss&&!s.items[a.plan]
+  const before=el('forgeList'),top=before?.scrollTop||0,left=before?.scrollLeft||0
+  el('smithing').innerHTML=`<div class="skillHead"><h1>Blacksmithing</h1></div>
+    <div class="mineLayout">
+    <section class="frame"><div class="between mineTitle"><h2>Recipes</h2><b>Level ${rank} / ${cap}</b></div>
+      <div class="forgeTabs">${tabs}</div><div class="veins" id="forgeList">${list}</div></section>
+    <section class="frame">
+      <div class="illustration anvilScene">${scenery('forge')}${icon(a.icon,74)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:a.xp} XP · ${duration(a)/1000}s</span></div>
+      <div class="mineInfo"><div class="between"><h2>Materials</h2><small>${limit} available crafts</small></div>
+      ${boss?'<b class="'+(missing?'short':'')+'">'+(missing?'Plans from '+boss.name+' · '+lootChance(boss.plan.weight)+' per kill':'Plans learned · '+boss.name)+'</b>':''}
+      ${a.province?'<button class="wide" data-preview="'+a.province+'">'+a.localName+' · '+(restricted?'Trusted required':'Gather materials')+'</button>':''}
+      ${ingredients}
+      <div class="track" role="progressbar" aria-label="Craft progress"><i id="smithFill" data-recipe="${pattern}"></i></div>
+      <button class="wide ${running?'stop':'primary'}" data-route="${pattern}" ${!running&&(locked||!limit)?'disabled':''}>${running?'Pause crafting':locked?'Requires Blacksmithing '+a.level:restricted?'Requires Trusted':missing?'Plans required':!limit?'Missing materials':a.name}</button>
+      <div class="between"><h2>Result</h2><small>${a.outputs.length>1?'Mastery '+mastery+' / 5 · ':''}${s.counts[pattern]} crafted</small></div>
+      ${output}<small>Repeats until materials run out.</small>
+      <div class="between"><button data-page="mining">Mining</button><button data-page="city">Highmere</button></div>
+      </div></section></div>`
+  el('forgeList').scrollTop=top
+  el('forgeList').scrollLeft=left
 }
 
 
-// ui/hud.js
+// systems/quests.js
 
-
-
-
-
-function drawHud(s,data,skill){
-  const n=v=>fmt(v,s.options.compact)
-  const xp=s.xp[skill],{rank,goal,ratio}=xpProgress(xp,s.options.virtual)
-  el('hudIcon').innerHTML=icon(data.skills[skill].icon,31)
-  el('hudSkill').textContent=data.skills[skill].name
-  el('hudXP').textContent=n(xp)+(goal?' / '+n(goal):'')+' XP'
-  el('rank').textContent=rank
-  el('rank').title='Level '+rank
-  el('rank').style.setProperty('--arc',ratio*360+'deg')
-  bar('hudFill',ratio)
-  const a=data.actions[s.active]
-  el('zone').textContent=a&&!a.foe?data.region:s.zone?data.zones[s.zone].name:data.region
-  if(!a || !s.running){
-    el('rates').textContent=a?'Activity paused':'No active training'
-    return
-  }
-  const count=Math.floor(3600000/killPeriod(a,s.xp[a.skill],attributes(s.equipped,data,s),s.size))
-  const rate=rewards(a,count)
-  el('rates').innerHTML=`<span>${icon('star',18)}+${n(rate.xp)} XP/h</span>
-    <span>${coins(rate.copper,s.options.compact)} /h</span>`+
-    Object.entries(rate.items).map(([id,q])=>`<span title="${data.items[id].name}">${icon(data.items[id].icon,19)}+${n(q)}/h</span>`).join('')
+// Lifetime action counts include offline batches. Take a baseline only on acceptance.
+function questCount(s,q){
+  return q.actions.reduce((total,id)=>total+s.counts[id],0)
 }
-
-function lootLog(history,data,finds) {
-  const events=history.filter(r=>data.actions[r.id].foe)
-  const highlights=finds.map(id=>`<div class="between">${lootLabel(data,id)}<small>${lootSource(data,id)?.foe.name||''}</small></div>`).join('')
-  modal('Loot history',`<p>Last 12 Rare or better drops</p>
-    <div class="lootSheet">${highlights||'<small>Your first rare find will appear here.</small>'}</div>
-    <p>Recent hunts this session</p>`+
-    (events.length?events.map(r=>`<div class="item"><small>${r.time}</small>
-    ${Object.entries(r.items).map(([id,q])=>lootLabel(data,id,q)).join(' ')}
-    <strong>${coins(r.copper)}</strong></div>`).join(''):'<p>No kills recorded yet.</p>'))
+function questStatus(s,id,q){
+  if(q.requires&&!q.requires.some(key=>s.quests[key]==='done'))return {stage:'locked',count:0}
+  const start=s.quests[id]
+  if(start===undefined)return {stage:'offer',count:0}
+  if(start==='done')return {stage:'done',count:q.goal}
+  const count=Math.min(q.goal,Math.max(0,questCount(s,q)-start))
+  return {stage:count===q.goal?'ready':'active',count}
 }
-
-
-// core/events.js
-function createBus() {
-  const handlers=new Map()
-  return {
-    on(event,fn) {
-      if(!handlers.has(event)) handlers.set(event,new Set())
-      const set=handlers.get(event)
-      set.add(fn)
-      return ()=>set.delete(fn)
-    },
-    emit(event,detail) {
-      for(const fn of handlers.get(event) || []) fn(detail)
-    }
-  }
-}
-
-
-// systems/equipment.js
-
-
-// Swaps are atomic. Carry the fraction of an attack forward, rounded down to a game tick.
-function swapGear(s,data,slot,id){
-  if(!Object.hasOwn(data.slots,slot))return false
-  const old=s.equipped[slot]
-  if(id===old || (id!==null && (!fits(data,id,slot)||!s.items[id])))return false
-  const a=data.actions[s.active]
-  const period=()=>fightStats(a.foe,s.xp[a.skill],attributes(s.equipped,data,s)).swing
-  const before=a?.foe?period():0
-  if(old)s.items[old]++
-  if(id)s.items[id]--
-  s.equipped[slot]=id
-  if(before)s.elapsed=Math.floor(s.elapsed*period()/(before*balance.tick))*balance.tick
-  if(before)s.hunt.injury=Math.min(s.hunt.injury,fightStats(a.foe,s.xp[a.skill],attributes(s.equipped,data,s)).health-1)
+function questAction(s,data,id,verb){
+  const q=data.quests[id]
+  if(!Object.hasOwn(data.quests,id))return false
+  const {stage}=questStatus(s,id,q)
+  if(verb==='accept'&&stage==='offer'){
+    s.quests[id]=questCount(s,q)
+  }else if(verb==='claim'&&stage==='ready'){
+    s.quests[id]='done'
+    s.copper+=q.copper
+    storeItem(s,data,q.item,q.quantity)
+  }else return false
   return true
+}
+
+// A region seal uses lifetime hunts, while each story objective starts on acceptance.
+function regionProgress(s,d,key){
+  const area=d.zones[key],chapter=d.campaign[key]
+  const goals=area.hunts.map(monster=>{
+    const f=d.monsters[monster],id=f.huntId||monster,goal=f.boss?1:chapter.kills
+    return {id,goal,count:Math.min(goal,s.counts[id])}
+  })
+  const next=chapter.steps.find(id=>s.quests[id]!=='done')
+  const story=next?chapter.steps.indexOf(next):chapter.steps.length
+  const total=goals.length+chapter.steps.length
+  const done=story+goals.filter(g=>g.count===g.goal).length
+  return {next,story,goals,done,total,complete:done===total,claimed:s.seals.includes(key)}
+}
+function claimRegion(s,d,key){
+  if(!Object.hasOwn(d.campaign,key))return false
+  const progress=regionProgress(s,d,key)
+  if(!progress.complete||progress.claimed)return false
+  s.seals.push(key)
+  s.copper+=d.campaign[key].purse
+  return true
+}
+
+function newlyReady(s,d,result){
+  for(const [id,q] of Object.entries(d.quests)){
+    if(q.actions.includes(result.id)&&questStatus(s,id,q).stage==='ready'&&
+      questCount(s,q)-result.count<s.quests[id]+q.goal)return q.title
+  }
+}
+
+
+// systems/training.js
+
+
+function newRecord(){
+  return {xp:0,rank:0,known:[],trial:null,progress:0,selected:null}
+}
+function veteran(old,data){
+  if(!old.role)return {}
+  if(!Object.hasOwn(data.classes,old.role)||!Object.hasOwn(data.classes[old.role].jobs,old.job))throw Error('Invalid class')
+  const xp=Math.min(curve[data.training.cap],Math.max(curve[data.training.trialLevel],Math.floor(old.xp.adventuring*.75)))
+  return {[old.role]:{...newRecord(),xp,rank:1,known:[old.job],selected:old.job}}
+}
+function validTraining(s,d){
+  const t=s.training,rules=d.training
+  if(!t||typeof t!=='object'||Array.isArray(t))return false
+  if(s.role===null?Object.keys(t).length:t[s.role]?.selected!==s.job)return false
+  return Object.entries(t).every(([key,r])=>{
+    if(!Object.hasOwn(d.classes,key)||!r)return false
+    const jobs=d.classes[key].jobs,lv=level(r.xp,false,'class')
+    const valid=id=>typeof id==='string'&&Object.hasOwn(jobs,id)
+    return Number.isSafeInteger(r.xp)&&r.xp>=0&&r.xp<=classCurve[rules.cap]&&
+      Number.isInteger(r.rank)&&r.rank>=0&&r.rank<=rules.lessons.filter(([req])=>lv>=req).length&&
+      Array.isArray(r.known)&&new Set(r.known).size===r.known.length&&r.known.every(valid)&&
+      (r.known.length?r.known.includes(r.selected):r.selected===null)&&
+      (!(r.trial||r.known.length)||(r.rank>0&&lv>=rules.trialLevel))&&
+      (r.trial===null?r.progress===0:valid(r.trial)&&!r.known.includes(r.trial)&&Number.isInteger(r.progress)&&r.progress>=0&&r.progress<=rules.trials[jobs[r.trial].targets].total)
+  })
+}
+function trainingAction(s,d,key,verb,id){
+  if(!Object.hasOwn(d.classes,key)||s.running&&d.actions[s.active]?.foe)return false
+  const rules=d.training,r=s.training[key],jobs=d.classes[key].jobs
+  if(verb==='learn'){
+    const price=s.role?rules.fee:0
+    if(r||s.copper<price)return false
+    s.copper-=price
+    s.training[key]=newRecord()
+    return true
+  }
+  if(!r)return false
+  if(verb==='use')return key!==s.role
+  if(key!==s.role)return false
+  if(verb==='lesson'){
+    const next=rules.lessons[r.rank]
+    if(!next||level(r.xp,false,'class')<next[0]||s.copper<next[1])return false
+    s.copper-=next[1]
+    r.rank++
+    return true
+  }
+  if(!Object.hasOwn(jobs,id)||!r.rank||level(r.xp,false,'class')<rules.trialLevel)return false
+  if(verb==='switch'&&r.known.includes(id)&&id!==r.selected){r.selected=id;return true}
+  if(verb==='start'&&!r.trial&&!r.known.includes(id)){r.trial=id;return true}
+  if(r.trial!==id)return false
+  if(verb==='finish'&&r.progress===rules.trials[jobs[id].targets].total){
+    r.known.push(id)
+    r.selected=id
+  }else if(verb!=='abandon')return false
+  r.trial=null
+  r.progress=0
+  return true
+}
+
+
+// core/save.js
+
+
+
+
+
+
+
+const SAVE_KEY='ithra.wayfinding'
+const VERSION=23
+function emptyTable(source) {
+  return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
+}
+function emptySlots(data){
+  return Object.fromEntries(Object.keys(data.slots).map(k=>[k,null]))
+}
+function startingItems(data){
+  const items=emptyTable(data.items)
+  for(const [id,item] of Object.entries(data.items)){
+    if(item.starter)items[id]=1
+    if(item.starting)items[id]=item.starting
+  }
+  return items
+}
+function fresh(data,now=Date.now()) {
+  return {version:VERSION,...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
+    xp:emptyTable(data.skills),items:startingItems(data),equipped:emptySlots(data),counts:emptyTable(data.actions),copper:0,
+    options:{theme:'midnight',compact:true,autosave:balance.autosave,cap:balance.defaultCap,
+      virtual:false,confirmSell:true}}
+}
+// v1 was the prototype save schema with a wallet rather than a copper field.
+function rebaseXP(value,skill){
+  number(value)
+  const rank=level(value,true),next=skillCurve(skill)
+  if(rank===120)return Math.min(balance.xpLimit,next[120]+value-curve[120])
+  const fraction=(value-curve[rank])/(curve[rank+1]-curve[rank])
+  return next[rank]+Math.floor(fraction*(next[rank+1]-next[rank]))
+}
+const migrations={
+  1: old=>({...old,version:2,copper:old.wallet,remainder:0}),
+  2: old=>({...old,version:3,zone:null,xp:{adventuring:0,...old.xp}}),
+  3: (old,data)=>({...old,version:4,equipped:emptySlots(data),items:{...startingItems(data),...old.items}}),
+  4: (old,data)=>{
+    const hunt=newHunt(),a=data.actions[old.active]
+    let elapsed=old.elapsed
+    if(a?.foe){
+      const gear=attributes(old.equipped,data)
+      const power=Math.min(12,6+Math.floor((level(old.xp.adventuring)-1)/2))+gear.agility
+      guard(number(elapsed)<Math.ceil(a.foe.health/power)*1600 && elapsed%balance.tick===0)
+      hunt.wounds=power*Math.floor(elapsed/1600)
+      hunt.enemyClock=elapsed%a.foe.swing
+      elapsed=Math.floor((elapsed%1600)*gear.weapon.swing/1600/balance.tick)*balance.tick
+    }
+    return {...old,version:5,hunt,elapsed,roll:old.savedAt>>>0}
+  },
+  5: old=>({...old,version:6,role:null,job:null,size:1,
+    hunt:{...old.hunt,others:[],cooldown:0,log:(old.hunt?.log||[]).map(e=>({...e,kills:+e.kill,targets:1,special:false}))}}),
+  6: old=>({...old,version:7,target:old.zone}),
+  7: old=>({...old,version:8,lootRoll:(old.savedAt^0xa5bc9387)>>>0,finds:[]}),
+  8: old=>({...old,version:9,pick:0,mineRoll:old.savedAt>>>0}),
+  9: (old,data)=>{
+    const next={...old,version:10}
+    const boss=data.actions[old.target]?.foe
+    if(boss?.boss && boss.level===6 && level(old.xp.adventuring)<6){
+      if(old.active===old.target)Object.assign(next,{active:null,running:false,hunt:newHunt(),elapsed:0,remainder:0})
+      next.zone=next.target=null
+    }
+    return next
+  },
+  10: old=>({...old,version:11,hunt:{...old.hunt,room:0}}),
+  11: (old,data)=>{
+    const hunt={...old.hunt}
+    const room=data.dungeons[old.active]?.rooms?.[hunt.room]
+    // Keep progress on the original enemy and honour already cleared rooms.
+    if(room && !room.boss)hunt.others=Array(2).fill(hunt.respawn?room.health:0)
+    return {...old,version:12,hunt}
+  },
+  12: old=>({...old,version:13,deaths:old.deaths??0,defeat:old.defeat??null,autoEat:old.autoEat??50,
+    hunt:{foodClock:0,...old.hunt}}),
+  13: old=>({...old,version:14,quests:{}}),
+  14: old=>({...old,version:15,fishRoll:(old.savedAt^0xc342ad51)>>>0}),
+  15: old=>({...old,version:16,food:"ration",fed:0,power:0,cookRoll:old.savedAt>>>0}),
+  16: (old,d)=>({...old,version:17,training:veteran(old,d)}),
+  17: (old,d)=>({...old,version:18,mastery:{},builds:{},bagTier:0,overflow:{},
+    bagBase:Math.max(d.bags.base,Object.values(old.items).filter(Boolean).length)}),
+  18: old=>({...old,version:19,seals:[]}),
+  19: old=>({...old,version:20,found:null,roomKills:null}),
+  20: old=>({...old,version:21,tracks:{},secrets:[],trackSeed:old.savedAt>>>0}),
+  21: old=>({...old,version:22,...newOrganizer()}),
+  22: old=>{
+    for(const id of ['adventuring','wayfinding'])old.xp[id]=rebaseXP(Object.hasOwn(old.xp,id)?old.xp[id]:0,id)
+    for(const record of Object.values(old.training))record.xp=rebaseXP(record.xp,'class')
+    return {...old,version:23}
+  }
+}
+function guard(ok) {
+  if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
+}
+function number(n,max=balance.xpLimit) {
+  guard(Number.isSafeInteger(n) && n>=0 && n<=max)
+  return n
+}
+function restore(raw,data) {
+  let v=JSON.parse(raw)
+  guard(v && Number.isInteger(v.version) && v.version>=1 && v.version<=VERSION)
+  while(v.version<VERSION) v=migrations[v.version](v,data)
+  const clean=fresh(data,number(v.savedAt,Number.MAX_SAFE_INTEGER))
+  guard(v.active===null || (typeof v.active==='string' && Object.hasOwn(data.actions,v.active)))
+  guard(typeof v.running==='boolean' && (!v.running || v.active!==null))
+  guard(v.size===1||v.size===3)
+  if(v.role===null)guard(v.job===null && v.size===1)
+  else guard(typeof v.role==='string' && Object.hasOwn(data.classes,v.role))
+  guard(validTraining(v,data))
+  clean.training=v.training
+  clean.bagTier=number(v.bagTier,data.bags.tiers.length)
+  clean.bagBase=number(v.bagBase,Object.keys(data.items).length)
+  guard(clean.bagBase>=data.bags.base)
+  for(const field of ['builds','mastery','overflow'])guard(v[field]&&typeof v[field]==='object'&&!Array.isArray(v[field]))
+  for(const id of new Set([...Object.keys(v.builds),...Object.keys(v.mastery)])){
+    const record=Object.values(v.training).find(r=>r.known.includes(id))
+    guard(record)
+    if(Object.hasOwn(v.mastery,id))clean.mastery[id]=number(v.mastery[id],masteryGoal(100))
+    if(Object.hasOwn(v.builds,id)){
+      guard(validBuild(v.builds[id],pointBudget(record.xp)))
+      clean.builds[id]=v.builds[id]
+    }
+  }
+  for(const [id,n] of Object.entries(v.overflow)){
+    guard(Object.hasOwn(data.items,id)&&n>0)
+    clean.overflow[id]=number(n,data.items[id].bound||data.items[id].recipe?1:balance.xpLimit)
+  }
+  Object.assign(clean,{role:v.role,job:v.job,size:v.size,hunt:newHunt(v.size)})
+  clean.deaths=number(v.deaths)
+  guard(balance.eatAt.includes(v.autoEat))
+  clean.autoEat=v.autoEat
+  if(v.defeat!==null){
+    const a=data.actions[v.active]
+    guard(!v.running && a?.foe && v.defeat.id===v.active)
+    clean.defeat={id:v.active,room:number(v.defeat.room,(a.rooms?.length||1)-1)}
+  }
+  clean.active=v.active
+  clean.running=v.running
+  guard(v.zone===null || (typeof v.zone==='string' && (Object.hasOwn(data.zones,v.zone)||Object.hasOwn(data.dungeons,v.zone))))
+  clean.zone=v.zone
+  guard(v.zone===null ? v.target===null : typeof v.target==='string' && data.actions[v.target]?.zone===v.zone)
+  clean.target=v.target
+  guard(v.equipped && typeof v.equipped==='object' && !Array.isArray(v.equipped))
+  const worn=new Set()
+  for(const [slot,id] of Object.entries(v.equipped)){
+    guard(Object.hasOwn(data.slots,slot))
+    if(id===null)continue
+    guard(typeof id==='string' && fits(data,id,slot))
+    if(data.items[id]?.role)guard(data.items[id].role===v.role)
+    clean.equipped[slot]=id
+    worn.add(id)
+  }
+  const action=data.actions[v.active]
+  guard(!action?.zone || v.active===v.target)
+  clean.pick=number(v.pick,data.mining.picks.length-1)
+  guard(v.food==='ration'||(typeof v.food==='string'&&data.items[v.food]?.heal))
+  clean.food=v.food
+  clean.cookRoll=number(v.cookRoll,4294967295)
+  clean.fed=number(v.fed,data.cooking?.duration||0)
+  clean.power=number(v.power,5)
+  clean.fishRoll=number(v.fishRoll,4294967295)
+  clean.mineRoll=number(v.mineRoll,4294967295)
+  clean.roll=number(v.roll,4294967295)
+  clean.lootRoll=number(v.lootRoll,4294967295)
+  guard(Array.isArray(v.finds)&&v.finds.length<=12)
+  clean.finds=v.finds.map(id=>{
+    guard(typeof id==='string' && Object.hasOwn(data.items,id) && data.items[id].rarity>=3)
+    return id
+  })
+  const stats=fightStats(action?.foe,number(v.xp?.adventuring??0),attributes(clean.equipped,data,clean))
+  clean.elapsed=number(v.elapsed,action?.foe?stats.swing-1:(action?.skill==='mining'?miningPeriod(action,clean,data):action?duration(action):1)-1)
+  if(action?.foe){
+    const room=number(v.hunt?.room,action.rooms? action.rooms.length-1 : 0)
+    clean.hunt=restoreHunt(v.hunt,action.rooms?.[room]||action.foe,stats,encounterSize(action,clean.size,room),technique(data,clean))
+    clean.hunt.room=room
+  }else if(v.hunt?.injury||v.hunt?.foodClock){
+    clean.hunt.injury=number(v.hunt.injury,stats.health-1)
+    clean.hunt.foodClock=number(v.hunt.foodClock,balance.foodDelay)
+    clean.hunt.time=number(v.hunt.time,balance.regenPeriod-1)
+    guard(clean.hunt.foodClock%balance.tick===0 && clean.hunt.time%balance.tick===0)
+  }
+  guard(clean.elapsed%balance.tick===0)
+  clean.remainder=number(v.remainder,v.active ? balance.tick-1 : 0)
+  clean.copper=number(v.copper)
+  for(const field of ['xp','items','counts']) {
+    guard(v[field] && typeof v[field]==='object' && !Array.isArray(v[field]))
+    for(const k of Object.keys(v[field])) {
+      guard(Object.hasOwn(clean[field],k))
+      clean[field][k]=number(v[field][k])
+    }
+  }
+  for(const id of Object.keys(clean.overflow))guard(!clean.items[id])
+  guard(v.quests && typeof v.quests==='object' && !Array.isArray(v.quests))
+  for(const [id,start] of Object.entries(v.quests)){
+    guard(Object.hasOwn(data.quests||{},id))
+    const total=data.quests[id].actions.reduce((sum,key)=>sum+clean.counts[key],0)
+    clean.quests[id]=start==='done'?start:number(start,total)
+  }
+  for(const id of Object.keys(clean.quests)){
+    const q=data.quests[id]
+    if(q.requires)guard(q.requires.some(key=>clean.quests[key]==='done'))
+  }
+  guard(Array.isArray(v.seals))
+  for(const key of v.seals){
+    guard(typeof key==='string'&&Object.hasOwn(data.campaign||{},key)&&!clean.seals.includes(key)&&regionProgress(clean,data,key).complete)
+    clean.seals.push(key)
+  }
+  for(const [id,item] of Object.entries(data.items)){
+    if(item.recipe)guard(clean.items[id]<=1)
+    if(item.starter)guard(clean.items[id]+(clean.overflow[id]||0)+Number(worn.has(id))<=1)
+  }
+  if(data.skills.fishing)guard(clean.xp.fishing<=curve[data.skills.fishing.cap])
+  if(data.cooking)guard(clean.xp.cooking<=curve[data.skills.cooking.cap])
+  guard(clean.xp.smithing<=curve[data.skills.smithing.cap])
+  guard(clean.xp.mining<=curve[data.skills.mining.cap] && clean.items.pebble<=1)
+  guard(level(clean.xp.mining)>=data.mining.picks[clean.pick].level)
+  if(action?.level)guard(level(clean.xp[action.skill],false,action.skill)>=action.level)
+  if(clean.target){
+    const target=data.actions[clean.target]
+    if(target.rooms)guard(clean.active===clean.target && level(clean.xp[target.gate],false,target.gate)>=target.required)
+    else guard(level(clean.xp.adventuring,false,'adventuring')>=target.foe.level)
+  }
+  const opts=v.options
+  guard(opts && ['midnight','parchment'].includes(opts.theme) && balance.saveChoices.includes(opts.autosave))
+  number(opts.cap,balance.capLimit)
+  for(const k of ['compact','virtual','confirmSell']) guard(typeof opts[k]==='boolean')
+  for(const k of Object.keys(clean.options)) clean.options[k]=opts[k]
+  if(v.found===null)clean.found=recoverLedger(clean,data)
+  else {
+    guard(v.found&&typeof v.found==='object'&&!Array.isArray(v.found))
+    clean.found={}
+    for(const [key,value] of Object.entries(v.found)){
+      guard(Object.hasOwn(data.items,key)&&value===true)
+      clean.found[key]=true
+    }
+  }
+  for(const [id,a] of Object.entries(data.dungeons||{})){
+    a.rooms.forEach((f,i)=>{
+      if(f.boss)return
+      const k=id+'-'+i
+      const n=v.roomKills===null?clean.counts[id]*3:number(v.roomKills?.[k]??0)
+      if(n)clean.roomKills[k]=n
+    })
+  }
+  clean.trackSeed=number(v.trackSeed,4294967295)
+  guard(Array.isArray(v.secrets)&&v.tracks&&typeof v.tracks==='object'&&!Array.isArray(v.tracks))
+  for(const key of v.secrets){
+    guard(typeof key==='string'&&Object.hasOwn(data.provinces||{},key)&&!clean.secrets.includes(key))
+    clean.secrets.push(key)
+  }
+  for(const [key,n] of Object.entries(v.tracks)){
+    guard(Object.hasOwn(data.provinces||{},key))
+    clean.tracks[key]=n===-1?-1:number(n,data.tracking.limit-1)
+  }
+  if(action?.foe?.rare&&clean.running)guard(clean.tracks[action.zone]===-1)
+  readOrganizer(clean,v,data,guard)
+  return clean
+}
+function restoreHunt(value,foe,stats,size,job){
+  guard(value && Array.isArray(value.log) && value.log.length<=6)
+  const h=newHunt()
+  for(const k of ['time','dealt','taken'])h[k]=number(value[k])
+  h.enemyClock=number(value.enemyClock,foe.swing-1)
+  h.injury=number(value.injury,stats.health-1)
+  h.wounds=number(value.wounds,foe.health)
+  h.respawn=number(value.respawn,balance.respawn)
+  guard(Array.isArray(value.others) && value.others.length===size-1)
+  h.others=value.others.map(n=>number(n,foe.health))
+  h.foodClock=number(value.foodClock,balance.foodDelay)
+  guard(h.foodClock%balance.tick===0)
+  h.cooldown=number(value.cooldown,job?.cooldown||0)
+  guard(h.cooldown%balance.tick===0)
+  guard((h.wounds===foe.health && h.others.every(n=>n===foe.health))===(h.respawn>0))
+  guard(h.enemyClock%balance.tick===0 && h.respawn%balance.tick===0)
+  h.log=value.log.map(({at,outgoing,kind,amount,actual,kill,kills,targets,special,variant,extra})=>{
+    guard(typeof outgoing==='boolean' && typeof kill==='boolean')
+    guard(['Hit','Critical','Miss','Dodge'].includes(kind))
+    guard(typeof special==='boolean' && (!special || (job && outgoing)) && targets>=1)
+    guard(variant===undefined||special&&job?.moves&&[1,2].includes(variant))
+    if(extra!==undefined)guard(outgoing&&number(extra,amount)>0)
+    return {...(extra?{extra}:{}),...(variant?{variant}:{}),kills:number(kills,size),targets:number(targets,size),special,at:number(at,h.time),outgoing,kind,amount:number(amount),actual:number(actual,amount),kill}
+  })
+  return h
+}
+function encodeSave(state) {
+  const bytes=new TextEncoder().encode(JSON.stringify(state))
+  let text=''
+  for(const byte of bytes) text+=String.fromCharCode(byte)
+  return btoa(text)
+}
+function decodeSave(code,data) {
+  try {
+    guard(code.length<2000000)
+    const text=atob(code.trim())
+    const bytes=Uint8Array.from(text,c=>c.charCodeAt(0))
+    return restore(new TextDecoder().decode(bytes),data)
+  } catch {
+    throw Error('This save code is invalid or from a different version.')
+  }
 }
 
 
@@ -630,6 +2464,10 @@ function consumeTicks(state,ms) {
 
 
 
+
+
+
+
 function createGame(state,data,bus) {
   let gear=attributes(state.equipped,data,state)
   function equip(slot,id){
@@ -638,29 +2476,69 @@ function createGame(state,data,bus) {
     bus.emit('change',state.active)
     return true
   }
-  function choose(id) {
+  function eat(){
+    const a=data.actions[state.active]
+    if(!a?.foe||!eatRation(state,fightStats(a.foe,state.xp.adventuring,gear).health,data))return false
+    bus.emit('change',state.active)
+    return true
+  }
+  function choose(id,internal=false) {
     if(id!==null && !Object.hasOwn(data.actions,id)) throw Error('Unknown activity.')
     const hunt=data.actions[id]
+    if(hunt?.foe?.rare&&state.tracks[hunt.zone]!==-1)return false
+    if(hunt?.province&&standing(state,data,hunt.province).rank<2)return false
+    if(hunt?.inputs&&!craftLimit(state,hunt))return false
+    if(hunt?.level && level(state.xp[hunt.skill],false,hunt.skill)<hunt.level)return false
     if(hunt?.foe){
-      if(level(state.xp[hunt.skill])<hunt.foe.level)return false
+      if(hunt.rooms ? level(state.xp[hunt.gate],false,hunt.gate)<hunt.required : level(state.xp[hunt.skill],false,hunt.skill)<hunt.foe.level)return false
       state.zone=hunt.zone
       state.target=id
+    }else if(data.dungeons[state.zone]){
+      state.zone=state.target=null
     }
     if(id!==state.active) {
-      state.hunt=newHunt(state.size)
+      const previous=state.hunt
+      state.hunt=newHunt(encounterSize(hunt,state.size))
+      if(previous.injury||previous.foodClock){
+        state.hunt.injury=previous.injury
+        state.hunt.foodClock=previous.foodClock
+      }
       state.active=id
       state.elapsed=state.remainder=0
     }
+    state.scheduled=internal||state.scheduled&&state.queue[0]?.id===id
+    state.defeat=null
     state.running=id!==null
-    bus.emit('change',id)
+    if(!internal)bus.emit('change',id)
   }
+  function train(role,verb,id){
+    if(!trainingAction(state,data,role,verb,id))return false
+    const job=state.training[role].selected
+    if(verb==='start'||verb==='abandon'){
+      bus.emit('change',state.active)
+      return true
+    }
+    return applyStyle(role,job,data.classes[role].jobs[job]?.targets||1)
+  }
+  // Pack size can change during combat, but only the trainer can change a build.
   function specialize(role,job,size){
-    if(!Object.hasOwn(data.classes,role)||!Object.hasOwn(data.classes[role].jobs,job))return false
-    if(![1,3].includes(size))return false
-    if(role===state.role && job===state.job && size===state.size)return true
+    if(!role||role!==state.role||job!==state.job||![1,3].includes(size))return false
+    return size===state.size||applyStyle(role,job,size)
+  }
+  function applyStyle(role,job,size){
+    changeLoadout(state,data,role)
+    for(const [slot,id] of Object.entries(state.equipped)){
+      const owner=data.items[id]?.role
+      if(owner&&owner!==role){
+        state.equipped[slot]=null
+        storeItem(state,data,id,1)
+      }
+    }
     Object.assign(state,{role,job,size})
     gear=attributes(state.equipped,data,state)
-    state.hunt=newHunt(size)
+    const {room,injury,foodClock}=state.hunt
+    state.hunt=newHunt(encounterSize(data.actions[state.active],size,room))
+    Object.assign(state.hunt,{room,injury:Math.min(injury,fightStats(null,state.xp.adventuring,gear).health-1),foodClock})
     if(data.actions[state.active]?.foe)state.elapsed=state.remainder=0
     bus.emit('change',state.active)
     return true
@@ -669,204 +2547,762 @@ function createGame(state,data,bus) {
     state.running=false
     bus.emit('change',state.active)
   }
-  function advance(ms) {
+  function runQueue(){
+    const id=state.queue[0]?.id
+    if(!id||data.actions[id].foe&&!state.role||choose(id,true)===false)return false
+    bus.emit('change',id)
+    return true
+  }
+  function advance(ms,report){
+    if(!state.running)return null
+    let time=Math.max(0,Math.floor(ms)),last=null
+    while(time>0&&state.running){
+      const id=state.active,a=data.actions[id],order=state.scheduled&&state.queue[0]
+      let slice=time
+      if(!a.foe&&(order||a.inputs)){
+        const period=a.skill==='mining'?miningPeriod(a,state,data):duration(a)
+        const n=Math.min(order?order.left:Infinity,a.inputs?craftLimit(state,a):Infinity)
+        if(!n){state.running=false;bus.emit('queue',id);break}
+        slice=Math.min(time,n*period-state.elapsed-state.remainder)
+      }
+      const h=state.hunt,start=h.time,rem=state.remainder
+      const food={}
+      if(report&&a.foe)for(const k of new Set(['ration',state.food]))food[k]=state.items[k]
+      const result=batch(slice,order?order.left:Infinity)
+      if(report){
+        for(const k in food){
+          food[k]-=state.items[k]-(result?.items[k]||0)
+          if(!food[k])delete food[k]
+        }
+        report(result,a.inputs,food)
+      }
+      const done=order&&result&&result.count>=order.left
+      // A combat batch can finish its target with ticks to spare, even on a pack hit.
+      if(a.foe&&done){
+        slice=Math.min(slice,h.time-start-rem)
+        state.remainder=0
+      }
+      time-=slice
+      bus.emit('sample',{id,ms:slice,xp:result?.xp||0})
+      if(result){
+        last=result
+      }
+      if(!order||!result)break
+      order.left-=result.count
+      if(!done){
+        if(!state.running&&!state.defeat)bus.emit('queue',id)
+        break
+      }
+      state.queue.shift()
+      state.running=state.scheduled=false
+      const next=state.queue[0]?.id
+      if(next&&!state.defeat&&(!data.actions[next].foe||state.role))choose(next,true)
+      bus.emit('queue',next)
+    }
+    return last
+  }
+  function batch(ms,limit) {
     if(!state.running) return null
     const action=data.actions[state.active]
     const key=action.skill
     const msFixed=consumeTicks(state,ms)*balance.tick
     if(!msFixed)return null
+    const startMastery=state.mastery[state.job]||0
     let count
-    if(action.foe)count=advanceHunt(state,action,msFixed,gear)
+    if(action.foe){
+      const room=state.hunt.room,food=state.items.ration+(state.food==="ration"?0:state.items[state.food])
+      count=advanceHunt(state,action,msFixed,gear,false,data,limit)
+      const used=food-state.items.ration-(state.food==='ration'?0:state.items[state.food])
+      if(used)bus.emit('food',used)
+      if(room!==state.hunt.room)bus.emit('room',state.hunt.room)
+    }
     else {
-      const period=duration(action)
+      if(state.hunt.injury||state.hunt.foodClock)recoverAtRest(state.hunt,msFixed,fightStats(null,state.xp.adventuring,gear).health)
+      const period=key==='mining'?miningPeriod(action,state,data):duration(action)
       state.elapsed+=msFixed
       count=Math.floor(state.elapsed/period)
       state.elapsed%=period
     }
-    if(!count)return null
+    if(action.inputs){
+      const available=craftLimit(state,action)
+      count=Math.min(count,available)
+      if(count===available){
+        state.elapsed=state.remainder=0
+        state.running=false
+        if(!count)bus.emit('change',state.active)
+      }
+    }
+    if(!count){
+      if(state.defeat)bus.emit('defeat',state.defeat)
+      return null
+    }
     const pay=rewards(action,count)
-    const before=level(state.xp[key],state.options.virtual)
-    pay.xp=Math.min(pay.xp,balance.xpLimit-state.xp[key])
+    if(action.foe)pay.xp=combatGain(action,state.xp[key],count)
+    if(action.foe&&state.role)Object.assign(pay,trainKills(state,data,action,count))
+    if(action.foe&&state.job){
+      const end=state.mastery[state.job]||0
+      pay.masteryXP=end-startMastery
+      pay.path=data.classes[state.role].jobs[state.job].name
+      if(masteryLevel(end)>masteryLevel(startMastery))pay.masteryLevel=masteryLevel(end)
+    }
+    // A material stack can empty only on the last craft. Resolve earlier
+    // qualities before releasing that slot, just as individual ticks do.
+    const split=action.outputs?.length>1&&count>1&&Object.entries(action.inputs).some(([id,n])=>state.items[id]===n*count)
+    if(split){
+      pay.items=craftBatch(state,action,count-1,data)
+      for(const [id,n] of Object.entries(pay.items))storeItem(state,data,id,n)
+      const final=craftBatch(state,action,1,data,count-1)
+      for(const [id,n] of Object.entries(final)){
+        storeItem(state,data,id,n)
+        pay.items[id]=(pay.items[id]||0)+n
+      }
+    }else if(action.inputs)pay.items=craftBatch(state,action,count,data)
+    const before=level(state.xp[key],state.options.virtual,key)
+    const cap=curve[data.skills[key].cap]??balance.xpLimit
+    pay.xp=Math.min(pay.xp,cap-state.xp[key])
+    if(key==='fishing')fishingDrops(state,data,count,pay.items)
+    if(key==='mining')miningDrops(state,data,count,pay.items)
     state.xp[key]+=pay.xp
     state.copper+=pay.copper
+    if(action.region)gatherRegion(state,data,action.region,count,pay)
+    if(action.foe?.rare)state.tracks[action.zone]=0
     state.counts[state.active]+=count
     if(action.foe)rollLoot(state,action.foe,count,pay.items,data)
-    for(const [id,n] of Object.entries(pay.items)) state.items[id]+=n
-    const after=level(state.xp[key],state.options.virtual)
+    for(const [id,n] of Object.entries(pay.items)){
+      if(!split)storeItem(state,data,id,n)
+      if(n&&state.overflow[id])pay.overflow=true
+    }
+    const after=level(state.xp[key],state.options.virtual,key)
     const result={...pay,count,id:state.active,before,after}
     bus.emit('reward',result)
     if(after>before) bus.emit('level',{skill:key,rank:after})
+    if(state.defeat)bus.emit('defeat',state.defeat)
     return result
   }
-  return {choose,pause,advance,equip,specialize}
-}
-
-
-// core/save.js
-
-
-
-const SAVE_KEY='ithra.wayfinding'
-const VERSION=8
-function emptyTable(source) {
-  return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
-}
-function emptySlots(data){
-  return Object.fromEntries(Object.keys(data.slots).map(k=>[k,null]))
-}
-function startingItems(data){
-  const items=emptyTable(data.items)
-  for(const [id,item] of Object.entries(data.items)){
-    if(item.starter)items[id]=1
+  function trade(vendor,id,side,n){
+    if(side==='sell'&&protectedItem(state,id))return false
+    const price=tradePrice(data,vendor,id,side)
+    if(!price || !Number.isSafeInteger(n) || n<1 || n>tradeLimit(state,price,id,side))return false
+    if(data.items[id].recipe&&(state.items[id]||n!==1))return false
+    if(side==='buy'&&(!roomFor(state,data,id)||state.overflow[id]))return false
+    const delta=side==='buy'?n:-n
+    if(side==='buy')storeItem(state,data,id,n)
+    else state.items[id]+=delta
+    const active=data.actions[state.active]
+    if(active?.inputs&&!craftLimit(state,active))state.running=false
+    state.copper-=price*delta
+    bus.emit('change',state.active)
+    return true
   }
-  return items
-}
-function fresh(data,now=Date.now()) {
-  return {version:VERSION,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
-    xp:emptyTable(data.skills),items:startingItems(data),equipped:emptySlots(data),counts:emptyTable(data.actions),copper:0,
-    options:{theme:'midnight',compact:true,autosave:balance.autosave,cap:balance.defaultCap,
-      virtual:false,confirmSell:true}}
-}
-// v1 was the prototype save schema with a wallet rather than a copper field.
-const migrations={
-  1: old=>({...old,version:2,copper:old.wallet,remainder:0}),
-  2: old=>({...old,version:3,zone:null}),
-  3: (old,data)=>({...old,version:4,equipped:emptySlots(data),items:{...startingItems(data),...old.items}}),
-  4: (old,data)=>{
-    const hunt=newHunt(),a=data.actions[old.active]
-    let elapsed=old.elapsed
-    if(a?.foe){
-      const gear=attributes(old.equipped,data)
-      const power=Math.min(12,6+Math.floor((level(old.xp.adventuring)-1)/2))+gear.agility
-      guard(number(elapsed)<Math.ceil(a.foe.health/power)*1600 && elapsed%balance.tick===0)
-      hunt.wounds=power*Math.floor(elapsed/1600)
-      hunt.enemyClock=elapsed%a.foe.swing
-      elapsed=Math.floor((elapsed%1600)*gear.weapon.swing/1600/balance.tick)*balance.tick
-    }
-    return {...old,version:5,hunt,elapsed,roll:old.savedAt>>>0}
-  },
-  5: old=>({...old,version:6,role:null,job:null,size:1,
-    hunt:{...old.hunt,others:[],cooldown:0,log:(old.hunt?.log||[]).map(e=>({...e,kills:+e.kill,targets:1,special:false}))}}),
-  6: old=>({...old,version:7,target:old.zone}),
-  7: old=>({...old,version:8,lootRoll:(old.savedAt^0xa5bc9387)>>>0,finds:[]})
-}
-function guard(ok) {
-  if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
-}
-function number(n,max=balance.xpLimit) {
-  guard(Number.isSafeInteger(n) && n>=0 && n<=max)
-  return n
-}
-function restore(raw,data) {
-  let v=JSON.parse(raw)
-  guard(v && Number.isInteger(v.version) && v.version>=1 && v.version<=VERSION)
-  while(v.version<VERSION) v=migrations[v.version](v,data)
-  const clean=fresh(data,number(v.savedAt,Number.MAX_SAFE_INTEGER))
-  guard(v.active===null || (typeof v.active==='string' && Object.hasOwn(data.actions,v.active)))
-  guard(typeof v.running==='boolean' && (!v.running || v.active!==null))
-  guard(v.size===1||v.size===3)
-  if(v.role===null)guard(v.job===null && v.size===1)
-  else guard(typeof v.role==='string' && typeof v.job==='string' &&
-    Object.hasOwn(data.classes,v.role) && Object.hasOwn(data.classes[v.role].jobs,v.job))
-  Object.assign(clean,{role:v.role,job:v.job,size:v.size,hunt:newHunt(v.size)})
-  clean.active=v.active
-  clean.running=v.running
-  guard(v.zone===null || (typeof v.zone==='string' && Object.hasOwn(data.zones,v.zone)))
-  clean.zone=v.zone
-  guard(v.zone===null ? v.target===null : typeof v.target==='string' && data.actions[v.target]?.zone===v.zone)
-  clean.target=v.target
-  guard(v.equipped && typeof v.equipped==='object' && !Array.isArray(v.equipped))
-  const worn=new Set()
-  for(const [slot,id] of Object.entries(v.equipped)){
-    guard(Object.hasOwn(data.slots,slot))
-    if(id===null)continue
-    guard(typeof id==='string' && fits(data,id,slot))
-    clean.equipped[slot]=id
-    worn.add(id)
+  function upgradePick(index){
+    const pick=data.mining.picks[index]
+    if(!pick || index!==state.pick+1 || level(state.xp.mining)<pick.level || state.copper<pick.price)return false
+    const a=data.actions[state.active]
+    const fraction=a?.skill==='mining'?state.elapsed/miningPeriod(a,state,data):0
+    state.pick=index
+    state.copper-=pick.price
+    if(fraction)state.elapsed=Math.floor(fraction*miningPeriod(a,state,data)/balance.tick)*balance.tick
+    bus.emit('change',state.active)
+    return true
   }
-  const action=data.actions[v.active]
-  guard(!action?.zone || v.active===v.target)
-  clean.roll=number(v.roll,4294967295)
-  clean.lootRoll=number(v.lootRoll,4294967295)
-  guard(Array.isArray(v.finds)&&v.finds.length<=12)
-  clean.finds=v.finds.map(id=>{
-    guard(typeof id==='string' && Object.hasOwn(data.items,id) && data.items[id].rarity>=3)
-    return id
-  })
-  const stats=fightStats(action?.foe,number(v.xp?.adventuring??0),attributes(clean.equipped,data,clean))
-  clean.elapsed=number(v.elapsed,action?.foe?stats.swing-1:action?duration(action)-1:0)
-  if(action?.foe)clean.hunt=restoreHunt(v.hunt,action.foe,stats,clean.size,data.classes[v.role]?.jobs[v.job])
-  guard(clean.elapsed%balance.tick===0)
-  clean.remainder=number(v.remainder,v.active ? balance.tick-1 : 0)
-  clean.copper=number(v.copper)
-  for(const field of ['xp','items','counts']) {
-    guard(v[field] && typeof v[field]==='object' && !Array.isArray(v[field]))
-    for(const k of Object.keys(v[field])) {
-      guard(Object.hasOwn(clean[field],k))
-      clean[field][k]=number(v[field][k])
+  function bulk(offer){
+    if(!sellOffer(state,data,offer))return false
+    const a=data.actions[state.active]
+    if(a?.inputs&&!craftLimit(state,a))state.running=false
+    bus.emit('change',state.active)
+    return true
+  }
+  function manage(kind,index,expected){
+    const edit={outfit:outfitChange,talent:invest,bag:purchaseBag,collect:collectStack}
+    if(!Object.hasOwn(edit,kind)||!edit[kind](state,data,index,expected))return false
+    gear=attributes(state.equipped,data,state)
+    bus.emit('change',state.active)
+    return true
+  }
+  return {runQueue,bulk,manage,eat,choose,pause,advance,equip,train,specialize,trade,upgradePick}
+}
+
+
+// core/events.js
+function createBus() {
+  const handlers=new Map()
+  return {
+    on(event,fn) {
+      if(!handlers.has(event)) handlers.set(event,new Set())
+      const set=handlers.get(event)
+      set.add(fn)
+      return ()=>set.delete(fn)
+    },
+    emit(event,detail) {
+      for(const fn of handlers.get(event) || []) fn(detail)
     }
   }
-  for(const [id,item] of Object.entries(data.items)){
-    if(item.starter)guard(clean.items[id]+Number(worn.has(id))<=1)
+}
+
+
+// ui/debug.js
+
+
+
+
+
+
+
+
+function debugItems(s,d,filter=''){
+  return Object.entries(d.items).filter(([,item])=>!item.starter &&
+    (item.name+' '+(d.rarities[item.rarity]||'Common')+' '+(item.slot||'')).toLowerCase().includes(filter.trim().toLowerCase()))
+    .sort((a,b)=>a[1].name.localeCompare(b[1].name))
+    .map(([id,item])=>`<option value="${id}">${item.name} · ${d.rarities[item.rarity]||'Common'} ×${s.items[id]}</option>`).join('')
+}
+function debugPanel(s,d,testing,existing,undo,message=''){
+  if(!testing)return modal('Debug console',`<p>Test changes on a separate copy of this character. Your regular save keeps earning offline progress. Return here or reload to leave testing.</p>
+    <div class="buttons">${existing?'<button class="primary" data-command="debug-resume">Resume test</button>':''}
+    <button data-command="debug-copy">${existing?'Replace test copy…':'Start test copy'}</button></div>`)
+  const row=(id,label,value,max,button)=>`<div><label for="dbg-${id}">${label}</label><input id="dbg-${id}" type="number" min="0" max="${max}" value="${value}"><button data-command="debug-${id}">${button}</button></div>`
+  modal('Debug console',`<section class="debugTools">
+    <strong role="status" id="debugReport">${message||'Test copy · Changes stay in this browser'}</strong>
+    <div class="buttons"><button data-command="debug-undo" ${undo?'':'disabled'}>Undo last edit</button><button data-command="debug-exit">Return to main save</button></div>
+    <h3>Skill levels</h3>
+    ${s.job?row("mastery",d.classes[s.role].jobs[s.job].name+" mastery",masteryLevel(s.mastery[s.job]),100,"Set mastery"):""}
+    ${s.role?row("class",d.classes[s.role].name+" · class level",level(s.training[s.role].xp,false,'class'),d.training.cap,"Raise level"):""}
+    ${Object.entries(d.skills).map(([id,skill])=>row(id,skill.name+' · '+level(s.xp[id],false,id),level(s.xp[id],false,id),skill.cap||balance.maxLevel,'Set level')).join('')}
+    <small>Sets XP to the start of the level. Lowering a level clears any locked activity or pickaxe.</small>
+    <h3>Wallet ${coins(s.copper,false,true)}</h3>
+    ${row('gold','Gold',10,1000000,'Add gold')}
+    <h3>Inventory</h3>
+    <input id="dbg-search" type="search" aria-label="Filter items" placeholder="Search name, rarity or slot">
+    <select id="dbg-item" aria-label="Item">${debugItems(s,d)}</select>
+    ${row('give','Quantity',1,1000000,'Give item')}
+    <h3>Simulate active action</h3>
+    ${row('time','Minutes',60,720,'Advance')}
+    </section>`)
+}
+function debugFilter(s,d,query){
+  el('dbg-item').innerHTML=debugItems(s,d,query)||'<option value="">No matches</option>'
+}
+// Work on a validated draft so a failed command never mutates the running game.
+function debugEdit(state,d,key,value,item){
+  const s=restore(JSON.stringify(state),d)
+  const skill=Object.hasOwn(d.skills,key)?d.skills[key]:null
+  const max=skill?(skill.cap||balance.maxLevel):key==='time'?720:1000000
+  if(!Number.isSafeInteger(value)||value<1||value>max)throw Error('Enter a whole number from 1 to '+max+'.')
+  let message
+  if(key==='mastery'&&s.job){
+    if(value>100)throw Error('Mastery goes up to 100.')
+    s.mastery[s.job]=masteryGoal(value)
+    message='Mastery level '+value
+  }else if(key==='class'&&s.role){
+    if(value<level(s.training[s.role].xp,false,'class')||value>d.training.cap)throw Error('Choose a higher class level up to 60.')
+    s.training[s.role].xp=classCurve[value]
+    message=d.classes[s.role].name+' level '+value
+  }else if(skill){
+    s.xp[key]=skillCurve(key)[value]
+    const action=d.actions[s.active]
+    if(key==='adventuring'){
+      if(s.target && !action?.rooms && d.actions[s.target].foe.level>value)s.target=s.zone=null
+      s.hunt.injury=0
+    }
+    if(action?.rooms ? key===action.gate && action.required>value : action?.skill===key && (action.foe?.level||action.level||1)>value){
+      if(action.rooms)s.target=s.zone=null
+      s.defeat=null
+      s.scheduled=false
+      s.active=null
+      s.running=false
+      s.elapsed=s.remainder=0
+      s.hunt=newHunt()
+    }
+    if(d.mining.picks[s.pick].level>level(s.xp.mining))s.pick=0
+    message=skill.name+' set to level '+value
+  }else if(key==='gold'){
+    s.copper+=value*balance.gold
+    message='Added '+value+' gold'
+  }else if(key==='give'){
+    if(!Object.hasOwn(d.items,item)||d.items[item].starter)throw Error('Select an item.')
+    if(d.items[item].recipe&&s.items[item]+(s.overflow[item]||0)+value>1)throw Error('Only one copy of each plan is needed.')
+    if(item==='pebble'&&s.items[item]+(s.overflow[item]||0)+value>1)throw Error('You can only have one Pebble.')
+    storeItem(s,d,item,value)
+    message='Added '+value+' × '+d.items[item].name
+  }else if(key==='time'){
+    if(!s.running)throw Error('Start an activity on the test copy first.')
+    const gain=createGame(s,d,createBus()).advance(value*60000)
+    message=(s.defeat?'Defeated · stopped before the end of ':'Advanced ')+value+' min · '+(gain?.count||0)+' completions · +'+(gain?.xp||0)+' XP'
+  }else throw Error('Unknown command.')
+  return {next:restore(JSON.stringify(s),d),message}
+}
+
+
+// ui/timers.js
+// Keep the simulation on fixed ticks. Only these visual fills run at display speed.
+const fills=new Map()
+const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)')
+function clearTimers(){
+  fills.clear()
+}
+function timerFill(node,elapsed,period,interpolate,route=false){
+  if(!node)return
+  if(!route)node.parentNode.setAttribute('aria-valuenow',Math.floor(100*elapsed/period))
+  fills.set(node,{elapsed,period,interpolate,route})
+}
+function paintTimers(offset){
+  for(const [node,t] of fills){
+    const extra=t.interpolate&&!reducedMotion?.matches?offset:0
+    const ratio=Math.min(1,(t.elapsed+extra)/t.period)
+    if(t.route)node.style.setProperty('--fill',ratio)
+    else node.style.transform='scaleX('+ratio+')'
   }
-  if(clean.target)guard(level(clean.xp.adventuring)>=data.actions[clean.target].foe.level)
-  const opts=v.options
-  guard(opts && ['midnight','parchment'].includes(opts.theme) && balance.saveChoices.includes(opts.autosave))
-  number(opts.cap,balance.capLimit)
-  for(const k of ['compact','virtual','confirmSell']) guard(typeof opts[k]==='boolean')
-  for(const k of Object.keys(clean.options)) clean.options[k]=opts[k]
-  return clean
 }
-function restoreHunt(value,foe,stats,size,job){
-  guard(value && Array.isArray(value.log) && value.log.length<=6)
-  const h=newHunt()
-  for(const k of ['time','dealt','taken'])h[k]=number(value[k])
-  h.enemyClock=number(value.enemyClock,foe.swing-1)
-  h.injury=number(value.injury,stats.health-1)
-  h.wounds=number(value.wounds,foe.health)
-  h.respawn=number(value.respawn,balance.respawn)
-  guard(Array.isArray(value.others) && value.others.length===size-1)
-  h.others=value.others.map(n=>number(n,foe.health))
-  h.cooldown=number(value.cooldown,job?.cooldown||0)
-  guard(h.cooldown%balance.tick===0)
-  guard((h.wounds===foe.health && h.others.every(n=>n===foe.health))===(h.respawn>0))
-  guard(h.enemyClock%balance.tick===0 && h.respawn%balance.tick===0)
-  h.log=value.log.map(({at,outgoing,kind,amount,actual,kill,kills,targets,special})=>{
-    guard(typeof outgoing==='boolean' && typeof kill==='boolean')
-    guard(['Hit','Critical','Miss','Dodge'].includes(kind))
-    guard(typeof special==='boolean' && (!special || (job && outgoing)) && targets>=1)
-    return {kills:number(kills,size),targets:number(targets,size),special,at:number(at,h.time),outgoing,kind,amount:number(amount),actual:number(actual,amount),kill}
-  })
-  return h
+
+
+// ui/mining.js
+
+
+
+let vein,previousMine
+function openMine(s,data){
+  if(data.actions[s.active]?.skill==='mining')vein=s.active
+  else vein=Object.keys(data.actions).find(k=>data.actions[k].skill==='mining')
+  previousMine=''
 }
-function encodeSave(state) {
-  const bytes=new TextEncoder().encode(JSON.stringify(state))
-  let text=''
-  for(const byte of bytes) text+=String.fromCharCode(byte)
-  return btoa(text)
+function pickShop(s,data){
+  const pick=data.mining.picks[s.pick],next=data.mining.picks[s.pick+1]
+  const locked=next&&level(s.xp.mining)<next.level
+  return `<div class="pickShop">${icon('pick',36)}<div><b>${pick.name} pickaxe</b><small>${next?'Next · '+next.name+' pickaxe · Mining '+next.level+' · '+next.speed+'% shorter swings':'Fully upgraded'}</small></div>
+    ${next?`<button data-upgrade="${s.pick+1}" ${locked||s.copper<next.price?'disabled':''}>Upgrade ${coins(next.price,false)}</button>`:''}</div>`
 }
-function decodeSave(code,data) {
-  try {
-    guard(code.length<2000000)
-    const text=atob(code.trim())
-    const bytes=Uint8Array.from(text,c=>c.charCodeAt(0))
-    return restore(new TextDecoder().decode(bytes),data)
-  } catch {
-    throw Error('This save code is invalid or from a different version.')
+function drawMine(s,data,visible){
+  const rank=level(s.xp.mining),cap=data.skills.mining.cap
+  el('mineNav').textContent=rank+' / '+cap
+  if(!visible)return
+  const key=[vein,s.active,s.running,rank,s.pick,s.counts[vein],s.items[vein],s.items.pebble,s.xp.mining].join('/')
+  if(previousMine===key)return
+  const list=previousMine&&el('veinList')
+  const left=list?.scrollLeft||0,top=list?.scrollTop||0
+  previousMine=key
+  const a=data.actions[vein],active=s.active===vein,working=active&&s.running
+  const locked=rank<a.level,ms=miningPeriod(a,s,data),m=veinMastery(s.counts[vein],data)
+  const pick=data.mining.picks[s.pick],place=data.mining.locations[a.district]
+  const veins=Object.entries(data.actions).filter(([,v])=>v.skill==='mining').map(([id,v])=>{
+    const gated=rank<v.level,selected=id===vein
+    return `<button data-vein="${id}" aria-pressed="${selected}" title="${data.mining.locations[v.district]}">
+      ${icon(v.icon,46)}<span>${data.items[id].name}<small>${(miningPeriod(v,s,data)/1000).toFixed(1)}s · +${rank===cap?0:v.xp} XP</small></span>
+      <small>${gated?icon('lock',13):s.active===id&&s.running?icon('play',14):''} Lv. ${v.level}</small></button>`
+  }).join('')
+  const finds=Object.entries(data.mining.finds).map(([id,w])=>`<span title="${data.items[id].description}">${icon(data.items[id].icon,31)}${data.items[id].name} <b>${s.items[id]&&data.items[id].bound?'Found':w/100+'%'}</b></span>`).join('')
+  el('mining').innerHTML=`<div class="skillHead"><h1>Mining</h1></div>
+    <div class="mineLayout">
+      <section class="frame"><div class="between mineTitle"><h2>Ore veins</h2><b>Level ${rank} / ${cap}</b></div><div class="veins" id="veinList">${veins}</div></section>
+      <section class="frame veinView">
+        <div class="mineScene district${a.district}">${icon(a.icon,150)}${s.items.pebble?'<span class="mole" title="Pebble">'+icon(data.items.pebble.icon,48)+'</span>':''}<h2>${place}</h2></div>
+        <div class="mineInfo">
+          <div class="between"><h2>${data.items[vein].name}</h2><span>${icon('bag')} ${fmt(s.items[vein],false)} in bag</span></div>
+          <div class="between"><span>1 ore · +${rank===cap?0:a.xp} XP</span><span>${(ms/1000).toFixed(1)}s per swing</span></div>
+          <div class="track" role="progressbar" aria-label="Mining progress" aria-valuenow="0"><i id="mineFill" data-vein-id="${vein}"></i></div>
+          <button class="wide ${working?'stop':'primary'}" data-route="${vein}" ${locked?'disabled':''}>${locked?'Requires Mining '+a.level:working?'Pause mining':active?'Resume mining':a.name}</button>
+          <div class="between"><b>Mastery ${m.rank} / ${data.mining.mastery.length-1}</b><small>${m.next?s.counts[vein]+' / '+m.next+' swings':'Max mastery'}</small></div>
+          <div class="track"><i style="width:${m.progress*100}%"></i></div>
+          <small>${m.bonus}% double ore · +5% per mastery rank</small>
+          <div class="finds">${finds}</div>
+          <div class="between"><span>${icon('pick',25)} ${pick.name} pickaxe</span><button data-page="city">Highmere smith</button></div>
+        </div>
+      </section>
+    </div>`
+  el('veinList').scrollTop=top
+  el('veinList').scrollLeft=left
+}
+function selectVein(id){vein=id}
+
+
+// ui/classes.js
+
+
+const sigils={
+  pierce:'M3 21 20 4M12 5 21 3 19 12M4 13 10 7M11 20 17 14',
+  rain:'M3 5 9 11 3 17M9 5 15 11 9 17M15 5 21 11 15 17',
+  sunder:'M2 22 9 15M4 11 13 20M7 13 17 3 22 2 21 7 11 17',
+  cyclone:'M5 6Q16 -3 22 11Q12 2 6 12ZM18 17Q7 27 2 13Q12 22 18 12Z',
+  ember:'M12 2C14 9 23 10 19 18Q12 26 5 18Q2 12 8 8L9 13Q14 9 12 2ZM12 14 10 18 13 21 15 18Z',
+  storm:'M12 2 4 14 12 13 9 23 21 8 13 9 16 2Z'
+}
+function emblem(job){
+  return `<span class="emblem ${job.effect}"><svg width="26" height="26" viewBox="0 0 24 24" shape-rendering="crispEdges" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${sigils[job.effect]}"/></svg></span>`
+}
+function describe(job){
+  return job.damage+'% damage'+(job.targets>1?' to each enemy':' to one enemy')+' · '+job.cooldown/1000+'s cooldown'
+}
+
+
+function schoolCard(s,d,key,city){
+  const c=d.classes[key],r=s.training[key],active=s.role===key,rules=d.training
+  const [teacher,quote,skill,solo,pack]=rules.mentors[key]
+  const lv=r?level(r.xp,false,'class'):0,next=rules.lessons[r?.rank||0],max=lv===rules.cap
+  const busy=s.running&&d.actions[s.active]?.foe
+  const button=(verb,label,id='',locked=false)=>`<button data-role="${key}" data-train="${verb}" data-path="${id}" ${busy||locked?'disabled':''} class="${verb==='abandon'?'':'primary'}">${label}</button>`
+  const fee=s.role?rules.fee:0
+  let action=''
+  if(!s.role)action=button('learn','Choose '+c.name)
+  else if(!city)action=`<button data-page="city" data-stall="training">${active?'Visit trainer':r?'Change class':'Learn in Highmere'}</button>`
+  else if(!r)action=button('learn','Learn '+c.name+' '+coins(fee,false),'',s.copper<fee)
+  else if(!active)action=button('use','Equip '+c.name)
+  else if(next)action=button('lesson',(r.rank?'Rank '+(r.rank+1)+' · +'+next[2]+'%':'Train '+skill)+' · Lv. '+next[0]+' '+coins(next[1],false),'',lv<next[0]||s.copper<next[1])
+  const paths=Object.entries(c.jobs).map(([id,j])=>{
+    const earned=r?.known.includes(id),trial=r?.trial===id,goal=rules.trials[j.targets]
+    let control=''
+    if(city&&active){
+      if(earned&&id!==s.job)control=button('switch','Equip',id)
+      else if(trial)control=r.progress===goal.total?button('finish','Complete trial',id):button('abandon','Abandon trial',id)
+      else if(!earned&&!r.trial&&lv>=rules.trialLevel&&r.rank)control=button('start','Accept trial',id)
+    }
+    const mastery=masteryLevel(s.mastery[id])
+    const damage=j.damage+(r?.rank?rules.lessons[r.rank-1][2]:0)+masteryPower(mastery)+buildRanks(s,id)[4]*5
+    const title=j.targets===1?solo:pack
+    return `<div class="discipline">${emblem(j)}<div><b>${j.name}</b> · ${earned?r.selected===id?'Selected':'Learned':trial?r.progress+' / '+goal.total:'Lv. '+rules.trialLevel}
+      <small title="${describe({...j,damage})}">${j.ability} · ${damage}% × ${j.targets}${earned?' · Mastery '+mastery:''}</small></div>
+      ${!earned&&(trial||city&&active)?`<small><strong>${title}</strong> · Kill ${goal.total} level ${goal.minimum}+ enemies in ${j.targets===1?'Solo':'Pack ×3'} mode in World Zones.</small>`:''}
+      ${control}</div>`
+  }).join('')
+  return `<section class="frame profession school ${active?'enrolled':''}">
+    <div class="classArt ${key}"><div><h2>${c.name}</h2><span>${active?'Active · ':''}${c.style}</span></div></div>
+    <div class="lessons">
+      ${city?`<div class="mentor"><b>${teacher}</b><small>“${quote}”</small></div>`:''}
+      ${r?`<div class="between"><b>Level ${lv} / ${rules.cap}</b><small>${max?'Max level':fmt(classCurve[lv+1]-r.xp,false)+' XP left'}</small></div><div class="schoolXP"><i style="width:${max?100:100*xpProgress(r.xp,false,'class').ratio}%"></i></div>`:''}
+      <small>${c.attack} · ${r?.rank?(c.jobs[r.selected]?.ability||skill)+' · Rank '+r.rank:'Lv. 3 · '+skill}</small>
+      ${action}
+      ${paths}
+    </div></section>`
+}
+function schoolRoster(s,d,city){
+  return `<div class="roster">${Object.keys(d.classes).map(k=>schoolCard(s,d,k,city)).join('')}</div>`
+}
+function classPicker(s,d){
+  el('classes').innerHTML=`<div class="skillHead"><h1>${s.role?'Class progression':'Choose your class'}</h1></div>
+    <p>${s.role?'Only your active class earns XP. Train in Highmere at level 3 and take specialization trials at level 10.':'Your first class is free. Learn the others later in Highmere.'}</p>
+    ${s.role?'<button class="primary" data-page="mastery">Mastery &amp; talents</button>':''}
+    ${schoolRoster(s,d,false)}
+    <p>Class XP starts at 75% of base Combat XP, before Combat level penalties. Foes 6 levels below your class give half credit, and those 11 below give a quarter.</p>
+    ${s.role?'<button data-page="back">Back to game</button>':''}`
+}
+function trainingQuarter(s,d){
+  return `<div class="counter between"><h2>Training Quarter</h2>${coins(s.copper,false,true)}</div>
+  <div class="tutorHint">${s.running&&d.actions[s.active]?.foe?'<button data-pause-training>Pause combat to train</button>':'Train at level 3, then take a trial at 10. Changing classes or techniques restarts the current fight.'}</div>
+  ${schoolRoster(s,d,true)}`
+}
+
+
+// ui/quests.js
+
+
+
+const questLabels={offer:'Available',active:'In progress',ready:'Return for reward',done:'Completed'}
+function questBadge(s,data){
+  const list=Object.entries(data.quests||{}).filter(([,q])=>!q.local).map(([id,q])=>({...questStatus(s,id,q),goal:q.goal}))
+  const ready=list.filter(x=>x.stage==='ready').length
+  const active=list.filter(x=>x.stage==='active')
+  el('questBadge').textContent=ready?ready+' ready':active.length>1?active.length+' active':active.length?active[0].count+'/'+active[0].goal:list.some(x=>x.stage==='offer')?'!':'✓'
+}
+function chapterMap(s,d){
+  return `<section class="roadMap"><div class="between"><h2>${icon('scroll',24)} The Bell Road</h2><b>${s.seals.length} / ${Object.keys(d.campaign).length} seals</b></div>
+    <p>${s.quests.road==='done'?'Finish either starting road to continue to Amber Downs. Both roads remain playable.':'Start with The Last Cart Home. Then choose Briarwood Vale or Redstone Reach.'}</p>
+    <div class="roadStops">${Object.entries(d.campaign).map(([key,c])=>{
+      const p=regionProgress(s,d,key)
+      const status=p.next?questStatus(s,p.next,d.quests[p.next]).stage:'done'
+      return `<button data-preview="${key}" class="${p.claimed?'sealed':status}" title="View ${d.zones[key].name} in World Zones">
+        <img class="pixel" src="art/${d.zones[key].art}.png" alt="">
+        <b>${d.zones[key].name}</b>
+        <small>${p.claimed?'◆ Sealed':p.complete?'Claim seal':status==='locked'?'Locked story':p.story+' / '+c.steps.length+' quests'}</small></button>`
+    }).join('')}</div></section>`
+}
+function questCard(s,data,id,vendor,asking){
+  const q=data.quests[id],{stage,count}=questStatus(s,id,q)
+  const keeper=data.city.vendors[q.vendor],item=data.items[q.item],target=data.actions[q.actions[0]]
+  const talk=asking===id
+  const chapter=q.zone?data.campaign[q.zone].steps:['copper','tinBell','ironBell']
+  const line=q.zone?data.zones[q.zone].name:id==='road'?'The Bell Road':'Bren’s forge'
+  const step=id==='road'?'Prologue':(chapter.indexOf(id)+1)+' / '+chapter.length
+  const action=stage==='offer'?'accept':stage==='ready'?'claim':''
+  return `<article class="questCard ${stage}">
+    <div class="between"><small>${line} · ${step}</small><b>${questLabels[stage]}</b></div>
+    <div class="between">${icon(q.icon,40)}<div><h2>${q.title}</h2><small>${keeper.keeper} · ${keeper.name}</small></div></div>
+    <blockquote>“${talk?q.answer:q[stage]}”</blockquote>
+    <div class="between"><strong>${q.objective}</strong><b>${count} / ${q.goal}</b></div>
+    <small>${data.skills[target.skill].name} Lv. ${target.foe?.level||target.level}</small>
+    <div class="questTrack"><i style="width:${100*count/q.goal}%"></i></div>
+    <div class="questPay">${stage==='done'?'Received':'Reward'} ${coins(q.copper,false)} ${icon(item.icon,22)} ${q.quantity} × ${item.name}</div>
+    <div class="questChoices">
+    ${vendor?`<button data-ask="${id}">${talk?'Back to conversation':q.question}</button>`:`<button data-page="city" data-stall="${q.vendor}">Talk to ${keeper.keeper.split(' ')[0]}</button>`}
+    ${action?`<button class="primary" data-quest="${id}" data-verb="${action}" ${vendor?'':'data-board="true"'}>${action==='accept'?'Accept quest':'Claim reward'}</button>`:''}
+    ${stage==='active'?`<button class="primary" data-objective="${id}">${q.destination} →</button>`:''}
+    </div></article>`
+}
+function questPanel(s,data,vendor,asking){
+  const order=['ready','active','offer','done']
+  const quests=Object.keys(data.quests).filter(id=>!data.quests[id].local&&(!vendor||data.quests[id].vendor===vendor))
+    .map(id=>({id,stage:questStatus(s,id,data.quests[id]).stage})).filter(q=>q.stage!=='locked')
+    .sort((a,b)=>order.indexOf(a.stage)-order.indexOf(b.stage))
+  const live=quests.filter(q=>q.stage!=='done'),done=quests.filter(q=>q.stage==='done')
+  const cards=rows=>rows.map(q=>questCard(s,data,q.id,vendor,asking)).join('')
+  if(vendor)return cards(live)
+  return `${chapterMap(s,data)}<div class="questList">${cards(live)}</div>
+    ${done.length?`<details class="chronicle"><summary>Completed quests · ${done.length}</summary><div class="questList">${cards(done)}</div></details>`:''}`
+}
+
+function regionBanner(s,d,key,p){
+  const c=d.campaign[key],q=d.quests[p.next]
+  let hint='Story complete · Finish the remaining hunts below.'
+  if(q){
+    const status=questStatus(s,p.next,q)
+    hint=status.stage==='locked'?'First finish '+q.requires.map(k=>d.quests[k].title).join(' or '):
+      q.title+' · '+(status.stage==='active'?status.count+' / '+q.goal:questLabels[status.stage])
   }
+  return `<div class="sealBanner">
+    <div class="between"><strong>${icon('seal',23)} ${p.claimed?'Sealed':p.complete?'Seal ready':p.done+' / '+p.total+' objectives'}</strong>
+    <small>Story ${p.story} / ${c.steps.length} · Hunts ${p.done-p.story} / ${p.goals.length}</small></div>
+    <div class="questTrack"><i style="width:${100*p.done/p.total}%"></i></div>
+    <div class="between"><span>${p.complete?(p.claimed?'Seal collected':'All objectives complete'):hint}</span>
+    ${p.complete&&!p.claimed?`<button class="primary" data-seal-zone="${key}">Claim seal ${coins(c.purse,false)}</button>`:`<button data-page="city" data-stall="quests">${p.claimed?'Quest log':'Quests · Seal '+coins(c.purse,false)}</button>`}</div>
+  </div>`
+}
+
+
+// ui/city.js
+
+
+
+
+
+
+
+
+
+
+let stall,mode,batch,asking
+function openCity(data,initial){
+  asking=null
+  stall=initial||Object.keys(data.city.vendors)[0]
+  mode='buy'
+  batch='1'
+}
+function stockRow(s,data,id){
+  const item=data.items[id],price=tradePrice(data,stall,id,mode)
+  const full=mode==='buy'&&(!roomFor(s,data,id)||s.overflow[id])
+  const kept=mode==='sell'&&protectedItem(s,id)
+  const max=kept||full?0:Math.min(item.recipe?1-s.items[id]:Infinity,tradeLimit(s,price,id,mode))
+  const n=batch==='max'?max||1:Number(batch)
+  const label=mode==='buy'?'Buy':'Sell'
+  const detail=item.slot?summary(data,item):item.description
+  return `<div class="marketRow tier${item.rarity}">
+    <div class="tile">${icon(item.icon,38)}</div>
+    <div><b>${item.name}</b><small>${detail}</small>
+      <small>In bag ×${fmt(s.items[id],false)} · ${coins(price,false)} each</small></div>
+    <button data-trade="${id}" data-count="${n}" aria-label="${label} ${item.name} ×${n}" ${n>max?'disabled':''}>
+      ${kept?'Protected':full?(s.overflow[id]?"Collect overflow":"Bag full"):label+" ×"+fmt(n,false)+coins(n*price,false)}</button>
+  </div>`
+}
+function drawCity(s,data){
+  const archiveOpen=el('city').querySelector?.('.chronicle')?.open
+  const city=data.city,board=stall==='quests',shop=city.vendors[stall]||city.vendors.goods
+  for(const node of document.querySelectorAll('nav [data-stall]'))node.classList.toggle('active',node.dataset.stall===stall)
+  const ids=mode==='buy'?Object.keys(shop.stock):Object.keys(s.items).filter(k=>s.items[k]&&tradePrice(data,stall,k,mode))
+  const vendors=Object.entries(city.vendors).map(([id,v])=>
+    `<button data-stall="${id}" aria-pressed="${stall===id}">${icon(v.icon,36)}
+    <span>${v.name}<small>${v.gear?'Equipment':'Food & materials'}</small></span></button>`).join('')
+  const choices=['1','5','10','max'].map(q=>`<button data-batch="${q}" aria-pressed="${batch===q}">${q==='max'?'Max':'×'+q}</button>`).join('')
+  const hint=mode==='sell'?'Worn items and starter gear stay with you.':'Prices below each item are per unit.'
+  el('city').innerHTML=`<article class="frame market">
+    <div class="cityArt" style="background-image:linear-gradient(transparent 46%,#0d0a08ed),url(art/${city.art}.png)">
+      <button class="square" data-page="back" aria-label="Leave city">${icon('x')}</button>
+      <h1>${city.name}</h1><span>${stall==="training"?"Training Quarter":"Market Square"}</span></div>
+    <div class="stalls">${vendors}<button data-page="city" data-stall="training" aria-pressed="${stall==="training"}">${icon("helm",30)}<span>Training<small>Class trainers</small></span></button><button data-page="city" data-stall="quests" aria-pressed="${board}">${icon('scroll',30)}<span>Quests<small>Market Square</small></span></button></div>
+    ${stall==="training"?trainingQuarter(s,data):board?`${questPanel(s,data)}`:`
+
+    ${questPanel(s,data,stall,asking)}
+    <div class="counter between"><h2>${shop.keeper}</h2>${coins(s.copper,false,true)}</div>
+    ${stall==='goods'&&mode==='buy'?bagOffer(s,data):''}
+    ${shop.gear&&mode==='buy'?pickShop(s,data):''}
+    <div class="tradeTools between"><div>${['buy','sell'].map(k=>`<button data-mode="${k}" aria-pressed="${mode===k}">${k==='buy'?'Buy':'Sell'}</button>`).join('')}</div>
+    <div>${choices}</div></div>
+    ${mode==='sell'?'<button class="wide" data-bulk="yes">Sell by rarity</button>':''}
+    <div class="marketList">${ids.map(id=>stockRow(s,data,id)).join('')}</div>
+    <p>${ids.length?'':'No '+(shop.gear?'equipment':'materials')+' to sell. '}${hint}</p>`}
+  </article>`
+  if(board&&archiveOpen)el('city').querySelector('.chronicle').open=true
+}
+function cityClick(b,s,data,game){
+  const d=b.dataset
+  if(d.ask){
+    asking=asking===d.ask?null:d.ask
+    drawCity(s,data)
+    return true
+  }
+  if(d.stall)asking=null
+  if(d.stall||d.mode||d.batch){
+    if(d.stall)stall=d.stall
+    if(d.mode)mode=d.mode
+    batch=d.batch||'1'
+    drawCity(s,data)
+    return true
+  }
+  const id=d.trade||d.acceptTrade
+  if(!id)return false
+  const n=Number(d.count),item=data.items[id]
+  const value=tradePrice(data,stall,id,mode)*n
+  if(d.trade && ((mode==='sell'&&(s.options.confirmSell||item.rarity>=3))||n>1)){
+    const verb=mode==='buy'?'Buy':'Sell'
+    modal(verb+' '+item.name+'?',`<div class="item">${icon(item.icon,42)}${item.name} ×${fmt(n,false)}</div>
+      <p class="between">${mode==='buy'?'You pay':'You receive'} ${coins(value,false)}</p>
+      <div class="buttons"><button data-close>Cancel</button>
+      <button class="primary" data-accept-trade="${id}" data-count="${n}">Confirm ${mode==='buy'?'purchase':'sale'}</button></div>`)
+    return true
+  }
+  if(d.acceptTrade)el('dialog').close()
+  batch='1'
+  if(game.trade(stall,id,mode,n))toast((mode==='buy'?'Bought ':'Sold ')+item.name+' ×'+fmt(n,false))
+  else toast('Check your balance and bag quantity.')
+  return true
+}
+
+
+// ui/hud.js
+
+
+
+
+
+function drawHud(s,data,skill){
+  const n=v=>fmt(v,s.options.compact)
+  const xp=s.xp[skill],{rank,goal,ratio}=xpProgress(xp,s.options.virtual,skill)
+  if(rank===data.skills[skill].cap){
+    el('hudXP').textContent='Max level'
+  }
+  el('hudIcon').innerHTML=icon('ui-'+skill,34)
+  el('hudSkill').textContent=data.skills[skill].name
+  if(rank!==data.skills[skill].cap)el('hudXP').textContent=n(xp)+(goal?' / '+n(goal):'')+' XP'
+  el('rank').textContent=rank
+  el('rank').title='Level '+rank
+  el('rank').style.setProperty('--arc',(rank===data.skills[skill].cap?360:ratio*360)+'deg')
+  bar('hudFill',rank===data.skills[skill].cap?1:ratio)
+  const a=data.actions[s.active]
+  el('zone').textContent=a?.place?a.place:a?.skill==='mining'?data.mining.locations[a.district]:a&&!a.foe?data.region:s.zone?(data.zones[s.zone]||data.dungeons[s.zone]).name:data.region
+  if(!a || !s.running){
+    el('rates').textContent=s.defeat?'Defeated · Retry when ready':a?'Activity paused':'No active training'
+    return
+  }
+  if(a.foe?.rare){el('rates').textContent='Rare encounter · One victory per sighting';return}
+  if(a.inputs){
+    el('rates').textContent=n(Math.floor(3600000/a.durationMs))+(a.skill==='cooking'?' batches/h · ':' crafts/h · ')+n(s.counts[s.active])+' completed'
+    return
+  }
+  if(a.skill==='fishing'){
+    const casts=Math.floor(3600000/duration(a))
+    el('rates').textContent=n(casts)+' casts/h'
+    return
+  }
+  if(a.skill==='mining'){
+    const perHour=Math.floor(3600000/miningPeriod(a,s,data))
+    el('rates').innerHTML=`<span>${icon(a.icon,20)}${n(perHour)} swings/h</span>`
+    return
+  }
+  const count=Math.floor(3600000/killPeriod(a,s.xp[a.skill],attributes(s.equipped,data,s),s.size))
+  const rate=rewards(a,count)
+  el('rates').innerHTML=`
+    <span>${coins(rate.copper,s.options.compact)} /h</span>`+
+    Object.entries(rate.items).map(([id,q])=>`<span title="${data.items[id].name}">${icon(data.items[id].icon,19)}+${n(q)}/h</span>`).join('')
+}
+
+function lootLog(history,data,finds) {
+  const events=history.filter(r=>data.actions[r.id].foe)
+  const highlights=finds.map(id=>`<div class="between">${lootLabel(data,id)}<small>${lootSource(data,id)?.foe.name||''}</small></div>`).join('')
+  modal('Loot history',`<p>Last 12 Rare or better drops</p>
+    <div class="lootSheet">${highlights||'<small>Your first rare find will appear here.</small>'}</div>
+    <p>Recent hunts this session</p>`+
+    (events.length?events.map(r=>`<div class="item"><small>${r.time}</small>
+    ${Object.entries(r.items).map(([id,q])=>lootLabel(data,id,q)).join(' ')}
+    <strong>${coins(r.copper)}</strong></div>`).join(''):'<p>No kills recorded yet.</p>'))
 }
 
 
 // systems/offline.js
-// Called only on load, import, wake or return to a hidden tab.
-// Always consume the timestamp, even if the player reached the cap.
+// Gross gains and consumed inputs are separate so a mine → smelt chain stays legible.
 function catchUp(state,now,advance) {
   const away=Math.max(0,now-state.savedAt)
   const applied=Math.min(away,state.options.cap*3600000)
   state.savedAt=now
-  if(!state.running) return null
-  const gain=advance(applied)
-  return {away,applied,gain}
+  if(!state.running)return null
+  const deaths=state.deaths,orders=state.scheduled?state.queue.length:0
+  const log=[],used={},collected={}
+  const gain=advance(applied,(result,inputs,food)=>{
+    if(result){
+      log.push(result)
+      for(const [id,n] of Object.entries(result.items))collected[id]=(collected[id]||0)+n
+      for(const [id,n] of Object.entries(inputs||{}))used[id]=(used[id]||0)+n*result.count
+    }
+    for(const [id,n] of Object.entries(food||{}))used[id]=(used[id]||0)+n
+  })
+  return {away,applied,gain,log,used,collected,deaths:state.deaths-deaths,orders,remaining:state.queue.length,
+    stopped:!state.running,dish:state.food,meals:state.food==='ration'?0:used[state.food]||0,
+    foodUsed:used.ration||0,defeat:state.defeat}
+}
+
+
+// ui/survival.js
+
+
+
+
+function riskLabel(s,data,a){
+  const label=danger(a,s.xp.adventuring,attributes(s.equipped,data,s),s.size)
+  return `<span class="risk ${label}" title="One minute from full health without food. A sample, not a guarantee.">${label}</span>`
+}
+function defeatText(loss,data){
+  const a=data.actions[loss.id],foe=a.rooms?.[loss.room]||a.foe
+  return `Defeated by ${foe.name}${a.rooms?' in '+foe.title+'. Run failed. Retry from room 1':''}. Respawned at full health. Combat stopped. All earned loot kept.`
+}
+function recoveryPanel(s,data,a){
+  return `<section class="supplies">
+    <div class="between"><button data-command="meals" id="rationCount"></button><button data-command="provisions">Restock</button></div>
+    <div class="foodButtons"><button id="eat" title="${data.items.ration.description}"></button>
+    <button id="autoEat" title="Cycle automatic eating at 35%, 50%, 70% HP or Off"></button></div>
+    <small id="fed">+3% HP every 5s · +12% after victory</small>
+    <div class="between"><span>1 min without food</span>${riskLabel(s,data,a)}</div>
+  </section>`
+}
+function refreshFood(s,active,health,data){
+  const h=s.hunt
+  const id=readyFood(s,data)
+  el('rationCount').textContent=data.items[id].name+' ×'+s.items[id]+' ▾'
+  el('eat').title=data.items[id].description
+  el('fed').textContent=s.fed?'Well Fed · +'+s.power+' damage · '+Math.ceil(s.fed/1000)+'s':'+3% HP every 5s · +12% after victory'
+  el('eat').disabled=!active||!h.injury||!s.items[id]||!!h.foodClock
+  el('eat').textContent=h.foodClock?'Eat · '+(h.foodClock/1000).toFixed(1)+'s':'Eat +'+foodHealing(s,data,health)+' HP'
+  el('autoEat').textContent='Auto · '+(s.autoEat?s.autoEat+'%':'Off')
+}
+
+
+// ui/dungeons.js
+
+
+
+
+function dungeonCards(s,data){
+  return Object.entries(data.dungeons).map(([id,a])=>{
+    const locked=level(s.xp[a.gate],false,a.gate)<a.required,active=s.active===id
+    const gate=data.skills[a.gate].name+' '+a.required
+    const label=locked?'Requires '+gate:active&&s.defeat?'Retry dungeon':active?(s.running?'Return to run':'Resume run'):'Enter dungeon'
+    return `<article class="frame dungeonCard">
+      <div class="dungeonBanner" style="background-image:linear-gradient(90deg,#14100eee,#14100e55),url(art/${a.art}.png)">
+        <span>Dungeon · ${gate}</span><h2>${a.name}</h2>
+        ${a.lore?`<p>${a.lore}</p>`:''}<small>${fmt(s.counts[id],false)} clears · Auto-repeat</small>
+      </div>
+      ${roomStrip(a,active?s.hunt.room:-1)}
+      <div class="dungeonPay">+${combatGain(a,s.xp[a.skill])} ${data.skills[a.skill].name} XP ${coins(a.copper)} <span>1 gear drop per clear</span>${locked?'':'1 min without food · '+riskLabel(s,data,a)}</div>
+      <div class="dungeonActions"><button data-loot="${id}">${icon('bag')} Chest odds</button>
+      <button class="primary" data-hunt="${id}" ${locked?'disabled':''}>${locked?icon('lock',15):icon('play',15)}${label}</button></div>
+    </article>`
+  }).join('')
+}
+function roomStrip(a,current){
+  return `<div class="roomStrip">${a.rooms.map((f,i)=>`<div class="${current===i?'currentRoom':''}" title="${f.name} · ${f.health} HP" ${current===i?'aria-current="step"':''}>
+    <img class="pixel" alt="" src="art/${f.art}.png"><span><small>${i<current?'Cleared':f.boss?'Boss':'Room '+(i+1)+' · ×3'}</small>${f.title}</span></div>`).join('')}</div>`
 }
 
 
@@ -875,9 +3311,12 @@ function catchUp(state,now,advance) {
 
 
 
+
+
+
 const cycles=a=>Math.floor(3600000/duration(a))
 function routeCards(data) {
-  return Object.entries(data.actions).filter(([,a])=>!a.foe).map(([id,a])=>`
+  return Object.entries(data.actions).filter(([,a])=>a.skill==='wayfinding'&&!a.region).map(([id,a])=>`
     <article class="frame route" id="card-${id}">
       <div class="scene" style="background-image:url(art/${a.icon}.png)">
         <span class="timing">${icon('clock',15)} ${duration(a)/1000}s</span>
@@ -893,20 +3332,25 @@ function updateTimer(s,data) {
   const a=data.actions[s.active]
   if(a?.foe){
     const speed=fightStats(a.foe,s.xp[a.skill],attributes(s.equipped,data,s)).swing
-    el('timer').textContent=s.hunt.respawn?'Defeated':((speed-s.elapsed)/1000).toFixed(1)+'s'
-    bar('progress',s.elapsed/speed)
+    el('timer').textContent=s.hunt.respawn?(a.rooms?'Room clear':'Victory'):((speed-s.elapsed)/1000).toFixed(1)+'s'
+    timerFill(el('progress'),s.elapsed,speed,!s.hunt.respawn)
     return
   }
-  const period=a?duration(a):1
+  const period=a?.skill==='mining'?miningPeriod(a,s,data):a?duration(a):1
+  if(a?.skill==='cooking'&&!el('cooking').hidden&&el('cookFill')?.dataset.recipe===s.active)timerFill(el('cookFill'),s.elapsed,period,true)
+  if(a?.skill==='smithing' && !el('smithing').hidden && el('smithFill')?.dataset.recipe===s.active)timerFill(el('smithFill'),s.elapsed,period,true)
+  if(a?.skill==='fishing'&&!el('fishing').hidden&&el('fishFill')?.dataset.shoal===s.active)timerFill(el('fishFill'),s.elapsed,period,true)
+  if(a?.skill==='mining' && !el('mining').hidden && el('mineFill')?.dataset.veinId===s.active)timerFill(el('mineFill'),s.elapsed,period,true)
   el('timer').textContent=a?((period-s.elapsed)/1000).toFixed(1)+'s':''
-  bar('progress',a?s.elapsed/period:0)
-  if(a&&!a.foe) el('btn-'+s.active).style.setProperty('--fill',100*s.elapsed/period+'%')
+  timerFill(el('progress'),a?s.elapsed:0,period,Boolean(a))
+  if(a?.skill==='wayfinding') timerFill(el('btn-'+s.active),s.elapsed,period,true,true)
 }
 function showAdventure(s,data,history,hourly=false) {
   const a=data.actions[s.active], compact=s.options.compact
-  const key=Object.keys(data.skills)[0], total=s.xp[key]
-  const {rank,goal,ratio}=xpProgress(total,s.options.virtual)
+  const total=s.xp.wayfinding
+  const {rank,goal,ratio}=xpProgress(total,s.options.virtual,'wayfinding')
   const limit=s.options.virtual?balance.virtualMax:balance.maxLevel
+  if(!el('home').hidden)el('dungeonList').innerHTML=dungeonCards(s,data)
   el('wallet').innerHTML=coins(s.copper,compact,true)
   el('level').innerHTML=rank+' <em>/ '+limit+'</em>'
   el('levelNav').textContent=rank+' / '+limit
@@ -914,16 +3358,16 @@ function showAdventure(s,data,history,hourly=false) {
   el('xp').title=fmt(total,false)+' total XP'
   el('percent').textContent=Math.floor(100*ratio)+'%'
   el('needed').textContent=goal?fmt(goal-total,compact):'Max'
-  el('rate').textContent=a&&!a.foe&&s.running?fmt(rewards(a,cycles(a)).xp,compact):'0'
+  el('rate').textContent=a?.skill==='wayfinding'&&s.running?fmt(rewards(a,cycles(a)).xp,compact):'0'
   bar('levelBar',ratio)
-  el('current').textContent=a?(s.running?'':'Paused · ')+a.name:'Idle'
+  el('current').textContent=a?(s.defeat?'Defeated · ':s.running?'':'Paused · ')+a.name:'Idle'
   el('pause').hidden=!a
   el('pause').innerHTML=icon(s.running?'pause':'play',16)
   el('pause').title=s.running?'Pause activity':'Resume activity'
   el('pause').setAttribute('aria-label',el('pause').title)
   updateTimer(s,data)
   for(const [id,route] of Object.entries(data.actions)){
-    if(route.foe)continue
+    if(route.skill!=='wayfinding'||route.region)continue
     const selected=id===s.active,active=selected&&s.running
     const pay=rewards(route,hourly?cycles(route):1)
     el('card-'+id).classList.toggle('selected',active)
@@ -943,16 +3387,99 @@ function showAdventure(s,data,history,hourly=false) {
   if(top)recent.scrollTop=top
 }
 function welcome(result,data) {
-  const {away,applied,gain}=result
-  const drops=Object.entries(gain?.items||{}).filter(([id])=>data.items[id].rarity<3).map(([k,n])=>`<div class="item">${icon(data.items[k].icon)}${data.items[k].name}<strong>+${fmt(n,false)}</strong></div>`).join('')
-  modal('Welcome back',`<p>You were away for ${timeText(away)}. ${applied<away?'Offline time credited: '+timeText(applied)+'.':''}</p>
-    ${gain && data.actions[gain.id].foe?'<p>'+data.actions[gain.id].foe.name+' · '+fmt(gain.count,false)+' defeated</p>':''}
-    ${prizeSummary(gain,data)}
-    <div class="summary"><div class="between">Experience <b>+${fmt(gain?.xp||0,false)} XP</b></div>
-    <div class="between">Coin ${coins(gain?.copper||0,false,true)}</div>
-    ${drops||'<p>No items gained.</p>'}</div>
-    ${gain && gain.after>gain.before?'<p>Level '+gain.before+' → '+gain.after+'</p>':''}
+  const {away,applied,log,used,collected,deaths,orders,remaining,stopped}=result
+  const rows=table=>Object.entries(table).filter(([,n])=>n).sort(([a],[b])=>data.items[b].rarity-data.items[a].rarity)
+    .map(([k,n])=>`<div class="item tier${data.items[k].rarity}">${icon(data.items[k].icon,24)}${data.items[k].name}<strong>× ${fmt(n,false)}</strong></div>`).join('')||'<small>None</small>'
+  const actions=log.map(g=>{
+    const a=data.actions[g.id],local=g.readyQuest&&Object.values(data.quests||{}).find(q=>q.title===g.readyQuest)?.local
+    return `<section class="awayStep"><div class="between"><b>${a.foe&&!a.rooms?a.foe.name:a.name}</b> <span>${fmt(g.count,false)} ${a.rooms?'clears':a.foe?'defeated':'completed'}</span></div>
+      <small>${data.skills[a.skill].name} +${fmt(g.xp,false)} XP ${g.after>g.before?' · Level '+g.before+' → '+g.after:''}</small>
+      ${g.classXP?'<small>'+g.className+' +'+fmt(g.classXP,false)+' XP'+(g.trialReady?' · Trial complete':'')+'</small>':''}
+      ${g.masteryXP?'<small>'+g.path+' mastery +'+fmt(g.masteryXP,false)+' XP</small>':''}
+      ${g.sighting?'<p>Rare tracks · '+g.sighting+' awaits in World Zones.</p>':''}
+      ${g.readyQuest?'<p>Quest ready in '+(local?data.provinces[local].town:'Highmere')+' · '+g.readyQuest+'</p>':''}
+      ${prizeSummary(g,data)}</section>`
+  }).join('')
+  modal('Welcome back',`<p>Away for ${timeText(away)}${applied<away?' · Offline cap '+timeText(applied):''}</p>
+    <div class="between"><b>+${fmt(log.reduce((n,g)=>n+g.xp,0),false)} XP</b>${coins(log.reduce((n,g)=>n+g.copper,0),false,true)}<b>Deaths · ${deaths}</b></div>
+    ${orders?'<p>Queue · '+(orders-remaining)+' / '+orders+' steps finished'+(remaining&&stopped?' · Stopped. Check the queue.':'')+'</p>':''}
+    ${result.defeat?'<p class="loss">'+defeatText(result.defeat,data)+'</p>':''}
+    ${actions||'<p>No completed actions.</p>'}
+    ${log.some(g=>g.overflow)?'<p>Extra drops are safe in Inventory overflow.</p>':''}
+    <h3>Collected</h3>${rows(collected)}
+    <h3>Consumables &amp; materials used</h3>${rows(used)}
     <button class="primary wide" data-close>Continue</button>`)
+}
+
+
+// ui/sidebar.js
+
+
+
+
+
+function navigation(data){
+  function skill(id,page,label){
+    const {name,icon:key}=data.skills[id]
+    return `<button title="${name}" aria-label="${name}" data-page="${page}" class="navSkill" id="nav-${id}">${icon('ui-'+id,28)}<span class="navLabel">${name}</span><small id="${label}"></small><i id="xp-${id}"></i></button>`
+  }
+  return `<button id="profile" data-page="classes" title="Class and specialization"></button>
+    <button data-orders="yes">${icon('ui-quest',27)} Action queue <small id="queueBadge"></small></button>
+    <h3>Expeditions</h3>
+    ${skill('adventuring','hunts','huntNav')}
+    <button id="zones" title="World Zones">${icon('ui-world',27)} World Zones</button>
+    <button data-page="dungeons">${icon('ui-dungeons',27)} Dungeons</button>
+    ${skill('wayfinding','home','levelNav')}
+    <h3>Professions</h3>
+    ${skill('mining','mining','mineNav')}${skill('fishing','fishing','fishNav')}${skill('cooking','cooking','cookNav')}${skill('smithing','smithing','smithNav')}
+    <h3>Highmere</h3>
+    <button data-page="city" data-stall="training">${icon('ui-adventuring',27)} Training Quarter</button>
+    <button data-page="city" data-stall="quests">${icon('ui-quest',27)} Quests <small id="questBadge"></small></button>
+    <button data-page="city" data-stall="forge">${icon('ui-smithing',27)} Ember &amp; Anvil</button>
+    <button data-page="city" data-stall="goods">${icon('ui-city',27)} Trading Post</button>
+    <h3>Character</h3>
+    <button data-page="mastery">${icon('ui-gem',27)} Mastery &amp; talents</button>
+    <button data-page="inventory">${icon('ui-inventory',27)} Inventory <small id="navCount"></small></button>
+    <button data-page="equipment">${icon('ui-equipment',27)} Equipment <small id="navWorn"></small></button>
+    <button data-book="bosses">${icon('ui-equipment',27)} Armory</button>
+    <button data-folio="log">${icon('ui-trophy',27)} Collections</button>
+    <button data-pace="yes">${icon("star",22)} Session rates</button>
+    <button data-page="journal">${icon('ui-book',27)} Journal</button>
+    <button data-command="log">${icon('ui-quest',27)} Loot history</button>
+    <div class="more"><button data-command="unlocks">${icon('star')} Unlocks</button><button data-command="stats">${icon('book')} Statistics</button><button id="saveMobile">${icon('save')} Save game</button>
+    <button data-command="guide">${icon('book')} Guide</button>
+    <button data-command="patches">${icon('scroll')} Patch Notes</button>
+    <button data-page="settings">${icon('gear')} Settings</button></div>`
+}
+function updateSidebar(s,d){
+  const c=d.classes[s.role],job=c?.jobs[s.job]
+  const training=s.training[s.role],trial=c?.jobs[training?.trial]
+  const target=trial&&d.training.trials[trial.targets]
+  const sub=trial?(training.progress===target.total?'Return to trainer':(trial.targets===1?'Solo':'Pack')+' Lv. '+target.minimum+'+ · '+training.progress+'/'+target.total):c?'Lv. '+xpProgress(training.xp,false,'class').rank+' · '+c.style:'Wayfarer'
+  el('profile').innerHTML=`<span class="portraitMini ${s.role||'hunter'}"></span><span>${job?.name||c?.name||'Choose class'}<small>${sub}</small></span>${icon('right',14)}`
+  for(const [id,skill] of Object.entries(d.skills)){
+    const {rank,ratio,goal}=xpProgress(s.xp[id],s.options.virtual,id)
+    const capped=rank===(skill.cap||(s.options.virtual?balance.virtualMax:balance.maxLevel))
+    el('xp-'+id).style.setProperty('--earned',(capped?100:100*ratio)+'%')
+    el('nav-'+id).classList.toggle('training',!!s.running&&d.actions[s.active]?.skill===id)
+    el('nav-'+id).title=skill.name+' · '+(capped?'Max level':(goal-s.xp[id]).toLocaleString('en-US')+' XP to level '+(rank+1))
+  }
+  el('navCount').textContent=Object.values(s.items).filter(Boolean).length+'/'+capacity(s,d)+(Object.keys(s.overflow).length?' !':'')
+  el('navWorn').textContent=Object.values(s.equipped).filter(Boolean).length+' / '+Object.keys(d.slots).length
+}
+
+function skillReport(s,d,key,mode){
+  const skill=d.skills[key],stats=mode==='stats'
+  const {rank,goal}=xpProgress(s.xp[key],s.options.virtual,key)
+  const actions=Object.entries(d.actions).filter(([,a])=>stats?a.skill===key:(a.gate||a.skill)===key)
+  const requirement=a=>a.required||a.foe?.level||a.level||1
+  const rows=actions.sort(([x,a],[y,b])=>stats?s.counts[y]-s.counts[x]:requirement(a)-requirement(b)).map(([id,a])=>{
+    const needed=requirement(a)
+    const result=stats?fmt(s.counts[id],false):rank<needed?fmt(skillCurve(key)[needed]-s.xp[key],false)+' XP left':a.province&&standing(s,d,a.province).rank<2?'Trusted required':a.foe?.rare&&s.tracks[a.zone]!==-1?'Find rare tracks':a.quest&&s.quests[a.quest]!=='done'?'Quest required':a.plan&&!s.items[a.plan]?'Needs plans':'Unlocked'
+    const picture=a.rooms?'boss-crown.png':a.foe?a.foe.art+'.png':a.icon
+    return `<div class="reportRow">${icon(picture,24)}<span>${a.rooms?a.name:a.foe?.name||a.label||a.name}<small>${stats?(a.rooms?'Clears':a.foe?'Kills':'Completions'):'Level '+needed}</small></span><b>${result}</b></div>`
+  }).join('')
+  modal(skill.name+(stats?' statistics':' unlocks'),`<div class="reportTop">Level ${rank} · ${fmt(s.xp[key],false)} XP<br>${goal&&rank!==skill.cap?fmt(goal-s.xp[key],false)+' XP to level '+(rank+1):'Max level'}</div><div class="reportRows">${rows}</div>`)
 }
 
 
@@ -961,27 +3488,15 @@ function welcome(result,data) {
 
 
 
-function navigation(data) {
-  function skill(id,page,label){
-    const {name,icon:key}=data.skills[id]
-    return `<button title="${name}" aria-label="${name}" data-page="${page}">${icon(key,29)}<span class="navLabel">${name}</span><small id="${label}"></small></button>`
-  }
-  return skill('adventuring','hunts','huntNav')+skill('wayfinding','home','levelNav')+
-    `<button id="zones" title="Hunting zones" aria-label="Hunting zones">${icon('pin',23)}<span class="navLabel">Hunting zones</span></button>
-    <div class="more"><button data-page="classes">${icon('helm')} Class</button><button id="saveMobile">${icon('save')} Save game</button><button data-page="inventory">${icon('bag')} Inventory</button><button data-page="equipment">${icon('gear-vest')} Equipment</button>
-    <button data-page="journal">${icon('book')} Journal</button>
-    <button data-command="guide">${icon('scroll')} Guide</button>
-    <button data-page="settings">${icon('gear')} Settings</button></div>`
-}
 function pageTitle(name){
-  return `<div class="between"><h1>${name}</h1><button class="square" data-page="back" aria-label="Close">${icon('x')}</button></div>`
+  return `<div class="between"><h1>${icon(name==='Journal'?'book':'gear',26)}${name}</h1><button class="square" data-page="back" aria-label="Close">${icon('x')}</button></div>`
 }
 function journal(s,data) {
   const n=v=>fmt(v,s.options.compact)
   function milestones(id,skill){
-    const targets=[2,5,10,25,50,75,balance.maxLevel,...(s.options.virtual?[balance.virtualMax]:[])]
+    const targets=skill.cap?[5,10,20,30,40,50,skill.cap]:[2,5,10,25,50,75,balance.maxLevel,...(s.options.virtual?[balance.virtualMax]:[])]
     return `<div><h2>${icon(skill.icon,24)}${skill.name}</h2><div class="panel records">${targets.map(rank=>{
-      const goal=curve[rank],done=s.xp[id]>=goal
+      const goal=skillCurve(id)[rank],done=s.xp[id]>=goal
       return `<div class="milestone" title="${fmt(goal,false)} XP"><div class="between">Level ${rank}
       <strong>${done?'Reached':n(s.xp[id])+' / '+n(goal)+' XP'}</strong></div>
       <div class="track"><i style="width:${Math.min(100,s.xp[id]/goal*100)}%"></i></div></div>`
@@ -989,6 +3504,7 @@ function journal(s,data) {
   }
   el('journal').innerHTML=pageTitle('Journal')+`<div class="pages"><div><h2>${icon('book',24)}Activities</h2>
     <div class="panel records">${Object.entries(data.actions).map(([id,a])=>`<div class="item">${a.foe?'<img class="pixel" width="30" alt="" src="art/'+a.foe.art+'.png">':icon(a.icon)}${a.name}<strong>${n(s.counts[id])}</strong></div>`).join('')}
+    <div class="item">${icon('helm')}Deaths<strong>${n(s.deaths)}</strong></div>
     <div class="item">${icon('bag')}Coin<strong>${coins(s.copper,s.options.compact,true)}</strong></div></div></div>
     ${Object.entries(data.skills).map(([id,skill])=>milestones(id,skill)).join('')}</div>`
 }
@@ -1001,17 +3517,19 @@ function settings(s) {
     return `<label class="between">${label}<input type="checkbox" data-option="${key}" ${s.options[key]?'checked':''}></label>`
   }
   el('settings').innerHTML=`${pageTitle('Settings')}
-   <div class="sectionTitle"><h2>Preferences</h2><i></i></div><div class="panel preferences">
+   <div class="optionsBook"><section><div class="sectionTitle"><h2>Preferences</h2><i></i></div><div class="panel preferences">
    ${select('theme','Theme',[['midnight','Midnight'],['parchment','Parchment']])}
    ${toggle('compact','Compact numbers')}
+   ${toggle('confirmSell','Confirm sales in the city')}
    ${toggle('virtual','Show virtual levels through '+balance.virtualMax)}
    ${select('autosave','Autosave interval',balance.saveChoices.map(n=>[n,n+' seconds']))}
    ${select('cap','Offline cap',Array.from({length:balance.capLimit+1},(_,n)=>[n,n?n+(n===1?' hour':' hours'):'Off']))}
    </div>
-   <div class="sectionTitle"><h2>Save management</h2><i></i></div>
+   <div class="buttons"><button data-command="debug">Debug console</button></div>
+   </section><section><div class="sectionTitle"><h2>Save management</h2><i></i></div>
    <div class="panel preferences"><p>Progress stays in this browser. Export a save before moving the folder, changing browsers or switching to a hosted copy.</p>
    <div class="buttons"><button data-command="export">Export save</button><button data-command="import">Import save</button>
-   <button class="danger" data-command="reset">Hard reset</button></div></div>`
+   <button class="danger" data-command="reset">Hard reset</button></div></div></section></div>`
 }
 function exportBox(code) {
   modal('Export save','<p>Keep this Base64 code somewhere safe.</p><textarea id="code" aria-label="Save code" readonly></textarea><button class="primary wide" data-command="copy">Copy code</button>')
@@ -1027,140 +3545,275 @@ function resetBox() {
   el('confirm').focus()
 }
 
+function patchNotes(data){
+  const entries=data.patches.map(([build,date,title,art,notes],i)=>
+    `<details ${i===0?'open':''}>
+      <summary>${icon(art,32)}<span><small>Update ${build} · ${date}</small><b>${title}</b></span>
+      ${i===0?'<em>Latest</em>':''}</summary>
+      <ul>${notes.map(note=>'<li>'+note+'</li>').join('')}</ul>
+    </details>`).join('')
+  modal('Patch Notes',`<div class="patchList">${entries}</div>`)
+  el('dialog').scrollTop=0
+}
+
+
+// ui/world.js
+
+
+
+
+
+function townScene(s,d,key,p){
+  const next=p.steps.find(id=>s.quests[id]!=='done')
+  const id=next||p.steps[2],q=d.quests[id],index=p.steps.indexOf(id)
+  const {stage,count}=questStatus(s,id,q)
+  const n=p.portrait+index%2
+  const portrait=`<i class="localFace" style="background-position:${n%4*100/3}% ${Math.floor(n/4)*100/3}%"></i>`
+  const goal=d.actions[q.actions[0]]
+  const objectiveLink=goal.region||goal.foe
+    ?`<button class="wide primary" data-region-tab="${goal.foe?.rare?'explore':goal.foe?'hunts':'work'}" data-area="${key}">${goal.foe?.rare?'Follow tracks':goal.foe?'Visit hunting grounds':'Visit '+p.site} →</button>`
+    :`<button class="wide primary" data-resource="${q.actions[0]}">${d.skills[goal.skill].name} Lv. ${goal.level} →</button>`
+  const button=stage==='offer'?'Accept quest':stage==='ready'?'Turn in':''
+  return `<div class="visit">
+    <h3>${p.town}</h3><p>${p.arrival}</p>
+    <div class="localTalk">${portrait}<div><b>${p.people[index%2]}</b><small>Chapter ${index+1} / 3 · ${q.title}</small></div></div>
+    <blockquote>“${stage==='done'||stage==='ready'?q.done:q.offer}”</blockquote>
+    ${next?`<div class="between"><b>${q.objective}</b><small>${count} / ${q.goal}</small></div>
+      <div class="questTrack"><i style="width:${100*count/q.goal}%"></i></div>
+      <small>${coins(q.copper,false)} · ${q.quantity} × ${p.material} · +20 reputation</small>
+      ${button?`<button class="wide primary" data-local="${id}" data-verb="${stage==='offer'?'accept':'claim'}">${button}</button>`:objectiveLink}`:'<b class="plus">Local story complete</b>'}
+    ${index>0?'<details><summary>Earlier chapters</summary>'+p.tales.slice(0,index).map(([title,,line])=>'<p><b>'+title+'</b> · '+line+'</p>').join('')+'</details>':''}
+    </div>`
+}
+function regionalWork(s,d,key,p){
+  const a=d.actions[p.gather],running=s.running&&s.active===p.gather,locked=level(s.xp.wayfinding,false,'wayfinding')<a.level
+  const r=d.actions[p.ringId]
+  return `<div class="visit"><h3>${p.site}</h3>
+    <div class="localTalk">${icon(d.items[p.mat].icon,42)}<div><b>${p.material} · ${s.items[p.mat]} in bag</b>
+    <small>Adventuring Lv. ${a.level} · +${a.xp} XP · ${duration(a)/1000}s</small></div></div>
+    <button class="wide ${running?'stop':'primary'}" data-route="${p.gather}" ${locked?'disabled':''}>${running?'Pause gathering':locked?'Requires Adventuring '+a.level:a.name}</button>
+    <small>${s.counts[p.gather]} trips · ${s.tracks[key]===-1?'Rare tracks found! Open Explore.':'Each trip can uncover rare tracks.'}</small>
+    <div class="regionalLinks">${[p.mine,p.fish].map(id=>`<button data-resource="${id}">${icon(d.actions[id].icon,24)} ${d.actions[id].name} · Lv. ${d.actions[id].level}</button>`).join('')}</div>
+    <h3>Local smithing</h3><div class="localTalk">${icon(r.icon,38)}<div><b class="tier3">${p.ring}</b><small>12 × ${p.material} · 2 × ${d.items[p.metal].name}</small></div></div>
+    <button class="wide" data-resource="${p.ringId}">View recipe · Blacksmithing ${r.level}</button></div>`
+}
+function exploreScene(s,d,key,p,rank){
+  const known=s.secrets.includes(key),f=d.actions[p.rareId].foe
+  const ready=s.tracks[key]===-1,locked=level(s.xp.adventuring,false,'adventuring')<f.level
+  return `<div class="visit"><h3>${known?p.sites[p.answer]:'A hidden landmark'}</h3>
+    ${known?'<p>'+p.secret+'</p><b class="plus">Recorded in Collections</b>':rank<1?'<p>Earn 30 reputation to hear a local clue.</p>':'<blockquote>“'+p.clue+'”</blockquote><div class="regionalLinks">'+p.sites.map((name,i)=>`<button data-inspect="${i}" data-area="${key}">${name}</button>`).join('')+'</div>'}
+    <div class="localTalk spoor">${icon(f.art+'.png',56)}<div><b>${f.name} · Lv. ${f.level}</b><small>Rare · Solo · ${s.counts[p.rareId]} defeated</small></div></div>
+    <p>${ready?p.rare[3]:'Gather at '+p.site+' for a '+(d.tracking.chance*100)+'% chance per trip. Guaranteed within '+(d.tracking.limit-(s.tracks[key]||0))+' more trips.'}</p>
+    <small>One sighting stays until victory. Only one can wait here at a time.</small>
+    <div class="regionalLinks"><button data-loot="${p.rareId}">Loot table</button>
+    ${ready?`<button class="primary" data-hunt="${p.rareId}" ${locked?'disabled':''}>${locked?'Combat '+f.level+' required':'Track down'}</button>`:`<button data-region-tab="work" data-area="${key}">Gather →</button>`}</div></div>`
+}
+function atlasScene(s,d,key,tab,hunts,banner){
+  const p=d.provinces[key],z=d.zones[key],{rank,score}=standing(s,d,key)
+  const next=d.standing[rank+1],combat=level(s.xp.adventuring,false,'adventuring')
+  const pins=Object.entries(d.provinces).map(([id,t])=>{
+    const area=d.zones[id],ready=t.steps.some(q=>questStatus(s,q,d.quests[q]).stage==='ready')
+    const mark=[s.tracks[id]===-1?'✦':'',ready?'!':'',s.seals.includes(id)?'◆':''].join('')
+    return `<button class="mapPin" style="left:${t.pin[0]}%;top:${t.pin[1]}%" data-preview="${id}" aria-pressed="${key===id}" title="${area.name} · ${t.town}">
+      <i></i><span>${area.name} <strong>${mark}</strong><small>Lv. ${area.range.join('–')}</small></span></button>`
+  }).join('')
+  const tabs={town:'Settlement',work:'Gather',hunts:'Hunts',explore:s.tracks[key]===-1?'Explore ✦':'Explore',rep:'Standing'}
+  return `<div class="worldSpread">
+    <section class="frame chart"><div class="mapArt">${pins}
+      <button class="mapPin capital" style="left:50%;top:57%" data-page="city"><i></i><span>Highmere</span></button>
+      <div class="chartRose">${icon('compass',44)}<b>Aelvar</b></div></div>
+      <div class="chartKey"><span>✦ Rare tracks</span><span>! Quest ready</span><span>◆ Sealed</span><span>Combat ${combat}</span></div>
+      <div class="roadIndex">${Object.entries(d.zones).map(([id,area])=>`<button data-preview="${id}" aria-pressed="${key===id}">${area.name} <small>${area.range.join('–')}</small></button>`).join('')}</div>
+    </section>
+    <article class="frame localPage">
+      <div class="localVista" style="background-image:linear-gradient(transparent,#0b0d0bf5),url(art/${z.art}.png)"><small>LEVEL ${z.range.join('–')} · ${p.town}</small><h2>${z.name}</h2></div>
+      <div class="repBar"><div class="between"><b>${p.folk}</b><small>${d.standing[rank][0]} · ${score}${next?' / '+next[1]:''}</small></div>
+      <div class="questTrack"><i style="width:${next?100*score/next[1]:100}%"></i></div></div>
+      <div class="placeTabs">${Object.entries(tabs).map(([id,label])=>`<button data-region-tab="${id}" data-area="${key}" aria-pressed="${tab===id}">${label}</button>`).join('')}</div>
+      ${tab==='town'?townScene(s,d,key,p):tab==='work'?regionalWork(s,d,key,p):tab==='explore'?exploreScene(s,d,key,p,rank):tab==='rep'?`<div class="visit"><h3>${p.folk}</h3>
+        ${d.standing.map(([name,n,reward])=>`<p class="${score>=n?'plus':''}"><b>${name} · ${n}</b> — ${reward}</p>`).join('')}
+        <small>+1 per local hunt (30 max) and gathering trip (60 max). +20 per local quest and hidden landmark. +10 per rare victory (30 max).</small><h3>The Bell Road</h3>${banner}</div>`:''}
+      <div class="localHunts" ${tab==='hunts'?'':'hidden'}>${hunts}${tab==='hunts'?banner:''}</div>
+    </article></div>`
+}
+
 
 // ui/hunts.js
+
+let placeTab='town'
+
+
+
+
+
+
+
+
 
 
 
 
 
 let choosing=false,huntView='',previewZone=null
-function selectMap(value,zone=null){choosing=value;previewZone=zone;huntView=''}
+function selectMap(value,zone=null,tab="town"){placeTab=tab;choosing=value;previewZone=zone;huntView=''}
 const seconds=ms=>(ms/1000).toFixed(1)+'s'
-function huntRewards(action,data) {
-  const reward=rewards(action)
-  return `<div class="rewards"><span class="xp">${icon('star',18)}+${reward.xp} XP</span>
+function huntRewards(action,data,s) {
+  const reward=rewards(action),xp=s.xp[action.skill]
+  const scale=combatScale(action,xpProgress(xp,false,action.skill).rank)
+  return `<div class="rewards"><span class="xp" title="Fight within 5 levels for full Combat XP. Loot is unaffected.">${icon('star',18)}+${combatGain(action,xp)} XP${scale<1?' · '+Math.round(scale*100)+'% rate':''}</span>
     ${coins(reward.copper)}${Object.entries(reward.items).map(([id,n])=>
-    `<span title="${data.items[id].description}">${icon(data.items[id].icon,21)}${n} ${data.items[id].name}</span>`).join('')}</div>`
+    `<span title="${data.items[id].description}">${icon(data.items[id].icon,21)}${data.items[id].name} ×${n}</span>`).join('')}</div>`
+}
+function bossRewards(foe,data){
+  const pool=Object.entries(foe.loot)
+  return [4,5].map(tier=>{
+    const drops=pool.filter(([id])=>data.items[id].rarity===tier)
+    if(!drops.length)return ''
+    return `<strong class="tier${tier}">${drops.length} ${data.rarities[tier]} · ${lootChance(drops[0][1])}${drops.length>1?' each':''}</strong>`
+  }).join('')
 }
 function zonePicker(s,data){
-  const rank=xpProgress(s.xp.adventuring).rank
-  const selected=previewZone||s.zone||Object.keys(data.zones)[0]
-  const z=data.zones[selected]
-  const entries=Object.entries(data.zones).map(([id,area])=>{
-    const locked=rank<area.range[0]
-    return `<button data-preview="${id}" aria-pressed="${selected===id}" class="${locked?'gated':''}">
-      <img class="pixel" alt="" src="art/${area.art}.png">
-      <span>${area.name}<small>Lv. ${area.range.join('–')}</small></span>
-      ${locked?icon('lock',17):s.active&&data.actions[s.active].zone===id&&s.running?icon('play',15):''}
-    </button>`
-  }).join('')
-  const hunts=Object.entries(data.actions).filter(([,a])=>a.zone===selected)
+  const rank=xpProgress(s.xp.adventuring,false,'adventuring').rank
+  const selected=previewZone||(data.zones[s.zone]?s.zone:null)||Object.keys(data.zones)[0]
+  const z=data.zones[selected],progress=regionProgress(s,data,selected)
+  const hunts=Object.entries(data.actions).filter(([,a])=>a.zone===selected&&!a.foe?.rare)
   const rows=hunts.map(([id,a])=>{
+    const goal=progress.goals.find(g=>g.id===id)
+    const objective=Object.entries(data.quests).find(([k,q])=>q.actions.includes(id)&&questStatus(s,k,q).stage==='active')
     const f=a.foe,locked=rank<f.level,here=s.active===id&&s.running
     const [best,weight]=Object.entries(f.loot).sort(([a],[b])=>data.items[b].rarity-data.items[a].rarity)[0]
     const drop=data.items[best]
     const estimate=locked?'':' · ~'+seconds(killPeriod(a,s.xp.adventuring,attributes(s.equipped,data,s),s.size))+' / kill'
     const award=`<button class="award tier${drop.rarity}" data-loot="${id}" aria-label="Loot table for ${f.name}">
-      <span>Loot table</span>${icon(drop.icon,21)}${drop.name} · ${lootChance(weight)}</button>`
-    return `<div class="quarry">
+      <span>Loot table</span>${f.boss?bossRewards(f,data):icon(drop.icon,21)+drop.name+' · '+lootChance(weight)}</button>`
+    return `<div class="quarry${f.boss?' bossRow':''}">
       <img class="pixel" alt="" src="art/${f.art}.png">
-      <div><b>${f.name}</b> <small>Lv. ${f.level} · ${f.health} HP${estimate}</small>
-      ${huntRewards(a,data)}${award}</div>
+      <div><b>${f.boss?'<span class="bossTag">'+icon('boss-crown.png',19)+' Boss</span> ':''}${f.name}</b> <small>Lv. ${f.level} · ${f.health} HP${estimate}</small> ${locked?'':riskLabel(s,data,a)}
+      <div class="huntGoal ${goal.count===goal.goal?'earned':''}">${goal.count===goal.goal?'✓ ':''}Hunt ${goal.count} / ${goal.goal}${objective?' · '+objective[1].title+' '+questStatus(s,...objective).count+'/'+objective[1].goal:''}</div>
+      ${huntRewards(a,data,s)}${award}</div>
       <button class="primary" data-hunt="${id}" ${locked?'disabled':''} aria-label="${locked?f.name+' unlocks at level '+f.level:here?'Return to hunt':a.name}">
-       ${locked?icon('lock',16)+' Lv. '+f.level:here?'Return to hunt':icon('play',14)+' Hunt'}</button>
+       ${locked?icon('lock',16)+' Lv. '+f.level:here?'Return to hunt':f.boss?'Fight':icon('play',14)+' Hunt'}</button>
     </div>`
   }).join('')
   return `<div class="picker">
-    <div class="skillHead"><h1>${s.zone?'Hunting grounds':'Choose your starting zone'}</h1></div>
-    <p>Adventuring level ${rank} · Select a zone to preview its hunts and rewards.</p>
-    <div class="atlas">
-      <div class="regions frame">${entries}</div>
-      <article class="frame regionView">
-        <div class="vista" style="background-image:url(art/${z.art}.png)">
-          ${hunts.map(([,a])=>`<img class="pixel" alt="" src="art/${a.foe.art}.png">`).join('')}
-          <h2>${z.name}</h2>
-        </div>
-        <p>${z.description}</p>
-        ${rows}
-      </article>
-    </div>
+    <div class="skillHead"><h1>${s.zone||choosing?'World Zones':'Choose your starting zone'}</h1></div>
+    ${atlasScene(s,data,selected,placeTab,rows,regionBanner(s,data,selected,progress))}
+    ${dungeonCards(s,data)}
     <p id="switchInfo"></p>
-    ${s.zone?'<button id="returnFight">Back to '+data.zones[s.zone].name+'</button>':''}</div>`
+    ${s.zone?'<button id="returnFight">Back to '+(data.zones[s.zone]||data.dungeons[s.zone]).name+'</button>':''}</div>`
 }
 function meter(id,label,cls){
   return `<div class="track ${cls}" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="100">
     <i id="${id}"></i></div>`
 }
 function combatant(id,name,art,attack,extra,link,size=1,scene=''){
-  return `<section class="frame fighter" id="${id}Box">
-    <div class="portraitArt ${art}" style="${scene}" role="img" aria-label="${name}">
-      ${id==='enemy'?Array.from({length:size},(_,i)=>`<span id="mob${i}" class="creature mob${i}"></span>`).join(''):''}
-      <div class="castFX" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="between"><h2>${name}</h2><b id="${id}Level"></b></div></div>
-    <div class="fighterBody">
-      <div class="healthGroup">${Array.from({length:size},(_,i)=>{
-        const key=id+(i||'')
-        return `<div class="hp">${meter(key+'Life',name+' '+(i+1)+' health','redBar')}<strong id="${key}HP"></strong></div>`
-      }).join('')}</div>
+  const units=id==='enemy'?Array.from({length:size},(_,i)=>`<span id="mob${i}" class="creature mob${i}"></span>`).join(''):'<span class="heroSprite"></span>'
+  const bars=Array.from({length:size},(_,i)=>{
+    const key=id+(i||'')
+    return `<div class="hp">${meter(key+'Life',name+' '+(i+1)+' health','redBar')}<strong id="${key}HP"></strong></div>`
+  }).join('')
+  return {
+    unit:`<div class="unit ${art}" id="${id}Box" style="${scene}" role="img" aria-label="${name}">
+      ${units}<div class="castFX" aria-hidden="true"><i></i><i></i><i></i></div></div>`,
+    vitals:`<section class="vitals" aria-label="${name}">
+      <div class="between"><h2>${name}</h2><b id="${id}Level"></b></div>
+      <div class="healthGroup">${bars}</div>
       <div class="between attackLabel"><b>${attack}</b><span id="${id}Speed"></span></div>
-      ${meter(id+'Swing',name+' attack','blueBar')}
-      ${extra}
-      ${link}
-    </div>
-  </section>`
+      ${meter(id+'Swing',name+' attack','blueBar')}</section>`,
+    body:`<section class="plate fighterBody">${extra}${link}</section>`
+  }
 }
 function battlefield(s,data){
-  const z=data.zones[s.zone],a=data.actions[s.target],f=a.foe
-  const role=data.classes[s.role],job=role?.jobs[s.job]
-  const hero=combatant('player',job?.name||'Wayfarer',s.role||'hunter',role?.attack||'Bow shot',`
+  const a=data.actions[s.target],z=data.zones[s.zone]||a,f=a.rooms?.[s.hunt.room]||a.foe
+  const role=data.classes[s.role],job=technique(data,s)
+  const gear=attributes(s.equipped,data,s)
+  const slots=Object.keys(data.slots).map(key=>slotTile(s,data,key)).join('')
+  const pool=Object.entries(a.foe.loot)
+  if(a.foe.plan)pool.push([a.foe.plan.id,a.foe.plan.weight])
+  const odds=pool.sort(([x],[y])=>data.items[y].rarity-data.items[x].rarity).map(([id,w])=>{
+    const item=data.items[id]
+    return `<div class="dropLine tier${item.rarity}" title="${summary(data,item)||item.description||item.name}">${icon(item.icon,22)}<span>${item.name}</span><b>${lootChance(w)}</b></div>`
+  }).join('')
+  const hero=combatant('player',job?.name||role?.name||'Wayfarer',s.role||'hunter',role?.attack||'Bow shot',`
     <div class="details">
+      <div class="rule">${icon('ui-equipment',24)}Offence &amp; defence</div>
       <div class="between">Damage <b id="damage"></b></div>
       <div class="between">Critical chance <b id="crit"></b></div>
       <div class="between">Damage reduction <b id="resist"></b></div>
-      ${job?`<button class="special" title="${describe(job)}" data-page="classes">${emblem(job)}<span>${job.ability}<small id="cooldown"></small></span></button>`:'<button data-page="classes">Choose class</button>'}
-    </div>`,`<button data-page="equipment">${icon('gear-vest')} Equipment</button>`)
-  const enemy=combatant('enemy',f.name+(s.size>1?' ×3':''),'land'+(s.size===3?' pack':''),f.attack,`
+      <div class="attributes">${Object.entries(data.attributes).map(([key,title])=>`<span>${title}<b>${gear[key]}</b></span>`).join('')}</div>
+      ${job?`<button class="special" title="${describe(job)}" data-page="${s.job?'mastery':'classes'}">${emblem(job)}<span>${job.ability}<small id="cooldown"></small></span></button>`:`<button data-page="classes">${role?'Class training · Lv. 3':'Choose class'}</button>`}
+      <div class="rule">Equipment · ${Object.values(s.equipped).filter(Boolean).length} / ${Object.keys(data.slots).length}</div>
+      <div class="battleGear">${slots}</div>
+    </div>`,`<button data-page="equipment">${icon('gear-vest')} Manage equipment</button>`)
+  const size=encounterSize(a,s.size,s.hunt.room)
+  const controls=a.foe.rare?'<div class="bossMode">Rare encounter · Solo</div>':a.rooms?`<div class="bossMode">Room ${s.hunt.room+1} / ${a.rooms.length} · ${f.boss?'Solo boss':'Pack ×'+size}</div>`:f.boss?`<div class="bossMode">${icon('boss-crown.png',23)} Zone boss · Solo</div>`:`<div class="switch encounter" aria-label="Group size" title="Changing size restarts this encounter">
+        <button data-size="1" aria-pressed="${size===1}">Solo</button>
+        <button data-size="3" aria-pressed="${size===3}">Pack ×3</button>
+      </div>`
+  const imageURL=key=>new URL('art/'+key+'.png',document.baseURI).href
+  const enemy=combatant('enemy',f.name+(size>1?' ×3':''),'wildMob'+(f.boss?' bossPortrait':size===3?' pack':''),f.attack,`
     <div class="details">
-      <div class="between">Damage <b>${f.min}–${f.max}</b></div>
-      <div class="between">Total kills <b id="huntCount"></b></div>
-      <button class="inspectLoot" data-loot="${s.target}">${icon('bag',18)} Loot table</button>
-      ${huntRewards(a,data)}
-      <div class="switch encounter" aria-label="Group size" title="Changing size restarts this encounter">
-        <button data-size="1" aria-pressed="${s.size===1}">Solo</button>
-        <button data-size="3" aria-pressed="${s.size===3}">Pack ×3</button>
-      </div>
-    </div>`,`<button data-page="inventory">${icon('bag')} Inventory</button>`,s.size,`--setting:url(art/${z.art}.png);--creature:url(art/${f.art}.png)`)
-  return `<div class="fight" data-fx="${job?.effect||''}">
-    <div class="skillHead"><h1>${z.name}</h1></div>
-    <div class="duel">${hero}
-      <section class="frame results">
-        <h2>Combat</h2>
-        <div class="numbers">
-          <div><small>Damage dealt</small><strong id="hitFoe"></strong><b id="dealtDps"></b></div>
-          <div><small>Damage taken</small><strong id="hitPlayer"></strong><b id="takenDps"></b></div>
+      <div class="rule">${icon('ui-adventuring',24)}Encounter</div>
+      <div class="between">Damage <b id="enemyDamage"></b></div>
+      <div class="between">${a.rooms?"Dungeon clears":"Total kills"} <b id="huntCount"></b></div>
+      <div class="between">Attack interval <b>${seconds(f.swing)}</b></div>
+      ${controls}
+      <div class="rule">${a.rooms?'Chest per clear':'Loot per kill'}</div>
+      ${huntRewards(a,data,s)}
+      <div class="battleLoot">${odds}</div>
+    </div>`,`<button data-loot="${s.target}">${icon('bag',18)} Full loot table</button>`,size,`--setting:url('${imageURL(z.art)}');--creature:url('${imageURL(f.art)}')`)
+  return `<div class="fight wilds" data-fx="${job?.effect||''}">
+    ${s.defeat?'<div class="loss" role="status">'+defeatText(s.defeat,data)+'</div>':''}
+    ${a.rooms?roomStrip(a,s.hunt.room):''}
+    <section class="theatre plate">
+      <div class="clearing" style="--region:url('${imageURL(z.art)}')">
+        <div class="crest">
+          <button id="map">${icon('ui-world',24)}Change zone</button>
+          <div class="nameplate"><small>${a.rooms?'Dungeon':'World Zones'} &nbsp; ◆ &nbsp; ${data.region}</small><h1>${z.name}</h1></div>
+          <button data-command="log">${icon('ui-book',24)} Loot history</button>
         </div>
-        <div class="between logTitle"><h3>Combat log</h3><span id="huntStatus"></span></div>
-        <div id="combatLog"></div>
-        <div class="between killEstimate">Avg. kill time <b id="killTime"></b></div>
-      </section>
-      ${enemy}
+        ${hero.unit}${enemy.unit}
+        <div id="fieldGain" aria-hidden="true"></div>
+      </div>
+      <div class="warband">${hero.vitals}
+        <div class="orders">
+          <div class="numbers">
+            <div><small>Dealt</small><strong id="hitFoe"></strong><b id="dealtDps"></b></div>
+            <div><small>Taken</small><strong id="hitPlayer"></strong><b id="takenDps"></b></div>
+          </div>
+          <button id="fightToggle" class="primary"></button>
+        </div>
+        ${enemy.vitals}
+      </div>
+    </section>
+    <div class="battleTabs">
+      <button data-pane="hero">Character</button><button data-pane="log">Battle log</button><button data-pane="foe">Enemy</button>
     </div>
-    <div class="dock">
-      <button id="map">${icon('pin',21)}Change zone</button>
-      <button id="fightToggle" class="primary"></button>
-      <button data-command="log">${icon('scroll',22)} Loot history</button>
+    <div class="register">${hero.body}
+      <section class="plate report">
+        <div class="between logTitle"><h3>${icon('ui-quest',24)}Combat log</h3><span id="huntStatus"></span></div>
+        <button id="storyTrack" data-page="city" data-stall="quests" hidden></button>
+        <div id="combatLog"></div>
+        <div class="between killEstimate">Avg. ${a.rooms?"clear":"kill"} time <b id="killTime"></b></div>
+        <div class="between tally">Total damage <b id="damageTotals"></b></div>
+        <div class="rule">Provisions</div>
+        ${recoveryPanel(s,data,a)}
+      </section>
+      ${enemy.body}
     </div>
   </div>`
 }
 let lastHit=null
-const duelKey=s=>[s.target,s.job,s.size].join('/')
+const duelKey=s=>[s.target,s.role,s.training[s.role]?.rank,s.job,s.builds[s.job],masteryLevel(s.mastery[s.job]),s.size,s.hunt.room,s.defeat?.id,xpProgress(s.xp.adventuring,false,'adventuring').rank,...Object.values(s.equipped)].join('/')
 function renderHunts(s,data,visible){
-  const {rank}=xpProgress(s.xp.adventuring,s.options.virtual)
+  const {rank}=xpProgress(s.xp.adventuring,s.options.virtual,'adventuring')
   el('huntNav').textContent=rank+' / '+(s.options.virtual?balance.virtualMax:balance.maxLevel)
   if(!visible)return
+  el('zones').classList.toggle('active',choosing||!s.zone)
+  el('quickMap')?.classList.toggle('active',choosing||!s.zone)
+  el('nav-adventuring').classList.toggle('active',!choosing&&!!s.zone)
   const picker=choosing||!s.zone,gear=attributes(s.equipped,data,s)
-  const view=picker?['pick',s.active,s.running,rank,gear.agility,gear.weapon.swing,duelKey(s)].join('/'):duelKey(s)
+  const view=picker?['pick',s.secrets.length,Object.keys(s.quests).map(k=>s.quests[k]),s.seals.length,s.counts[s.active],s.active,s.running,rank,s.xp.wayfinding,gear.agility,gear.weapon.swing,duelKey(s)].join('/'):duelKey(s)
   if(view!==huntView){
     el('hunts').innerHTML=picker?zonePicker(s,data):battlefield(s,data)
     huntView=view
@@ -1170,16 +3823,25 @@ function renderHunts(s,data,visible){
     el('switchInfo').textContent=s.running?'Active now: '+data.actions[s.active].name+'. Switching activities resets the current timer.':''
     return
   }
-  const a=data.actions[s.target],xp=s.xp.adventuring,stats=fightStats(a.foe,xp,gear)
+  const a=data.actions[s.target],xp=s.xp.adventuring,stats=fightStats(a.rooms?.[s.hunt.room]||a.foe,xp,gear)
   const running=s.active===s.target&&s.running
+  const quest=Object.entries(data.quests).find(([id,q])=>q.actions.includes(s.target)&&typeof s.quests[id]==='number')
+  el('storyTrack').hidden=!quest
+  el('storyTrack').dataset.localStory=quest?.[1].local||''
+  if(quest){
+    const status=questStatus(s,...quest)
+    el('storyTrack').textContent=quest[1].title+' · '+(status.stage==='ready'?'Claim reward':status.count+' / '+quest[1].goal)
+  }
   el('playerLevel').textContent='Lv. '+rank
-  el('enemyLevel').textContent='Lv. '+a.foe.level
+  el('enemyLevel').textContent='Lv. '+(a.rooms?.[s.hunt.room]||a.foe).level
   el('damage').textContent=stats.min+'–'+stats.max
+  el('enemyDamage').textContent=stats.enemyMin+'–'+stats.enemyMax
   el('crit').textContent=+(stats.crit*100).toFixed(1)+'%'
   el('resist').textContent=+(stats.reduction*100).toFixed(1)+'%'
   el('killTime').textContent=seconds(killPeriod(a,xp,gear,s.size))
   el('fightToggle').classList.toggle('stop',running)
-  el('fightToggle').innerHTML=icon(running?'pause':'play',19)+(running?'Pause hunt':s.active===s.target?'Resume hunt':'Start hunt')
+  el('fightToggle').innerHTML=icon(running?'pause':'play',19)+(s.defeat?'Retry':a.rooms?(running?'Pause run':'Resume run'):running?'Pause hunt':s.active===s.target?'Resume hunt':'Start hunt')
+  if(a.foe.rare&&s.tracks[a.zone]!==-1)el('fightToggle').textContent='Find new tracks'
   el('huntCount').textContent=fmt(s.counts[s.target],s.options.compact)
   updateFight(s,data)
 }
@@ -1207,41 +3869,173 @@ function showHits(h,foe,role,job){
     box.dataset.cast=box.dataset.cast==='a'?'b':'a'
   }
   el('combatLog').innerHTML=h.log.length?h.log.slice(0,5).map(e=>
-    `<div class="logLine ${e.outgoing?'out':'in'}"><span>${e.special?job.ability:e.outgoing?(role?.attack||'Bow shot'):foe.attack}${e.targets>1?' ×'+e.targets:''}</span>
-      <small>${e.kill?(e.kills>1?e.kills+' kills':'Kill'):e.kind==='Critical'?'Critical':''}</small><b>${hitText(e)}</b></div>`).join(''):
+    `<div title="${e.extra?'Weapon effect · +'+e.extra+' damage included':''}" class="logLine ${e.outgoing?'out':'in'}"><span>${e.variant?job.moves[e.variant]:e.special?job.ability:e.outgoing?(role?.attack||'Bow shot'):foe.attack}${e.targets>1?' ×'+e.targets:''}</span>
+      <small>${e.extra?'✦ +'+e.extra+' ':''}${e.kill?(e.kills>1?e.kills+' kills':'Kill'):e.kind==='Critical'?'Critical':''}</small><b>${hitText(e)}</b></div>`).join(''):
     '<p>Hits will appear here.</p>'
 }
 function updateFight(s,data){
   if(!s.zone||choosing||huntView!==duelKey(s))return
-  const foe=data.actions[s.target].foe
+  const action=data.actions[s.target],foe=action.rooms?.[s.hunt.room]||action.foe
   const stats=fightStats(foe,s.xp.adventuring,attributes(s.equipped,data,s))
   const h=s.hunt,active=s.active===s.target
   function life(id,hp,damage,t,speed){
     el(id+'HP').textContent=(hp-damage)+' / '+hp
     bar(id+'Life',(hp-damage)/hp)
-    bar(id+'Swing',t/speed)
+    timerFill(el(id+'Swing'),t,speed,active&&!h.respawn)
     el(id+'Speed').textContent=seconds(speed-t)
   }
+  refreshFood(s,active,stats.health,data)
   life('player',stats.health,h.injury,active?s.elapsed:0,stats.swing)
-  life('enemy',foe.health,h.wounds,h.enemyClock,foe.swing)
-  el('huntStatus').textContent=!active?'Idle':!s.running?'Paused':h.respawn?'Defeated':'Fighting'
+  const slain=foe.rare&&s.tracks[action.zone]!==-1
+  life('enemy',foe.health,slain?foe.health:h.wounds,h.enemyClock,foe.swing)
+  el('huntStatus').textContent=slain?'Victory':s.defeat?'Defeated':!active?'Idle':!s.running?'Paused':h.respawn?(action.rooms?'Room cleared':'Victory'):'Fighting'
   const dps=n=>(h.time?1000*n/h.time:0).toFixed(2)+' DPS'
+  el('damageTotals').textContent=fmt(h.dealt,s.options.compact)+' dealt · '+fmt(h.taken,s.options.compact)+' taken'
   el('dealtDps').textContent=dps(h.dealt)
   el('takenDps').textContent=dps(h.taken)
-  el('mob0').classList.toggle('down',h.wounds===foe.health)
-  if(s.size===3)h.others.forEach((value,i)=>{
+  el('mob0').classList.toggle('down',slain||h.wounds===foe.health)
+  // Resting outside combat retains pack preference, even after a solo boss.
+  for(let i=0;i<encounterSize(action,s.size,h.room)-1;i++){
+    const value=active?h.others[i]:0
     el('mob'+(i+1)).classList.toggle('down',value===foe.health)
     const id='enemy'+(i+1)
     el(id+'HP').textContent=(foe.health-value)+' / '+foe.health
     bar(id+'Life',1-value/foe.health)
-  })
-  const role=data.classes[s.role],job=role?.jobs[s.job]
+  }
+  const role=data.classes[s.role],job=technique(data,s)
   if(job)el('cooldown').textContent=(job.targets>1?'AoE':'Single')+' · '+(h.cooldown?seconds(h.cooldown):'Ready')
   if(lastHit!==h.log[0])showHits(h,foe,role,job)
 }
 
 
+// ui/fishing.js
+
+
+
+
+let shoal
+function openFishing(s,d,id){
+  shoal=id||(d.actions[s.active]?.skill==='fishing'?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill==='fishing'))
+}
+function drawFishing(s,d,visible){
+  const rank=level(s.xp.fishing),cap=d.skills.fishing.cap
+  el('fishNav').textContent=rank+' / '+cap
+  if(!visible)return
+  const a=d.actions[shoal],f=d.items[shoal],m=fishMastery(s.counts[shoal],d)
+  const active=s.active===shoal,locked=rank<a.level
+  const old=el('waters'),top=old?.scrollTop||0,left=old?.scrollLeft||0
+  const list=d.fishing.waters.map((water,i)=>{
+    const entries=Object.entries(d.actions).filter(([,v])=>v.skill==='fishing'&&v.water===i)
+    return `<h3>${water}</h3>`+entries.map(([key,v])=>`<button data-shoal="${key}" aria-pressed="${key===shoal}" title="${water}">
+      ${icon(v.icon,44)}<span>${v.label}<small>${duration(v)/1000}s · ${fmt(s.counts[key],false)} casts</small></span>
+      <small>${rank<v.level?icon('lock',13):key===s.active&&s.running?icon('play',14):''} Lv. ${v.level}</small></button>`).join('')
+  }).join('')
+  el('fishing').innerHTML=`<div class="skillHead"><h1>Fishing</h1></div>
+    <div class="mineLayout">
+      <section class="frame"><div class="between mineTitle"><h2>Fishing waters</h2><b>Level ${rank} / ${cap}</b></div><div class="veins" id="waters">${list}</div></section>
+      <section class="frame veinView">
+        <div class="illustration fishScene water${a.water}">${scenery('water',a.water)}${icon(f.icon,178)}<h2>${a.place}</h2></div>
+        <div class="mineInfo">
+          <div class="between"><h2>${f.name}</h2><span>${icon('bag')} ${fmt(s.items[shoal],false)} in bag</span></div>
+          <div class="between"><span>1 fish · +${rank===cap?0:a.xp} XP</span><span>${duration(a)/1000}s per cast</span></div>
+          <div class="track" role="progressbar" aria-label="Fishing progress" aria-valuenow="0"><i id="fishFill" data-shoal="${shoal}"></i></div>
+          <button class="wide ${active&&s.running?'stop':'primary'}" data-route="${shoal}" ${locked?'disabled':''}>${locked?'Requires Fishing '+a.level:active?s.running?'Pause fishing':'Resume fishing':'Cast line'}</button>
+          <div class="between"><b>Mastery ${m.rank} / ${d.fishing.mastery.length-1}</b><small>${m.next?s.counts[shoal]+' / '+m.next+' casts':'Max mastery'}</small></div>
+          <div class="track"><i style="width:${100*m.progress}%"></i></div>
+          <small>${m.bonus}% double catch · +${d.fishing.doublePerRank}% per rank</small>
+          <div class="finds"><span>${icon('fish-pearl',23)} Moon pearl <b>${d.fishing.pearlChance*100}%</b></span><span>Sale per fish ${coins(f.sale,false)}</span></div>
+          <div class="between"><span>Trail rations ×${s.items.ration}</span><button data-pack-fish="${shoal}" ${s.items[shoal]?'':'disabled'}>Pack 1 fish → ${a.rations} ration${a.rations===1?'':'s'}</button></div>
+          <button data-page="city" data-stall="goods">Visit Trading Post</button>
+        </div>
+      </section>
+    </div>`
+  el('waters').scrollTop=top
+  el('waters').scrollLeft=left
+}
+
+
+// ui/cooking.js
+
+
+
+
+let dish
+const cookbook=d=>Object.entries(d.actions).filter(([,a])=>a.skill==='cooking')
+const needsBook=(s,a)=>a.plan&&!s.items[a.plan]||a.quest&&s.quests[a.quest]!=='done'
+function openKitchen(s,d,id){
+  const menu=cookbook(d)
+  const ready=menu.find(([,a])=>level(s.xp.cooking)>=a.level&&craftLimit(s,a))
+  dish=id||(d.actions[s.active]?.skill==='cooking'?s.active:ready?.[0]||menu[0][0])
+}
+function mealPicker(s,d){
+  const choices=['ration',...cookbook(d).map(([id])=>id).filter(id=>s.items[id])]
+  modal('Food slot',`<p>Choose food for manual and automatic eating. Trail rations are your backup.</p><div class="mealChoices">${choices.map(id=>{
+    const f=d.items[id]
+    return `<button data-food="${id}" aria-pressed="${s.food===id}">${icon(f.icon,32)}<span>${f.name} ×${s.items[id]}<small>Heal ${f.heal||35}% ${f.bonus?' · +'+f.bonus+' damage for 120s':''}</small></span>${s.food===id?'✓':''}</button>`
+  }).join('')}</div>`)
+}
+function drawKitchen(s,d,visible){
+  const rank=level(s.xp.cooking),cap=d.skills.cooking.cap
+  el('cookNav').textContent=rank+' / '+cap
+  if(!visible)return
+  const menu=cookbook(d),a=d.actions[dish],meal=d.items[dish],running=s.running&&s.active===dish
+  const limit=craftLimit(s,a),bonus=cookBonus(s.counts[dish],d),missing=needsBook(s,a)
+  const next=d.cooking.mastery.find(n=>n>s.counts[dish])
+  const tabs=[...new Set(menu.map(([,r])=>r.category))].map(group=>{
+    const first=menu.find(([,r])=>r.category===group)[0]
+    return `<button data-dish="${first}" aria-pressed="${group===a.category}">${group}</button>`
+  }).join('')
+  const recipes=menu.filter(([,r])=>r.category===a.category).map(([id,r])=>
+    `<button data-dish="${id}" aria-pressed="${dish===id}">${icon(r.icon,35)}<span>${r.label}<small>Lv. ${r.level} · Heal ${d.items[id].heal}%</small></span><small>${rank<r.level||needsBook(s,r)?icon('lock',15):s.active===id&&s.running?icon('play',16):'×'+craftLimit(s,r)}</small></button>`).join('')
+  const inputs=Object.entries(a.inputs).map(([id,n])=>{
+    const item=d.items[id]
+    return `<div class="between"><span title="${item.description}">${icon(item.icon,30)}${item.name}</span><b class="${s.items[id]<n?'short':''}">${s.items[id]} / ${n}</b></div>
+    <small>${d.actions[id]?.place||item.description.split('.')[0]}</small>`
+  }).join('')
+  const old=el('cookList'),top=old?.scrollTop||0,left=old?.scrollLeft||0
+  el('cooking').innerHTML=`<div class="skillHead"><h1>Cooking</h1></div>
+    <div class="mineLayout">
+    <section class="frame"><div class="between mineTitle"><h2>Recipe book</h2><b>Level ${rank} / ${cap}</b></div>
+      <div class="forgeTabs">${tabs}</div><div class="veins" id="cookList">${recipes}</div></section>
+    <section class="frame">
+      <div class="illustration hearth">${scenery('hearth')}${icon(a.icon,84)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:a.xp} XP · ${duration(a)/1000}s</span></div>
+      <div class="mineInfo"><div class="between"><h2>Ingredients</h2><small>${limit} available batches</small></div>
+      ${a.source?'<b class="'+(missing?'short':'')+'">'+(missing?a.source:'Recipe learned')+'</b>':''}
+      ${inputs}
+      <div class="track" role="progressbar" aria-label="Cooking progress" aria-valuenow="0"><i id="cookFill" data-recipe="${dish}"></i></div>
+      <button class="wide ${running?'stop':'primary'}" data-route="${dish}" ${!running&&(rank<a.level||!limit)?'disabled':''}>${running?'Pause cooking':rank<a.level?'Requires Cooking '+a.level:missing?'Recipe locked':!limit?'Missing ingredients':a.name}</button>
+      <div class="between"><b>Mastery ${bonus/d.cooking.extra} / 5</b><small>${next?s.counts[dish]+' / '+next+' batches':'Max mastery'} · ${bonus}% extra serving</small></div>
+      <div class="between"><h2>Servings ×${s.items[dish]}</h2><button data-food="${dish}" ${s.food===dish||!s.items[dish]?'disabled':''}>${s.food===dish?'Equipped':'Equip meal'}</button></div>
+      <small>${meal.description}</small>
+      <button data-command="meals">${icon(d.items[s.food].icon,24)} Food slot · ${d.items[s.food].name} ×${s.items[s.food]}</button>
+      <div class="between"><button data-page="fishing">Fishing</button><button data-page="city" data-stall="goods">Trading Post</button></div>
+      </div></section></div>`
+  el('cookList').scrollTop=top
+  el('cookList').scrollLeft=left
+}
+
+
 // main.js
+
+
+
+
+let pendingOutfit
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
 
@@ -1258,18 +4052,57 @@ function updateFight(s,data){
 
 const data=globalThis.IthraData
 const bus=createBus()
+const pace=paceTracker()
+bus.on('sample',sample=>{if(!recovering)pace.record(sample,data)})
+bus.on('queue',next=>{
+  dirty=true
+  if(!recovering)toast(!next?'Queue complete':state.running?'Next · '+data.actions[next].name:'Queue stopped · Check requirements')
+})
 let state,game,lastFrame,lastSave,hidden=false,recovering=false,blocked=false
 let hourly=false,rawSave=null,historyRows=[],page='home',dirty=true
 
 let lastSkill='hunts'
+function hudSkillKey(){
+  if(page==='dungeons'||page==='hunts'&&data.actions[state.active]?.region&&state.running)return 'wayfinding'
+  return {cooking:'cooking',fishing:'fishing',smithing:'smithing',mining:'mining',hunts:'adventuring',home:'wayfinding'}[lastSkill]
+}
+let pendingGain=null
+// Level changes rebuild the scene. Show the reward only after the new nodes exist.
+function showFieldGain(result){
+  if(result){
+    const gain=el("fieldGain")
+    if(gain){
+      gain.innerHTML=(result.after>result.before?"Level "+result.after+" ◆ ":"")+"+"+result.xp+" XP "+(result.classXP?" · +"+result.classXP+" "+result.className+" ":"")+Object.entries(result.items).map(([id,n])=>icon(data.items[id].icon,19)+" ×"+n).join(" ")
+      gain.dataset.beat=gain.dataset.beat==="a"?"b":"a"
+    }
+  }
+}
 function render() {
-  drawHud(state,data,lastSkill==='hunts'?'adventuring':'wayfinding')
+  clearTimers()
+  if(page==='mastery')talentPage(state,data)
+  if(page==='classes')classPicker(state,data)
+  updateSidebar(state,data)
+  questBadge(state,data)
+  if(page==='dungeons')el('dungeons').innerHTML='<div class="skillHead"><h1>Dungeons</h1></div>'+dungeonCards(state,data)
+  drawKitchen(state,data,page==='cooking')
+  drawForge(state,data,page==='smithing')
+  drawFishing(state,data,page==='fishing')
+  drawMine(state,data,page==='mining')
+  drawHud(state,data,hudSkillKey())
+  pace.draw(state,data)
+  updateOrders(state,data)
+  el('queueBadge').textContent=state.queue.length?(state.scheduled&&state.running?'▶ ':'')+state.queue.length:''
+  el('queueFoot').textContent=state.scheduled?'Queue · '+state.queue[0].left:'Queue'+(state.queue.length?' · '+state.queue.length:'')
   document.body.dataset.theme=state.options.theme
   showAdventure(state,data,historyRows,hourly)
   renderHunts(state,data,page==='hunts')
+  showFieldGain(pendingGain)
+  pendingGain=null
+  if(page==='city') drawCity(state,data)
   if(page==='inventory') drawInventory(state,data)
   if(page==='equipment') drawEquipment(state,data)
   if(page==='journal') journal(state,data)
+  paintTimers(state.remainder)
   dirty=false
 }
 function menu(open) {
@@ -1277,15 +4110,19 @@ function menu(open) {
   el('shade').hidden=!open
   el('menu').setAttribute('aria-expanded',String(open))
 }
-function go(next) {
+function go(next,stall) {
   if(next==='back') next=lastSkill
-  if(next==='home'||next==='hunts') lastSkill=next
+  if(next==='cooking')openKitchen(state,data)
+  if(next==='smithing')openForge(state,data)
+  if(next==='fishing')openFishing(state,data)
+  if(next==='mining')openMine(state,data)
+  if(next==='cooking'||next==='fishing'||next==='smithing'||next==='mining'||next==='home'||next==='hunts') lastSkill=next
   page=next
   document.body.dataset.page=page
   menu(false)
-  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes']) el(key).hidden=key!==page
+  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city','cooking','fishing','mining','smithing','dungeons']) el(key).hidden=key!==page
   for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page)
-  if(page==='classes')classPicker(state,data)
+  if(page==='city')openCity(data,stall)
   if(page==='settings') settings(state)
   render()
   window.scrollTo(0,0)
@@ -1294,7 +4131,7 @@ function save(manual=false) {
   if(blocked) return false
   lastSave=Date.now()
   try {
-    const current=localStorage.getItem(SAVE_KEY)
+    const current=localStorage.getItem(saveKey)
     if(current!==rawSave) {
       blocked=true
       el('saved').textContent='Another tab changed this save'
@@ -1302,7 +4139,7 @@ function save(manual=false) {
       return false
     }
     const payload=JSON.stringify(state)
-    localStorage.setItem(SAVE_KEY,payload)
+    localStorage.setItem(saveKey,payload)
     rawSave=payload
     el('saved').dataset.warning='false'
     el('saved').textContent='Saved · '+new Date(lastSave).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})
@@ -1327,11 +4164,13 @@ function resume(now) {
 }
 function load(next) {
   resetInventory()
+  clearTools();pace.reset()
   state=next
   historyRows=[]
   game=createGame(state,data,bus)
   selectMap(false)
-  go(state.active&&!data.actions[state.active].foe&&state.zone?'home':'hunts')
+  if(data.actions[state.active]?.region){selectMap(true,data.actions[state.active].region,'work');go('hunts')}
+  else go(data.actions[state.active]?.skill==='fishing'?'fishing':data.actions[state.active]?.inputs?data.actions[state.active].skill:data.actions[state.active]?.skill==='mining'?'mining':state.active&&!data.actions[state.active].foe&&state.zone?'home':'hunts')
   if(!state.role)go('classes')
   resume(Date.now())
 }
@@ -1340,14 +4179,21 @@ function step() {
   const now=Date.now()
   // Treat long browser stalls (such as system sleep) like a closed tab.
   if(now-lastFrame>=60000) { resume(now); return }
+  const wasRunning=state.running
+  const second=Math.floor(now/1000)!==Math.floor(lastFrame/1000)
   if(now>lastFrame) game.advance(now-lastFrame)
+  if(second&&state.running&&!dirty)pace.draw(state,data)
   state.savedAt=lastFrame=now
   if(dirty) render()
   else if(state.running){updateTimer(state,data);if(page==='hunts')updateFight(state,data)}
-  if(now-lastSave>=state.options.autosave*1000) save()
+  if(wasRunning&&!state.running || now-lastSave>=state.options.autosave*1000) save()
 }
 function frame() {
-  if(!hidden && !blocked && Date.now()-lastFrame>=50) step()
+  if(!hidden&&!blocked){
+    const now=Date.now()
+    if(now-lastFrame+(state.running?state.remainder:0)>=balance.tick)step()
+    if(state.running)paintTimers(state.remainder+Math.max(0,now-lastFrame))
+  }
   requestAnimationFrame(frame)
 }
 function suspend() {
@@ -1359,8 +4205,22 @@ function suspend() {
 function wake() {
   if(hidden && !blocked && !document.hidden) resume(Date.now())
 }
+bus.on('food',()=>{dirty=true})
+bus.on('defeat',()=>{
+  dirty=true
+  if(!recovering)toast('Defeated · Combat stopped. Loot kept.')
+})
+bus.on('room',()=>{dirty=true})
 bus.on('reward',result=>{
+  if(!recovering&&page==='hunts'&&data.actions[result.id].foe)pendingGain=result
+  result.readyQuest=newlyReady(state,data,result)
   if(!recovering){
+    if(result.sighting)toast('Rare tracks · '+result.sighting+' awaits in World Zones')
+    if(result.readyQuest)toast('Quest ready · '+result.readyQuest)
+    if(result.overflow)toast('Bag full · Loot saved in Inventory overflow')
+    if(result.masteryLevel)toast(result.path+' mastery '+result.masteryLevel+' reached!')
+    if(result.classLevel)toast(result.className+' level '+result.classLevel+' · Visit Highmere for training')
+    if(result.trialReady)toast('Trial complete · Return to the Training Quarter')
     const drops=Object.keys(result.items).filter(id=>data.items[id].rarity>=2).sort((a,b)=>data.items[b].rarity-data.items[a].rarity)
     if(drops.length){
       const best=data.items[drops[0]]
@@ -1372,21 +4232,82 @@ bus.on('reward',result=>{
   dirty=true
 })
 bus.on('level',({skill,rank})=>{ if(!recovering){
-  const unlocked=Object.values(data.actions).find(a=>a.skill===skill&&a.foe?.level===rank)
-  toast(data.skills[skill].name+' level '+rank+' reached!'+(unlocked?' New hunt · '+data.zones[unlocked.zone].name+' · '+unlocked.foe.name:''))
+  const unlocked=Object.values(data.actions).filter(a=>a.rooms?a.gate===skill&&a.required===rank:a.skill===skill&&(a.foe?.level??a.level)===rank)
+  toast(data.skills[skill].name+' level '+rank+' reached!'+(unlocked.length?' Unlocked · '+unlocked.map(a=>a.rooms?a.name:a.foe?.name||a.name).join(' & '):''))
 } })
 bus.on('change',()=>{save();render()})
 
 function toggleAction(id) {
   if(state.active===id && state.running) game.pause()
-  else game.choose(id)
+  else if(game.choose(id)===false)toast('Check your materials and skill level.')
+}
+const testKey=SAVE_KEY+'.test'
+let saveKey=SAVE_KEY,undoEdit=null
+function debugCommand(name){
+  const testing=saveKey===testKey
+  try{
+    const previousTest=localStorage.getItem(testKey)
+    const panel=message=>debugPanel(state,data,saveKey===testKey,!!previousTest,!!undoEdit,message)
+    if(name==='debug')return panel()
+    if(!testing && name==='debug-copy' && previousTest)
+      return modal('Replace test copy?','<p>This replaces your previous test progress with a fresh copy of the main save.</p><div class="buttons"><button data-close>Cancel</button><button class="danger" data-command="debug-replace">Replace test copy</button></div>')
+    if((!testing && ['debug-copy','debug-replace','debug-resume'].includes(name)) || (testing && name==='debug-exit')){
+      if(!save(true))return
+      const destination=testing?SAVE_KEY:testKey
+      const stored=localStorage.getItem(destination)
+      const copy=name==='debug-copy'||name==='debug-replace'
+      const next=restore(copy?rawSave:stored,data)
+      if(copy)localStorage.setItem(destination,rawSave)
+      saveKey=destination
+      rawSave=copy?rawSave:stored
+      undoEdit=null
+      el('debugBadge').hidden=saveKey!==testKey
+      el('dialog').close()
+      load(next)
+      if(!testing && !blocked && !el('dialog').open)panel()
+      return
+    }
+    if(!testing)return
+    const key=name.slice(6)
+    const {next,message}=key==='undo'
+      ?{next:restore(undoEdit,data),message:'Restored the moment before your last edit'}
+      :debugEdit(state,data,key,Number(el('dbg-'+key).value),el('dbg-item').value)
+    const before=state
+    next.savedAt=Date.now()
+    state=next
+    if(!save()){
+      state=before
+      if(!blocked)el('debugReport').textContent='Storage unavailable. Edit cancelled.'
+      return
+    }
+    undoEdit=key==='undo'?null:JSON.stringify(before)
+    game=createGame(state,data,bus)
+    lastFrame=next.savedAt
+    historyRows=[]
+    go(page)
+    panel(message)
+  }catch(err){
+    if(testing)el('debugReport').textContent=err.message
+    else modal('Debug console','<p>Unable to load the test save. Check browser storage or replace the test copy.</p>')
+  }
 }
 async function command(name) {
-  if(name==='guide'&&page==='classes')return modal('Class guide','<p>Single-target specialists strike one foe for extra damage. Area specialists open with a hit against every living enemy in a pack. Their special replaces the first basic attack after each cooldown.</p><p>Choose Solo or Pack ×3 in combat. Each surviving enemy attacks on the same beat. You earn rewards per kill and heal after the whole pack falls.</p><p>All classes share equipment bonuses. Rangers use equipped bow speed and damage. Vanguards and Arcanists bring their own sword or staff.</p><button class="primary wide" data-close>Got it</button>')
-  if(name==='guide'&&(page==='inventory'||page==='equipment'))return modal('Equipment guide','<p>Each enemy rolls for gear when it falls. Open Loot table in combat or the zone browser for exact odds. Extra copies stack in your inventory. Select any slot to see its source or equip a matching item. Swapping puts the old item back in your inventory.</p><p>Each point of Agility adds 1 attack damage and 0.5 percentage points to critical chance. Stamina grants 10 health per point. Armour reduces incoming damage by up to 75%.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='stats'||name==='unlocks')return skillReport(state,data,hudSkillKey(),name)
+  if(name==='provisions')return go('city','goods')
+  if(name.startsWith('debug'))return debugCommand(name)
+  if(name==="patches")return patchNotes(data)
+  if(name==='guide'&&page==='dungeons')return modal('Dungeons','<p>Train Adventuring to unlock dungeons. Combat XP per clear scales with the level gap to the final boss. Your Combat level and equipment determine your strength inside. Each regular room has three enemies. The final boss fights alone.</p><p>Every clear gives a chest. Pausing keeps your place, while defeat or switching activities resets the run.</p>')
+  if(name==='meals')return mealPicker(state,data)
+  if(name==='guide'&&page==='cooking')return modal('Cooking guide','<p>Catch fish or hunt wolves, boars, bears and lizards. Each recipe repeats until supplies run out. Mastery adds a chance for a second serving.</p><p>Equip a dish for manual and automatic eating. Trail rations take over when meals run out. Well Fed adds damage to successful hits for two minutes of combat. Another buff meal replaces the bonus and refreshes the timer. Defeat clears it.</p><p>Check Specials for recipes from Mira, the Trading Post and Red Jack.</p>')
+  if(name==='guide'&&page==='fishing')return modal('Fishing guide','<p>Pick a species and cast your line. Each cast catches one fish, even offline. Master each species at 25, 100, 250, 500 and 1,000 casts for a better chance at a second fish.</p><p>Pack fish into trail rations for combat or sell them and any moon pearls at Highmere’s Trading Post. Previewing a different fish leaves your current activity running.</p>')
+  if(name==='guide'&&page==='smithing')return modal('Blacksmithing guide','<p>Gather ore through Mining. The Trading Post buys your ore. Smelt two ore into a bar. Combine one copper and one tin bar for bronze. Each craft spends materials only when complete.</p><p>Equipment quality improves after 10, 30, 75, 150 and 300 crafts of that recipe. Special plans from Rimefang, Brasshide and Varrok unlock permanent recipes with fixed quality.</p><p>Find fox brushes and bear hides in Briarwood Vale, and barbs and scales in Redstone Reach.</p>')
+  if(name==='guide'&&lastSkill==='mining'&&page==='mining')return modal('Mining guide','<p>Preview a vein and press Mine to switch activities. Each swing gives ore and Mining XP. Reach level 60 to unlock Dragonstone.</p><p>Master each vein at 25, 100, 250, 500 and 1,000 swings. Each rank adds 5% double ore. Gems and Pebble roll separately from double ore, even offline.</p><p>Sell ore and gems at the Trading Post. Upgrade your permanent pickaxe at Ember & Anvil.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='guide'&&page==='city')return modal(data.city.name+' market','<p>Open Quests to meet both keepers. Talk to them to accept a quest and return for your reward. Only actions after acceptance count, including offline progress. Finish The Last Cart Home to start either road. Region seals count all past hunts as well as story chapters. Claim each seal once in World Zones.</p><p>Choose the smith for equipment or the trading post for materials. Select Buy or Sell, set a quantity and choose an item. Max uses your available coins or bag count. Rare and higher sales and bulk trades always ask for confirmation. Hunting and training continue while you shop.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='guide'&&page==='classes')return modal('Class guide','<p>Single-target specialists strike one foe for extra damage. Area specialists open with a hit against every living enemy in a pack. Their special replaces the first basic attack after each cooldown.</p><p>Choose Solo or Pack ×3 in combat. Each surviving enemy attacks on the same beat. You earn rewards per kill and heal after the whole pack falls.</p><p>All classes share equipment bonuses. Rangers use bows, Vanguards use melee weapons and Arcanists use staves. Each Strength adds 1 Vanguard damage. Class-only items return to inventory or overflow when changing class.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='guide'&&(page==='inventory'||page==='equipment'))return modal('Equipment guide','<p>World enemies roll for gear individually. Dungeons award one piece per completed run. Open Loot table in combat or the zone browser for exact odds. Extra copies stack in your inventory. Select any slot to see its source or equip a matching item. Swapping puts the old item back in your inventory.</p><p>Strength adds 1 damage per point for Vanguards. Each point of Agility gives all classes 1 damage and 0.5 percentage points of critical chance, up to 25 extra percentage points. Stamina grants 10 health per point. Armour reduces incoming damage by up to 75%.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='log')return lootLog(historyRows,data,state.finds)
-  if(name==='guide'&&lastSkill==='hunts')return modal('Adventuring guide','<p>Pick a zone to hunt automatically. The blue bars show when each fighter will attack. Base odds are 85% normal hit, 5% double damage, 5% miss and 5% dodge. Agility converts some hits into critical strikes.</p><p>Every kill gives a material and a chance at one piece of gear. Drop odds stay the same on every kill, online or offline. Loot history keeps your last 12 Rare or better drops. Health refills after the encounter. Your specialization casts automatically when ready. Pack hunts have three attackers. All hunts are safe for now. Health stops at 1 HP. Select Change zone to preview new enemies. Each hunt unlocks at the enemy’s Adventuring level and stays open. Damage numbers show the full hit. DPS counts only health removed over the active hunt, including respawns. Changing activities clears the combat log.</p><p>Pause to keep your current progress. Starting a different activity resets the timer. The bottom bar estimates hourly rewards at your current level.</p><button class="primary wide" data-close>Got it</button>')
-  if(name==='guide') return modal('Wayfinding guide','<p>Start a route to repeat it automatically. Pause keeps your progress. Changing routes starts a new timer.</p><p>Scouting earns XP faster. Deliveries earn more coin. Switch to Per hour to compare the rewards for uninterrupted training.</p><p>Choose your offline time limit in Settings. Open Journal to see your completed routes and level milestones.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='guide'&&lastSkill==='hunts')return modal('Combat guide','<p>Pick a zone to hunt automatically. Combat XP is full through a five-level lead. At 6, 11 and 16 levels ahead it falls to 60%, 30% and 10%. The comparison stops at Combat 49. Your class trains separately. Loot odds stay the same. The blue bars show when each fighter will attack. Base odds are 85% normal hit, 5% critical hit, 5% miss and 5% dodge. Critical hits start at double damage. Agility converts some hits into critical strikes.</p><p>Every kill gives a material and a chance at one piece of gear. Drop odds stay the same on every kill, online or offline. Loot history keeps your last 12 Rare or better drops. Base healing restores 3% of max HP every 5 seconds and 12% after each pack, room or solo fight. Gear and talents can increase victory healing. Training another skill restores 15% every 5 seconds. Trail rations restore 35% with a 4-second cooldown. Auto cycles between 35%, 50%, 70% and Off. Food is used after a surviving hit, so a lethal attack can still kill you. Your specialization casts automatically when ready. Pack hunts have three attackers. A solo boss unlocks at the top of each zone’s level range. Boss fights repeat automatically and your pack preference returns on normal hunts. Danger labels sample one minute without food. Stronger foes deal extra damage above your Combat level. Defeat stops combat, restores full health and resets the current encounter or dungeon. Completed rewards stay yours, including offline. Select Change zone to preview new enemies. Each hunt unlocks at the enemy’s Combat level and stays open. Damage numbers show the full hit. DPS counts only health removed over the active hunt, including respawns. Changing activities clears the combat log.</p><p>Pause to keep your current progress. Starting a different activity resets the timer. The bottom bar estimates hourly rewards at your current level.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='guide') return modal('Adventuring guide','<p>At Adventuring 10, enter Hollowdeep Mine below the routes. At Adventuring 20, enter The Sunken Belfry in Blackreed Fen. Each pack has three enemies. Defeat the solo boss for a chest and Combat XP. Pausing keeps the room. Switching activities ends the run.</p><p>Start a route to repeat it automatically. Pause keeps your progress. Changing routes starts a new timer.</p><p>Scouting earns XP faster. Deliveries earn more coin. Switch to Per hour to compare the rewards for uninterrupted training.</p><p>Choose your offline time limit in Settings. Open Journal to see your completed routes and level milestones.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='reload') return location.reload()
   if(name==='export') return exportBox(encodeSave(state))
   if(name==='import') return importBox()
@@ -1407,6 +4328,7 @@ async function command(name) {
       next=fresh(data)
     }
     el('dialog').close()
+    undoEdit=null
     load(next)
     toast(name==='apply'?'Save imported':'Progress reset')
   }
@@ -1415,26 +4337,33 @@ document.addEventListener('click',event=>{
   const b=event.target.closest('button')
   if(!b) return
   if(b.hasAttribute('data-close')) return b.closest('dialog').close()
-  if(b.dataset.job||b.dataset.size){
+  if(b.dataset.train){
     step()
     if(blocked)return
-    if(b.dataset.size){
-      if(!state.role)return go('classes')
-      game.specialize(state.role,state.job,Number(b.dataset.size))
-    }else{
-      const role=b.dataset.role,job=b.dataset.job
-      const size=role===state.role&&job===state.job?state.size:data.classes[role].jobs[job].targets
-      game.specialize(role,job,size)
-      selectMap(false)
-      go('hunts')
-    }
+    const {role,train,path}=b.dataset,first=!state.role
+    if(!first&&page!=='city')return
+    if(!game.train(role,train,path))return toast('Check the training requirements or pause combat.')
+    toast(data.classes[role].name+' · '+({learn:'Class learned',use:'Class equipped',lesson:'Technique trained',start:'Trial accepted',finish:'Specialization earned',switch:'Specialization equipped',abandon:'Trial abandoned'})[train])
+    if(first){selectMap(false);go('hunts')}
     return
+  }
+  if(b.dataset.size){
+    step()
+    if(blocked)return
+    if(!state.role)return go('classes')
+    game.specialize(state.role,state.job,Number(b.dataset.size))
+    return
+  }
+  if(b.id==='follow'&&data.actions[state.active]?.region){
+    selectMap(true,data.actions[state.active].region,'work')
+    return go('hunts')
   }
   if(b.id==='follow'){
     selectMap(false)
-    return go(state.active&&!data.actions[state.active].foe?'home':'hunts')
+    return go(data.actions[state.active]?.skill==='fishing'?'fishing':data.actions[state.active]?.inputs?data.actions[state.active].skill:data.actions[state.active]?.skill==='mining'?'mining':state.active&&!data.actions[state.active].foe?'home':'hunts')
   }
-  if(b.id==='zones'){selectMap(true);return go('hunts')}
+  if(b.dataset.pane){document.body.dataset.battlePane=b.dataset.pane;return}
+  if(b.id==='zones'||b.id==='quickMap'){selectMap(true,data.actions[state.active]?.region);return go('hunts')}
   if(b.id==='eachRate'||b.id==='hourRate'){
     hourly=b.id==='hourRate'
     el('eachRate').setAttribute('aria-pressed',String(!hourly))
@@ -1442,14 +4371,142 @@ document.addEventListener('click',event=>{
     render()
     return
   }
-  if(b.id==='menu') return menu(true)
+  if(b.id==='menu'||b.id==='quickMenu') return menu(true)
   if(b.id==='shade') return menu(false)
+  if(b.dataset.localStory){selectMap(true,b.dataset.localStory);return go('hunts')}
   if(b.dataset.page){
     if(b.dataset.page==='hunts')selectMap(false)
-    return go(b.dataset.page)
+    return go(b.dataset.page,b.dataset.stall)
   }
   step()
   if(blocked && b.dataset.command!=='reload' && b.dataset.command!=='export') return
+  if(b.dataset.pace){menu(false);return pace.report(state,data)}
+  if(b.dataset.orders)menu(false)
+  if(toolClick(b,state,data,game,()=>{save();render()}))return
+  if(b.dataset.regionTab){
+    selectMap(true,b.dataset.area,b.dataset.regionTab)
+    return render()
+  }
+  if(b.dataset.resource){
+    const id=b.dataset.resource,skill=data.actions[id].skill
+    go(skill)
+    if(skill==='mining')selectVein(id)
+    if(skill==='fishing')openFishing(state,data,id)
+    if(skill==='smithing')selectPattern(id)
+    return render()
+  }
+  if(b.dataset.local){
+    const id=b.dataset.local,q=data.quests[id]
+    if(q.local&&questAction(state,data,id,b.dataset.verb)){
+      selectMap(true,q.local)
+      save();render()
+      toast(b.dataset.verb==='claim'?q.title+' · +20 reputation':'Accepted · '+q.title)
+    }
+    return
+  }
+  if(b.dataset.inspect!==undefined){
+    const key=b.dataset.area
+    if(investigate(state,data,key,Number(b.dataset.inspect))){
+      save();render();toast('Hidden landmark · +20 reputation')
+    }else toast('No trace here. Read the clue again.')
+    return
+  }
+  if(b.dataset.folio){
+    menu(false)
+    return collectionBook(state,data,b.dataset.folio,b.dataset.missing==='1',b.dataset.group,Number(b.dataset.num||0))
+  }
+  if(b.dataset.best){
+    pendingOutfit=outfitPreview(state,data,b.dataset.best)
+    return
+  }
+  if(b.dataset.applyBest){
+    const mode=b.dataset.applyBest
+    if(game.manage('outfit',mode,pendingOutfit)){
+      el('dialog').close()
+      toast('Equipment updated')
+    }else pendingOutfit=outfitPreview(state,data,mode)
+    return
+  }
+  if(b.dataset.respec!==undefined)return modal('Reset talents?', '<p>Spend 5 silver to refund all points on your active path? Mastery and other builds stay intact.</p><div class="buttons"><button data-close>Cancel</button><button data-talent="-1">Reset talents</button></div>')
+  if(b.dataset.talent!==undefined){
+    const i=Number(b.dataset.talent)
+    if(i===-1)el('dialog').close()
+    if(page==='mastery')toast(game.manage('talent',i)?(i===-1?'Talent points refunded':'Talent improved'):'Check your points and pause combat.')
+    return
+  }
+  if(b.dataset.buyBag!==undefined&&page==='city'){
+    toast(game.manage('bag',Number(b.dataset.buyBag))?'Bag equipped · Inventory expanded':'Check your balance.')
+    return
+  }
+  if(b.dataset.collect&&page==='inventory'){
+    toast(game.manage('collect',b.dataset.collect)?'Stack collected':'Free an inventory slot first.')
+    return
+  }
+  if(b.dataset.pauseTraining!==undefined)return game.pause()
+  if(b.dataset.dish){openKitchen(state,data,b.dataset.dish);return render()}
+  if(b.dataset.food){
+    const id=b.dataset.food
+    if(id==='ration'||(data.items[id]?.heal&&state.items[id])){
+      state.food=id
+      if(el('dialog').open)el('dialog').close()
+      save();render();toast('Equipped · '+data.items[id].name)
+    }
+    return
+  }
+  if(b.dataset.shoal){openFishing(state,data,b.dataset.shoal);return render()}
+  if(b.dataset.packFish){
+    const amount=packFish(state,data,b.dataset.packFish)
+    if(amount){save();render();toast('Trail rations +'+amount)}
+    return
+  }
+  if(b.dataset.sealZone){
+    const key=b.dataset.sealZone
+    if(page==='hunts'&&claimRegion(state,data,key)){
+      save()
+      selectMap(true,key)
+      render()
+      toast(data.zones[key].name+' · Seal earned!')
+    }
+    return
+  }
+  if(b.dataset.objective){
+    const target=data.quests[b.dataset.objective].actions[0]
+    if(data.actions[target].foe){
+      const ids=data.quests[b.dataset.objective].actions
+      const here=ids.find(k=>data.actions[k].zone===state.zone)
+      selectMap(true,data.actions[here||target].zone,'hunts')
+      return go('hunts')
+    }
+    go('mining')
+    selectVein(target)
+    return render()
+  }
+  if(b.dataset.quest){
+    const {quest,verb}=b.dataset
+    if(page==='city'&&questAction(state,data,quest,verb)){
+      const q=data.quests[quest]
+      save()
+      go('city',b.dataset.board?'quests':q.vendor)
+      toast((verb==='accept'?'Quest accepted · ':'Reward collected · ')+q.title)
+    }
+    return
+  }
+  if(b.id==='eat')return game.eat()
+  if(b.id==='autoEat'){
+    const choices=balance.eatAt
+    state.autoEat=choices[(choices.indexOf(state.autoEat)+1)%choices.length]
+    save()
+    render()
+    return
+  }
+  if(b.dataset.pattern){selectPattern(b.dataset.pattern);render();return}
+  if(b.dataset.vein){selectVein(b.dataset.vein);render();return}
+  if(b.dataset.upgrade){if(game.upgradePick(Number(b.dataset.upgrade)))toast('Pickaxe upgraded and equipped');return}
+  if(page==='hunts'&&b.dataset.slot){
+    inventoryClick(b,game)
+    return go('equipment')
+  }
+  if(page==='city'&&cityClick(b,state,data,game))return
   if(page==='equipment'||page==='inventory'){
     const result=inventoryClick(b,game)
     if(result){
@@ -1460,17 +4517,23 @@ document.addEventListener('click',event=>{
   }
   if(b.dataset.command){menu(false);return command(b.dataset.command)}
   if(b.id==='saveNow'||b.id==='saveMobile'){menu(false);return save(true)}
-  if(b.dataset.loot)return lootTable(data,b.dataset.loot)
-  if(b.dataset.preview){selectMap(true,b.dataset.preview);render();return}
+  if(b.dataset.book){menu(false);return gearBook(state,data,b.dataset.book==='sets')}
+  if(b.dataset.loot)return lootTable(data,b.dataset.loot,state,b.dataset.codex)
+  if(b.dataset.preview){selectMap(true,b.dataset.preview);return page==='hunts'?render():go('hunts')}
   if(b.id==='map'){selectMap(true);render();window.scrollTo(0,0);return}
   if(b.id==='returnFight'){selectMap(false);render();window.scrollTo(0,0);return}
   if(b.dataset.hunt){
     if(!state.role)return go('classes')
     selectMap(false)
     if(b.dataset.hunt===state.active && state.running) render()
-    else game.choose(b.dataset.hunt)
+    else if(game.choose(b.dataset.hunt)===false)return
+    if(page!=='hunts')go('hunts')
     window.scrollTo(0,0)
     return
+  }
+  if((b.id==='fightToggle'&&data.actions[state.target]?.foe?.rare||b.id==='pause'&&data.actions[state.active]?.foe?.rare)&&state.tracks[state.zone]!==-1){
+    selectMap(true,state.zone,'work')
+    return go('hunts')
   }
   if(b.id==='fightToggle') return !state.role&&!state.running?go('classes'):toggleAction(state.target)
   if(b.id==='pause') return toggleAction(state.active)
@@ -1480,7 +4543,7 @@ document.addEventListener('keydown',e=>{
   if(el('dialog').open)return
   if(e.key==='Escape'){
     if(el('rail').classList.contains('open'))menu(false)
-    else if(page==='classes'||page==='journal'||page==='settings'||page==='equipment'||page==='inventory')go('back')
+    else if(page==='dungeons'||page==='city'||page==='classes'||page==='journal'||page==='settings'||page==='equipment'||page==='inventory')go('back')
     else if(page==='hunts'&&state.zone){selectMap(false);render()}
   }
   if(e.code==='Space' && !e.repeat && page==='hunts' && state.zone && el('fightToggle') && e.target===document.body && !blocked){
@@ -1490,12 +4553,14 @@ document.addEventListener('keydown',e=>{
   }
 })
 document.addEventListener('input',e=>{
+  if(e.target.id==='dbg-search')return debugFilter(state,data,e.target.value)
   if(e.target.id==='searchBag'||e.target.id==='orderBag'){
     inventoryFilter(e.target)
     drawInventory(state,data)
   }
 })
 document.addEventListener('change',e=>{
+  orderSelect(e.target,state,data)
   const field=e.target.dataset.option
   if(!field || blocked) return
   step()
@@ -1514,7 +4579,7 @@ el('nav').innerHTML=navigation(data)
 el('routes').innerHTML=routeCards(data)
 el('zone').innerHTML=data.zone
 el('skill').textContent=Object.values(data.skills)[0].name
-try {rawSave=localStorage.getItem(SAVE_KEY)} catch { /* Leave export available. */ }
+try {rawSave=localStorage.getItem(saveKey)} catch { /* Leave export available. */ }
 let initial
 try {initial=rawSave===null?fresh(data):restore(rawSave,data)}
 catch {

@@ -1,0 +1,69 @@
+#mining{margin-left:var(--rail);padding:clamp(12px,3vh,36px) 2vw}
+.mineLayout{display:grid;grid-template-columns:1.13fr 1fr;gap:18px;align-items:start;max-width:1180px;margin:18px auto}
+.mineLayout section{background:var(--base);overflow:hidden}
+.mineTitle,.mineInfo{padding:14px 18px}
+.mineLayout h2{color:var(--gold);font-size:21px}
+.veins{display:grid;grid-template-columns:1fr 1fr;padding:0 10px 10px;gap:6px}
+.veins button{justify-content:start;padding:9px 7px;text-align:left;background:var(--box);min-height:77px;gap:7px}
+.veins button>small{margin-left:auto;white-space:nowrap;display:flex;align-items:center;gap:4px}
+.veins small,.mineInfo small,.pickShop small{font-size:14px;font-weight:400;color:var(--dim);display:block}
+.veins button[aria-pressed=true]{color:var(--gold);background:linear-gradient(100deg,#98703b55,var(--box));border-color:var(--gold);box-shadow:inset 3px 0 var(--gold)}
+.mineScene{aspect-ratio:2;position:relative;isolation:isolate}
+.mineScene:before{content:'';position:absolute;inset:0;background:url(../art/mine.png) center/cover;z-index:-1}
+.district1:before{filter:hue-rotate(160deg)}
+.district2:before{filter:hue-rotate(65deg)}
+.district3:before{filter:hue-rotate(185deg) saturate(1.6)}
+.mineScene img{position:absolute;height:55%;width:auto;bottom:19%;left:50%;transform:translateX(-50%);filter:drop-shadow(0 5px 2px #0009)}
+.mineScene h2{position:absolute;bottom:0;width:100%;text-align:center;background:linear-gradient(transparent,#090708ee);padding:18px 0 7px;color:#ffedc8;text-shadow:0 2px 3px black}
+.mineInfo{display:grid;gap:10px}
+.mineInfo .between span,.finds span,.pickShop{display:flex;align-items:center;gap:6px}
+.mineInfo .wide{margin:0 0 6px;padding:11px}
+.mineInfo button:disabled,.pickShop button:disabled{opacity:.62;cursor:not-allowed}
+.mineInfo .track{height:11px}
+.mineInfo #mineFill{background:linear-gradient(#41ece2,#07848e)}
+.finds{padding:10px 0;border-block:1px solid var(--line);display:flex;gap:8px;justify-content:space-between;font-size:14px;flex-wrap:wrap}
+.finds b,.pickShop b{color:var(--gold)}
+.pickShop{padding:10px 16px;gap:12px;background:var(--box);flex-wrap:wrap;border-bottom:1px solid var(--trim)}
+.pickShop button{margin-left:auto}
+@media(max-width:1130px){.veins{grid-template-columns:1fr;max-height:62vh;overflow:auto}.mineLayout{grid-template-columns:1fr 1.65fr}.veins button{min-height:65px}}
+@media(max-width:720px){.mineLayout{display:flex;flex-direction:column;gap:10px}.mineLayout section{width:100%}.veins{display:flex;overflow:auto}.veins button{flex:none;min-height:55px}.veins img{width:34px;height:34px}.mineTitle,.mineInfo{padding:10px}.mineLayout h2{font-size:18px}.mineInfo{font-size:14px}.mineInfo .between{flex-wrap:wrap}.mineScene{max-height:180px;width:100%}}
+.mineScene .mole img{left:73%;height:23%;bottom:18%}
+@media(min-width:1111px){.pages>div:first-child{grid-row:span 2}.pages>div:first-child .records{max-height:76vh;overflow:auto}.pages>div:last-child{grid-column:2/-1}}
+#smithing{margin-left:var(--rail);padding:clamp(12px,3vh,36px) 2vw}
+.forgeTabs{display:flex;gap:4px;padding:0 10px 12px}
+.forgeTabs button{flex:1;padding:8px 3px;font-size:clamp(13px,1vw,16px)}
+.forgeTabs [aria-pressed=true]{color:var(--gold);border-color:var(--gold);background:#94633744}
+#forgeList{max-height:61vh;overflow:auto}
+#forgeList button>span{flex:1}
+.anvilScene{text-align:center;background:radial-gradient(ellipse at bottom,#aa561862,transparent 75%),var(--box);padding:14px;border-bottom:1px solid var(--trim)}
+.anvilScene h2{margin:4px auto}
+#smithFill{width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(#ffdb74,#d56516)}
+#smithing .short{color:var(--red)}
+#smithing svg{flex-shrink:0}
+#smithing .mineInfo .between{flex-wrap:wrap}
+.anvilScene>svg{margin:0 auto}
+#fishing{margin-left:var(--rail);padding:clamp(12px,3vh,36px) 2vw}
+#waters{max-height:68vh;overflow:auto;scrollbar-color:var(--trim) var(--box)}
+#waters h3{grid-column:1/-1;color:var(--gold);font:600 16px Georgia,serif;padding:8px 4px;border-bottom:1px solid var(--trim)}
+#waters button{min-height:60px;font-size:15px}
+#waters svg{flex:none}
+.fishScene{--surface:#599788;--deep:#133842;display:grid;place-items:center;position:relative;background:linear-gradient(var(--surface),var(--deep));isolation:isolate;padding:12px 0}
+.water1{--surface:#538ea1;--deep:#152e43}.water2{--surface:#d08c59;--deep:#52313c}.water3{--surface:#99cede;--deep:#254266}.water4{--surface:#615998;--deep:#16172e}
+.fishScene:before{content:'';position:absolute;inset:0;z-index:-1;background:repeating-linear-gradient(0deg,#05152518 0 4px,transparent 4px 16px),radial-gradient(ellipse at 50% 30%,#fff2,transparent 60%)}
+.fishScene svg{filter:drop-shadow(0 6px 0 #0003)}
+.fishScene h2{color:#fff1cf;text-shadow:0 2px #142334}
+#fishFill{background:linear-gradient(#6de5db,#168091)}
+@media(max-width:720px){#waters h3{display:none}.fishScene svg{height:95px}}
+#cooking{margin-left:var(--rail);padding:16px 2vw}
+.hearth{background:radial-gradient(ellipse at bottom,#844424,#271915 85%);border-bottom:1px solid var(--trim);text-align:center;padding:12px}
+.hearth svg{display:block;margin:0 auto;filter:drop-shadow(0 5px 0 #0005)}
+.hearth h2{margin:5px}
+.hearth span{color:#ffe7bd;font-size:14px}
+#cookFill{background:linear-gradient(#ffce65,#b94717)}
+#cookList{max-height:65vh;overflow:auto}
+#cookList svg,.mealChoices svg{flex:none}
+.mealChoices{display:grid;gap:4px;max-height:55vh;overflow:auto}
+.mealChoices button{gap:10px;justify-content:start;text-align:left;padding:9px}
+.mealChoices small{display:block;color:var(--dim)}
+.mealChoices button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
+#rationCount{overflow-wrap:anywhere;white-space:normal}

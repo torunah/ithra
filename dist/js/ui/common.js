@@ -1,4 +1,4 @@
-import { gearIcon } from './gearIcons.js'
+import { gearIcon,armoryGlyph } from './gearIcons.js'
 import { splitCoins } from '../core/formulas.js'
 
 export const el=id=>document.getElementById(id)
@@ -22,10 +22,21 @@ const shapes={
   pin:'M12 22S4 14 4 9a8 8 0 1 1 16 0q0 5-8 13ZM12 6a3 3 0 1 0 .01 0',
   x:'M5 5l14 14M5 19 19 5'
 }
+import { fishSprite } from './fishSprite.js'
+import { dishSprite } from './dishes.js'
+const emblems = ['adventuring','world','dungeons','wayfinding','mining','fishing','cooking','smithing','inventory','equipment','city','quest','trophy','book','gem','settings']
 export function icon(name,size=20) {
+  const pos = name?.startsWith('ui-') ? emblems.indexOf(name.slice(3)) : -1
+  if(pos>=0) return `<span aria-hidden="true" class="emblem38" style="width:${size}px;height:${size}px;background-position:${pos%4*100/3}% ${Math.floor(pos/4)*100/3}%"></span>`
+  if(name?.startsWith('dish-'))return dishSprite(name.slice(5),size)
+  if(name?.startsWith('fish-'))return fishSprite(name.slice(5),size)
+  if(name?.startsWith('bar-')){
+    const metal=({1:'#e78d50',5:'#a2abb9',6:'#ba7539',10:'#768192',15:'#dce4ef',20:'#ffc744',25:'#75d1cd',30:'#a3ddff',35:'#7ac080',40:'#806f8f',45:'#b45f75',50:'#c897ef',55:'#56bdff',60:'#ff694c'})[name.slice(4)]
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" shape-rendering="crispEdges"><path fill="${metal}" stroke="#161321" d="M1 14 4 9 15 4 21 6 23 12 10 20 1 17Z"/><path fill="#fff7" d="M4 9 15 5 20 6 10 11Z"/><path fill="#21133277" d="M10 12 20 7 22 12 10 19Z"/></svg>`
+  }
   if(name?.endsWith('.png'))return `<img class="pixel" width="${size}" height="${size}" alt="" src="art/${name}">`
-  if(name?.startsWith('gear-')){const item=globalThis.IthraData.items[name.slice(5)];return gearIcon(item.slot,item.rarity,size)}
-  if(['compass','book','bag','pick','helm','shop','star','scroll','seal','pelt','tusk'].includes(name))
+  if(name?.startsWith('gear-')){const item=globalThis.IthraData.items[name.slice(5)];return armoryGlyph(name.slice(5),size)||gearIcon(item.slot,item.rarity,size)}
+  if(['compass','book','bag','pick','anvil','helm','shop','star','scroll','seal','pelt','tusk'].includes(name))
     return `<img class="pixel" width="${size}" height="${size}" alt="" src="art/${name}.png">`
 
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${name==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="${name==='pause'?3:1.6}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${shapes[name]||shapes.star}"/></svg>`

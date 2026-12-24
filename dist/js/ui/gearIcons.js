@@ -22,3 +22,48 @@ export function gearIcon(type,rarity=0,size=40){
   ][rarity]||['#c3521f','#ffb256','#fff5a9']
   return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" stroke="#181411" stroke-linejoin="round"><path fill="${body}" stroke-width="2.4" d="${base}"/><path fill="${light}" stroke="none" d="${face}"/><path fill="${metal}" stroke-width="1.4" d="${trim}"/></svg>`
 }
+
+const armoryGlyphs={
+  knellHammer:[
+    '.......kkk......','......kgwgk.....','.....kgwwggkk...','....kgggggrgdk..',
+    '....kkgrragrrdk.','.....kkgabagrdkk','......kkgagrrdgk','.....kgrkgrrdggk',
+    '....kgrk.kkdggk.','...kgrk....kkk..','..kgrk..........','.kgrk...........',
+    'kggk............','kbk.............','kk..............','................'],
+  tideStaff:[
+    '..........k..kk.','.........kgkkbk.','.........kgkbwk.','.........krkbbkk',
+    '.........kgkakgk','........kggggrk.','.......kgrkkk...','......kbak......',
+    '.....kgrk.......','....kgrk........','...kbak.........','..kgrk..........',
+    '.kgrk...........','kggk............','kbk.............','kk..............'],
+  reedBow:[
+    '...kk...........','...kgkk.........','...kbgdkk.......','...kkaggrk......',
+    '...k.kkrggkk....','...k...kkrrgkk..','...k.....kgbbk..','...k......kagkk.',
+    '...k.....kgbbk..','...k...kkrrgkk..','...k.kkrggkk....','...kkaggrk......',
+    '...kbgdkk.......','...kgkk.........','...kk...........','................'],
+
+  spellstaff:[
+    '..........kk....','.........kgwk...','........kbwwbk..','.......kgbaabgk.',
+    '.......kgbbbbgk.','........kgbbgk..','.......kkgggk...','......kgdkkk....',
+    '.....kgrk.......','....kgrk........','...kgrk.........','..kgrk..........',
+    '.kgrk...........','kggk............','kgk.............','.k..............'],
+  oathsteel:[
+    '.............kk.','............kwk.','...........kwbk.','..........kwbak.',
+    '.........kwbak..','........kwbak...','...kk..kwbak....','...kgkkwbak.....',
+    '....kggbak......','.....kggkk......','....krkgggk.....','...krk.kkgk.....',
+    '..krk....kk.....','.kgk............','.kk.............','................'],
+  thornshot:[
+    '....kkkk........','...kggddkk......','....kkgrrdk..kkk','......kkgrdk.kwk',
+    '........kgrkkgbk','.........kgggkk.','.........kggrk..','........kgkkgk..',
+    '.......kgk.krdk.','......kgk..krdk.','...kkkgk...kgdk.','..kbbgk....kgk..',
+    '.kbagbk...kgk...','kakkkbk..kgk....','kk..kk..kkk.....','................']
+}
+export function armoryGlyph(id,size){
+  const grid=armoryGlyphs[id]
+  if(!grid)return ''
+  const colors={k:'#100e18',g:'#f8c667',r:'#ae6035',d:'#713128',w:'#fffded',a:'#436fbc',b:'#89e4ff'}
+  if(['knellHammer','tideStaff','reedBow'].includes(id))Object.assign(colors,{a:'#16838c',b:'#69ffe1'})
+  return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${Object.entries(colors).map(([key,color])=>{
+    let path=''
+    grid.forEach((row,y)=>[...row].forEach((v,x)=>{if(v===key)path+='M'+x+' '+y+'h1v1h-1Z'}))
+    return `<path fill="${color}" d="${path}"/>`
+  }).join('')}</svg>`
+}

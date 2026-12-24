@@ -1,10 +1,9 @@
 :root{
  --head:68px;--foot:47px;--rail:60px;--field:calc(100dvh - var(--head) - var(--foot));
- --base:#191815;--bg:#101413;--box:#26241fed;--soft:#383631;--ink:#fff8e4;--dim:#c7c1af;--line:#ffffff20;
+ --base:#191815;--bg:#30261e;--box:#26241fed;--soft:#383631;--ink:#fff8e4;--dim:#c7c1af;--line:#ffffff20;
  --trim:#856c40;--gold:#ffda8c;--teal:#8ce4a2;--shadow:#0007
 }
 body{background:var(--bg);font-family:'Segoe UI',Arial,sans-serif}
-body:before{content:'';position:fixed;inset:0;background:linear-gradient(#071115aa,#0b171b85 50%,#060909cc),url(../art/vale.png) center/cover;z-index:-1}
 .pixel,.brand img{image-rendering:pixelated}
 header,footer,#rail,.dock,.toolbar{
  color:var(--ink);background:linear-gradient(#ffffff08,transparent),var(--base);

@@ -1,18 +1,32 @@
-import { balance, fightStats, rollHit, rewards, duration } from '../core/formulas.js'
+import { combatGain, masteryGoal,masteryLevel,technique,readyFood,foodHealing,balance, fightStats, rollHit, rewards, duration } from '../core/formulas.js'
+
+// A boss is always alone. Preserve the player's pack preference for the next hunt.
+export function encounterSize(action,preferred,room=0){
+  if(action?.rooms)return action.rooms[room].boss?1:3
+  return action?.foe?.boss||action?.foe?.rare ? 1 : preferred
+}
 
 export function newHunt(size=1){
-  return {enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,log:[]}
+  return {foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,log:[]}
 }
 // A pack attacks together. Each living creature rolls its own hit and takes damage separately.
 function strike(s,foe,stats,outgoing,ability){
   const h=s.hunt
+  let variant=0,extra=0
+  if(ability){
+    const wound=[h.wounds,...h.others].find(n=>n<foe.health)
+    if(ability.mastery>=10&&wound===0)variant=1
+    else if(ability.mastery>=40&&wound>=foe.health/2)variant=2
+  }
   let amount=0,actual=0,targets=0,kills=0,kind='Miss'
   for(let i=0;i<=h.others.length;i++){
     const wound=i?h.others[i-1]:h.wounds
     if(wound===foe.health)continue
     if(outgoing && targets>=(ability?.targets||1))break
     targets++
-    const hit=rollHit(s,stats,outgoing,ability?.damage)
+    const hit=rollHit(s,stats,outgoing,ability?ability.damage+[0,15,30][variant]:100)
+    extra+=hit.extra||0
+    if(outgoing&&s.fed&&hit.amount)hit.amount+=s.power
     if(kind!=='Critical'&&(hit.amount||!amount))kind=hit.kind
     amount+=hit.amount
     if(outgoing){
@@ -22,46 +36,101 @@ function strike(s,foe,stats,outgoing,ability){
       else h.wounds+=dealt
       if(wound+dealt===foe.health)kills++
     }else{
-      // Hunts remain safe through this phase.
-      const taken=Math.min(hit.amount,Math.max(0,stats.health-1-h.injury))
+      const taken=Math.min(hit.amount,stats.health-h.injury)
       actual+=taken
       h.injury+=taken
     }
   }
   if(outgoing)h.dealt+=actual
   else h.taken+=actual
-  h.log.unshift({at:h.time,outgoing,kind,amount,actual,kill:kills>0,kills,targets,special:!!ability})
+  h.log.unshift({at:h.time,outgoing,kind,amount,actual,kill:kills>0,kills,targets,...(extra?{extra}:{}),...(variant?{variant}:{}),special:!!ability})
   if(h.log.length>6)h.log.pop()
   return kills
 }
-function passTime(h,ms){
+export function eatRation(s,health,data){
+  const h=s.hunt
+  const id=readyFood(s,data)
+  if(!s.items[id]||!h.injury||h.foodClock||h.injury>=health)return false
+  h.injury=Math.max(0,h.injury-foodHealing(s,data,health))
+  h.foodClock=balance.foodDelay
+  s.items[id]--
+  if(data?.items[id]?.bonus){
+    s.power=data.items[id].bonus
+    s.fed=data.cooking.duration
+  }
+  return true
+}
+function autoEat(s,health,data){
+  if(s.autoEat && (health-s.hunt.injury)*100<=health*s.autoEat)eatRation(s,health,data)
+}
+function passTime(h,ms,health){
+  if(h.time%balance.regenPeriod+ms>=balance.regenPeriod)
+    h.injury=Math.max(0,h.injury-Math.ceil(health*balance.regen))
+  h.foodClock=Math.max(0,h.foodClock-ms)
   h.time+=ms
   h.cooldown=Math.max(0,h.cooldown-ms)
 }
 
 // Jump from event to event on long catch-ups. Player strikes resolve first on ties.
-export function advanceHunt(s,action,ms,gear){
-  const h=s.hunt,foe=action.foe,xp=rewards(action).xp
-  let count=0,stats=fightStats(foe,s.xp[action.skill],gear)
-  while(ms>0){
+export function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
+  const h=s.hunt,xp=rewards(action).xp
+  let foe=action.rooms?.[h.room]||action.foe
+  let earned=0,count=0,stats=fightStats(foe,s.xp[action.skill],gear)
+  while(ms>0&&count<limit){
+    autoEat(s,stats.health,data)
+    const next=Math.min(ms,balance.regenPeriod-h.time%balance.regenPeriod,h.foodClock||Infinity)
     if(h.respawn){
-      const step=Math.min(ms,h.respawn)
-      ms-=step;passTime(h,step);h.respawn-=step
-      if(!h.respawn){h.injury=h.wounds=0;h.others.fill(0)}
+      const step=Math.min(next,h.respawn)
+      if(s.fed)s.fed=Math.max(0,s.fed-step)
+      ms-=step;passTime(h,step,stats.health);h.respawn-=step
+      if(!h.respawn){
+        h.injury=Math.max(0,h.injury-Math.ceil(stats.health*(balance.victoryHeal+(gear.recovery||0))))
+        h.wounds=0
+        h.others.fill(0)
+        if(action.rooms){
+          // Keep the rotation cooldown and any time left in this batch.
+          h.room=(h.room+1)%action.rooms.length
+          h.log=[]
+          foe=action.rooms[h.room]
+          h.others=Array(encounterSize(action,s.size,h.room)-1).fill(0)
+          stats=fightStats(foe,s.xp[action.skill]+earned,gear)
+        }
+      }
       continue
     }
-    const step=Math.min(ms,stats.swing-s.elapsed,foe.swing-h.enemyClock)
-    ms-=step;passTime(h,step);s.elapsed+=step;h.enemyClock+=step
+    const step=Math.min(next,stats.swing-s.elapsed,foe.swing-h.enemyClock)
+    if(s.fed)s.fed=Math.max(0,s.fed-step)
+    ms-=step;passTime(h,step,stats.health);s.elapsed+=step;h.enemyClock+=step
     if(s.elapsed===stats.swing){
       s.elapsed=0
       const cast=h.cooldown===0?gear.job:null
       const kills=strike(s,foe,stats,true,cast)
       if(cast)h.cooldown=cast.cooldown
       if(kills){
-        count+=kills
-        stats=fightStats(foe,s.xp[action.skill]+xp*count,gear)
+        if(s.roomKills&&action.rooms&&!foe.boss&&!preview){
+          const key=s.active+'-'+h.room
+          s.roomKills[key]=(s.roomKills[key]||0)+kills
+        }
+        if(!action.rooms || h.room===action.rooms.length-1){
+          earned+=combatGain(action,s.xp[action.skill]+earned,kills)
+          count+=kills
+          // Apply thresholds at the kill itself so offline combat uses the same rotation.
+          if(data&&s.job&&!preview){
+            const before=s.mastery[s.job]||0
+            const after=Math.min(masteryGoal(100),before+kills*Math.round(xp/2))
+            s.mastery[s.job]=after
+            if(masteryLevel(before)!==masteryLevel(after))gear.job=technique(data,s)
+          }
+        }
+        stats=fightStats(foe,s.xp[action.skill]+earned,gear)
         if(h.wounds===foe.health && h.others.every(n=>n===foe.health)){
           h.enemyClock=0
+          if(foe.rare&&data&&!preview){
+            s.running=false
+            h.wounds=0
+            h.injury=Math.max(0,h.injury-Math.ceil(stats.health*(balance.victoryHeal+(gear.recovery||0))))
+            return count
+          }
           h.respawn=balance.respawn
           continue
         }
@@ -70,6 +139,16 @@ export function advanceHunt(s,action,ms,gear){
     if(h.enemyClock===foe.swing){
       h.enemyClock=0
       strike(s,foe,stats,false,null)
+      if(!preview && h.injury>=stats.health){
+        s.defeat={id:s.active,room:h.room}
+        s.fed=s.power=0
+        s.deaths++
+        s.running=false
+        s.elapsed=s.remainder=0
+        s.hunt=newHunt(encounterSize(action,s.size))
+        return count
+      }
+      autoEat(s,stats.health,data)
     }
   }
   return count
@@ -78,15 +157,42 @@ export function advanceHunt(s,action,ms,gear){
 // Sample the real rotation on an isolated copy with fixed XP and seed.
 // Cache by relevant attributes so the preview never changes a live roll.
 const simulations=new Map()
-export function killPeriod(action,xp,gear,size){
-  if(!action.foe||(!gear.job&&size===1))return duration(action,xp,gear)
+export function killPeriod(action,xp,gear,preferred){
+  const size=encounterSize(action,preferred)
+  if(!action.foe||(!gear.job&&!gear.proc&&size===1))return duration(action,xp,gear)
   const {min,max,swing,crit}=fightStats(action.foe,xp,gear)
-  const key=[action.zone,action.foe.art,gear.job?.effect,size,min,max,swing,crit].join('/')
+  const key=[action.rooms?"run":"hunt",action.zone,action.foe.art,action.foe.name,gear.job?.effect,gear.job?.cooldown,gear.job?.targets,gear.job?.damage,gear.job?.mastery,gear.precision,gear.criticalBonus,gear.guard,gear.recovery,gear.proc?.name,gear.meleePower,size,min,max,swing,crit].join('/')
   if(!simulations.has(key)){
     const sample={hunt:newHunt(size),elapsed:0,roll:1234,xp:{[action.skill]:xp}}
     const time=900000
-    const kills=advanceHunt(sample,{...action,xp:0},time,gear)
+    const kills=advanceHunt(sample,{...action,xp:0},time,gear,true)
+    if(simulations.size>=300)simulations.clear()
     simulations.set(key,time/Math.max(1,kills))
   }
   return simulations.get(key)
+}
+
+// A fixed-seed, one-minute trial. No food, loot or changes to the player's RNG.
+const trials=new Map()
+export function danger(action,xp,gear,preferred){
+  const size=encounterSize(action,preferred)
+  const key=[action.zone,action.foe.art,action.foe.name,gear.job?.effect,gear.job?.cooldown,gear.job?.targets,gear.job?.damage,gear.job?.mastery,gear.precision,gear.criticalBonus,gear.guard,gear.recovery,gear.proc?.name,gear.meleePower,size,fightStats(action.foe,xp,gear).health,gear.agility,gear.armour,gear.stamina,gear.weapon.min,gear.weapon.max,gear.weapon.swing].join('/')
+  if(!trials.has(key)){
+    const sample={hunt:newHunt(size),elapsed:0,roll:1234,xp:{[action.skill]:xp},active:action.zone,size,deaths:0}
+    advanceHunt(sample,{...action,xp:0},60000,gear)
+    const hp=fightStats(action.foe,xp,gear).health
+    if(trials.size>300)trials.clear()
+    trials.set(key,sample.defeat?'Deadly':sample.hunt.injury>=hp*.4?'Risky':'Favourable')
+  }
+  return trials.get(key)
+}
+
+// Other activities allow rest without making a quick page or skill switch a free heal.
+export function recoverAtRest(h,ms,health){
+  if(!h.injury&&!h.foodClock)return
+  const total=h.time+ms
+  h.foodClock=Math.max(0,h.foodClock-ms)
+  const ticks=Math.floor(total/balance.regenPeriod)
+  h.injury=Math.max(0,h.injury-ticks*Math.ceil(health*balance.restHeal))
+  h.time=h.injury||h.foodClock?total%balance.regenPeriod:0
 }

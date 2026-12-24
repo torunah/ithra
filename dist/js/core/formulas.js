@@ -1,5 +1,8 @@
+import { armoryStats } from '../systems/armory.js'
+import { storeItem } from '../systems/bags.js'
 // Balance constants. Inventory amounts and money are always whole units.
 export const balance = Object.freeze({
+  regenPeriod:5000,restHeal:.15,regen:.03,victoryHeal:.12,foodHeal:.35,foodDelay:4000,eatAt:[0,35,50,70],
   tick: 100, respawn:600, miss:.05, dodge:.05, crit:.05, maxLevel: 99, virtualMax: 120, xpLimit: 1e15,
   defaultCap: 12, capLimit: 12, autosave: 30, saveChoices: [10,30,60,120],
   actionSpeed: 1, xpRate: 1, coinRate: 1, silver: 100, gold: 10000
@@ -16,7 +19,27 @@ export function makeCurve(max = balance.virtualMax) {
   return curve
 }
 export const curve = makeCurve()
-export function level(xp, virtual=false) {
+// Tune cumulative XP at milestones. Interpolate smoothly between them.
+function progression(points){
+  const result=[0,0]
+  for(let i=1;i<points.length;i++){
+    const [from,startXP]=points[i-1],[to,endXP]=points[i]
+    for(let n=from+1;n<=to;n++){
+      const fraction=(n-from)/(to-from)
+      result[n]=Math.round(startXP+(endXP-startXP)*fraction*(.6+.4*fraction))
+    }
+  }
+  return Object.freeze(result)
+}
+export const combatCurve=progression([[1,0],[2,240],[5,3200],[10,23000],[20,240000],[30,1400000],[40,5000000],[50,16000000],[60,38000000],[99,130000000],[120,400000000]])
+export const routeCurve=progression([[1,0],[2,180],[5,2600],[10,17000],[20,115000],[30,460000],[40,1400000],[50,3200000],[60,7000000],[99,22000000],[120,120000000]])
+export const classCurve=progression([[1,0],[2,180],[3,800],[5,2300],[10,14000],[20,125000],[30,700000],[40,2500000],[50,7000000],[60,15000000],[99,45000000],[120,160000000]])
+// Historic save IDs predate the rename of Wayfinding to Adventuring.
+export function skillCurve(skill){
+  return skill==='adventuring'?combatCurve:skill==='wayfinding'?routeCurve:skill==='class'?classCurve:curve
+}
+export function level(xp, virtual=false,skill) {
+  const curve=skillCurve(skill)
   let lo=1, hi=virtual ? balance.virtualMax : balance.maxLevel
   while (lo<hi) {
     const mid=Math.ceil((lo+hi)/2)
@@ -25,25 +48,36 @@ export function level(xp, virtual=false) {
   }
   return lo
 }
-export function xpProgress(xp,virtual) {
-  const rank=level(xp,virtual)
+export function xpProgress(xp,virtual,skill) {
+  const curve=skillCurve(skill)
+  const rank=level(xp,virtual,skill)
   const capped=rank===(virtual ? balance.virtualMax : balance.maxLevel)
   const goal=capped ? null : curve[rank+1]
   return {rank,goal,ratio:capped ? 1 : (xp-curve[rank])/(goal-curve[rank])}
 }
+// Equipment comparisons and the combat HUD must use the same opponent.
+export function currentOpponent(s,d){
+  const a=d.actions[s.target]
+  return a?.rooms?.[s.hunt.room]||a?.foe||{level:level(s.xp.adventuring,false,'adventuring'),min:0,max:0}
+}
 export function mitigation(armour,enemyLevel){
-  return Math.min(.75,armour/(armour+100+10*enemyLevel))
+  return Math.min(.75,armour/(armour+120+8*enemyLevel))
 }
 export function fightStats(foe,xp=0,gear={}) {
-  const rank=level(xp)
+  const rank=level(xp,false,'adventuring')
   const {min,max,swing}=gear.weapon
-  const bonus=Math.min(6,Math.floor((rank-1)/2))+gear.agility
-  const crit=balance.crit+Math.min(.25,gear.agility*.005)
-  const reduction=mitigation(gear.armour,foe?.level||1)
+  const bonus=Math.min(6,Math.floor((rank-1)/2))+gear.agility+(gear.meleePower||0)
+  const crit=balance.crit+Math.min(.25,gear.agility*.005)+(gear.precision||0)
+  const reduction=1-(1-mitigation(gear.armour,foe?.level||1))*(1-(gear.guard||0))
   const mean=(min+max)/2+bonus
-  return {min:min+bonus,max:max+bonus,swing,crit,reduction,health:40+rank*10+gear.stamina*10,
-    dps:mean*(1-balance.miss-balance.dodge+crit)*1000/swing,
-    enemyMin:foe?.min,enemyMax:foe?.max}
+  const pressure=foe?1+Math.min(.5,Math.max(0,foe.level-rank)*.06):1
+  const landed=1-balance.miss-balance.dodge
+  const factor=landed+crit*(1+(gear.criticalBonus||0))
+  const rotation=gear.job?1+(gear.job.damage/100-1)/Math.ceil(gear.job.cooldown/swing):1
+  const extra=gear.proc?landed*gear.proc.chance*gear.proc.power/10000:0
+  return {proc:gear.proc,min:min+bonus,max:max+bonus,swing,crit,reduction,criticalBonus:gear.criticalBonus||0,health:40+rank*10+gear.stamina*10,
+    dps:mean*(factor*rotation+extra)*1000/swing,
+    enemyMin:foe&&Math.round(foe.min*pressure),enemyMax:foe&&Math.round(foe.max*pressure)}
 }
 // Small reproducible game RNG. Saving the cursor prevents reloading to reroll a hit.
 function draw(s){
@@ -58,22 +92,24 @@ export function rollHit(s,stats,outgoing,percent=100){
   const critical=chance<avoid+(outgoing?stats.crit:balance.crit)
   const low=outgoing?stats.min:stats.enemyMin,high=outgoing?stats.max:stats.enemyMax
   const roll=low+Math.floor(draw(s)*(high-low+1))
-  const damage=roll*percent/100*(critical?2:1)*(outgoing?1:1-stats.reduction)
-  return {kind:critical?'Critical':'Hit',amount:Math.max(1,Math.round(damage))}
+  const damage=roll*percent/100*(critical?2+(outgoing?stats.criticalBonus||0:0):1)*(outgoing?1:1-stats.reduction)
+  const extra=outgoing&&stats.proc&&draw(s)*100<stats.proc.chance?Math.max(1,Math.round(roll*stats.proc.power/100)):0
+  return {kind:critical?'Critical':'Hit',amount:Math.max(1,Math.round(damage))+extra,extra}
 }
 // Expected shots include overkill, avoidance and critical hits. Cache by damage profile.
 const estimates=new Map()
 function expectedPeriod(foe,stats){
-  const {min,max,crit,swing}=stats
-  const key=[foe.health,min,max,crit,swing].join('/')
+  const {min,max,crit,swing,criticalBonus=0}=stats
+  const key=[foe.health,min,max,crit,swing,criticalBonus].join('/')
   if(estimates.has(key))return estimates.get(key)
   const chance=1-balance.miss-balance.dodge,shots=[0]
   for(let hp=1;hp<=foe.health;hp++){
     let left=0
-    for(let d=min;d<=max;d++)left+=(chance-crit)*(shots[hp-d]||0)+crit*(shots[hp-2*d]||0)
+    for(let d=min;d<=max;d++)left+=(chance-crit)*(shots[hp-d]||0)+crit*(shots[hp-Math.round(d*(2+criticalBonus))]||0)
     shots[hp]=(1+left/(max-min+1))/chance
   }
   const estimate=shots[foe.health]*swing+balance.respawn
+  if(estimates.size>=300)estimates.clear()
   estimates.set(key,estimate)
   return estimate
 }
@@ -86,6 +122,25 @@ export function rewards(a,count=1) {
   return {xp:times(a.xp*balance.xpRate),copper:times(a.copper*balance.coinRate),
     items:Object.fromEntries(Object.entries(a.items).map(([k,n])=>[k,times(n)]))}
 }
+// Stop increasing the gap at the highest available encounter.
+export function combatScale(a,rank){
+  const gap=Math.min(rank,49)-a.foe.level
+  return gap<=5 ? 1 : gap<=10 ? .6 : gap<=15 ? .3 : .1
+}
+// Batch up to each level boundary so idle and live kills pay identically.
+export function combatGain(a,start,count=1){
+  const base=Math.round(a.xp*balance.xpRate)
+  if(!base)return 0
+  let total=0
+  while(count>0){
+    const rank=level(start+total,false,'adventuring')
+    const per=Math.max(1,Math.round(base*combatScale(a,rank)))
+    const batch=rank>=49?count:Math.min(count,Math.ceil((combatCurve[rank+1]-start-total)/per))
+    total+=batch*per
+    count-=batch
+  }
+  return total
+}
 export function splitCoins(copper) {
   return [Math.floor(copper/balance.gold), Math.floor(copper%balance.gold/balance.silver),copper%balance.silver]
 }
@@ -96,8 +151,16 @@ export function attributes(equipped,data,state){
     if(id)for(const [k,n] of Object.entries(data.items[id].stats))totals[k]+=n
   }
   const role=data.classes?.[state?.role]
-  totals.job=role?.jobs[state.job]||null
-  totals.weapon=role?.weapon||data.items[equipped.ranged]?.weapon||data.basicBow
+  if(state?.job){
+    const [aim,deep,iron,guard,,wind]=buildRanks(state)
+    totals.precision=aim*.01
+    totals.criticalBonus=deep*.1
+    totals.armour+=iron*12
+    totals.guard=guard*.03
+    totals.recovery=wind*.02
+  }
+  totals.job=role?technique(data,state):null
+  armoryStats(totals,equipped,data,state?.role)
   return totals
 }
 export function fits(data,id,slot) {
@@ -120,10 +183,11 @@ export function lootAt(table,ticket){
 }
 export function rollLoot(state,foe,count,items,data){
   const table=Object.entries(foe.loot)
+  if(foe.plan)table.push([foe.plan.id,foe.plan.weight])
   for(let n=0;n<count;n++){
     state.lootRoll=(Math.imul(state.lootRoll,1664525)+1013904223)>>>0
     const id=lootAt(table,Math.floor(state.lootRoll/4294967296*lootScale))
-    if(!id)continue
+    if(!id || (id===foe.plan?.id && (state.items[id]||state.overflow?.[id]||items[id])))continue
     items[id]=(items[id]||0)+1
     if(data.items[id].rarity>=3){
       state.finds.unshift(id)
@@ -131,3 +195,170 @@ export function rollLoot(state,foe,count,items,data){
     }
   }
 }
+
+// Vendor stock resells for a quarter of its price. Loot uses its rarity.
+export function tradePrice(data,vendor,id,side){
+  const shop=data.city.vendors[vendor], item=data.items[id]
+  if(shop?.stock?.[id]&&item?.recipe&&side==='buy')return shop.stock[id]
+  if(!shop?.stock || !item || item.bound || item.starter || Boolean(item.slot)!==shop.gear)return 0
+  const cost=Object.hasOwn(shop.stock,id)?shop.stock[id]:0
+  if(side==='buy')return cost
+  if(side!=='sell')return 0
+  if(item.sale)return item.sale
+  return cost?Math.max(1,Math.floor(cost/4)):data.city.resale[item.rarity]
+}
+export function tradeLimit(state,price,id,side){
+  if(!price)return 0
+  return side==='buy'?Math.min(Math.floor(state.copper/price),balance.xpLimit-state.items[id]):
+    Math.min(state.items[id],Math.floor((balance.xpLimit-state.copper)/price))
+}
+
+export function miningPeriod(action,s,data){
+  const pick=data.mining.picks[s.pick]
+  return Math.round(duration(action)*(100-pick.speed)/100/balance.tick)*balance.tick
+}
+export function veinMastery(count,data){
+  const ranks=data.mining.mastery
+  const rank=ranks.filter(n=>count>=n).length-1
+  const next=ranks[rank+1],base=ranks[rank]
+  return {rank,next,bonus:rank*5,progress:next?(count-base)/(next-base):1}
+}
+export function miningDrops(s,data,count,items){
+  // Separate stream so switching to mining never re-rolls a combat reward.
+  const roll=()=>((s.mineRoll=(Math.imul(s.mineRoll,1664525)+1013904223)>>>0)/4294967296)
+  const finds=Object.entries(data.mining.finds)
+  let mastery=veinMastery(s.counts[s.active],data)
+  for(let i=0;i<count;i++){
+    const total=s.counts[s.active]+i
+    if(total===mastery.next)mastery=veinMastery(total,data)
+    if(roll()*100<mastery.bonus)items[s.active]++
+    let ticket=roll()*10000
+    for(const [id,weight] of finds){
+      if(ticket<weight){
+        if(!data.items[id].bound||(!s.items[id]&&!s.overflow?.[id]&&!items[id]))items[id]=(items[id]||0)+1
+        break
+      }
+      ticket-=weight
+    }
+  }
+}
+
+export function craftLimit(s,a){
+  if(a.quest&&s.quests[a.quest]!=='done'||a.plan&&!s.items[a.plan])return 0
+  return Math.min(...Object.entries(a.inputs).map(([id,n])=>Math.floor(s.items[id]/n)))
+}
+export function qualityWeights(count,d){
+  const rank=d.forge.mastery.filter(n=>n<=count).length-1
+  return d.forge.quality.map((w,i)=>w+rank*d.forge.shift[i])
+}
+export function craftBatch(s,a,count,d,offset=0){
+  const items={}
+  for(const [id,n] of Object.entries(a.inputs))s.items[id]-=n*count
+  if(a.skill==='cooking'){
+    let servings=count
+    for(let i=0;i<count;i++){
+      s.cookRoll=(Math.imul(s.cookRoll,1664525)+1013904223)>>>0
+      if(s.cookRoll/4294967296*100<cookBonus(s.counts[s.active]+i,d))servings++
+    }
+    return {[a.outputs[0]]:servings}
+  }
+  if(a.outputs.length===1)return {[a.outputs[0]]:count}
+  for(let i=0;i<count;i++){
+    let ticket=draw(s)*1000
+    const index=qualityWeights(s.counts[s.active]+offset+i,d).findIndex(w=>(ticket-=w)<0)
+    const key=a.outputs[index]
+    items[key]=(items[key]||0)+1
+  }
+  return items
+}
+
+export function fishMastery(casts,d){
+  const steps=d.fishing.mastery
+  const rank=steps.filter(x=>casts>=x).length-1
+  const next=steps[rank+1],base=steps[rank]
+  return {rank,next,bonus:rank*d.fishing.doublePerRank,progress:next?(casts-base)/(next-base):1}
+}
+export function fishingDrops(s,d,count,items){
+  // Roll each cast in order so offline batches cross mastery thresholds correctly.
+  const roll=()=>((s.fishRoll=(Math.imul(s.fishRoll,1664525)+1013904223)>>>0)/4294967296)
+  let m=fishMastery(s.counts[s.active],d)
+  for(let i=0;i<count;i++){
+    const casts=s.counts[s.active]+i
+    if(casts===m.next)m=fishMastery(casts,d)
+    if(roll()*100<m.bonus)items[s.active]++
+    if(roll()<d.fishing.pearlChance)items.riverPearl=(items.riverPearl||0)+1
+  }
+}
+export function packFish(s,d,id){
+  const a=d.actions[id]
+  if(a?.skill!=='fishing'||!s.items[id]||s.items.ration+a.rations>balance.xpLimit)return 0
+  s.items[id]--
+  storeItem(s,d,'ration',a.rations)
+  return a.rations
+}
+
+export function cookBonus(n,d){
+  return (d.cooking.mastery.filter(x=>n>=x).length-1)*d.cooking.extra
+}
+export function readyFood(s,d){
+  return s.food && s.items[s.food] && d?.items[s.food]?.heal ? s.food : 'ration'
+}
+export function foodHealing(s,d,hp){
+  const id=readyFood(s,d)
+  return Math.ceil(hp*(id==='ration'?balance.foodHeal:d.items[id].heal/100))
+}
+
+// Process whole encounters identically during live and offline play.
+export function trainKills(s,data,a,count){
+  const record=s.training[s.role],rules=data.training
+  const start=record.xp,cap=classCurve[rules.cap],base=rewards(a).xp
+  for(let i=0;i<count && record.xp<cap;i++){
+    const gap=level(record.xp,false,'class')-a.foe.level
+    const scale=gap>10 ? .25 : gap>5 ? .5 : 1
+    record.xp=Math.min(cap,record.xp+Math.max(1,Math.round(base*.75*scale)))
+  }
+  const size=data.classes[s.role].jobs[record.trial]?.targets,trial=rules.trials[size]
+  const ready=trial&&record.progress<trial.total
+  if(ready&&!a.rooms&&s.size===size&&
+      (!a.foe.boss||s.size===1)&&a.foe.level>=trial.minimum){
+    record.progress=Math.min(trial.total,record.progress+count)
+  }
+  return {classXP:record.xp-start,className:data.classes[s.role].name,classLevel:level(record.xp,false,'class')>level(start,false,'class')?level(record.xp,false,'class'):0,trialReady:!!ready&&record.progress===trial.total}
+}
+export function technique(data,s){
+  const role=data.classes[s.role],r=s.training?.[s.role]
+  if(!role||!r?.rank)return null
+  const base=role.jobs[s.job]||{...Object.values(role.jobs)[0],name:role.name,ability:data.training.mentors[s.role][2],damage:145}
+  const lv=s.job?masteryLevel(s.mastery?.[s.job]):0
+  return {...base,moves:data.paths[s.job],mastery:lv,damage:base.damage+data.training.lessons[r.rank-1][2]+masteryPower(lv)+buildRanks(s)[4]*5}
+}
+
+// A separate XP curve for the six paths. Level 100 takes 990,000 XP.
+export const masteryGoal=n=>100*n*(n-1)
+export function masteryLevel(xp=0){
+  return Math.min(100,Math.floor((1+Math.sqrt(1+xp/25))/2))
+}
+export function pointBudget(xp){return Math.max(0,Math.floor((level(xp,false,'class')-5)/5))}
+export function buildRanks(s,id=s.job){return s.builds?.[id]||[0,0,0,0,0,0]}
+export function validBuild(ranks,budget){
+  return Array.isArray(ranks)&&ranks.length===6&&ranks.every((v,i)=>
+    Number.isInteger(v)&&v>=0&&v<=3&&(!v||i%2===0||ranks[i-1]>=2))&&
+    ranks.reduce((a,b)=>a+b,0)<=budget
+}
+export function invest(s,d,index){
+  if(!s.job||s.running&&d.actions[s.active]?.foe)return false
+  const current=buildRanks(s)
+  if(index===-1){
+    if(!current.some(Boolean)||s.copper<500)return false
+    s.copper-=500
+    delete s.builds[s.job]
+    return true
+  }
+  if(!Number.isInteger(index)||index<0||index>=6)return false
+  const ranks=current.slice()
+  ranks[index]++
+  if(!validBuild(ranks,pointBudget(s.training[s.role].xp)))return false
+  s.builds[s.job]=ranks
+  return true
+}
+export function masteryPower(lv){return [5,20,60,80,100].filter(n=>lv>=n).length*5}

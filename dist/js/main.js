@@ -1,3 +1,16 @@
+import { toolClick,orderSelect,clearTools,updateOrders } from './ui/organizer.js'
+import { paceTracker } from './ui/pace.js'
+import { investigate } from './systems/world.js'
+import { collectionBook,outfitPreview } from './ui/collections.js'
+let pendingOutfit
+import { gearBook } from './ui/armory.js'
+import { talentPage } from './ui/mastery.js'
+import { openForge,selectPattern,drawForge } from './ui/smithing.js'
+import { debugPanel,debugEdit,debugFilter } from './ui/debug.js'
+import { clearTimers,paintTimers } from './ui/timers.js'
+import { balance } from './core/formulas.js'
+import { openMine,drawMine,selectVein } from './ui/mining.js'
+import { openCity,drawCity,cityClick } from './ui/city.js'
 import { lootTable } from './ui/loot.js'
 import { classPicker } from './ui/classes.js'
 import { drawInventory,drawEquipment,resetInventory,inventoryClick,inventoryFilter } from './ui/inventory.js'
@@ -8,24 +21,70 @@ import { SAVE_KEY, fresh, restore, encodeSave, decodeSave } from './core/save.js
 import { catchUp } from './systems/offline.js'
 import { el, icon, toast, modal } from './ui/common.js'
 import { routeCards, updateTimer, showAdventure, welcome } from './ui/adventure.js'
-import { navigation, journal, settings, exportBox, importBox, resetBox } from './ui/pages.js'
+import { navigation,updateSidebar,skillReport } from './ui/sidebar.js'
+import { dungeonCards } from './ui/dungeons.js'
+import { patchNotes, journal, settings, exportBox, importBox, resetBox } from './ui/pages.js'
 
 import { renderHunts, updateFight, selectMap } from './ui/hunts.js'
 
+import { questAction,claimRegion,newlyReady } from './systems/quests.js'
+import { questBadge } from './ui/quests.js'
+import { openFishing,drawFishing } from './ui/fishing.js'
+import { packFish } from './core/formulas.js'
+import { openKitchen,drawKitchen,mealPicker } from './ui/cooking.js'
 const data=globalThis.IthraData
 const bus=createBus()
+const pace=paceTracker()
+bus.on('sample',sample=>{if(!recovering)pace.record(sample,data)})
+bus.on('queue',next=>{
+  dirty=true
+  if(!recovering)toast(!next?'Queue complete':state.running?'Next · '+data.actions[next].name:'Queue stopped · Check requirements')
+})
 let state,game,lastFrame,lastSave,hidden=false,recovering=false,blocked=false
 let hourly=false,rawSave=null,historyRows=[],page='home',dirty=true
 
 let lastSkill='hunts'
+function hudSkillKey(){
+  if(page==='dungeons'||page==='hunts'&&data.actions[state.active]?.region&&state.running)return 'wayfinding'
+  return {cooking:'cooking',fishing:'fishing',smithing:'smithing',mining:'mining',hunts:'adventuring',home:'wayfinding'}[lastSkill]
+}
+let pendingGain=null
+// Level changes rebuild the scene. Show the reward only after the new nodes exist.
+function showFieldGain(result){
+  if(result){
+    const gain=el("fieldGain")
+    if(gain){
+      gain.innerHTML=(result.after>result.before?"Level "+result.after+" ◆ ":"")+"+"+result.xp+" XP "+(result.classXP?" · +"+result.classXP+" "+result.className+" ":"")+Object.entries(result.items).map(([id,n])=>icon(data.items[id].icon,19)+" ×"+n).join(" ")
+      gain.dataset.beat=gain.dataset.beat==="a"?"b":"a"
+    }
+  }
+}
 function render() {
-  drawHud(state,data,lastSkill==='hunts'?'adventuring':'wayfinding')
+  clearTimers()
+  if(page==='mastery')talentPage(state,data)
+  if(page==='classes')classPicker(state,data)
+  updateSidebar(state,data)
+  questBadge(state,data)
+  if(page==='dungeons')el('dungeons').innerHTML='<div class="skillHead"><h1>Dungeons</h1></div>'+dungeonCards(state,data)
+  drawKitchen(state,data,page==='cooking')
+  drawForge(state,data,page==='smithing')
+  drawFishing(state,data,page==='fishing')
+  drawMine(state,data,page==='mining')
+  drawHud(state,data,hudSkillKey())
+  pace.draw(state,data)
+  updateOrders(state,data)
+  el('queueBadge').textContent=state.queue.length?(state.scheduled&&state.running?'▶ ':'')+state.queue.length:''
+  el('queueFoot').textContent=state.scheduled?'Queue · '+state.queue[0].left:'Queue'+(state.queue.length?' · '+state.queue.length:'')
   document.body.dataset.theme=state.options.theme
   showAdventure(state,data,historyRows,hourly)
   renderHunts(state,data,page==='hunts')
+  showFieldGain(pendingGain)
+  pendingGain=null
+  if(page==='city') drawCity(state,data)
   if(page==='inventory') drawInventory(state,data)
   if(page==='equipment') drawEquipment(state,data)
   if(page==='journal') journal(state,data)
+  paintTimers(state.remainder)
   dirty=false
 }
 function menu(open) {
@@ -33,15 +92,19 @@ function menu(open) {
   el('shade').hidden=!open
   el('menu').setAttribute('aria-expanded',String(open))
 }
-function go(next) {
+function go(next,stall) {
   if(next==='back') next=lastSkill
-  if(next==='home'||next==='hunts') lastSkill=next
+  if(next==='cooking')openKitchen(state,data)
+  if(next==='smithing')openForge(state,data)
+  if(next==='fishing')openFishing(state,data)
+  if(next==='mining')openMine(state,data)
+  if(next==='cooking'||next==='fishing'||next==='smithing'||next==='mining'||next==='home'||next==='hunts') lastSkill=next
   page=next
   document.body.dataset.page=page
   menu(false)
-  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes']) el(key).hidden=key!==page
+  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city','cooking','fishing','mining','smithing','dungeons']) el(key).hidden=key!==page
   for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page)
-  if(page==='classes')classPicker(state,data)
+  if(page==='city')openCity(data,stall)
   if(page==='settings') settings(state)
   render()
   window.scrollTo(0,0)
@@ -50,7 +113,7 @@ function save(manual=false) {
   if(blocked) return false
   lastSave=Date.now()
   try {
-    const current=localStorage.getItem(SAVE_KEY)
+    const current=localStorage.getItem(saveKey)
     if(current!==rawSave) {
       blocked=true
       el('saved').textContent='Another tab changed this save'
@@ -58,7 +121,7 @@ function save(manual=false) {
       return false
     }
     const payload=JSON.stringify(state)
-    localStorage.setItem(SAVE_KEY,payload)
+    localStorage.setItem(saveKey,payload)
     rawSave=payload
     el('saved').dataset.warning='false'
     el('saved').textContent='Saved · '+new Date(lastSave).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'})
@@ -83,11 +146,13 @@ function resume(now) {
 }
 function load(next) {
   resetInventory()
+  clearTools();pace.reset()
   state=next
   historyRows=[]
   game=createGame(state,data,bus)
   selectMap(false)
-  go(state.active&&!data.actions[state.active].foe&&state.zone?'home':'hunts')
+  if(data.actions[state.active]?.region){selectMap(true,data.actions[state.active].region,'work');go('hunts')}
+  else go(data.actions[state.active]?.skill==='fishing'?'fishing':data.actions[state.active]?.inputs?data.actions[state.active].skill:data.actions[state.active]?.skill==='mining'?'mining':state.active&&!data.actions[state.active].foe&&state.zone?'home':'hunts')
   if(!state.role)go('classes')
   resume(Date.now())
 }
@@ -96,14 +161,21 @@ function step() {
   const now=Date.now()
   // Treat long browser stalls (such as system sleep) like a closed tab.
   if(now-lastFrame>=60000) { resume(now); return }
+  const wasRunning=state.running
+  const second=Math.floor(now/1000)!==Math.floor(lastFrame/1000)
   if(now>lastFrame) game.advance(now-lastFrame)
+  if(second&&state.running&&!dirty)pace.draw(state,data)
   state.savedAt=lastFrame=now
   if(dirty) render()
   else if(state.running){updateTimer(state,data);if(page==='hunts')updateFight(state,data)}
-  if(now-lastSave>=state.options.autosave*1000) save()
+  if(wasRunning&&!state.running || now-lastSave>=state.options.autosave*1000) save()
 }
 function frame() {
-  if(!hidden && !blocked && Date.now()-lastFrame>=50) step()
+  if(!hidden&&!blocked){
+    const now=Date.now()
+    if(now-lastFrame+(state.running?state.remainder:0)>=balance.tick)step()
+    if(state.running)paintTimers(state.remainder+Math.max(0,now-lastFrame))
+  }
   requestAnimationFrame(frame)
 }
 function suspend() {
@@ -115,8 +187,22 @@ function suspend() {
 function wake() {
   if(hidden && !blocked && !document.hidden) resume(Date.now())
 }
+bus.on('food',()=>{dirty=true})
+bus.on('defeat',()=>{
+  dirty=true
+  if(!recovering)toast('Defeated · Combat stopped. Loot kept.')
+})
+bus.on('room',()=>{dirty=true})
 bus.on('reward',result=>{
+  if(!recovering&&page==='hunts'&&data.actions[result.id].foe)pendingGain=result
+  result.readyQuest=newlyReady(state,data,result)
   if(!recovering){
+    if(result.sighting)toast('Rare tracks · '+result.sighting+' awaits in World Zones')
+    if(result.readyQuest)toast('Quest ready · '+result.readyQuest)
+    if(result.overflow)toast('Bag full · Loot saved in Inventory overflow')
+    if(result.masteryLevel)toast(result.path+' mastery '+result.masteryLevel+' reached!')
+    if(result.classLevel)toast(result.className+' level '+result.classLevel+' · Visit Highmere for training')
+    if(result.trialReady)toast('Trial complete · Return to the Training Quarter')
     const drops=Object.keys(result.items).filter(id=>data.items[id].rarity>=2).sort((a,b)=>data.items[b].rarity-data.items[a].rarity)
     if(drops.length){
       const best=data.items[drops[0]]
@@ -128,21 +214,82 @@ bus.on('reward',result=>{
   dirty=true
 })
 bus.on('level',({skill,rank})=>{ if(!recovering){
-  const unlocked=Object.values(data.actions).find(a=>a.skill===skill&&a.foe?.level===rank)
-  toast(data.skills[skill].name+' level '+rank+' reached!'+(unlocked?' New hunt · '+data.zones[unlocked.zone].name+' · '+unlocked.foe.name:''))
+  const unlocked=Object.values(data.actions).filter(a=>a.rooms?a.gate===skill&&a.required===rank:a.skill===skill&&(a.foe?.level??a.level)===rank)
+  toast(data.skills[skill].name+' level '+rank+' reached!'+(unlocked.length?' Unlocked · '+unlocked.map(a=>a.rooms?a.name:a.foe?.name||a.name).join(' & '):''))
 } })
 bus.on('change',()=>{save();render()})
 
 function toggleAction(id) {
   if(state.active===id && state.running) game.pause()
-  else game.choose(id)
+  else if(game.choose(id)===false)toast('Check your materials and skill level.')
+}
+const testKey=SAVE_KEY+'.test'
+let saveKey=SAVE_KEY,undoEdit=null
+function debugCommand(name){
+  const testing=saveKey===testKey
+  try{
+    const previousTest=localStorage.getItem(testKey)
+    const panel=message=>debugPanel(state,data,saveKey===testKey,!!previousTest,!!undoEdit,message)
+    if(name==='debug')return panel()
+    if(!testing && name==='debug-copy' && previousTest)
+      return modal('Replace test copy?','<p>This replaces your previous test progress with a fresh copy of the main save.</p><div class="buttons"><button data-close>Cancel</button><button class="danger" data-command="debug-replace">Replace test copy</button></div>')
+    if((!testing && ['debug-copy','debug-replace','debug-resume'].includes(name)) || (testing && name==='debug-exit')){
+      if(!save(true))return
+      const destination=testing?SAVE_KEY:testKey
+      const stored=localStorage.getItem(destination)
+      const copy=name==='debug-copy'||name==='debug-replace'
+      const next=restore(copy?rawSave:stored,data)
+      if(copy)localStorage.setItem(destination,rawSave)
+      saveKey=destination
+      rawSave=copy?rawSave:stored
+      undoEdit=null
+      el('debugBadge').hidden=saveKey!==testKey
+      el('dialog').close()
+      load(next)
+      if(!testing && !blocked && !el('dialog').open)panel()
+      return
+    }
+    if(!testing)return
+    const key=name.slice(6)
+    const {next,message}=key==='undo'
+      ?{next:restore(undoEdit,data),message:'Restored the moment before your last edit'}
+      :debugEdit(state,data,key,Number(el('dbg-'+key).value),el('dbg-item').value)
+    const before=state
+    next.savedAt=Date.now()
+    state=next
+    if(!save()){
+      state=before
+      if(!blocked)el('debugReport').textContent='Storage unavailable. Edit cancelled.'
+      return
+    }
+    undoEdit=key==='undo'?null:JSON.stringify(before)
+    game=createGame(state,data,bus)
+    lastFrame=next.savedAt
+    historyRows=[]
+    go(page)
+    panel(message)
+  }catch(err){
+    if(testing)el('debugReport').textContent=err.message
+    else modal('Debug console','<p>Unable to load the test save. Check browser storage or replace the test copy.</p>')
+  }
 }
 async function command(name) {
-  if(name==='guide'&&page==='classes')return modal('Class guide','<p>Single-target specialists strike one foe for extra damage. Area specialists open with a hit against every living enemy in a pack. Their special replaces the first basic attack after each cooldown.</p><p>Choose Solo or Pack ×3 in combat. Each surviving enemy attacks on the same beat. You earn rewards per kill and heal after the whole pack falls.</p><p>All classes share equipment bonuses. Rangers use equipped bow speed and damage. Vanguards and Arcanists bring their own sword or staff.</p><button class="primary wide" data-close>Got it</button>')
-  if(name==='guide'&&(page==='inventory'||page==='equipment'))return modal('Equipment guide','<p>Each enemy rolls for gear when it falls. Open Loot table in combat or the zone browser for exact odds. Extra copies stack in your inventory. Select any slot to see its source or equip a matching item. Swapping puts the old item back in your inventory.</p><p>Each point of Agility adds 1 attack damage and 0.5 percentage points to critical chance. Stamina grants 10 health per point. Armour reduces incoming damage by up to 75%.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='stats'||name==='unlocks')return skillReport(state,data,hudSkillKey(),name)
+  if(name==='provisions')return go('city','goods')
+  if(name.startsWith('debug'))return debugCommand(name)
+  if(name==="patches")return patchNotes(data)
+  if(name==='guide'&&page==='dungeons')return modal('Dungeons','<p>Train Adventuring to unlock dungeons. Combat XP per clear scales with the level gap to the final boss. Your Combat level and equipment determine your strength inside. Each regular room has three enemies. The final boss fights alone.</p><p>Every clear gives a chest. Pausing keeps your place, while defeat or switching activities resets the run.</p>')
+  if(name==='meals')return mealPicker(state,data)
+  if(name==='guide'&&page==='cooking')return modal('Cooking guide','<p>Catch fish or hunt wolves, boars, bears and lizards. Each recipe repeats until supplies run out. Mastery adds a chance for a second serving.</p><p>Equip a dish for manual and automatic eating. Trail rations take over when meals run out. Well Fed adds damage to successful hits for two minutes of combat. Another buff meal replaces the bonus and refreshes the timer. Defeat clears it.</p><p>Check Specials for recipes from Mira, the Trading Post and Red Jack.</p>')
+  if(name==='guide'&&page==='fishing')return modal('Fishing guide','<p>Pick a species and cast your line. Each cast catches one fish, even offline. Master each species at 25, 100, 250, 500 and 1,000 casts for a better chance at a second fish.</p><p>Pack fish into trail rations for combat or sell them and any moon pearls at Highmere’s Trading Post. Previewing a different fish leaves your current activity running.</p>')
+  if(name==='guide'&&page==='smithing')return modal('Blacksmithing guide','<p>Gather ore through Mining. The Trading Post buys your ore. Smelt two ore into a bar. Combine one copper and one tin bar for bronze. Each craft spends materials only when complete.</p><p>Equipment quality improves after 10, 30, 75, 150 and 300 crafts of that recipe. Special plans from Rimefang, Brasshide and Varrok unlock permanent recipes with fixed quality.</p><p>Find fox brushes and bear hides in Briarwood Vale, and barbs and scales in Redstone Reach.</p>')
+  if(name==='guide'&&lastSkill==='mining'&&page==='mining')return modal('Mining guide','<p>Preview a vein and press Mine to switch activities. Each swing gives ore and Mining XP. Reach level 60 to unlock Dragonstone.</p><p>Master each vein at 25, 100, 250, 500 and 1,000 swings. Each rank adds 5% double ore. Gems and Pebble roll separately from double ore, even offline.</p><p>Sell ore and gems at the Trading Post. Upgrade your permanent pickaxe at Ember & Anvil.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='guide'&&page==='city')return modal(data.city.name+' market','<p>Open Quests to meet both keepers. Talk to them to accept a quest and return for your reward. Only actions after acceptance count, including offline progress. Finish The Last Cart Home to start either road. Region seals count all past hunts as well as story chapters. Claim each seal once in World Zones.</p><p>Choose the smith for equipment or the trading post for materials. Select Buy or Sell, set a quantity and choose an item. Max uses your available coins or bag count. Rare and higher sales and bulk trades always ask for confirmation. Hunting and training continue while you shop.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='guide'&&page==='classes')return modal('Class guide','<p>Single-target specialists strike one foe for extra damage. Area specialists open with a hit against every living enemy in a pack. Their special replaces the first basic attack after each cooldown.</p><p>Choose Solo or Pack ×3 in combat. Each surviving enemy attacks on the same beat. You earn rewards per kill and heal after the whole pack falls.</p><p>All classes share equipment bonuses. Rangers use bows, Vanguards use melee weapons and Arcanists use staves. Each Strength adds 1 Vanguard damage. Class-only items return to inventory or overflow when changing class.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='guide'&&(page==='inventory'||page==='equipment'))return modal('Equipment guide','<p>World enemies roll for gear individually. Dungeons award one piece per completed run. Open Loot table in combat or the zone browser for exact odds. Extra copies stack in your inventory. Select any slot to see its source or equip a matching item. Swapping puts the old item back in your inventory.</p><p>Strength adds 1 damage per point for Vanguards. Each point of Agility gives all classes 1 damage and 0.5 percentage points of critical chance, up to 25 extra percentage points. Stamina grants 10 health per point. Armour reduces incoming damage by up to 75%.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='log')return lootLog(historyRows,data,state.finds)
-  if(name==='guide'&&lastSkill==='hunts')return modal('Adventuring guide','<p>Pick a zone to hunt automatically. The blue bars show when each fighter will attack. Base odds are 85% normal hit, 5% double damage, 5% miss and 5% dodge. Agility converts some hits into critical strikes.</p><p>Every kill gives a material and a chance at one piece of gear. Drop odds stay the same on every kill, online or offline. Loot history keeps your last 12 Rare or better drops. Health refills after the encounter. Your specialization casts automatically when ready. Pack hunts have three attackers. All hunts are safe for now. Health stops at 1 HP. Select Change zone to preview new enemies. Each hunt unlocks at the enemy’s Adventuring level and stays open. Damage numbers show the full hit. DPS counts only health removed over the active hunt, including respawns. Changing activities clears the combat log.</p><p>Pause to keep your current progress. Starting a different activity resets the timer. The bottom bar estimates hourly rewards at your current level.</p><button class="primary wide" data-close>Got it</button>')
-  if(name==='guide') return modal('Wayfinding guide','<p>Start a route to repeat it automatically. Pause keeps your progress. Changing routes starts a new timer.</p><p>Scouting earns XP faster. Deliveries earn more coin. Switch to Per hour to compare the rewards for uninterrupted training.</p><p>Choose your offline time limit in Settings. Open Journal to see your completed routes and level milestones.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='guide'&&lastSkill==='hunts')return modal('Combat guide','<p>Pick a zone to hunt automatically. Combat XP is full through a five-level lead. At 6, 11 and 16 levels ahead it falls to 60%, 30% and 10%. The comparison stops at Combat 49. Your class trains separately. Loot odds stay the same. The blue bars show when each fighter will attack. Base odds are 85% normal hit, 5% critical hit, 5% miss and 5% dodge. Critical hits start at double damage. Agility converts some hits into critical strikes.</p><p>Every kill gives a material and a chance at one piece of gear. Drop odds stay the same on every kill, online or offline. Loot history keeps your last 12 Rare or better drops. Base healing restores 3% of max HP every 5 seconds and 12% after each pack, room or solo fight. Gear and talents can increase victory healing. Training another skill restores 15% every 5 seconds. Trail rations restore 35% with a 4-second cooldown. Auto cycles between 35%, 50%, 70% and Off. Food is used after a surviving hit, so a lethal attack can still kill you. Your specialization casts automatically when ready. Pack hunts have three attackers. A solo boss unlocks at the top of each zone’s level range. Boss fights repeat automatically and your pack preference returns on normal hunts. Danger labels sample one minute without food. Stronger foes deal extra damage above your Combat level. Defeat stops combat, restores full health and resets the current encounter or dungeon. Completed rewards stay yours, including offline. Select Change zone to preview new enemies. Each hunt unlocks at the enemy’s Combat level and stays open. Damage numbers show the full hit. DPS counts only health removed over the active hunt, including respawns. Changing activities clears the combat log.</p><p>Pause to keep your current progress. Starting a different activity resets the timer. The bottom bar estimates hourly rewards at your current level.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='guide') return modal('Adventuring guide','<p>At Adventuring 10, enter Hollowdeep Mine below the routes. At Adventuring 20, enter The Sunken Belfry in Blackreed Fen. Each pack has three enemies. Defeat the solo boss for a chest and Combat XP. Pausing keeps the room. Switching activities ends the run.</p><p>Start a route to repeat it automatically. Pause keeps your progress. Changing routes starts a new timer.</p><p>Scouting earns XP faster. Deliveries earn more coin. Switch to Per hour to compare the rewards for uninterrupted training.</p><p>Choose your offline time limit in Settings. Open Journal to see your completed routes and level milestones.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='reload') return location.reload()
   if(name==='export') return exportBox(encodeSave(state))
   if(name==='import') return importBox()
@@ -163,6 +310,7 @@ async function command(name) {
       next=fresh(data)
     }
     el('dialog').close()
+    undoEdit=null
     load(next)
     toast(name==='apply'?'Save imported':'Progress reset')
   }
@@ -171,26 +319,33 @@ document.addEventListener('click',event=>{
   const b=event.target.closest('button')
   if(!b) return
   if(b.hasAttribute('data-close')) return b.closest('dialog').close()
-  if(b.dataset.job||b.dataset.size){
+  if(b.dataset.train){
     step()
     if(blocked)return
-    if(b.dataset.size){
-      if(!state.role)return go('classes')
-      game.specialize(state.role,state.job,Number(b.dataset.size))
-    }else{
-      const role=b.dataset.role,job=b.dataset.job
-      const size=role===state.role&&job===state.job?state.size:data.classes[role].jobs[job].targets
-      game.specialize(role,job,size)
-      selectMap(false)
-      go('hunts')
-    }
+    const {role,train,path}=b.dataset,first=!state.role
+    if(!first&&page!=='city')return
+    if(!game.train(role,train,path))return toast('Check the training requirements or pause combat.')
+    toast(data.classes[role].name+' · '+({learn:'Class learned',use:'Class equipped',lesson:'Technique trained',start:'Trial accepted',finish:'Specialization earned',switch:'Specialization equipped',abandon:'Trial abandoned'})[train])
+    if(first){selectMap(false);go('hunts')}
     return
+  }
+  if(b.dataset.size){
+    step()
+    if(blocked)return
+    if(!state.role)return go('classes')
+    game.specialize(state.role,state.job,Number(b.dataset.size))
+    return
+  }
+  if(b.id==='follow'&&data.actions[state.active]?.region){
+    selectMap(true,data.actions[state.active].region,'work')
+    return go('hunts')
   }
   if(b.id==='follow'){
     selectMap(false)
-    return go(state.active&&!data.actions[state.active].foe?'home':'hunts')
+    return go(data.actions[state.active]?.skill==='fishing'?'fishing':data.actions[state.active]?.inputs?data.actions[state.active].skill:data.actions[state.active]?.skill==='mining'?'mining':state.active&&!data.actions[state.active].foe?'home':'hunts')
   }
-  if(b.id==='zones'){selectMap(true);return go('hunts')}
+  if(b.dataset.pane){document.body.dataset.battlePane=b.dataset.pane;return}
+  if(b.id==='zones'||b.id==='quickMap'){selectMap(true,data.actions[state.active]?.region);return go('hunts')}
   if(b.id==='eachRate'||b.id==='hourRate'){
     hourly=b.id==='hourRate'
     el('eachRate').setAttribute('aria-pressed',String(!hourly))
@@ -198,14 +353,142 @@ document.addEventListener('click',event=>{
     render()
     return
   }
-  if(b.id==='menu') return menu(true)
+  if(b.id==='menu'||b.id==='quickMenu') return menu(true)
   if(b.id==='shade') return menu(false)
+  if(b.dataset.localStory){selectMap(true,b.dataset.localStory);return go('hunts')}
   if(b.dataset.page){
     if(b.dataset.page==='hunts')selectMap(false)
-    return go(b.dataset.page)
+    return go(b.dataset.page,b.dataset.stall)
   }
   step()
   if(blocked && b.dataset.command!=='reload' && b.dataset.command!=='export') return
+  if(b.dataset.pace){menu(false);return pace.report(state,data)}
+  if(b.dataset.orders)menu(false)
+  if(toolClick(b,state,data,game,()=>{save();render()}))return
+  if(b.dataset.regionTab){
+    selectMap(true,b.dataset.area,b.dataset.regionTab)
+    return render()
+  }
+  if(b.dataset.resource){
+    const id=b.dataset.resource,skill=data.actions[id].skill
+    go(skill)
+    if(skill==='mining')selectVein(id)
+    if(skill==='fishing')openFishing(state,data,id)
+    if(skill==='smithing')selectPattern(id)
+    return render()
+  }
+  if(b.dataset.local){
+    const id=b.dataset.local,q=data.quests[id]
+    if(q.local&&questAction(state,data,id,b.dataset.verb)){
+      selectMap(true,q.local)
+      save();render()
+      toast(b.dataset.verb==='claim'?q.title+' · +20 reputation':'Accepted · '+q.title)
+    }
+    return
+  }
+  if(b.dataset.inspect!==undefined){
+    const key=b.dataset.area
+    if(investigate(state,data,key,Number(b.dataset.inspect))){
+      save();render();toast('Hidden landmark · +20 reputation')
+    }else toast('No trace here. Read the clue again.')
+    return
+  }
+  if(b.dataset.folio){
+    menu(false)
+    return collectionBook(state,data,b.dataset.folio,b.dataset.missing==='1',b.dataset.group,Number(b.dataset.num||0))
+  }
+  if(b.dataset.best){
+    pendingOutfit=outfitPreview(state,data,b.dataset.best)
+    return
+  }
+  if(b.dataset.applyBest){
+    const mode=b.dataset.applyBest
+    if(game.manage('outfit',mode,pendingOutfit)){
+      el('dialog').close()
+      toast('Equipment updated')
+    }else pendingOutfit=outfitPreview(state,data,mode)
+    return
+  }
+  if(b.dataset.respec!==undefined)return modal('Reset talents?', '<p>Spend 5 silver to refund all points on your active path? Mastery and other builds stay intact.</p><div class="buttons"><button data-close>Cancel</button><button data-talent="-1">Reset talents</button></div>')
+  if(b.dataset.talent!==undefined){
+    const i=Number(b.dataset.talent)
+    if(i===-1)el('dialog').close()
+    if(page==='mastery')toast(game.manage('talent',i)?(i===-1?'Talent points refunded':'Talent improved'):'Check your points and pause combat.')
+    return
+  }
+  if(b.dataset.buyBag!==undefined&&page==='city'){
+    toast(game.manage('bag',Number(b.dataset.buyBag))?'Bag equipped · Inventory expanded':'Check your balance.')
+    return
+  }
+  if(b.dataset.collect&&page==='inventory'){
+    toast(game.manage('collect',b.dataset.collect)?'Stack collected':'Free an inventory slot first.')
+    return
+  }
+  if(b.dataset.pauseTraining!==undefined)return game.pause()
+  if(b.dataset.dish){openKitchen(state,data,b.dataset.dish);return render()}
+  if(b.dataset.food){
+    const id=b.dataset.food
+    if(id==='ration'||(data.items[id]?.heal&&state.items[id])){
+      state.food=id
+      if(el('dialog').open)el('dialog').close()
+      save();render();toast('Equipped · '+data.items[id].name)
+    }
+    return
+  }
+  if(b.dataset.shoal){openFishing(state,data,b.dataset.shoal);return render()}
+  if(b.dataset.packFish){
+    const amount=packFish(state,data,b.dataset.packFish)
+    if(amount){save();render();toast('Trail rations +'+amount)}
+    return
+  }
+  if(b.dataset.sealZone){
+    const key=b.dataset.sealZone
+    if(page==='hunts'&&claimRegion(state,data,key)){
+      save()
+      selectMap(true,key)
+      render()
+      toast(data.zones[key].name+' · Seal earned!')
+    }
+    return
+  }
+  if(b.dataset.objective){
+    const target=data.quests[b.dataset.objective].actions[0]
+    if(data.actions[target].foe){
+      const ids=data.quests[b.dataset.objective].actions
+      const here=ids.find(k=>data.actions[k].zone===state.zone)
+      selectMap(true,data.actions[here||target].zone,'hunts')
+      return go('hunts')
+    }
+    go('mining')
+    selectVein(target)
+    return render()
+  }
+  if(b.dataset.quest){
+    const {quest,verb}=b.dataset
+    if(page==='city'&&questAction(state,data,quest,verb)){
+      const q=data.quests[quest]
+      save()
+      go('city',b.dataset.board?'quests':q.vendor)
+      toast((verb==='accept'?'Quest accepted · ':'Reward collected · ')+q.title)
+    }
+    return
+  }
+  if(b.id==='eat')return game.eat()
+  if(b.id==='autoEat'){
+    const choices=balance.eatAt
+    state.autoEat=choices[(choices.indexOf(state.autoEat)+1)%choices.length]
+    save()
+    render()
+    return
+  }
+  if(b.dataset.pattern){selectPattern(b.dataset.pattern);render();return}
+  if(b.dataset.vein){selectVein(b.dataset.vein);render();return}
+  if(b.dataset.upgrade){if(game.upgradePick(Number(b.dataset.upgrade)))toast('Pickaxe upgraded and equipped');return}
+  if(page==='hunts'&&b.dataset.slot){
+    inventoryClick(b,game)
+    return go('equipment')
+  }
+  if(page==='city'&&cityClick(b,state,data,game))return
   if(page==='equipment'||page==='inventory'){
     const result=inventoryClick(b,game)
     if(result){
@@ -216,17 +499,23 @@ document.addEventListener('click',event=>{
   }
   if(b.dataset.command){menu(false);return command(b.dataset.command)}
   if(b.id==='saveNow'||b.id==='saveMobile'){menu(false);return save(true)}
-  if(b.dataset.loot)return lootTable(data,b.dataset.loot)
-  if(b.dataset.preview){selectMap(true,b.dataset.preview);render();return}
+  if(b.dataset.book){menu(false);return gearBook(state,data,b.dataset.book==='sets')}
+  if(b.dataset.loot)return lootTable(data,b.dataset.loot,state,b.dataset.codex)
+  if(b.dataset.preview){selectMap(true,b.dataset.preview);return page==='hunts'?render():go('hunts')}
   if(b.id==='map'){selectMap(true);render();window.scrollTo(0,0);return}
   if(b.id==='returnFight'){selectMap(false);render();window.scrollTo(0,0);return}
   if(b.dataset.hunt){
     if(!state.role)return go('classes')
     selectMap(false)
     if(b.dataset.hunt===state.active && state.running) render()
-    else game.choose(b.dataset.hunt)
+    else if(game.choose(b.dataset.hunt)===false)return
+    if(page!=='hunts')go('hunts')
     window.scrollTo(0,0)
     return
+  }
+  if((b.id==='fightToggle'&&data.actions[state.target]?.foe?.rare||b.id==='pause'&&data.actions[state.active]?.foe?.rare)&&state.tracks[state.zone]!==-1){
+    selectMap(true,state.zone,'work')
+    return go('hunts')
   }
   if(b.id==='fightToggle') return !state.role&&!state.running?go('classes'):toggleAction(state.target)
   if(b.id==='pause') return toggleAction(state.active)
@@ -236,7 +525,7 @@ document.addEventListener('keydown',e=>{
   if(el('dialog').open)return
   if(e.key==='Escape'){
     if(el('rail').classList.contains('open'))menu(false)
-    else if(page==='classes'||page==='journal'||page==='settings'||page==='equipment'||page==='inventory')go('back')
+    else if(page==='dungeons'||page==='city'||page==='classes'||page==='journal'||page==='settings'||page==='equipment'||page==='inventory')go('back')
     else if(page==='hunts'&&state.zone){selectMap(false);render()}
   }
   if(e.code==='Space' && !e.repeat && page==='hunts' && state.zone && el('fightToggle') && e.target===document.body && !blocked){
@@ -246,12 +535,14 @@ document.addEventListener('keydown',e=>{
   }
 })
 document.addEventListener('input',e=>{
+  if(e.target.id==='dbg-search')return debugFilter(state,data,e.target.value)
   if(e.target.id==='searchBag'||e.target.id==='orderBag'){
     inventoryFilter(e.target)
     drawInventory(state,data)
   }
 })
 document.addEventListener('change',e=>{
+  orderSelect(e.target,state,data)
   const field=e.target.dataset.option
   if(!field || blocked) return
   step()
@@ -270,7 +561,7 @@ el('nav').innerHTML=navigation(data)
 el('routes').innerHTML=routeCards(data)
 el('zone').innerHTML=data.zone
 el('skill').textContent=Object.values(data.skills)[0].name
-try {rawSave=localStorage.getItem(SAVE_KEY)} catch { /* Leave export available. */ }
+try {rawSave=localStorage.getItem(saveKey)} catch { /* Leave export available. */ }
 let initial
 try {initial=rawSave===null?fresh(data):restore(rawSave,data)}
 catch {

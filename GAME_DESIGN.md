@@ -1,0 +1,15 @@
+# Ithra design notes
+
+Ithra is an original fantasy world. The current playable continent is Aelvar. Aim for the sense of a long journey through distinct regions, with useful loot even on return trips. Use crisp pixel creatures, equipment and profession art. Keep readable, rounded panels and compact controls. Avoid oversized or stretched portraits.
+
+## Player loop
+
+Choose Ranger, Vanguard or Arcanist. Begin in Briarwood Vale or the alternate boar hunting region. Hunt solo or train for packs, equip drops, complete local chains, earn standing and return to Highmere for training and trading. Adventuring opens Hollowdeep Mine at 10 and the Sunken Belfry at 20. Normal dungeon rooms have three foes and bosses fight alone. Class lessons begin at class level 3 and specialization trials at 10. Only the active class earns class XP.
+
+Mining supplies Blacksmithing. Fishing supplies Cooking. Keep ore acquisition tied to play. Players can queue work, organize and lock items, expand bags and track discoveries. One active action at a time keeps planning meaningful. Keep reward previews accurate.
+
+## Update 41 balance
+
+Combat and Adventuring have separate XP curves, with levels to 99 and optional virtual levels to 120. Class training caps at 60. Combat compares the player up to level 49 against the enemy or dungeon boss. A lead of 0–5 levels gives full XP, 6–10 gives 60%, 11–15 gives 30%, and 16+ gives 10%, rounded per kill. Loot and coin stay unchanged. Class training uses its own gap and starts from 75% of base XP. Specialization mastery is independent.
+
+A long-term completionist run of 1,400–2,000 hours is an aspiration for the expanded game, not a measured duration. Keep the early levels approachable. Retest pacing when adding zones or changing the level 49 comparison ceiling.

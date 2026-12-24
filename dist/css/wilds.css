@@ -1,0 +1,211 @@
+.wilds.fight{padding:14px clamp(10px,1.3vw,24px);gap:12px;--pane:var(--hammer),linear-gradient(115deg,#222924,#171c19);font-variant-numeric:tabular-nums}
+.wilds>*{width:min(100%,1500px)}
+.wilds .plate{position:relative;min-width:0;border:1px solid var(--brass);box-shadow:var(--inlay);background:var(--pane)}
+.wilds .plate:after{content:'';position:absolute;inset:2px;pointer-events:none;z-index:2;background:var(--rivet) left top,var(--rivet) right top,var(--rivet) left bottom,var(--rivet) right bottom;background-size:10px 10px;background-repeat:no-repeat}
+.wilds button:not(.tile){border:1px solid #927647;box-shadow:inset 0 0 0 1px #0007,inset 0 2px #fff3,0 2px 2px #0004;border-radius:2px;font:600 14px 'Segoe UI',sans-serif;background:var(--oak);color:var(--paper)}
+.wilds button:hover:not(:disabled){border-color:#f6d79a;filter:brightness(1.19)}
+.wilds button:active:not(:disabled){transform:translateY(1px)}
+.wilds button[aria-pressed=true]:not(.tile),.wilds #fightToggle{background:var(--hammer),linear-gradient(#437451,#24503e);border-color:#d3b16d;color:#fff4d6}
+.wilds #fightToggle.stop{background:var(--hammer),linear-gradient(#923f32,#59241d)}
+.wilds .theatre{padding:4px;background:var(--oak);color:var(--paper)}
+.clearing{height:clamp(195px, min(29vh,24vw),390px);position:relative;isolation:isolate;overflow:hidden}
+.clearing:before,.clearing:after{content:'';position:absolute;inset:0;pointer-events:none;z-index:-1}
+.clearing:before{background:var(--region) center 62%/cover no-repeat;image-rendering:pixelated}
+.clearing:after{background:linear-gradient(#0b171b77,transparent 38%,transparent 80%,#09121370),linear-gradient(90deg,#081b1bd1,transparent 22% 78%,#081b1bd1)}
+.crest{position:relative;z-index:2;display:flex;align-items:start;justify-content:space-between;padding:12px}
+.crest button{padding:7px 12px}
+.nameplate{position:absolute;left:50%;top:-1px;transform:translateX(-50%);background:var(--patina);border:1px solid var(--brass);box-shadow:var(--inlay);text-align:center;padding:9px 36px 13px;color:var(--honey);width:max-content;max-width:54%}
+.nameplate:before,.nameplate:after{content:'◆';color:#d7ac69;position:absolute;top:43%;font-size:11px}
+.nameplate:before{left:13px}.nameplate:after{right:13px}
+.nameplate small{font:bold 10px 'Segoe UI',sans-serif;text-transform:uppercase;letter-spacing:2.5px}
+.nameplate h1{font:normal clamp(23px,2.1vw,36px)/1.15 Georgia,serif;letter-spacing:.03em;text-shadow:0 2px #0008}
+.unit{position:absolute;bottom:8%;width:32%;height:61%;isolation:isolate;image-rendering:pixelated}
+#playerBox.unit{left:10%}
+#enemyBox.unit{right:10%}
+.unit:before{content:'';position:absolute;inset:87% 30% -3%;background:#10151ac2;border-radius:50%;z-index:-1}
+.unit.pack:before{inset-inline:11%}
+.unit .heroSprite{position:absolute;inset:0;background:var(--sprite) center bottom/contain no-repeat;filter:drop-shadow(0 4px #12101d77)}
+.unit .creature{background-size:contain;background-position:center bottom}
+.unit.pack .creature{background-size:contain;background-position:center bottom;inset:25% auto 13% 0;width:43%}
+.unit.pack .mob2{left:auto;right:0}
+.unit.pack .mob1{inset:14% 25% 0;width:50%;z-index:1}
+.unit .castFX{z-index:2}
+#fieldGain{display:flex;gap:6px;align-items:center;justify-content:center;position:absolute;bottom:12%;left:50%;transform:translateX(-50%);color:#fff7be;text-shadow:0 2px 3px black;font:bold 16px Georgia;opacity:0;background:#111917df;padding:5px 10px;border:1px solid var(--brass);white-space:nowrap;pointer-events:none}
+.warband{display:grid;grid-template-columns:1fr minmax(195px,23%) 1fr;align-items:center;gap:2%;padding:7px 1.6%;background:var(--patina);border-top:2px solid #b39258}
+.vitals{min-width:0}
+.vitals h2{font:normal clamp(18px,1.6vw,26px) Georgia,serif;letter-spacing:.02em}
+.vitals .between>b{color:var(--honey);white-space:nowrap;font-size:14px}
+.vitals .healthGroup{margin:6px 0}
+.wilds .hp .redBar{height:23px;border:1px solid #aa8558;border-radius:1px}
+.wilds .hp strong{line-height:23px;font-size:14px}
+.wilds .redBar i{background:linear-gradient(#dd7663,#ac3529 36%,#841f20 65%,#a73129)}
+.wilds .blueBar{height:6px;background:#0d1414}
+.wilds .blueBar i{background:linear-gradient(#abe7e0,#3b938e)}
+.wilds .attackLabel{margin:0;line-height:1.2}
+.wilds .attackLabel span{color:#d5d9c9}
+.orders{display:grid;gap:6px}
+.wilds .numbers{padding:0;background:none;box-shadow:none}
+.wilds .numbers>div{gap:0;line-height:1.1}
+.wilds .numbers small{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:#dfc898}
+.wilds .numbers strong{font:700 26px/1.1 Georgia,serif;color:#b1ebbe}
+.wilds .numbers b{font-size:12px}
+.wilds #fightToggle{padding:8px;font:700 16px Georgia,serif;letter-spacing:.02em}
+.register{display:grid;grid-template-columns:1fr 1.08fr 1fr;gap:12px}
+.register>.plate{display:flex;flex-direction:column;padding:11px 14px}
+.wilds .rule,.wilds .logTitle h3{font:bold 14px Georgia,serif;letter-spacing:1px;font-variant:small-caps;text-transform:none;color:var(--gold)}
+.wilds .rule{margin:7px 0}
+.wilds .rule:before{background:linear-gradient(90deg,transparent,var(--brass))}
+.wilds .rule:after{background:linear-gradient(90deg,var(--brass),transparent)}
+.wilds .details>.rule:first-child{margin-top:0}
+.wilds .details{margin:0 0 6px}
+.wilds .special span:last-child{display:flex;align-items:center;justify-content:space-between;flex:1;flex-wrap:wrap}
+.wilds .special .emblem{width:30px;height:30px;overflow:hidden}
+.wilds .special small{font:12px 'Segoe UI',sans-serif;color:#efcd8b}
+.wilds .battleGear{max-width:min(100%,225px)}
+.wilds .battleGear .tile.tier0{background:#090f0e70;border-color:#967a4a75;filter:sepia(.4)}
+.wilds .battleGear .tile:hover{border-color:var(--gold)}
+.wilds .attributes{border-block:1px solid var(--line);margin:4px 0}
+.wilds .report{gap:5px}
+.wilds .logTitle{margin:0 0 4px;padding-bottom:7px;border-bottom:1px solid var(--line)}
+.wilds #combatLog{min-height:130px}
+.wilds .logLine{height:26px}
+.wilds .killEstimate{padding-top:5px}
+.wilds .battleLoot{max-height:185px}
+.wilds .details .rewards{flex-wrap:wrap;row-gap:5px}
+.wilds .encounter{margin:5px 0}
+.wilds .dropLine{min-height:24px;padding:2px 6px}
+.wilds #huntStatus{color:var(--teal)}
+.wilds .supplies{margin-top:auto}
+body[data-theme=parchment] .wilds{--pane:var(--grain),#ead9b9;--brass:#906e38}
+body[data-theme=parchment] .wilds .theatre{--teal:#a9f2bb;--red:#ffac99;--line:#fff4}
+@media(min-width:801px) and (max-height:890px){
+ .wilds.fight{padding-block:8px;gap:8px}
+ .wilds .clearing{height:clamp(160px,24vh,215px)}
+ .wilds .battleGear{max-width:168px}
+ .wilds .battleLoot{max-height:125px}
+ .wilds .rule{margin:4px 0}
+ .wilds .warband{padding-block:5px}
+ .wilds .details .between{padding-block:2px}
+ .wilds .register>.plate{padding:10px}
+ .wilds .logLine{height:23px}
+ .wilds #combatLog{min-height:115px}
+ .wilds .report{gap:3px}
+}
+@media(max-width:1050px){
+ .wilds .register{gap:6px}
+ .wilds .register>.plate{padding-inline:9px}
+ .wilds .details .between{gap:4px;font-size:13px}
+ .wilds .supplies .between{flex-wrap:wrap}
+ .wilds .numbers strong{font-size:22px}
+ .wilds .unit{height:56%}
+ .wilds .hp strong{font-size:12px}
+}
+@media(max-width:800px){
+ .wilds.fight{padding:7px;gap:8px}
+ .wilds .register{grid-template-columns:1fr 1fr}
+ .wilds .report{order:-1;grid-column:1/-1}
+ .wilds .register>.plate{padding:10px}
+ .wilds .clearing{height:clamp(158px,32vw,215px)}
+ .wilds .warband{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;padding:8px}
+ .wilds .orders{grid-column:1/-1;grid-row:2;grid-template-columns:1fr 1fr;align-items:center}
+ .wilds .numbers{grid-row:auto}
+ .wilds .nameplate{padding:9px 13px}
+ .wilds .nameplate h1{font-size:18px}
+ .nameplate:before,.nameplate:after{display:none}
+ .nameplate small{font-size:9px;letter-spacing:1px}
+ .wilds .crest{padding:6px}
+ .wilds .crest button{font-size:12px;gap:3px;padding:7px}
+ .wilds .vitals .between{gap:3px;flex-wrap:wrap}
+ .wilds .unit{bottom:9%}
+ .wilds .vitals h2{font-size:16px}
+ .wilds .vitals .between>b,.wilds .attackLabel{font-size:12px}
+ .wilds .healthGroup .hp:not(:only-child) strong{font-size:10px}
+}
+@media(max-width:560px){
+ .wilds .register{grid-template-columns:minmax(0,1fr)}
+ .wilds .crest button{flex-direction:column;width:70px;font-size:11px}
+ .wilds .nameplate{max-width:52%;padding:7px}
+ .wilds .vitals .between{flex-wrap:nowrap}
+ .wilds .vitals h2{font-size:14px}
+ .wilds .healthGroup .hp:not(:only-child) strong{font-size:9px;letter-spacing:-.3px}
+ .wilds .attackLabel b{white-space:normal}
+ .wilds .hp .redBar{height:20px}
+ .wilds .hp strong{line-height:20px}
+ .wilds .battleGear{max-width:235px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .unit[data-pulse=a]{animation:flinchA .28s steps(4)}
+ .unit[data-pulse=b]{animation:flinchB .28s steps(4)}
+ @keyframes flinchA{30%{filter:brightness(1.8) drop-shadow(0 0 5px #fa483d);translate:4px 0}}
+ @keyframes flinchB{30%{filter:brightness(1.8) drop-shadow(0 0 5px #fa483d);translate:-4px 0}}
+ #fieldGain[data-beat=a]{animation:spoilA 1.5s ease-out}
+ #fieldGain[data-beat=b]{animation:spoilB 1.5s ease-out}
+ @keyframes spoilA{10%,70%{opacity:1}100%{translate:0 -22px}}
+ @keyframes spoilB{10%,70%{opacity:1}100%{translate:0 -22px}}
+}
+/* The metal edge and the short hanging cloth mark the combat scene. */
+.wilds .report{align-self:stretch}
+.nameplate{background:var(--grain),linear-gradient(90deg,#142c25,#254539 46%,#142c25)}
+.nameplate h1:after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);width:38px;height:24px;clip-path:polygon(0 0,100% 0,100% 43%,50% 100%,0 43%);background:var(--rivet) center 0/14px 14px no-repeat,linear-gradient(32deg,#bd9254 30%,transparent 31%),linear-gradient(-32deg,#bd9254 30%,transparent 31%),#1d382d}
+.wilds .nameplate h1{color:var(--honey)}
+.wilds .plate .battleLoot{scrollbar-color:#ac8c55 #110f0b55}
+.wilds .unit.pack .mob0{left:-6%}
+.wilds .unit.pack .mob2{right:-6%}
+.wilds .unit.pack .mob1{top:26%;bottom:-4%}
+@media(min-width:801px) and (max-height:1020px){
+ .wilds.fight{padding-block:10px;gap:10px}
+ .wilds .clearing{height:clamp(170px,calc(46vh - 200px),270px)}
+ .wilds .register>.plate{padding-block:10px}
+ .wilds .battleGear{max-width:clamp(155px,calc(30vh - 85px),215px)}
+ .wilds .battleLoot{max-height:clamp(92px,calc(25vh - 107px),158px)}
+ .wilds .rule{margin-block:5px}
+ .wilds .details .between{padding-block:2px}
+ .wilds .attributes{margin-block:3px;padding-block:3px}
+ .wilds .details .rewards{padding:3px;column-gap:2px}
+ .wilds .rewards>span{padding-inline:3px}
+ .wilds .special{margin-top:4px}
+ .wilds .numbers strong:is([data-kind=Miss],[data-kind=Dodge]){line-height:1.28}
+}
+@media(min-width:801px) and (max-height:830px){
+ .wilds.fight{padding-block:6px;gap:7px}
+ .wilds .clearing{height:clamp(138px,calc(50vh - 216px),190px)}
+ .wilds .warband{padding-block:4px}
+ .wilds .vitals .healthGroup{margin:3px 0}
+ .wilds .orders{gap:3px}
+ .wilds #fightToggle{padding:5px}
+ .wilds .rule{margin-block:3px}
+ .wilds .logLine{height:21px}
+ .wilds #combatLog{min-height:105px}
+ .wilds .report{gap:2px}
+ .wilds .register>.plate{padding-block:8px}
+ .wilds .fighterBody button:not(.tile),.wilds .supplies button{padding-block:5px}
+ .wilds .details .between{padding-block:1px}
+ .wilds .nameplate{padding-block:6px}
+}
+@media(max-width:560px){
+ .wilds .vitals{align-self:start}
+ .wilds .vitals h2{overflow-wrap:anywhere}
+ .wilds .vitals>.between:first-child{min-height:34px}
+ .wilds .hp{min-width:0}
+ .wilds .hp strong{white-space:nowrap;letter-spacing:-.4px}
+ .wilds .healthGroup:has(.hp+.hp){flex-direction:column;gap:1px}
+ .wilds .healthGroup .hp:not(:only-child) .redBar{height:14px}
+ .wilds .healthGroup .hp:not(:only-child) strong{font-size:10px;line-height:14px}
+ .wilds .register .killEstimate{display:flex}
+ .wilds .crest button{width:20%;font-size:10px;padding:4px}
+ .wilds .nameplate{padding:4px 7px}
+ .wilds .nameplate small{font-size:8px}
+ .wilds #fieldGain{font-size:12px;gap:3px}
+}
+@media(prefers-reduced-motion:reduce){
+ body[data-page=hunts]:has(.wilds) #hudFill,.wilds *{transition:none!important;animation:none!important}
+}
+@media(max-width:800px){
+ .wilds #combatLog{min-height:78px}
+ .wilds .register .killEstimate{display:flex}
+ .wilds .crest button{line-height:1.2}
+}
+@media(prefers-reduced-motion:no-preference){
+ body #toast:not([hidden]){animation:unseal .23s ease-out}
+ @keyframes unseal{from{opacity:0;translate:0 6px}}
+}

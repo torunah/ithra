@@ -1,0 +1,54 @@
+body[data-page=city] .tools [data-page=city],.market button[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 -3px var(--gold);color:var(--gold);border-color:var(--trim)}
+#city{margin-left:var(--rail);padding:22px 2vw}
+.market{max-width:1060px;margin:auto;background:var(--base);overflow:hidden}
+.cityArt{position:relative;background-size:cover;background-position:center 55%;height:clamp(170px,27vh,320px);display:flex;align-items:center;justify-content:end;flex-direction:column;padding-bottom:15px;text-shadow:0 2px 6px black}
+.cityArt h1{font:700 48px/1 'Cormorant Garamond',serif;color:#ffe1a3;font-variant:small-caps}
+.cityArt span{color:white;letter-spacing:3px;text-transform:uppercase;font-size:14px}
+.cityArt button{position:absolute;top:10px;right:10px}
+.stalls,.marketList{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+.stalls button{font:700 23px 'Cormorant Garamond',serif;padding:10px;gap:12px;border-radius:0}
+.stalls span{text-align:left}
+.market small{display:block;font:400 14px/1.45 'Segoe UI',sans-serif;color:var(--dim)}
+.counter,.tradeTools{padding:10px 18px;flex-wrap:wrap}
+.counter{padding-bottom:2px}
+.counter h2{color:var(--gold);font-size:19px}
+.tradeTools>div{display:flex;gap:4px}
+.tradeTools button{padding:7px 15px;text-transform:capitalize}
+.marketList{gap:1px;background:var(--line)}
+.marketRow{display:grid;align-items:center;grid-template-columns:48px 1fr auto;gap:12px;background:var(--box);padding:11px 16px}
+.marketRow b{color:var(--tier)}
+.marketRow .coins{display:inline-flex;font-size:14px;gap:5px}
+.marketRow button{min-width:94px;flex-direction:column;font-size:14px;gap:4px;background:linear-gradient(#336340,#21492e);color:white;border-color:#528755;padding:7px}
+.marketRow button:disabled{background:var(--base);border-color:var(--line);color:var(--dim);cursor:not-allowed}
+.market p{padding:14px 18px;font-size:14px;color:var(--dim)}
+body[data-theme=parchment] .marketRow b{color:var(--ink)}
+@media(max-width:980px){
+ .marketList{grid-template-columns:1fr}
+ .tools button{min-width:55px;padding-inline:4px}
+}
+@media(max-width:620px){
+ #city{padding:8px}
+ .stalls button{font-size:17px;padding:8px 3px;gap:4px}
+ .stalls button :is(img,svg){width:24px;height:24px}
+ .stalls small{font-size:12px}
+ .marketRow{padding:9px 7px;gap:7px;grid-template-columns:34px 1fr auto}
+ .marketRow button{min-width:69px;padding:6px;max-width:105px}
+ .marketRow button .coins{flex-wrap:wrap}
+ .counter,.tradeTools{padding:8px}
+ .tradeTools button{padding:7px 8px}
+}
+.questList{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr))}
+.questCard{margin:12px;padding:15px;background:var(--soft);border:1px solid var(--trim);box-shadow:inset 0 0 18px #130a063d}
+.questCard .between,.questChoices,.questPay{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.questCard h2,.questCard b{color:var(--gold)}
+.questCard h2{font:700 24px 'Cormorant Garamond',serif}
+.questCard b{margin-left:auto;font-size:14px}
+.questCard.ready b,.questCard.done b{color:#a7de8a}
+.questCard blockquote{margin:14px 0;padding:4px 12px;border-left:2px solid var(--trim);font:17px/1.45 Georgia,serif}
+.questTrack{margin:7px 0 10px;background:#1a110e;height:6px}
+.questTrack i{display:block;background:#8db974;height:100%}
+.questPay{font-size:14px}
+.questChoices{margin-top:14px}
+.questChoices button{padding:8px 12px;font-size:15px}
+.questChoices .primary{margin-left:auto}
+.market .questLink{width:100%;padding:7px;color:var(--gold)}

@@ -1,0 +1,18 @@
+# Architecture and portability
+
+The runtime is entirely in dist. index.html loads data scripts in order into globalThis.IthraData. skills.js creates the namespace. New data files must be wired into the page, tests and audit where needed. Hosted play uses js/main.js and native modules. File mode loads js/local.js. tools/portable.js walks imports, flattens modules and refreshes the import map. Keep imports simple and symbols unique across modules.
+
+## Simulation
+
+- js/core/tick.js accumulates elapsed time. The simulation uses 100 ms ticks. js/core/game.js owns actions and pays out rewards. js/core/events.js connects the simulation and UI.
+- js/core/formulas.js defines progression, combat, crafting and reward rules. js/systems/combat.js resolves independent attack timers, packs, dungeon rooms, injury and recovery.
+- js/systems/offline.js applies elapsed time with a configurable 12-hour maximum. Keep random cursors and event ordering deterministic. The audit compares live and offline state.
+- js/systems contains training, armory, equipment, bags, organizer, world, quests and collections. js/ui holds screens and rendering helpers. main.js dispatches input. CSS load order is significant.
+
+## Persistence
+
+js/core/save.js stores version 23 at ithra.wayfinding. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
+
+## Assets and validation
+
+art and fonts are committed runtime assets. Preserve exact file case. Some original illustrations are only stored as finished PNGs. Generators in tools are optional authoring utilities and can overwrite art. Run them on a separate branch. Tests cover mechanics, save migration, offline behavior and UI handlers through DOM doubles. Use a real browser for layout checks.

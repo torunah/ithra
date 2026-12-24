@@ -1,0 +1,29 @@
+export function setPieces(set,equipped){
+  const worn=new Set(Object.values(equipped))
+  return set.ids.filter(id=>worn.has(id)).length
+}
+export function armoryStats(totals,equipped,d,role){
+  function add(stats){
+    for(const [key,n] of Object.entries(stats)){
+      if(Object.hasOwn(d.attributes,key))totals[key]+=n
+      else if(key==='guard')totals.guard=1-(1-(totals.guard||0))*(1-n/100)
+      else totals[key]=(totals[key]||0)+n/100
+    }
+  }
+  totals.precision??=0
+  for(const id of new Set(Object.values(equipped))){
+    const effect=d.effects[id]
+    if(effect)add({[effect[1]]:effect[2]})
+  }
+  for(const set of Object.values(d.gearSets)){
+    const count=setPieces(set,equipped)
+    if(count>=2)add(set.two)
+    if(count>=4)add(set.four)
+  }
+  const main=d.items[equipped.main]
+  const weapon=role==='arcanist'?(main?.role===role?main:null):role==='vanguard'?main:d.items[equipped.ranged]
+  totals.weapon=weapon?.weapon||d.classes[role]?.weapon||d.basicBow
+  totals.proc=weapon?.proc
+  totals.meleePower=role==='vanguard'?totals.strength:0
+  totals.weaponName=weapon?.name||d.classes[role]?.attack||'Bow shot'
+}

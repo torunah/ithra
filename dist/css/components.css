@@ -65,7 +65,7 @@ small{font-size:13px;color:var(--dim);font-weight:500}
 .route button:hover{border-color:#9dddc0}
 .route.selected{border-color:#56c597}
 .selected button{background:#37465b;border-color:#63738e}
-.selected button:after{content:'';position:absolute;bottom:0;left:0;width:var(--fill);height:3px;background:#67e5ab}
+.selected button:after{content:'';position:absolute;bottom:0;left:0;width:100%;transform-origin:left;transform:scaleX(var(--fill,0));height:3px;background:#67e5ab}
 .cap{height:47px;padding:0 16px;border-bottom:1px solid var(--line);background:#070e201e}
 .cap h2{display:flex;align-items:center;gap:9px;font-size:16px}
 .link{color:var(--gold);font-size:14px;padding:4px 0}
@@ -95,3 +95,32 @@ h2{font-size:16px}.switch button{padding:6px 8px;font-size:12px}
 .entry{gap:6px;font-size:13px}.entry time{display:none}
 #toast{width:max-content;max-width:92vw}.preferences,.records{padding:8px 14px}
 }
+
+#patches img{width:24px;height:24px}
+@media(max-width:630px){#patches{display:none}}
+#dialog:has(.patchList){width:min(630px,95vw);max-height:85dvh;padding:0;overflow:auto}
+#dialog:has(.patchList)>.between{position:sticky;top:0;padding:12px 20px;background:var(--base);border-bottom:1px solid var(--trim);color:var(--gold);z-index:1}
+.patchList details{border-bottom:1px solid var(--line)}
+.patchList summary{display:flex;align-items:center;gap:14px;padding:13px 20px;cursor:pointer}
+.patchList summary::-webkit-details-marker{display:none}
+.patchList summary:hover,.patchList details[open]{background:#be944413}
+.patchList summary:after{content:'+';color:var(--gold);font-size:21px}
+.patchList details[open] summary:after{content:'−'}
+.patchList summary span{flex:1}
+.patchList summary small{display:block;color:var(--dim);font-size:14px;margin-bottom:3px}
+.patchList summary em{font-size:14px;color:var(--teal);font-style:normal}
+.patchList details[open] b,.patchList li::marker{color:var(--gold)}
+.patchList ul{padding:0 26px 15px 67px;line-height:1.45}
+.patchList li+li{margin-top:7px}
+@media(max-width:500px){.patchList summary{padding:12px;gap:8px}.patchList ul{padding:0 16px 14px 32px}.patchList em{display:none}}
+@media(prefers-reduced-motion:no-preference){#levelBar,#hudFill{transition:width .18s ease-out}}
+#progress,#mineFill,#playerSwing,#enemySwing{width:100%;transform-origin:left;transform:scaleX(0)}
+#dialog:has(.debugTools){width:min(510px,96vw);max-height:90dvh;overflow:auto;padding:18px}
+.debugTools{display:grid;gap:8px;margin-top:12px}
+.debugTools h3{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;border-top:1px solid var(--trim);padding-top:12px;color:var(--gold)}
+.debugTools>div:not(.buttons){display:grid;grid-template-columns:1fr minmax(55px,25%) auto;gap:6px;align-items:center}
+.debugTools>*{min-width:0}
+.debugTools :is(button,input,select){min-width:0;padding:8px}
+.debugTools small{color:var(--dim)}
+#debugReport{color:var(--gold)}
+#debugBadge{position:fixed;right:10px;bottom:calc(var(--foot) + 6px);z-index:6;background:#462f19;border-color:#efbb64;color:#ffe4a0;padding:5px 10px;font-size:13px}

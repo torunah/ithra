@@ -6,13 +6,27 @@ import '../dist/data/items.js'
 import '../dist/data/monsters.js'
 import '../dist/data/zones.js'
 import '../dist/data/actions.js'
+import '../dist/data/mining.js'
+import '../dist/data/recipes.js'
+import '../dist/data/dungeons.js'
 import {fresh,restore,encodeSave,decodeSave} from '../dist/js/core/save.js'
 import {createGame} from '../dist/js/core/game.js'
 import {createBus} from '../dist/js/core/events.js'
-import {curve,level,splitCoins} from '../dist/js/core/formulas.js'
+import {curve,combatCurve,routeCurve,classCurve,combatGain,xpProgress,level,splitCoins} from '../dist/js/core/formulas.js'
 import {catchUp} from '../dist/js/systems/offline.js'
 
 const data=globalThis.IthraData
+// Seed unlocked paths for combat tests that previously selected them at creation.
+function equipTrained(state,game,key,id,size){
+  const running=state.running
+  game.pause()
+  const r=state.training[key]??={xp:classCurve[10],rank:1,known:[id],selected:id,trial:null,progress:0}
+  if(!r.known.includes(id))r.known.push(id)
+  if(state.role!==key)assert.ok(game.train(key,'use'))
+  if(state.job!==id)assert.ok(game.train(key,'switch',id))
+  assert.ok(game.specialize(key,id,size))
+  state.running=running
+}
 function setup(){
   const state=fresh(data,0), bus=createBus()
   const game=createGame(state,data,bus)
@@ -58,8 +72,8 @@ test('a level-up event fires once on crossing the threshold',()=>{
   const {state,game,bus}=setup()
   const levels=[]
   bus.on('level',e=>levels.push(e.rank))
-  game.advance(21000)
-  assert.equal(state.xp.wayfinding,84)
+  game.advance(45000)
+  assert.equal(state.xp.wayfinding,180)
   assert.deepEqual(levels,[2])
 })
 test('12-hour catch-up matches tick-by-tick play and cannot double-count',()=>{
@@ -86,9 +100,10 @@ test('idle, paused, disabled, short caps and negative wall-clock intervals',()=>
 test('v1 migrates, v2 roundtrips, future and malformed saves are rejected',()=>{
   const {state,game}=setup()
   game.advance(6100)
-  const old={...state,version:1,wallet:state.copper}
+  const old={...structuredClone(state),version:1,wallet:state.copper}
   delete old.copper
   delete old.remainder
+  state.xp.wayfinding=52
   assert.deepEqual(restore(JSON.stringify(old),data),state)
   assert.deepEqual(decodeSave(encodeSave(state),data),state)
   for(const change of [{version:40},{active:'missing'},{elapsed:-1},{copper:1.9},{options:{...state.options,cap:99}}]){
@@ -107,6 +122,7 @@ test('a pre-Adventuring save keeps the route, coins, inventory and XP',()=>{
   delete old.counts.reach
   delete old.items.tusk
   delete old.items.pelt
+  state.xp.wayfinding=156
   assert.deepEqual(restore(JSON.stringify(old),data),state)
 })
 test('first kills, no free rewards on switching, and restore of a paused hunt',()=>{
@@ -231,7 +247,7 @@ for(const [role,c] of Object.entries(data.classes)){
   for(const [job,skill] of Object.entries(c.jobs)){
     test(role+' / '+job+' uses the correct targets, persists and replays offline',()=>{
       const {state,game}=setup()
-      game.specialize(role,job,3)
+      equipTrained(state,game,role,job,3)
       game.choose('reach')
       const speed=(c.weapon||data.basicBow).swing
       game.advance(speed)
@@ -262,11 +278,12 @@ test('legacy saves and free class changes preserve earned loot and do not interr
   for(const key of ['role','job','size'])delete legacy[key]
   delete legacy.hunt.others;delete legacy.hunt.cooldown
   for(const e of legacy.hunt.log){delete e.special;delete e.targets;delete e.kills}
+  state.xp.adventuring=52
   assert.deepEqual(restore(JSON.stringify(legacy),data),{...state,lootRoll:fresh(data,0).lootRoll})
   game.choose('deliver')
   game.advance(7500)
   const items=structuredClone(state.items)
-  game.specialize('arcanist','storm',3)
+  equipTrained(state,game,'arcanist','storm',3)
   assert.deepEqual(items,state.items)
   game.advance(500)
   assert.equal(state.items.seal,1)
@@ -276,22 +293,24 @@ test('legacy saves and free class changes preserve earned loot and do not interr
 
 test('v6 starter save keeps its active hunt, loadout and earned gear',()=>{
   const {state,game}=setup()
-  game.specialize('ranger','marksman',1)
+  equipTrained(state,game,'ranger','marksman',1)
   game.choose('vale')
   game.advance(90000)
   state.items.fang=1
   assert.ok(game.equip('neck','fang'))
   const old=structuredClone(state)
+  state.training.ranger.xp=classCurve[10]
   old.version=6
   delete old.target
   for(const id of Object.keys(old.counts))if(data.actions[id].foe?.level>1)delete old.counts[id]
   for(const id of Object.keys(old.items))if(!old.items[id])delete old.items[id]
   old.items.fang=0
-  assert.deepEqual(restore(JSON.stringify(old),data),{...state,lootRoll:fresh(data,0).lootRoll})
+  state.xp.adventuring=2284
+  assert.deepEqual(restore(JSON.stringify(old),data),{...state,mastery:{},lootRoll:fresh(data,0).lootRoll})
 })
-test('new zones have two distinct level gates, and blocked hunts preserve the active encounter',()=>{
+test('new zones have two regular hunts and a boss, and blocked hunts preserve the active encounter',()=>{
   const {state,game}=setup()
-  game.specialize('vanguard','duelist',1)
+  equipTrained(state,game,'vanguard','duelist',1)
   const zones=Object.entries(data.zones).filter(([,z])=>z.range[0]>1)
   assert.equal(zones.length,5)
   let previous=4
@@ -303,7 +322,7 @@ test('new zones have two distinct level gates, and blocked hunts preserve the ac
     assert.equal(entries[0][1].foe.level,z.range[0])
     for(const [id,a] of entries){
       assert.ok(a.foe.level<=z.range[1])
-      state.xp.adventuring=curve[a.foe.level]-1
+      state.xp.adventuring=combatCurve[a.foe.level]-1
       const before=structuredClone(state)
       assert.equal(game.choose(id),false)
       assert.deepEqual(state,before)
@@ -320,17 +339,26 @@ test('new zones have two distinct level gates, and blocked hunts preserve the ac
     }
   }
 })
-test('all monster hunts roll per kill and stack equipment across offline sessions',()=>{
-  for(const [id,a] of Object.entries(data.actions).filter(([,a])=>a.foe?.level>1)){
+// Give long-duration loot and replay tests a survivable late-game loadout.
+function provision(state,game){
+  state.items.ration=50000
+  for(const id of ['kingmail','pyreguard','lastflame','ashcrown']){
+    state.items[id]=1
+    assert.ok(game.equip(data.items[id].slot,id))
+  }
+}
+test('all new pack hunts roll per kill and stack equipment across offline sessions',()=>{
+  for(const [id,a] of Object.entries(data.actions).filter(([,a])=>a.foe?.level>1&&!a.foe.boss)){
     const {state,game}=setup()
-    game.specialize('arcanist','storm',3)
-    state.xp.adventuring=curve[a.foe.level]
+    equipTrained(state,game,'arcanist','storm',3)
+    state.xp.adventuring=combatCurve[a.foe.level]
+    provision(state,game)
     game.choose(id)
     const item=Object.keys(a.foe.loot)[0]
     const {gain}=catchUp(state,43200000,game.advance)
     assert.ok(gain.items[item]>1)
     assert.equal(state.items[item],gain.items[item])
-    assert.equal(gain.xp,a.xp*gain.count)
+    assert.equal(gain.xp,combatGain(a,combatCurve[a.foe.level],gain.count))
     assert.equal(state.copper,a.copper*gain.count)
     assert.equal(state.items[Object.keys(a.items)[0]],gain.count)
     assert.equal(state.counts[id],gain.count)
@@ -345,7 +373,7 @@ test('all monster hunts roll per kill and stack equipment across offline session
 })
 
 import {lootAt,lootScale,lootChance,rollLoot} from '../dist/js/core/formulas.js'
-test('every monster has valid gear intervals, with Epics on regular hunts and boss hoards',()=>{
+test('every monster has valid gear intervals, with starter mobs capped at Rare and Legendaries only at 30+',()=>{
   const included=new Set()
   for(const foe of Object.values(data.monsters)){
     const table=Object.entries(foe.loot),tiers=new Set()
@@ -358,31 +386,24 @@ test('every monster has valid gear intervals, with Epics on regular hunts and bo
       tiers.add(data.items[id].rarity)
       assert.equal(lootAt(table,start),id)
       assert.equal(lootAt(table,start+weight-1),id)
-      if(!foe.boss && data.items[id].rarity===4 && foe.level<10)assert.equal(lootChance(weight),'0.05%')
+      if(data.items[id].rarity===4)assert.equal(lootChance(weight),foe.boss?'0.5%':'0.1%')
+      if(data.items[id].rarity===5)assert.equal(lootChance(weight),foe.boss?'0.1%':'0.02%')
       start+=weight
     }
     assert.ok(start<lootScale)
     assert.equal(lootAt(table,start),null)
-    assert.deepEqual([...tiers],foe.boss?(foe.level>=30?[4,5]:[4]):foe.level<30?[1,2,3,4]:[1,2,3,4,5])
+    assert.deepEqual([...tiers],foe.boss?(foe.level<30?[4]:[4,5]):foe.level<5?[1,2,3]:foe.level<30?[1,2,3,4]:[1,2,3,4,5])
   }
-  assert.equal(included.size,Object.values(data.items).filter(item=>item.slot&&!item.starter).length)
-})
-test('each zone has one boss with four epic drops and late bosses have one legendary',()=>{
-  const bosses=Object.entries(data.monsters).filter(([,foe])=>foe.boss)
-  assert.equal(bosses.length,Object.keys(data.zones).length)
-  for(const [zone,z] of Object.entries(data.zones)){
-    const bossId=z.hunts.find(id=>data.monsters[id].boss)
-    assert.ok(bossId)
-    const boss=data.monsters[bossId]
-    assert.equal(boss.level,z.range[1])
-    const tiers=Object.keys(boss.loot).map(id=>data.items[id].rarity)
-    assert.equal(tiers.filter(rarity=>rarity===4).length,4)
-    assert.equal(tiers.filter(rarity=>rarity===5).length,zone==='grove'||zone==='keep'?1:0)
-    assert.equal(Object.keys(boss.items).length,1)
+  for(const a of Object.values(data.dungeons)){
+    for(const id of Object.keys(a.foe.loot)){
+      assert.ok(data.items[id].slot)
+      assert.ok(!included.has(id))
+      included.add(id)
+    }
   }
+  assert.equal(included.size,Object.entries(data.items).filter(([id,item])=>item.slot&&!item.crafted&&!item.starter&&!data.city.vendors.forge.stock[id]).length)
 })
-
-test('first kill can roll an Epic and passing 75 kills grants nothing special',()=>{
+test('first wolf kill can roll a Rare and passing 75 kills grants nothing special',()=>{
   const {state,game}=setup()
   for(const count of [0,74,75000]){
     const copy=structuredClone(state)
@@ -393,17 +414,17 @@ test('first kill can roll an Epic and passing 75 kills grants nothing special',(
     assert.equal(copy.items.longbow,0)
     assert.equal(copy.items.cloak,0)
   }
-  // Choose a deterministic fixture landing in the actual 500-ticket interval.
+  // Choose a deterministic fixture landing in the actual 2,400-ticket interval.
   for(let n=0;n<100000;n++){
     const r={lootRoll:n,finds:[]},items={}
     rollLoot(r,data.monsters.wolf,1,items,data)
-    if(items.longbow){state.lootRoll=n;break}
+    if(items.moon){state.lootRoll=n;break}
   }
   game.choose('vale')
   game.advance(6400)
   assert.equal(state.counts.vale,1)
-  assert.equal(state.items.longbow,1)
-  assert.deepEqual(state.finds,['longbow'])
+  assert.equal(state.items.moon,1)
+  assert.deepEqual(state.finds,['moon'])
   const copy=decodeSave(encodeSave(state),data)
   assert.deepEqual(copy,state)
   assert.throws(()=>restore(JSON.stringify({...copy,finds:['unknown']}),data))
@@ -435,4 +456,883 @@ test('each pack member gets its own roll and rare history is bounded and saved',
   assert.ok(game.equip('ring1','moon')&&game.equip('ring2','moon'))
   assert.equal(s.items.moon,n-2)
   assert.deepEqual(decodeSave(encodeSave(s),data),s)
+})
+
+test('each zone ends with one solo boss, three exclusive epics and at most one legendary',()=>{
+  const bosses=[]
+  for(const z of Object.values(data.zones)){
+    const list=z.hunts.map(id=>data.monsters[id])
+    const selected=list.filter(f=>f.boss)
+    assert.equal(selected.length,1)
+    const boss=selected[0]
+    assert.equal(boss.level,z.range[1])
+    assert.ok(list.filter(f=>!f.boss).every(f=>f.health<boss.health))
+    const pool=Object.keys(boss.loot).map(id=>data.items[id])
+    assert.equal(pool.filter(item=>item.rarity===4).length,3)
+    assert.equal(pool.filter(item=>item.rarity===5).length,boss.level>=30?1:0)
+    bosses.push(boss)
+  }
+  assert.equal(new Set(bosses).size,7)
+})
+
+test('old saves populate missing bosses and items without changing prior loot or progress',()=>{
+  const {state,game}=setup()
+  equipTrained(state,game,'ranger','volley',3)
+  game.choose('vale')
+  game.advance(9000)
+  const old=structuredClone(state)
+  for(const [id,a] of Object.entries(data.actions))if(a.foe?.boss){
+    delete old.counts[id]
+    for(const gear of Object.keys(a.foe.loot))delete old.items[gear]
+  }
+  assert.deepEqual(decodeSave(encodeSave(old),data),state)
+})
+
+test('boss combat stays solo across class switches, save, offline and resuming pack hunts',()=>{
+  for(const [id,a] of Object.entries(data.actions).filter(([,a])=>a.foe?.boss&&!a.rooms)){
+    const {state,game}=setup()
+    equipTrained(state,game,'ranger','volley',3)
+    state.xp.adventuring=combatCurve[a.foe.level]-1
+    assert.equal(game.choose(id),false)
+    state.xp.adventuring++
+    provision(state,game)
+    game.choose(id)
+    assert.equal(state.hunt.others.length,0)
+    equipTrained(state,game,'arcanist','storm',3)
+    game.advance(4500)
+    assert.equal(state.hunt.others.length,0)
+    assert.ok(state.hunt.log.length && state.hunt.log.every(e=>e.targets===1))
+    const copy=decodeSave(encodeSave(state),data)
+    const previousKills=state.counts[id]
+    const offline=createGame(copy,data,createBus())
+    const {gain}=catchUp(copy,3600000,offline.advance)
+    for(let i=0;i<3600;i++)game.advance(1000)
+    state.savedAt=3600000 // The UI timestamps live saves, catchUp timestamps offline saves.
+    assert.deepEqual(copy,state)
+    assert.equal(gain.count,state.counts[id]-previousKills)
+    assert.ok(gain.count>1)
+    assert.equal(gain.xp,combatGain(a,state.xp.adventuring-gain.xp,gain.count))
+    assert.ok(Object.keys(a.foe.loot).reduce((n,k)=>n+state.items[k],0)<=gain.count)
+    assert.deepEqual(restore(JSON.stringify(state),data),state)
+    game.choose('vale')
+    assert.equal(state.hunt.others.length,2)
+  }
+})
+
+test('Highmere vendors validate trades and preserve equipment, progress and coins',()=>{
+  const {state,game}=setup()
+  equipTrained(state,game,'ranger','marksman',1)
+  game.choose('vale')
+  game.advance(800)
+  const before=structuredClone(state)
+  for(const n of [0,-1,0.5,NaN,Infinity,1])assert.equal(game.trade('goods','pelt','buy',n),false)
+  assert.deepEqual(before,state)
+  state.copper=100000
+  for(const [vendor,v] of Object.entries(data.city.vendors)){
+    for(const [id,price] of Object.entries(v.stock)){
+      const coins=state.copper,owned=state.items[id]
+      assert.ok(game.trade(vendor,id,'buy',2))
+      assert.equal(state.copper,coins-price*2)
+      assert.equal(state.items[id],owned+2)
+      assert.equal(game.trade(vendor,id,'sell',owned+3),false)
+      assert.ok(game.trade(vendor,id,'sell',2))
+      assert.ok(state.copper<coins)
+    }
+  }
+  assert.equal(game.trade('forge','bow','sell',1),false)
+  assert.equal(game.trade('forge','longbow','buy',1),false)
+  assert.equal(game.trade('goods','rivets','buy',1),false)
+  game.trade('forge','rivets','buy',1)
+  assert.ok(game.equip('hands','rivets'))
+  assert.equal(game.trade('forge','rivets','sell',1),false)
+  assert.equal(state.elapsed,before.elapsed)
+  assert.equal(state.active,'vale')
+  assert.deepEqual(restore(JSON.stringify(state),data),state)
+})
+
+test('mining matches 12 hours of live swings across mastery, gem rolls and XP cap',()=>{
+  const {game,state}=setup()
+  game.choose('copperOre')
+  game.advance(900)
+  const copy=decodeSave(encodeSave(state),data)
+  const offline=createGame(copy,data,createBus())
+  const {gain}=catchUp(copy,43200000,offline.advance)
+  for(let i=0;i<18000;i++)game.advance(2400)
+  state.savedAt=43200000
+  assert.deepEqual(copy,state)
+  assert.equal(gain.count,18000)
+  assert.ok(state.items.copperOre>21000)
+  assert.ok(state.items.emerald && state.items.rubyGem)
+  assert.ok(state.items.pebble<=1)
+  assert.equal(game.trade('goods','pebble','sell',1),false)
+  state.xp.mining=curve[60]-1
+  assert.equal(game.choose('dragonstoneOre'),false)
+  game.advance(2400)
+  game.choose('dragonstoneOre')
+  game.advance(7000)
+  assert.equal(state.xp.mining,curve[60])
+  assert.equal(state.items.dragonstoneOre,1)
+  assert.deepEqual(restore(JSON.stringify(state),data),state)
+})
+test('mining gates, upgrades, trades and legacy saves',()=>{
+  const {state,game}=setup()
+  const old=structuredClone(state)
+  old.version=8
+  delete old.pick;delete old.mineRoll;delete old.xp.mining
+  for(const [id,a] of Object.entries(data.actions))if(a.skill==='mining'){
+    delete old.items[id];delete old.counts[id]
+  }
+  assert.deepEqual(restore(JSON.stringify(old),data),state)
+  assert.equal(game.choose('tinOre'),false)
+  assert.equal(state.active,'scout')
+  game.choose('copperOre')
+  state.copper=250
+  assert.equal(game.upgradePick(1),false)
+  game.advance(2400*40+1200)
+  assert.equal(game.upgradePick(2),false)
+  assert.equal(game.upgradePick(1),true)
+  assert.equal(state.copper,0)
+  assert.equal(state.elapsed,1100)
+  assert.equal(game.upgradePick(1),false)
+  assert.deepEqual(decodeSave(encodeSave(state),data),state)
+  assert.equal(game.advance(1100).count,1)
+  assert.ok(game.trade('goods','copperOre','sell',5))
+  assert.equal(state.copper,20)
+  game.choose('tinOre')
+  game.advance(2300)
+  assert.equal(state.items.tinOre,1)
+  game.choose('vale')
+  game.advance(5000)
+  assert.equal(state.items.tinOre,1)
+})
+
+test('starter zones progress through 1, 2, 4 and 6 and legacy boss saves load',()=>{
+  for(const zone of ['vale','reach']){
+    const ids=data.zones[zone].hunts
+    assert.deepEqual(ids.map(id=>data.monsters[id].level),[1,2,4,6])
+    const {state,game}=setup()
+    state.xp.adventuring=curve[4]
+    assert.equal(game.choose(ids[3]),false)
+    Object.assign(state,{version:9,zone,active:ids[3],target:ids[3]})
+    delete state.xp.smithing
+    const next=restore(JSON.stringify(state),data)
+    assert.equal(next.xp.smithing,0)
+    assert.equal(next.active,null)
+    assert.equal(next.xp.adventuring,combatCurve[4])
+  }
+})
+test('every recipe consumes exact materials and stops when empty, even offline',()=>{
+  const recipes=Object.entries(data.actions).filter(([,a])=>a.inputs)
+  assert.equal(recipes.length,32)
+  for(const [id,a] of recipes){
+    const {state,game}=setup()
+    state.xp.smithing=curve[a.level]
+    assert.equal(game.choose(id),false)
+    for(const [key,n] of Object.entries(a.inputs)){
+      assert.ok(data.items[key])
+      state.items[key]=n*3
+    }
+    if(a.plan){
+      assert.equal(game.choose(id),false)
+      state.items[a.plan]=1
+    }
+    game.choose(id)
+    const {gain}=catchUp(state,43200000,game.advance)
+    assert.equal(gain.count,3)
+    assert.equal(state.running,false)
+    for(const key of Object.keys(a.inputs))assert.equal(state.items[key],0)
+    assert.equal(a.outputs.reduce((n,k)=>n+state.items[k],0),3)
+    assert.deepEqual(restore(JSON.stringify(state),data),state)
+    if(a.plan)assert.equal(state.items[a.plan],1)
+  }
+})
+test('craft quality is identical across offline batching and live mastery levels',()=>{
+  const a=setup(),b=setup()
+  for(const x of [a,b]){x.state.items.copperBar=800;x.game.choose('shiv')}
+  a.game.advance(5100*400)
+  for(let i=0;i<400;i++)b.game.advance(5100)
+  assert.deepEqual(a.state,b.state)
+  assert.ok(a.game.equip('main','shiv1'))
+})
+test('boss plans are permanent, unique and drop from the correct bosses',()=>{
+  for(const id of ['rimefang','brasshide','varrok']){
+    const {state}=setup(),foe=data.monsters[id],items={}
+    rollLoot(state,foe,10000,items,data)
+    assert.equal(items[foe.plan.id],1)
+    assert.ok(data.actions[data.items[foe.plan.id].recipe])
+  }
+})
+
+test('Hollowdeep requires Adventuring alone, resumes rooms and awards one item per completed run',()=>{
+  const {state,game}=setup()
+  const a=data.dungeons.hollowdeep
+  equipTrained(state,game,'ranger','volley',3)
+  state.xp.wayfinding=routeCurve[10]-1
+  assert.equal(game.choose('hollowdeep'),false)
+  assert.equal(state.active,'scout')
+  state.xp.wayfinding++
+  provision(state,game)
+  game.choose('hollowdeep')
+  assert.equal(state.hunt.others.length,2)
+  for(let i=0;i<1000&&state.hunt.room===0;i++)game.advance(100)
+  assert.equal(state.hunt.room,1)
+  assert.equal(state.counts.hollowdeep,0)
+  assert.equal(state.roomKills["hollowdeep-0"],3)
+  game.pause()
+  const saved=decodeSave(encodeSave(state),data)
+  game.advance(90000)
+  assert.deepEqual(state,saved)
+  game.choose('hollowdeep')
+  const offline=decodeSave(encodeSave(state),data)
+  const {gain}=catchUp(offline,3600000,createGame(offline,data,createBus()).advance)
+  for(let i=0;i<3600;i++)game.advance(1000)
+  state.savedAt=3600000
+  assert.deepEqual(offline,state)
+  assert.ok(gain.count>0)
+  assert.equal(gain.count,state.counts.hollowdeep)
+  assert.equal(Object.values(gain.items).reduce((a,b)=>a+b,0),gain.count)
+  assert.equal(state.xp.adventuring,a.xp*gain.count)
+  assert.equal(state.copper,a.copper*gain.count)
+  assert.equal(Object.values(a.foe.loot).reduce((a,b)=>a+b,0),lootScale)
+  assert.deepEqual(restore(JSON.stringify(state),data),state)
+  game.choose('scout')
+  assert.equal(state.hunt.room,0)
+  assert.equal(state.zone,null)
+  assert.deepEqual(restore(JSON.stringify(state),data),state)
+})
+
+test('dungeon packs ignore solo preference, require all kills and reset after the boss',()=>{
+  const {game,state}=setup()
+  state.xp.wayfinding=routeCurve[10]
+  state.xp.adventuring=combatCurve[15]
+  equipTrained(state,game,'ranger','marksman',1)
+  game.choose('hollowdeep')
+  const h=()=>state.hunt
+  for(const [room,size] of [[0,3],[1,3],[2,1]]){
+    assert.equal(h().room,room)
+    assert.equal(h().others.length,size-1)
+    if(room===1)equipTrained(state,game,'arcanist','storm',3)
+    if(room===2)equipTrained(state,game,'ranger','volley',3)
+    assert.equal(h().others.length,size-1)
+    game.advance(2400)
+    if(room===1)assert.ok(h().log.some(e=>e.outgoing&&e.targets===3))
+    assert.deepEqual(decodeSave(encodeSave(state),data),state)
+    for(let i=0;i<2000&&!h().respawn;i++)game.advance(100)
+    const hp=data.dungeons.hollowdeep.rooms[room].health
+    assert.deepEqual([h().wounds,...h().others],Array(size).fill(hp))
+    assert.equal(state.counts.hollowdeep,room===2?1:0)
+    game.advance(h().respawn)
+  }
+  assert.equal(h().room,0)
+  assert.deepEqual(h().others,[0,0])
+  assert.equal(state.size,3)
+})
+
+test('old single-enemy dungeon saves keep partial damage and cleared rooms',()=>{
+  const {state,game}=setup()
+  state.xp.wayfinding=routeCurve[10]
+  game.choose('hollowdeep')
+  state.xp.wayfinding=curve[10]
+  state.version=11
+  state.hunt.others=[]
+  state.hunt.wounds=16
+  const restored=restore(JSON.stringify(state),data)
+  assert.equal(restored.hunt.wounds,16)
+  assert.deepEqual(restored.hunt.others,[0,0])
+  state.hunt.wounds=data.dungeons.hollowdeep.rooms[0].health
+  state.hunt.respawn=200
+  const cleared=restore(JSON.stringify(state),data)
+  createGame(cleared,data,createBus()).advance(200)
+  assert.equal(cleared.hunt.room,1)
+  assert.deepEqual(cleared.hunt.others,[0,0])
+})
+
+test('eating requires damage, honours the cooldown and uses real vendor rations',()=>{
+  const {state,game}=setup()
+  game.choose('vale')
+  state.autoEat=0
+  assert.equal(game.eat(),false)
+  state.hunt.injury=31
+  assert.equal(game.eat(),true)
+  assert.equal(state.hunt.injury,13)
+  assert.equal(state.items.ration,14)
+  assert.equal(game.eat(),false)
+  assert.deepEqual(decodeSave(encodeSave(state),data),state)
+  game.advance(4000)
+  assert.equal(state.hunt.foodClock,0)
+  assert.ok(game.eat())
+  state.copper=6
+  assert.ok(game.trade('goods','ration','buy',1))
+  assert.equal(state.items.ration,14)
+  assert.equal(state.copper,0)
+})
+test('auto eating, passive healing and victory recovery leave wounds between fights',()=>{
+  const {state,game}=setup()
+  game.choose('vale')
+  state.hunt.injury=25
+  game.advance(100)
+  assert.equal(state.items.ration,14)
+  assert.equal(state.hunt.injury,7)
+  state.hunt.time=4900
+  game.advance(100)
+  assert.equal(state.hunt.injury,5)
+  state.hunt.injury=20
+  state.hunt.wounds=data.monsters.wolf.health
+  state.hunt.respawn=600
+  game.advance(600)
+  assert.equal(state.hunt.injury,14)
+  game.choose('reach')
+  assert.equal(state.hunt.injury,14)
+  assert.equal(game.eat(),false)
+})
+test('offline death stops after one defeat, keeps rewards and resets a failed dungeon',()=>{
+  const {state,game}=setup()
+  equipTrained(state,game,'arcanist','storm',3)
+  state.xp.wayfinding=routeCurve[10]
+  state.xp.adventuring=combatCurve[10]
+  game.choose('hollowdeep')
+  const offline=structuredClone(state)
+  const report=catchUp(offline,43200000,createGame(offline,data,createBus()).advance)
+  for(let n=0;n<432000 && state.running;n++)game.advance(100)
+  state.savedAt=offline.savedAt
+  assert.deepEqual(offline,state)
+  assert.equal(report.foodUsed,15)
+  assert.equal(report.defeat.id,'hollowdeep')
+  assert.equal(state.deaths,1)
+  assert.equal(state.hunt.room,0)
+  assert.equal(state.hunt.injury,0)
+  assert.equal(state.running,false)
+  assert.ok(state.counts.hollowdeep>0)
+  assert.equal(state.copper,state.counts.hollowdeep*200)
+  assert.equal(state.xp.adventuring,combatCurve[10]+state.counts.hollowdeep*450)
+  assert.deepEqual(restore(JSON.stringify(state),data),state)
+  const stopped=structuredClone(state)
+  game.advance(3600000)
+  assert.deepEqual(state,stopped)
+  game.choose('hollowdeep')
+  assert.equal(state.defeat,null)
+  assert.equal(state.running,true)
+})
+test('an old save receives starter provisions once and spent food stays spent',()=>{
+  const {state}=setup()
+  state.version=12
+  delete state.items.ration
+  delete state.deaths
+  delete state.defeat
+  delete state.autoEat
+  delete state.hunt.foodClock
+  const loaded=restore(JSON.stringify(state),data)
+  assert.equal(loaded.items.ration,15)
+  loaded.items.ration=0
+  assert.equal(restore(JSON.stringify(loaded),data).items.ration,0)
+})
+test('leaving combat retains damage, then recovers gradually during other training',()=>{
+  const {state,game}=setup()
+  game.choose('vale')
+  state.hunt.injury=30
+  state.hunt.foodClock=4000
+  game.choose('scout')
+  game.advance(1000)
+  assert.deepEqual(decodeSave(encodeSave(state),data),state)
+  game.choose('vale')
+  assert.equal(state.hunt.injury,30)
+  assert.equal(state.hunt.foodClock,3000)
+  game.choose('scout')
+  game.advance(5000)
+  assert.equal(state.hunt.injury,22)
+  game.advance(20000)
+  assert.equal(state.hunt.injury,0)
+})
+
+test('class tuition, independent XP and blocked combat changes',()=>{
+  const {game,state:s}=setup()
+  assert.ok(game.train('ranger','learn'))
+  assert.equal(s.job,null)
+  assert.equal(game.specialize('ranger','marksman',1),false)
+  assert.equal(game.train('ranger','lesson'),false)
+  assert.equal(game.train('arcanist','learn'),false)
+  game.choose('vale')
+  game.advance(90000)
+  const xp=s.training.ranger.xp
+  assert.ok(xp>0)
+  assert.equal(s.xp.adventuring,s.counts.vale*18)
+  s.copper=550
+  assert.equal(game.train('arcanist','learn'),false)
+  game.pause()
+  s.training.ranger.xp=classCurve[3]
+  assert.ok(game.train('ranger','lesson'))
+  assert.equal(game.train('ranger','start','marksman'),false)
+  assert.ok(game.train('arcanist','learn'))
+  assert.equal(s.copper,0)
+  assert.equal(s.training.arcanist.xp,0)
+  assert.ok(game.train('ranger','use'))
+  assert.equal(s.training.ranger.xp,classCurve[3])
+  assert.deepEqual(decodeSave(encodeSave(s),data),s)
+})
+for(const [role,c] of Object.entries(data.classes)){
+  for(const [id,j] of Object.entries(c.jobs)){
+    test('earn '+id+' via a saved trial and offline kills',()=>{
+      const {game,state:s}=setup()
+      game.train(role,'learn')
+      provision(s,game)
+      s.copper=50
+      s.training[role].xp=classCurve[10]
+      s.xp.adventuring=combatCurve[25]
+      assert.ok(game.train(role,'lesson'))
+      assert.ok(game.train(role,'start',id))
+      assert.equal(game.train(role,'finish',id),false)
+      assert.equal(game.train(role,'switch',id),false)
+      game.specialize(role,null,j.targets===3?1:3)
+      game.choose('bandit')
+      game.advance(30000)
+      assert.equal(s.training[role].progress,0)
+      game.specialize(role,null,j.targets)
+      const resumed=decodeSave(encodeSave(s),data)
+      const replay=createGame(resumed,data,createBus())
+      const result=catchUp(resumed,300000,replay.advance)
+      assert.ok(result.gain.trialReady)
+      assert.ok(result.gain.classXP>0)
+      replay.pause()
+      assert.ok(replay.train(role,'finish',id))
+      assert.equal(resumed.job,id)
+      assert.equal(replay.train(role,'finish',id),false)
+      assert.deepEqual(decodeSave(encodeSave(resumed),data),resumed)
+      resumed.training[role].known=[]
+      assert.throws(()=>restore(JSON.stringify(resumed),data))
+    })
+  }
+}
+
+import { capacity,stackCount } from '../dist/js/systems/bags.js'
+import { masteryGoal,masteryLevel,technique } from '../dist/js/core/formulas.js'
+
+test('mastery milestones, first strike, finisher and cap persist',()=>{
+  const {state:s,game}=setup()
+  equipTrained(s,game,'ranger','marksman',1)
+  s.mastery.marksman=masteryGoal(40)
+  const sim=createGame(s,data,createBus())
+  sim.choose('vale')
+  sim.advance(1600)
+  assert.equal(s.hunt.log[0].variant,1)
+  sim.choose('reach')
+  s.hunt.wounds=13
+  sim.advance(1600)
+  assert.equal(s.hunt.log[0].variant,2)
+  assert.deepEqual(decodeSave(encodeSave(s),data),s)
+  s.mastery.marksman=masteryGoal(100)-1
+  sim.advance(30000)
+  assert.equal(masteryLevel(s.mastery.marksman),100)
+  assert.equal(s.mastery.marksman,990000)
+  assert.equal(technique(data,s).damage,225)
+})
+test('talent prerequisites, points, combat lock, path isolation and refund',()=>{
+  const {state:s,game}=setup()
+  equipTrained(s,game,'ranger','marksman',1)
+  const add=i=>game.manage('talent',i)
+  assert.equal(add(1),false)
+  assert.ok(add(0))
+  assert.equal(add(0),false)
+  s.training.ranger.xp=classCurve[60]
+  assert.ok(add(0))
+  assert.ok(add(1))
+  assert.equal(attributes(s.equipped,data,s).criticalBonus,.1)
+  game.choose('vale')
+  assert.equal(add(2),false)
+  game.pause()
+  equipTrained(s,game,'ranger','volley',3)
+  assert.equal(attributes(s.equipped,data,s).precision,0)
+  assert.ok(add(4))
+  assert.equal(technique(data,s).damage,120)
+  s.copper=499
+  assert.equal(add(-1),false)
+  s.copper++
+  assert.ok(add(-1))
+  assert.equal(s.copper,0)
+  assert.deepEqual(s.builds,{marksman:[2,1,0,0,0,0]})
+  assert.deepEqual(decodeSave(encodeSave(s),data),s)
+  s.builds.marksman[0]=0
+  assert.throws(()=>restore(JSON.stringify(s),data))
+})
+function fillStacks(s,n){
+  for(const [id,item] of Object.entries(data.items)){
+    if(stackCount(s)>=n)break
+    if(!item.starter&&!item.bound&&!item.recipe&&!['pelt','tusk'].includes(id))s.items[id]=1
+  }
+}
+test('full bags keep offline drops and block new purchases until capacity increases',()=>{
+  const {state:s,game}=setup()
+  fillStacks(s,24)
+  game.choose('vale')
+  const {gain}=catchUp(s,60000,game.advance)
+  assert.ok(gain.overflow)
+  assert.equal(s.overflow.pelt,gain.count)
+  assert.equal(game.manage('collect','pelt'),false)
+  assert.deepEqual(restore(JSON.stringify(s),data),s)
+  s.copper=249
+  assert.equal(game.trade('goods','tusk','buy',1),false)
+  assert.equal(game.manage('bag',0),false)
+  s.copper++
+  assert.equal(game.manage('bag',1),false)
+  assert.ok(game.manage('bag',0))
+  assert.equal(s.copper,0)
+  assert.equal(s.items.pelt,gain.count)
+  assert.equal(capacity(s,data),32)
+  assert.equal(game.manage('bag',0),false)
+  assert.deepEqual(restore(JSON.stringify(s),data),s)
+})
+test('version 17 migration preserves large bags and starts new paths at one',()=>{
+  const {state:s,game}=setup()
+  equipTrained(s,game,'arcanist','storm',3)
+  fillStacks(s,41)
+  const v=restore(JSON.stringify({...s,version:17}),data)
+  assert.equal(capacity(v,data),41)
+  assert.deepEqual(v.items,s.items)
+  assert.equal(masteryLevel(v.mastery.storm),1)
+  assert.equal(v.job,'storm')
+})
+
+test('Strength improves only Vanguard hits and main-hand weapons set their own speed',()=>{
+  const {game,state:s}=setup()
+  game.train('vanguard','learn')
+  const stats=()=>fightStats(null,0,attributes(s.equipped,data,s))
+  const base=stats()
+  s.items.bracers=1
+  game.equip('hands','bracers')
+  assert.equal(stats().min,base.min+1)
+  assert.equal(stats().max,base.max+1)
+  s.items.graskaxe=1
+  game.choose('vale')
+  game.advance(700)
+  game.equip('main','graskaxe')
+  assert.equal(stats().swing,1900)
+  assert.equal(s.elapsed,900)
+  assert.deepEqual(decodeSave(encodeSave(s),data),s)
+  game.pause()
+  s.copper=500
+  game.train('ranger','learn')
+  const before=stats()
+  game.equip('hands',null)
+  assert.equal(stats().max,before.max)
+  assert.equal(stats().swing,data.basicBow.swing)
+})
+test('class weapons enforce eligibility, survive switching and stay owned',()=>{
+  const {game,state:s}=setup()
+  game.train('ranger','learn')
+  s.items.spellstaff=1
+  assert.equal(game.equip('main','spellstaff'),false)
+  s.copper=1000
+  game.train('arcanist','learn')
+  assert.ok(game.equip('main','spellstaff'))
+  assert.equal(attributes(s.equipped,data,s).weapon.swing,2100)
+  game.train('vanguard','learn')
+  assert.equal(s.equipped.main,null)
+  assert.equal(s.items.spellstaff,1)
+  assert.deepEqual(decodeSave(encodeSave(s),data),s)
+})
+test('four distinct set pieces activate both thresholds and paired duplicates never double passives',()=>{
+  const {game,state:s}=setup()
+  game.train('ranger','learn')
+  const gear=()=>attributes(s.equipped,data,s)
+  s.items.packring=2
+  game.equip('ring1','packring')
+  game.equip('ring2','packring')
+  assert.equal(gear().criticalBonus,.1)
+  assert.equal(gear().agility,6)
+  for(const id of ['rimecloak','icefang','longbow']){
+    s.items[id]=1
+    game.equip(data.items[id].slot,id)
+  }
+  assert.equal(gear().agility,20)
+  assert.equal(gear().precision,.08)
+  game.equip('neck',null)
+  assert.equal(gear().precision,0)
+})
+test('weapon effects occur on hits, carry through saves and replay offline',()=>{
+  const {state:s,game}=setup()
+  equipTrained(s,game,'vanguard','reaver',3)
+  s.items.lastflame=1
+  game.equip('main','lastflame')
+  game.choose('vale')
+  const copy=decodeSave(encodeSave(s),data)
+  let triggered=false
+  for(let n=0;n<6000;n++){
+    game.advance(100)
+    if(!triggered&&s.hunt.log.some(e=>e.extra)){
+      triggered=true
+      assert.deepEqual(decodeSave(encodeSave(s),data),s)
+    }
+  }
+  assert.ok(triggered)
+  catchUp(copy,600000,createGame(copy,data,createBus()).advance)
+  assert.deepEqual({...s,savedAt:copy.savedAt},copy)
+})
+
+import { bestOutfit } from '../dist/js/systems/equipment.js'
+import { storeItem } from '../dist/js/systems/bags.js'
+test('Equip Best respects roles and paired slots, preserves copies, and applies once',()=>{
+  const {state:s,game}=setup()
+  equipTrained(s,game,'ranger','marksman',1)
+  for(const id of ['spellstaff','thornshot','packring','cloak','icefang','longbow'])storeItem(s,data,id,1)
+  const total=id=>s.items[id]+Object.values(s.equipped).filter(k=>k===id).length+(s.overflow[id]||0)
+  const counts=Object.keys(s.items).map(total)
+  const snapshot=structuredClone(s)
+  const next=bestOutfit(s,data,'damage')
+  assert.deepEqual(s,snapshot)
+  assert.equal(Object.values(next).includes('spellstaff'),false)
+  assert.equal(Object.values(next).filter(k=>k==='packring').length,1)
+  assert.equal(game.manage('outfit','damage',next),true)
+  assert.equal(game.manage('outfit','damage'),false)
+  assert.deepEqual(Object.keys(s.items).map(total),counts)
+  assert.deepEqual(decodeSave(encodeSave(s),data),s)
+})
+test('Update 34 saves recover only provable finds and cleared dungeon packs',()=>{
+  const {state:s}=setup()
+  s.version=19
+  delete s.found
+  delete s.roomKills
+  s.counts.hollowdeep=2
+  s.counts.scout=14
+  s.finds=['longbow']
+  const restored=restore(JSON.stringify(s),data)
+  assert.equal(restored.found.note,true)
+  assert.equal(restored.found.longbow,true)
+  assert.equal(restored.found.plate,undefined)
+  assert.equal(restored.roomKills['hollowdeep-1'],6)
+})
+test('Sold, overflow and offline finds remain recorded',()=>{
+  const {state:s,game}=setup()
+  s.copper=10000
+  assert.ok(game.trade('forge','citycap','buy',1))
+  assert.ok(game.trade('forge','citycap','sell',1))
+  assert.equal(s.found.citycap,true)
+  s.bagBase=Object.values(s.items).filter(Boolean).length
+  catchUp(s,60000,game.advance)
+  assert.ok(s.overflow.note)
+  assert.equal(s.found.note,true)
+})
+
+import { saleOffer } from '../dist/js/systems/organizer.js'
+test('500 mining swings → 250 bars → 125 daggers, offline equals live across transitions',()=>{
+  const plan=()=>{
+    const {state:s,game}=setup()
+    s.queue=[{id:'copperOre',left:500},{id:'copperBar',left:250},{id:'shiv',left:125}]
+    assert.ok(game.runQueue())
+    return {s,game}
+  }
+  const a=plan(),b=plan()
+  const summary=catchUp(a.s,3600000,a.game.advance)
+  for(let i=0;i<3600000;i+=997)b.game.advance(997)
+  b.s.savedAt=a.s.savedAt
+  assert.deepEqual(b.s,a.s)
+  assert.equal(summary.used.copperOre,500)
+  assert.equal(summary.used.copperBar,250)
+  assert.deepEqual(summary.log.map(x=>x.count),[500,250,125])
+  assert.equal(a.s.counts.shiv,125)
+  assert.equal(a.s.queue.length,0)
+  assert.equal(a.s.running,false)
+  assert.deepEqual(decodeSave(encodeSave(a.s),data),a.s)
+})
+test('queued steps keep outstanding work on pause, missing inputs and reload',()=>{
+  const {state:s,game}=setup()
+  s.queue=[{id:'copperOre',left:2},{id:'copperBar',left:3},{id:'scout',left:1}]
+  assert.ok(game.runQueue())
+  game.advance(2480)
+  game.pause()
+  const copy=decodeSave(encodeSave(s),data)
+  const g=createGame(copy,data,createBus())
+  assert.equal(copy.queue[0].left,1)
+  g.runQueue()
+  g.advance(120000)
+  assert.equal(copy.running,false)
+  assert.equal(copy.queue[0].left,2)
+  assert.equal(copy.counts.scout,0)
+  copy.items.copperOre=4
+  g.runQueue()
+  g.advance(15000)
+  assert.equal(copy.counts.copperBar,3)
+  assert.equal(copy.counts.scout,1)
+  assert.throws(()=>restore(JSON.stringify({...copy,queue:[{id:'scout',left:-1}]}),data))
+})
+test('combat queue spends only the time until a kill, then advances the next activity',()=>{
+  const run=ms=>{
+    const {state:s,game}=setup()
+    game.train('ranger','learn')
+    s.queue=[{id:'vale',left:2},{id:'scout',left:100}]
+    game.runQueue()
+    for(let i=0;i<60000;i+=ms)game.advance(ms)
+    return s
+  }
+  const result=run(60000)
+  assert.equal(result.counts.vale,2)
+  assert.ok(result.counts.scout>0)
+  assert.deepEqual(result,run(100))
+})
+test('lock and exact rarity sale respect saved gear and only sell reviewed quantities',()=>{
+  const {state:s,game}=setup()
+  game.train('ranger','learn')
+  s.copper=1000
+  for(const id of ['fang','gloves','cloak'])storeItem(s,data,id,2)
+  s.locked=['fang']
+  s.tabs=[{name:'Trophies',items:['fang']}]
+  game.equip('neck','fang')
+  game.equip('back','cloak')
+  game.train('vanguard','learn')
+  game.equip('back',null)
+  assert.equal(game.trade('forge','fang','sell',1),false)
+  assert.equal(game.trade('forge','cloak','sell',1),false)
+  const offer=saleOffer(s,data,2,'gear')
+  assert.deepEqual(offer.rows.map(r=>r.id),['gloves'])
+  s.items.gloves++
+  const before=s.copper
+  assert.ok(game.bulk(offer))
+  assert.equal(s.copper,before+offer.total)
+  assert.equal(s.items.gloves,1)
+  assert.equal(s.items.cloak,2)
+  assert.deepEqual(decodeSave(encodeSave(s),data).tabs,s.tabs)
+  assert.ok(game.train('ranger','use'))
+  assert.equal(s.equipped.back,'cloak')
+  assert.equal(s.items.cloak,1)
+})
+test('switch classes with a full bag, restore the right weapons and paired rings from overflow',()=>{
+  const {state:s,game}=setup()
+  s.copper=10000
+  game.train('ranger','learn')
+  game.equip('ranged','bow')
+  storeItem(s,data,'packring',2)
+  game.equip('ring1','packring')
+  game.equip('ring2','packring')
+  game.train('arcanist','learn')
+  for(const key of ['ranged','ring1','ring2'])game.equip(key,null)
+  storeItem(s,data,'spellstaff',1)
+  game.equip('main','spellstaff')
+  game.train('ranger','use')
+  for(const [id,it] of Object.entries(data.items)){
+    if(!it.starter&&!it.bound&&!it.recipe&&!s.items[id]&&!['packring','spellstaff'].includes(id))storeItem(s,data,id,1)
+    if(Object.values(s.items).filter(Boolean).length===s.bagBase)break
+  }
+  game.train('arcanist','use')
+  assert.equal(s.equipped.main,'spellstaff')
+  assert.ok(s.overflow.packring||s.overflow.bow)
+  const copy=decodeSave(encodeSave(s),data)
+  const g=createGame(copy,data,createBus())
+  g.train('ranger','use')
+  assert.equal(copy.equipped.ranged,'bow')
+  assert.equal(copy.equipped.ring2,'packring')
+  assert.equal(copy.items.packring,0)
+  assert.equal(copy.overflow.packring,undefined)
+})
+
+test('Belfry unlock, nine pack kills, solo Vesper, repeat and offline chests',()=>{
+  const {game,state}=setup()
+  const a=data.dungeons.belfry
+  state.xp.wayfinding=routeCurve[20]-1
+  state.xp.adventuring=combatCurve[30]
+  equipTrained(state,game,'ranger','volley',3)
+  provision(state,game)
+  assert.equal(game.choose('belfry'),false)
+  state.xp.wayfinding++
+  game.choose('belfry')
+  assert.equal(state.active,'belfry')
+  for(let i=0;i<4;i++){
+    assert.equal(state.hunt.room,i)
+    assert.equal(state.hunt.others.length,i===3?0:2)
+    assert.deepEqual(decodeSave(encodeSave(state),data),state)
+    for(let n=0;n<1500&&!state.hunt.respawn;n++)game.advance(100)
+    if(i<3)assert.equal(state.roomKills['belfry-'+i],3)
+    assert.equal(state.counts.belfry,i===3?1:0)
+    game.advance(state.hunt.respawn)
+  }
+  assert.equal(state.hunt.room,0)
+  assert.equal(state.copper,825)
+  assert.equal(state.xp.adventuring,combatCurve[30]+990)
+  assert.equal(Object.values(a.foe.loot).reduce((s,n)=>s+n,0),lootScale)
+  assert.equal(Object.keys(a.foe.loot).reduce((s,id)=>s+state.items[id],0),1)
+  const copy=decodeSave(encodeSave(state),data)
+  const {gain}=catchUp(copy,300000,createGame(copy,data,createBus()).advance)
+  assert.ok(gain.count>0)
+  assert.equal(copy.counts.belfry,1+gain.count)
+  assert.equal(Object.values(gain.items).reduce((s,n)=>s+n,0),gain.count)
+})
+
+test('pre-Belfry save gains empty dungeon counters and keeps inventory',()=>{
+  const old=fresh(data,0)
+  delete old.counts.belfry
+  for(const id of Object.keys(data.actions.belfry.foe.loot))delete old.items[id]
+  old.counts.hollowdeep=8
+  old.items.lampCap=4
+  const restored=decodeSave(encodeSave(old),data)
+  assert.equal(restored.counts.belfry,0)
+  assert.equal(restored.items.knellHammer,0)
+  assert.equal(restored.items.lampCap,4)
+  assert.equal(restored.counts.hollowdeep,8)
+})
+
+test('a full bag assigns the last freed slot to the same forged quality offline and live',()=>{
+  const {state:s,game}=setup()
+  s.xp.smithing=curve[15]
+  s.items.copperBar=40
+  for(const [id,item] of Object.entries(data.items)){
+    if(Object.values(s.items).filter(Boolean).length>=s.bagBase)break
+    if(!item.slot&&!item.bound&&id!=='pebble'&&!s.items[id])s.items[id]=1
+  }
+  game.choose('shiv')
+  const live=structuredClone(s),ticks=createGame(live,data,createBus())
+  game.advance(180000)
+  for(let i=0;i<1800;i++)ticks.advance(100)
+  assert.equal(s.counts.shiv,20)
+  assert.deepEqual(s.overflow,live.overflow)
+  assert.deepEqual(s.items,live.items)
+})
+
+import { duration as forecastPeriod } from '../dist/js/core/formulas.js'
+import { armoryStatsView } from '../dist/js/ui/armory.js'
+test('solo forecast separates critical damage profiles without changing basic hits',()=>{
+  const action={foe:{health:23,level:1,min:1,max:2}}
+  const basic={weapon:{min:10,max:10,swing:1500},armour:0,agility:0,stamina:0}
+  const base=forecastPeriod(action,0,basic)
+  assert.ok(forecastPeriod(action,0,{...basic,criticalBonus:.35})<base)
+  assert.equal(forecastPeriod(action,0,basic),base)
+})
+test('equipment comparisons follow the current dungeon room',()=>{
+  const {game,state:s}=setup()
+  s.xp.wayfinding=routeCurve[20]
+  game.choose('belfry')
+  for(const [room,foe] of data.dungeons.belfry.rooms.entries()){
+    s.hunt.room=room
+    assert.equal(armoryStatsView(s,data).enemy,foe.level)
+  }
+})
+
+test('v22 preserves fractional levels, trained classes and virtual progress exactly once',()=>{
+  const {state,game}=setup()
+  equipTrained(state,game,'ranger','marksman',1)
+  state.version=22
+  state.xp.mining=curve[12]+20
+  state.xp.wayfinding=curve[108]+77777
+  state.xp.adventuring=curve[36]+1000
+  state.training.ranger.xp=curve[14]+300
+  const migrated=decodeSave(encodeSave(state),data)
+  for(const [key,old,current] of [
+    ['adventuring',state.xp.adventuring,migrated.xp.adventuring],
+    ['wayfinding',state.xp.wayfinding,migrated.xp.wayfinding],
+    ['class',state.training.ranger.xp,migrated.training.ranger.xp]
+  ]){
+    const before=xpProgress(old,true),after=xpProgress(current,true,key)
+    assert.equal(after.rank,before.rank)
+    assert.ok(Math.abs(before.ratio-after.ratio)<.001)
+  }
+  assert.equal(migrated.xp.mining,state.xp.mining)
+  assert.deepEqual(decodeSave(encodeSave(migrated),data),migrated)
+})
+
+test('old foes pay reduced Combat XP even across multiple offline boundaries',()=>{
+  const wolf=data.actions.vale
+  for(const [rank,points] of [[6,18],[7,11],[11,11],[12,5],[16,5],[17,2]]){
+    assert.equal(combatGain(wolf,combatCurve[rank]),points)
+  }
+  const start=combatCurve[7]-1
+  let xp=start
+  for(let i=0;i<20000;i++)xp+=combatGain(wolf,xp)
+  assert.equal(combatGain(wolf,start,20000),xp-start)
+  assert.equal(combatGain(data.actions.lich,combatCurve[99]),data.actions.lich.xp)
 })

@@ -1,10 +1,13 @@
+import { defeatText } from './survival.js'
+import { dungeonCards } from './dungeons.js'
+import { timerFill } from './timers.js'
 import { prizeSummary } from './loot.js'
-import { attributes,fightStats,duration,rewards,xpProgress,balance } from '../core/formulas.js'
+import { miningPeriod,attributes,fightStats,duration,rewards,xpProgress,balance } from '../core/formulas.js'
 import { el,icon,coins,fmt,bar,modal,timeText } from './common.js'
 
 const cycles=a=>Math.floor(3600000/duration(a))
 export function routeCards(data) {
-  return Object.entries(data.actions).filter(([,a])=>!a.foe).map(([id,a])=>`
+  return Object.entries(data.actions).filter(([,a])=>a.skill==='wayfinding'&&!a.region).map(([id,a])=>`
     <article class="frame route" id="card-${id}">
       <div class="scene" style="background-image:url(art/${a.icon}.png)">
         <span class="timing">${icon('clock',15)} ${duration(a)/1000}s</span>
@@ -20,20 +23,25 @@ export function updateTimer(s,data) {
   const a=data.actions[s.active]
   if(a?.foe){
     const speed=fightStats(a.foe,s.xp[a.skill],attributes(s.equipped,data,s)).swing
-    el('timer').textContent=s.hunt.respawn?'Defeated':((speed-s.elapsed)/1000).toFixed(1)+'s'
-    bar('progress',s.elapsed/speed)
+    el('timer').textContent=s.hunt.respawn?(a.rooms?'Room clear':'Victory'):((speed-s.elapsed)/1000).toFixed(1)+'s'
+    timerFill(el('progress'),s.elapsed,speed,!s.hunt.respawn)
     return
   }
-  const period=a?duration(a):1
+  const period=a?.skill==='mining'?miningPeriod(a,s,data):a?duration(a):1
+  if(a?.skill==='cooking'&&!el('cooking').hidden&&el('cookFill')?.dataset.recipe===s.active)timerFill(el('cookFill'),s.elapsed,period,true)
+  if(a?.skill==='smithing' && !el('smithing').hidden && el('smithFill')?.dataset.recipe===s.active)timerFill(el('smithFill'),s.elapsed,period,true)
+  if(a?.skill==='fishing'&&!el('fishing').hidden&&el('fishFill')?.dataset.shoal===s.active)timerFill(el('fishFill'),s.elapsed,period,true)
+  if(a?.skill==='mining' && !el('mining').hidden && el('mineFill')?.dataset.veinId===s.active)timerFill(el('mineFill'),s.elapsed,period,true)
   el('timer').textContent=a?((period-s.elapsed)/1000).toFixed(1)+'s':''
-  bar('progress',a?s.elapsed/period:0)
-  if(a&&!a.foe) el('btn-'+s.active).style.setProperty('--fill',100*s.elapsed/period+'%')
+  timerFill(el('progress'),a?s.elapsed:0,period,Boolean(a))
+  if(a?.skill==='wayfinding') timerFill(el('btn-'+s.active),s.elapsed,period,true,true)
 }
 export function showAdventure(s,data,history,hourly=false) {
   const a=data.actions[s.active], compact=s.options.compact
-  const key=Object.keys(data.skills)[0], total=s.xp[key]
-  const {rank,goal,ratio}=xpProgress(total,s.options.virtual)
+  const total=s.xp.wayfinding
+  const {rank,goal,ratio}=xpProgress(total,s.options.virtual,'wayfinding')
   const limit=s.options.virtual?balance.virtualMax:balance.maxLevel
+  if(!el('home').hidden)el('dungeonList').innerHTML=dungeonCards(s,data)
   el('wallet').innerHTML=coins(s.copper,compact,true)
   el('level').innerHTML=rank+' <em>/ '+limit+'</em>'
   el('levelNav').textContent=rank+' / '+limit
@@ -41,16 +49,16 @@ export function showAdventure(s,data,history,hourly=false) {
   el('xp').title=fmt(total,false)+' total XP'
   el('percent').textContent=Math.floor(100*ratio)+'%'
   el('needed').textContent=goal?fmt(goal-total,compact):'Max'
-  el('rate').textContent=a&&!a.foe&&s.running?fmt(rewards(a,cycles(a)).xp,compact):'0'
+  el('rate').textContent=a?.skill==='wayfinding'&&s.running?fmt(rewards(a,cycles(a)).xp,compact):'0'
   bar('levelBar',ratio)
-  el('current').textContent=a?(s.running?'':'Paused · ')+a.name:'Idle'
+  el('current').textContent=a?(s.defeat?'Defeated · ':s.running?'':'Paused · ')+a.name:'Idle'
   el('pause').hidden=!a
   el('pause').innerHTML=icon(s.running?'pause':'play',16)
   el('pause').title=s.running?'Pause activity':'Resume activity'
   el('pause').setAttribute('aria-label',el('pause').title)
   updateTimer(s,data)
   for(const [id,route] of Object.entries(data.actions)){
-    if(route.foe)continue
+    if(route.skill!=='wayfinding'||route.region)continue
     const selected=id===s.active,active=selected&&s.running
     const pay=rewards(route,hourly?cycles(route):1)
     el('card-'+id).classList.toggle('selected',active)
@@ -70,14 +78,26 @@ export function showAdventure(s,data,history,hourly=false) {
   if(top)recent.scrollTop=top
 }
 export function welcome(result,data) {
-  const {away,applied,gain}=result
-  const drops=Object.entries(gain?.items||{}).filter(([id])=>data.items[id].rarity<3).map(([k,n])=>`<div class="item">${icon(data.items[k].icon)}${data.items[k].name}<strong>+${fmt(n,false)}</strong></div>`).join('')
-  modal('Welcome back',`<p>You were away for ${timeText(away)}. ${applied<away?'Offline time credited: '+timeText(applied)+'.':''}</p>
-    ${gain && data.actions[gain.id].foe?'<p>'+data.actions[gain.id].foe.name+' · '+fmt(gain.count,false)+' defeated</p>':''}
-    ${prizeSummary(gain,data)}
-    <div class="summary"><div class="between">Experience <b>+${fmt(gain?.xp||0,false)} XP</b></div>
-    <div class="between">Coin ${coins(gain?.copper||0,false,true)}</div>
-    ${drops||'<p>No items gained.</p>'}</div>
-    ${gain && gain.after>gain.before?'<p>Level '+gain.before+' → '+gain.after+'</p>':''}
+  const {away,applied,log,used,collected,deaths,orders,remaining,stopped}=result
+  const rows=table=>Object.entries(table).filter(([,n])=>n).sort(([a],[b])=>data.items[b].rarity-data.items[a].rarity)
+    .map(([k,n])=>`<div class="item tier${data.items[k].rarity}">${icon(data.items[k].icon,24)}${data.items[k].name}<strong>× ${fmt(n,false)}</strong></div>`).join('')||'<small>None</small>'
+  const actions=log.map(g=>{
+    const a=data.actions[g.id],local=g.readyQuest&&Object.values(data.quests||{}).find(q=>q.title===g.readyQuest)?.local
+    return `<section class="awayStep"><div class="between"><b>${a.foe&&!a.rooms?a.foe.name:a.name}</b> <span>${fmt(g.count,false)} ${a.rooms?'clears':a.foe?'defeated':'completed'}</span></div>
+      <small>${data.skills[a.skill].name} +${fmt(g.xp,false)} XP ${g.after>g.before?' · Level '+g.before+' → '+g.after:''}</small>
+      ${g.classXP?'<small>'+g.className+' +'+fmt(g.classXP,false)+' XP'+(g.trialReady?' · Trial complete':'')+'</small>':''}
+      ${g.masteryXP?'<small>'+g.path+' mastery +'+fmt(g.masteryXP,false)+' XP</small>':''}
+      ${g.sighting?'<p>Rare tracks · '+g.sighting+' awaits in World Zones.</p>':''}
+      ${g.readyQuest?'<p>Quest ready in '+(local?data.provinces[local].town:'Highmere')+' · '+g.readyQuest+'</p>':''}
+      ${prizeSummary(g,data)}</section>`
+  }).join('')
+  modal('Welcome back',`<p>Away for ${timeText(away)}${applied<away?' · Offline cap '+timeText(applied):''}</p>
+    <div class="between"><b>+${fmt(log.reduce((n,g)=>n+g.xp,0),false)} XP</b>${coins(log.reduce((n,g)=>n+g.copper,0),false,true)}<b>Deaths · ${deaths}</b></div>
+    ${orders?'<p>Queue · '+(orders-remaining)+' / '+orders+' steps finished'+(remaining&&stopped?' · Stopped. Check the queue.':'')+'</p>':''}
+    ${result.defeat?'<p class="loss">'+defeatText(result.defeat,data)+'</p>':''}
+    ${actions||'<p>No completed actions.</p>'}
+    ${log.some(g=>g.overflow)?'<p>Extra drops are safe in Inventory overflow.</p>':''}
+    <h3>Collected</h3>${rows(collected)}
+    <h3>Consumables &amp; materials used</h3>${rows(used)}
     <button class="primary wide" data-close>Continue</button>`)
 }

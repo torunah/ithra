@@ -1,0 +1,32 @@
+export function stackCount(s){return Object.values(s.items).filter(Boolean).length}
+export function capacity(s,d){
+  return s.bagBase+d.bags.tiers.slice(0,s.bagTier).reduce((sum,t)=>sum+t[1],0)
+}
+export function roomFor(s,d,id){
+  return !!s.items[id]||stackCount(s)<capacity(s,d)
+}
+// Earned items always survive a full bag, including offline batches.
+export function storeItem(s,d,id,n){
+  if(!n)return
+  s.found[id]=true
+  if(!roomFor(s,d,id)){
+    s.overflow[id]=(s.overflow[id]||0)+n
+    return
+  }
+  s.items[id]+=n+(s.overflow[id]||0)
+  delete s.overflow[id]
+}
+export function collectStack(s,d,id){
+  if(!Object.hasOwn(s.overflow,id)||!roomFor(s,d,id))return false
+  s.items[id]+=s.overflow[id]
+  delete s.overflow[id]
+  return true
+}
+export function purchaseBag(s,d,index){
+  const bag=d.bags.tiers[index]
+  if(index!==s.bagTier||!bag||s.copper<bag[2])return false
+  s.copper-=bag[2]
+  s.bagTier++
+  for(const id of Object.keys(s.overflow))collectStack(s,d,id)
+  return true
+}

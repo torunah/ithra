@@ -15,7 +15,7 @@ for(const [zone,place] of Object.entries(globalThis.IthraData.zones)){
     const foe=globalThis.IthraData.monsters[monster]
     const id=foe.huntId||monster
     globalThis.IthraData.actions[id]={
-      skill:'adventuring',zone,foe,name:'Hunt '+foe.plural,
+      skill:'adventuring',zone,foe,name:foe.boss?'Fight '+foe.name:'Hunt '+foe.plural,
       xp:foe.xp,copper:foe.copper,items:foe.items
     }
   }

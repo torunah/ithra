@@ -1,0 +1,191 @@
+/* Tideglass • common palette, type and surfaces */
+@font-face{font-family:Tide;src:url(../fonts/Nunito_400Regular.ttf);font-display:swap}
+@font-face{font-family:Tide;src:url(../fonts/Nunito_700Bold.ttf);font-weight:700;font-display:swap}
+body,body[data-theme]{
+ --deep:#071b29;--night:#0b2637;--bay:#11364a;--lagoon:#194b60;--rim:#2c6074;--foam:#55f4d5;--sun:#ffda69;--snow:#f7fbef;
+ --paper:var(--snow);--honey:var(--sun);--patina:linear-gradient(#1b5064,#113f54);--oak:linear-gradient(#153e54,#103447);
+ --well:inset 0 2px 3px #00152388,0 1px #ffffff12;--inlay:inset 0 1px #ffffff12,0 4px #04152170;
+ --grain:linear-gradient(transparent,transparent);--hammer:var(--grain);--polished:linear-gradient(#54edd0,#2dc7af);--danger-face:linear-gradient(#ff8781,#ee5666)
+}
+body:not([data-theme=parchment]){
+ --base:var(--night);--box:var(--bay);--soft:var(--lagoon);--trim:var(--rim);--brass:var(--rim);--line:#a9eaff24;--edge:var(--line);
+ --ink:var(--snow);--dim:#b3cfda;--gold:var(--sun);--gilt:#92cbd6;--teal:var(--foam);--red:#ff9799;
+ --panel-face:linear-gradient(145deg,#153f54,#103449 75%);background:radial-gradient(ellipse at 42% 0,#124657,transparent 72%),var(--deep);background-attachment:fixed
+}
+body,body :is(button,input,select,small,b,strong,span,h1,h2,h3,h4,label,p,.rule,.brand,.between,.entry,.logLine,.cap,.recordLine,.coins,.reportRow,.metric){font-family:Tide,sans-serif!important}
+body :is(h1,h2,h3,.brand,button,b,strong,.rule){font-weight:700!important;font-variant:normal}
+body :is(h1,h2,h3,.brand,.rule,#hudSkill,#rank,.numbers strong,.primary){-webkit-text-stroke:.36px;letter-spacing:0}
+body :focus-visible{outline:3px solid #ffc658;outline-offset:2px}
+body *{scrollbar-color:#39768b #081e2b;scrollbar-width:thin}
+.emblem38{display:inline-block;flex:none;background:url(../art/icons38.png) no-repeat;background-size:400% 400%;image-rendering:pixelated;vertical-align:middle;filter:drop-shadow(0 2px 0 #03152466)}
+body :is(main,dialog) :is(.frame,.panel,.plate),body dialog,body :is(.market,.mineLayout section,.records,.optionsBook>div,.questCard,.route,.profession,.dungeonCard,.gearColumns .inspect,.chart,.regionView,.fieldBook,.talentTree,.orderList,.localPage,.mapArt,.roster>div){border-radius:18px}
+body :is(.profession,.route,.roster>div,.dungeonCard,.mapArt,.market,.theatre){overflow:hidden}
+body :is(.scene,.classArt,.vista,.dungeonBanner,.cityArt,.illustration,.mineScene,.character>.between,.inspect>h2,.pages h2){border-radius:16px 16px 0 0}
+body :is(.counter,.compare,.itemHeader,.attributes,.metric,.special,.orderRow,.recordLine,.bookTabs,.talentNode,.questTrack,.localTalk,.roomStrip,.option,.tradeTools,.reportRow,.reportTop,.toolbar,.cap,.mineTitle,.sectionTitle,.repBar,.questCard,#toast,#paperDoll,#bonuses div){border-radius:12px}
+body :is(.gearPage,#settings,#journal)>.between:first-child{border-radius:16px}
+body :is(main,dialog) button:not(.tile,.plain,.link,.award,.mapPin,.chartKey),body header .square,body footer button{
+ background:linear-gradient(#245c74,#1b4962)!important;color:var(--snow)!important;border:1px solid #39718a!important;
+ border-radius:11px!important;box-shadow:inset 0 1px #ffffff15,inset 0 -3px #00172c45,0 2px 2px #01132144!important;text-shadow:0 1px 1px #02182580
+}
+body :is(main,dialog) button:is(.primary,[data-trade],[aria-pressed=true],.selected,#fightToggle):not(.tile,.mapPin),body[data-battle-pane=hero] [data-pane=hero],body[data-battle-pane=foe] [data-pane=foe],body:not([data-battle-pane=foe],[data-battle-pane=hero]) [data-pane=log]{
+ background:var(--polished)!important;border-color:#79ffdf!important;color:#05303b!important;box-shadow:inset 0 -3px #0e947f,0 2px 2px #03172690!important;text-shadow:none!important
+}
+body :is(main,dialog) button:is(.primary,[aria-pressed=true]):not(.tile,.mapPin) :is(small,b){color:#073a41!important}
+body :is(main,dialog,footer) button:is(.stop,.danger,#fightToggle.stop){background:var(--danger-face)!important;border-color:#ffaba3!important;box-shadow:inset 0 -3px #be394d!important;color:#38101d!important;text-shadow:none}
+body button:disabled{filter:saturate(.55)}
+body :is(input:not([type=checkbox]),textarea,select){border-radius:10px;background:var(--deep);color:var(--snow);border-color:#39718a}
+body input[type=checkbox]{accent-color:#14bca2}
+body :is(.track,.repBar,.questTrack),body #skillHud .track{border:0;border-radius:20px;overflow:hidden;background:#041926;box-shadow:var(--well)}
+body .track i,body #hudFill,body #progress,body .mineInfo .track:not([role]) i,body .milestone .track:not([role]) i{background:linear-gradient(#6af7dc,#15c7b9);border-radius:inherit}
+body .skillHead :is(h1,#skill){padding:4px 12px;color:var(--ink);box-shadow:none;background:none;border:0;text-shadow:0 3px #00142340}
+body .skillHead h1:before,body .skillHead h1:after{display:none}
+body .skillHead:before,body .skillHead:after{height:2px;max-width:120px}
+body .skillHead:after{transform:rotate(180deg)}
+body :is(.switch,.forgeTabs,.categories,.folioTabs,.bookTabs,.placeTabs,.stalls,.battleTabs){gap:5px;padding:5px;background:#061e2ec9;border-radius:14px}
+body :is(main,dialog) :is(.switch,.forgeTabs,.categories,.folioTabs,.bookTabs,.placeTabs,.stalls,.battleTabs) button:not([aria-pressed=true],.selected,.primary,[data-pane]){background:transparent!important;box-shadow:none!important;border-color:transparent!important;color:#bcd8e4!important}
+body main :is(.veins,.paths,.regions) button[aria-pressed=true]:not(.tile,.mapPin){background:#12515c!important;color:var(--foam)!important;box-shadow:inset 4px 0 #43e7c7!important}
+body main :is(.veins,.paths,.regions) button[aria-pressed=true]:not(.tile,.mapPin) :is(small,b){color:var(--snow)!important}
+body .mineLayout .veins{padding:5px 9px 10px;gap:7px}
+body #bagGrid{background:var(--deep);box-shadow:var(--well);border:0;border-radius:14px}
+body main .tile,body dialog .tile{border-radius:10px!important}
+body .gearPage .tile.blank,body #paperDoll .tile.tier0,body .wilds .battleGear .tile.tier0{background:#071d2de6;border-color:#305870;box-shadow:var(--well);filter:none}
+body .market .marketList{gap:5px;padding:6px;background:var(--base)}
+body .market .marketRow{border-radius:12px}
+body .market .questCard{box-shadow:0 3px #0003}
+body dialog::backdrop{background:#021522ce}
+body #toast{background:#133d50;color:#fff4bb;border-color:#429a9e}
+/* Persistent HUD */
+body header,body footer,body #rail,body #quick{color:var(--snow);--dim:#aeced9;--gold:var(--sun);--ink:var(--snow);--teal:var(--foam);--line:#ffffff20}
+body:not([data-theme=parchment]) :is(header,footer),body header,body footer,body:not([data-theme=parchment]) #rail,body #rail{background:#0b2637;border:0;box-shadow:0 0 0 1px #295266,0 4px 12px #01121e55}
+body header .brand{color:var(--snow);letter-spacing:3px;font-size:26px;-webkit-text-stroke:1px;gap:9px}
+body header .brand img{width:37px;height:37px}
+body #skillHud{border:0;background:none}
+body #skillHud .track{height:9px}
+body #hudSkill{color:var(--foam)}
+body #rank{background:conic-gradient(var(--foam) var(--arc),#275469 0);color:var(--sun);box-shadow:0 0 0 3px #061b2b}
+body #rank:before{background:#0a2335}
+body #wallet{background:var(--deep);border:0;border-radius:24px;color:var(--sun);box-shadow:var(--well);font-weight:700}
+body header .tools,.shortcuts{align-items:center;gap:4px}
+.shortcuts{display:none}
+body header :is(.tools,.shortcuts) button{padding:3px 8px;min-width:60px;height:53px;display:flex;flex-direction:column;gap:1px;background:none;border:0;box-shadow:none;color:#c3dfeb;font-size:12px;border-radius:12px}
+body header [data-icon] .emblem38{width:26px!important;height:26px!important}
+body header :is(.tools,.shortcuts) button:hover,body[data-page=inventory] .shortcuts [data-page=inventory],body[data-page=equipment] .shortcuts [data-page=equipment]{background:#1b5166;color:var(--foam)}
+body header .square{padding:7px;width:39px;height:39px}
+body #nav button{color:#d8eaf1;border:1px solid transparent;letter-spacing:0;border-radius:11px;padding:5px 8px;gap:9px;min-height:39px;margin:2px 0}
+body #nav button:hover{background:#183f52}
+body #nav button.active,body #quick button.active{background:linear-gradient(105deg,#175b62,#124452);box-shadow:inset 3px 0 var(--foam);border-color:#29787b;color:var(--foam)}
+body #nav .navSkill i{height:3px;bottom:3px;left:45px;border-radius:3px;background:linear-gradient(90deg,var(--foam) var(--earned),#86cce329 var(--earned))}
+body #nav .training:after{left:2px}
+body #nav h3{margin:16px 9px 6px;font-size:11px;color:#84bdce;letter-spacing:1.55px}
+body #nav h3:before{display:none}
+body #nav #profile{padding:9px 7px;background:#12394d;border:1px solid #28546b;box-shadow:var(--inlay);margin-bottom:9px}
+body .portraitMini{border-radius:13px;border:1px solid #3e7687;background-color:#081e2c}
+body #nav button small{font-size:12px;color:#add2dd}
+body #nav .active small{color:#9dfde6}
+body footer .running{background:#071e2f!important;border:0!important;box-shadow:var(--well)!important;padding:4px 10px}
+body footer #pause{padding:5px 9px}
+#quick,.battleTabs{display:none}
+@media(min-width:1250px){.shortcuts{display:flex}}
+@media(min-width:901px){:root{--head:68px;--foot:49px;--rail:clamp(212px,16vw,244px)}}
+/* Battle theatre and tactical readouts */
+body .wilds{--pane:var(--panel-face)}
+body .wilds .plate:after,.wilds .nameplate:before,.wilds .nameplate:after{display:none}
+body .wilds .theatre{padding:0;background:#0b283b;border-radius:20px;--honey:var(--sun)}
+body .wilds .clearing:after{background:linear-gradient(#00182a66,transparent 37%,transparent 80%,#072436aa)}
+body .wilds .crest button{background:#071d2de8!important;border-color:#96ebf555!important;border-radius:22px!important}
+body .wilds .nameplate{background:#092638ed;border:1px solid #6ab3bf88;box-shadow:0 4px #00172955;border-radius:0 0 19px 19px;color:var(--snow)}
+body .nameplate small{color:var(--foam)}
+body .wilds .nameplate h1{color:#fff7d9;letter-spacing:0;font-size:clamp(20px,2vw,30px)}
+body .wilds .warband{background:linear-gradient(#184558,#0c3045);border:0;box-shadow:inset 0 1px #ffffff20;padding-block:10px}
+body .wilds .vitals h2{color:#f7fbef;letter-spacing:0}
+body .wilds .vitals .between>b,body .wilds #huntStatus{border-radius:20px;background:#061e30;padding:3px 9px;color:var(--sun);font-weight:bold;font-size:12px}
+body .wilds .hp .redBar{border:0;border-radius:16px;background:#061a2b}
+body .wilds .hp .redBar i{background:linear-gradient(#ff9393,#ff596c 36%,#dc3c5a)}
+body .wilds .hp strong{color:white;text-shadow:0 1px 3px #370c22,0 1px #390c17}
+body .wilds .blueBar i{background:linear-gradient(#7eeeff,#32adef)}
+body .wilds .numbers{background:#071f30;box-shadow:var(--well);padding:5px;border-radius:13px}
+body .wilds .numbers small{color:#b6d6e5;font-size:10px}
+body .wilds .numbers strong{color:var(--foam);font-size:21px}
+body .wilds .numbers #hitPlayer{color:#ff8790}
+body .wilds .numbers b{color:#d8eef7}
+body .wilds .numbers>div+div{border-left:1px solid #ffffff20}
+body .wilds .rule,body .wilds .logTitle h3{display:flex;align-items:center;gap:7px;color:var(--teal);font-size:15px;letter-spacing:0;font-variant:normal}
+body .wilds .rule:before{display:none}
+body .wilds .rule:after{background:var(--line)}
+body .wilds .details>.between,body .wilds .register :is(.killEstimate,.tally){padding:4px 8px;border-radius:7px}
+body .wilds .details>.between:nth-child(even),body .wilds .register .killEstimate{background:#00162938}
+body .wilds .details>.between b,body .wilds .register .between>b{color:var(--gold)}
+body .wilds :is(#combatLog,.battleLoot){background:#031c2b66;border-radius:11px;padding-inline:8px;border:0}
+body .wilds .logTitle{margin-bottom:4px}
+body .wilds .battleGear{gap:5px}
+body .wilds .special small{color:var(--sun)}
+body .mapPin span{background:#082738f2;border-radius:10px;border-color:#5599a5}
+body .mapPin[aria-pressed=true] span{background:#10565e;border-color:var(--foam)}
+@media(max-width:1060px) and (min-width:901px){
+ body header .tools button[data-command=guide]{display:none}
+ body header .tools button{padding-inline:3px}
+ body header .square{width:32px;height:34px}
+}
+@media(max-width:900px){
+ :root{--dock-size:calc(61px + env(safe-area-inset-bottom));--foot:calc(48px + var(--dock-size))}
+ body #quick{position:fixed;inset:auto 0 0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);background:#091f30;border-top:1px solid #315166;height:var(--dock-size);padding:3px 6px env(safe-area-inset-bottom);gap:3px}
+ body #quick button{margin:0;padding:2px;color:#c4dfec;border-radius:12px;background:none;border:none;box-shadow:none;font-size:11px;gap:1px}
+ body #quick button.active,body #quick button:hover{background:#185064;color:var(--foam)}
+ body #quick:has(#quickMap.active) button[data-page=hunts]{background:none;color:#c4dfec}
+ body #quick :is(.emblem38,svg){width:29px!important;height:29px!important}
+ body footer{bottom:var(--dock-size);height:48px}
+ body #rail.open{top:0;bottom:0;transform:none;max-height:100dvh;border-radius:0 18px 18px 0}
+ body #nav .navLabel{display:block}
+ body header .square{width:33px;height:34px}
+ body #skillHud{padding:0 4px;gap:8px}
+ body #wallet{padding:5px}
+ body .wilds .crest button{gap:3px}
+}
+@media(max-width:800px){
+ body .battleTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}
+ body .battleTabs button{padding:9px 2px;font-size:13px}
+ body .wilds .register{display:block}
+ body:not([data-battle-pane=hero]) .wilds .register>:first-child,body:not([data-battle-pane=foe]) .wilds .register>:last-child,body:is([data-battle-pane=hero],[data-battle-pane=foe]) .wilds .register>.report{display:none}
+ body .wilds .warband{padding:8px}
+ body .wilds .orders #fightToggle{height:100%}
+ body .wilds .orders .numbers strong{font-size:16px}
+ body .wilds .orders .numbers b{font-size:10px}
+ body .wilds .nameplate h1{font-size:17px}
+}
+@media(max-width:560px){
+ body .wilds .crest button{font-size:0!important;width:39px;padding:6px;gap:0}
+ body .wilds .nameplate{max-width:65%;padding:6px 9px}
+ body .wilds .vitals .between>b{padding:2px 4px;font-size:10px}
+ body .wilds .vitals h2{font-size:14px}
+ body #skillHud #hudSkill{font-size:13px}
+ body #rank{width:32px;font-size:15px}
+ body header{gap:4px;padding-inline:5px}
+}
+body:not([data-theme=parchment]) .fight.wilds{--pane:var(--panel-face);--brass:var(--rim)}
+body .wilds .battleLoot,body .mineLayout .veins{scrollbar-color:#39768b #081e2b}
+body .wilds .register .plate{padding-block:10px}
+body main :is(.veins,.paths,.regions) button[aria-pressed=true]:not(.tile,.mapPin,.plain,.award) :is(small,b,span){color:var(--snow)!important}
+body main :is(.veins,.paths,.regions) button[aria-pressed=true]:not(.tile,.mapPin,.plain,.award){background:#12515c!important;color:var(--foam)!important;box-shadow:inset 4px 0 #43e7c7!important}
+body main .battleTabs button[data-pane]{background:transparent!important;box-shadow:none!important;border-color:transparent!important}
+body[data-battle-pane=hero] main .battleTabs [data-pane=hero],body[data-battle-pane=foe] main .battleTabs [data-pane=foe],body:not([data-battle-pane=foe],[data-battle-pane=hero]) main .battleTabs [data-pane=log]{background:var(--polished)!important;color:var(--deep)!important;text-shadow:none}
+body #quick button{flex-direction:column;justify-content:center}
+body #quick button+button{margin:0}
+body .repBar i{background:var(--foam)}
+body .localFace{border-radius:12px}
+body .regionalLinks img,body .roadStops img{border-radius:8px}
+body[data-theme=parchment] :is(.skillHead h1,.skillHead #skill){color:#392811}
+body[data-theme=parchment] :is(.mineTitle,.sectionTitle,.cap,.toolbar,.character>.between,.inspect>h2,.pages h2){color:var(--snow)}
+/* Dungeon route and active room */
+body #dungeons .dungeonBanner{padding-block:clamp(23px,5vh,65px)}
+.dungeonBanner p{max-width:38ch;color:var(--snow);line-height:1.35;margin:5px 0 9px;text-shadow:0 1px 3px #000}
+body .roomStrip>div{background:var(--night);border:1px solid var(--rim);border-radius:11px;min-width:0}
+body .roomStrip .currentRoom{background:#154f56;border-color:var(--foam);box-shadow:inset 0 -2px var(--foam)}
+body .roomStrip .currentRoom small{color:var(--foam)}
+@media(max-width:760px){
+ body .roomStrip{display:grid;grid-template-columns:repeat(auto-fit,minmax(28%,1fr));gap:4px}
+ body .roomStrip:has(>div:nth-child(4)){grid-template-columns:1fr 1fr}
+ body .roomStrip>div{flex-direction:row;justify-content:start;text-align:left;padding:5px;line-height:1.25;gap:4px}
+ body .roomStrip img{width:26px;height:29px}
+ body .roomStrip small{letter-spacing:0;font-size:10px}
+ body .dungeonActions{flex-wrap:wrap}
+}
