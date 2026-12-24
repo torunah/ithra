@@ -52,3 +52,7 @@ Tool definitions and trial costs live in dist/data/mining.js. Save v29 preserves
 ## Local admin panel
 
 F8 and Settings open the active browser save editor. This static game has no server identities. Any player can edit their own local save. The game validates drafts with restore before committing through the existing save guard. Each save slot has a separate .beforeEdit snapshot. Undo history is in memory and cleared when loading a different save. Restoring a snapshot also restores the queue and rolls back any later gains.
+
+## Profession mastery
+
+Save v29 remains unchanged. Activity stars and profession ranks derive from lifetime counts. Configure the thresholds in dist/data/skills.js. The formulas module resolves batches in segments ending at each new star. The completion earning the star uses the old rank. A rank replaces the previous passive and works alongside tools. Equipment bonuses pay commissions without touching item rolls. The batch planner uses guaranteed outputs only.

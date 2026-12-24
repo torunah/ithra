@@ -453,3 +453,55 @@ export function toolOffer(s,d,key){
     (!trial||dungeonMarks(s,trial.zone)>=trial.marks)&&Object.entries(inputs).every(([k,n])=>s.items[k]>=n)
   return {next,inputs,trial,ready,rank,stage}
 }
+
+// Reconstruct mastery from lifetime counts so previous saves and admin edits agree.
+const workIndex=new WeakMap()
+export function professionIds(d,key){
+  if(!workIndex.has(d)){
+    const index={}
+    for(const [id,a] of Object.entries(d.actions)){
+      if(d.tools?.[a.skill])(index[a.skill]??=[]).push(id)
+    }
+    workIndex.set(d,index)
+  }
+  return workIndex.get(d)[key]||[]
+}
+export function activityStars(d,n){
+  const steps=d.professionMastery.stars
+  let i=0
+  while(i<steps.length&&n>=steps[i])i++
+  return i
+}
+export function professionRank(s,d,key){
+  const ids=professionIds(d,key)
+  const stars=ids.reduce((sum,id)=>sum+activityStars(d,s.counts[id]),0)
+  const {ranks}=d.professionMastery
+  const index=ranks.filter(r=>stars>=r.stars).length-1
+  return {stars,index,current:ranks[index],next:ranks[index+1]}
+}
+export function workXP(a,rank){
+  return Math.round(rewards(a).xp*(100+(rank?.xp||0))/100)
+}
+export function commission(d,a){
+  return a.outputs?.some(k=>d.items[k].slot)?a.level*d.professionMastery.commissionPerLevel:0
+}
+// An unlock affects the following completion. At most five boundaries per batch.
+export function professionPay(s,d,id,count){
+  const a=d.actions[id],start=professionRank(s,d,a.skill)
+  const {stars:steps,ranks}=d.professionMastery
+  let done=s.counts[id],i=activityStars(d,done),index=start.index
+  const end=done+count,initial=i
+  let xp=0,extra=0
+  while(done<end){
+    const rank=ranks[index],until=Math.min(end,steps[i]??end)
+    xp+=(until-done)*workXP(a,rank)
+    if(rank.every)extra+=Math.floor(until/rank.every)-Math.floor(done/rank.every)
+    done=until
+    if(done===steps[i]){
+      i++
+      if(start.stars+i-initial>=ranks[index+1]?.stars)index++
+    }
+  }
+  const rate=commission(d,a)
+  return {xp,extra:rate?0:extra,copper:rate*extra,stars:i-initial,unlocks:ranks.slice(start.index+1,index+1).map(r=>r.name)}
+}

@@ -1,4 +1,4 @@
-import { paidCrafts,toolExtras,attributes,fightStats,fits,tradePrice,balance } from '../core/formulas.js'
+import { professionPay,paidCrafts,toolExtras,attributes,fightStats,fits,tradePrice,balance } from '../core/formulas.js'
 import { storeItem } from './bags.js'
 
 export const newOrganizer=()=>({queue:[],scheduled:false,tabs:[],locked:[],loadouts:{},reserves:{}})
@@ -106,7 +106,7 @@ export function sellOffer(s,d,offer){
 // Reserve inventory as the recipe tree is traversed. Only deterministic sources can
 // be scheduled. A rare drop or a combat ingredient must already be in the bag.
 export function planBatch(s,d,recipe,amount){
-  const planned={},stock={...s.items},steps=[],missing={},sources={}
+  const projected={counts:{...s.counts}},planned={},stock={...s.items},steps=[],missing={},sources={}
   for(const [id,a] of Object.entries(d.actions)){
     if(a.province||a.region)continue
     if(a.outputs?.length===1)sources[a.outputs[0]]=id
@@ -126,20 +126,24 @@ export function planBatch(s,d,recipe,amount){
       if(sources[key]){
         const source=sources[key],skill=d.actions[source].skill
         let amount=need
-        if(["mining","herbalism"].includes(skill)){
+        if(d.tools[skill]){
+          // Only count guaranteed output. Random double rolls are a surplus.
+          const output=n=>n+professionPay(projected,d,source,n).extra+
+            (['mining','herbalism','alchemy','cooking'].includes(skill)?toolExtras(s,skill,done,n):0)
           const done=s.counts[source]+(planned[source]||0)
           let lo=1
           while(lo<amount){
             const mid=Math.floor((lo+amount)/2)
-            if(mid+toolExtras(s,skill,done,mid)>=need)amount=mid
+            if(output(mid)>=need)amount=mid
             else lo=mid+1
           }
-          stock[key]+=amount+toolExtras(s,skill,done,amount)-need
+          stock[key]+=output(amount)-need
         }
         produce(source,amount)
       }
       else missing[key]=(missing[key]||0)+need
     }
+    projected.counts[id]+=left
     const last=a.inputs?steps.at(-1):steps.find(step=>step.id===id)
     if(last?.id===id)last.left+=left
     else steps.push({id,left})

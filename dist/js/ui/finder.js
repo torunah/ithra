@@ -1,9 +1,11 @@
+import { rankButton } from './professions.js'
 import { toolShortcut } from './tools.js'
 import { el,icon,modal,fmt } from './common.js'
 import { level,skillCurve,craftLimit } from '../core/formulas.js'
 
 // A destination only opens a preview. Starting an action always takes another click.
 const destinations=[
+  ['guild','Profession mastery','ui-trophy'],
   ['workshop','Profession tools','anvil'],
   ['hunts','Combat','ui-adventuring'],['inventory','Inventory','ui-inventory'],
   ['equipment','Equipment','ui-equipment'],['classes','Hero roster','helm'],
@@ -48,7 +50,7 @@ export function professionHeading(s,d,skill){
   const next=Object.values(d.actions).filter(a=>a.skill===skill&&a.level>rank).sort((a,b)=>a.level-b.level)[0]
   const target=next?.level||info.cap
   const gap=skillCurve(skill)[target]-s.xp[skill]
-  return `<div class="workHeading"><h1>${icon(info.icon,32)}${info.name}</h1>${toolShortcut(s,d,skill)}
+  return `<div class="workHeading"><h1>${icon(info.icon,32)}${info.name}</h1>${toolShortcut(s,d,skill)}${rankButton(s,d,skill)}
    <button data-command="unlocks"><span>${next?'Next · '+(next.label||next.name):gap?'Next · Max level':'Max level reached'}</span>
    <small>Lv. ${target}${gap>0?' · '+fmt(gap,false)+' XP left':''}</small>${icon('right',14)}</button></div>`
 }

@@ -657,6 +657,58 @@ function toolOffer(s,d,key){
   return {next,inputs,trial,ready,rank,stage}
 }
 
+// Reconstruct mastery from lifetime counts so previous saves and admin edits agree.
+const workIndex=new WeakMap()
+function professionIds(d,key){
+  if(!workIndex.has(d)){
+    const index={}
+    for(const [id,a] of Object.entries(d.actions)){
+      if(d.tools?.[a.skill])(index[a.skill]??=[]).push(id)
+    }
+    workIndex.set(d,index)
+  }
+  return workIndex.get(d)[key]||[]
+}
+function activityStars(d,n){
+  const steps=d.professionMastery.stars
+  let i=0
+  while(i<steps.length&&n>=steps[i])i++
+  return i
+}
+function professionRank(s,d,key){
+  const ids=professionIds(d,key)
+  const stars=ids.reduce((sum,id)=>sum+activityStars(d,s.counts[id]),0)
+  const {ranks}=d.professionMastery
+  const index=ranks.filter(r=>stars>=r.stars).length-1
+  return {stars,index,current:ranks[index],next:ranks[index+1]}
+}
+function workXP(a,rank){
+  return Math.round(rewards(a).xp*(100+(rank?.xp||0))/100)
+}
+function commission(d,a){
+  return a.outputs?.some(k=>d.items[k].slot)?a.level*d.professionMastery.commissionPerLevel:0
+}
+// An unlock affects the following completion. At most five boundaries per batch.
+function professionPay(s,d,id,count){
+  const a=d.actions[id],start=professionRank(s,d,a.skill)
+  const {stars:steps,ranks}=d.professionMastery
+  let done=s.counts[id],i=activityStars(d,done),index=start.index
+  const end=done+count,initial=i
+  let xp=0,extra=0
+  while(done<end){
+    const rank=ranks[index],until=Math.min(end,steps[i]??end)
+    xp+=(until-done)*workXP(a,rank)
+    if(rank.every)extra+=Math.floor(until/rank.every)-Math.floor(done/rank.every)
+    done=until
+    if(done===steps[i]){
+      i++
+      if(start.stars+i-initial>=ranks[index+1]?.stars)index++
+    }
+  }
+  const rate=commission(d,a)
+  return {xp,extra:rate?0:extra,copper:rate*extra,stars:i-initial,unlocks:ranks.slice(start.index+1,index+1).map(r=>r.name)}
+}
+
 
 // ui/fishSprite.js
 // Each species has its own pixel map. Palette order: back, scales, light,
@@ -1350,7 +1402,7 @@ function sellOffer(s,d,offer){
 // Reserve inventory as the recipe tree is traversed. Only deterministic sources can
 // be scheduled. A rare drop or a combat ingredient must already be in the bag.
 function planBatch(s,d,recipe,amount){
-  const planned={},stock={...s.items},steps=[],missing={},sources={}
+  const projected={counts:{...s.counts}},planned={},stock={...s.items},steps=[],missing={},sources={}
   for(const [id,a] of Object.entries(d.actions)){
     if(a.province||a.region)continue
     if(a.outputs?.length===1)sources[a.outputs[0]]=id
@@ -1370,20 +1422,24 @@ function planBatch(s,d,recipe,amount){
       if(sources[key]){
         const source=sources[key],skill=d.actions[source].skill
         let amount=need
-        if(["mining","herbalism"].includes(skill)){
+        if(d.tools[skill]){
+          // Only count guaranteed output. Random double rolls are a surplus.
+          const output=n=>n+professionPay(projected,d,source,n).extra+
+            (['mining','herbalism','alchemy','cooking'].includes(skill)?toolExtras(s,skill,done,n):0)
           const done=s.counts[source]+(planned[source]||0)
           let lo=1
           while(lo<amount){
             const mid=Math.floor((lo+amount)/2)
-            if(mid+toolExtras(s,skill,done,mid)>=need)amount=mid
+            if(output(mid)>=need)amount=mid
             else lo=mid+1
           }
-          stock[key]+=amount+toolExtras(s,skill,done,amount)-need
+          stock[key]+=output(amount)-need
         }
         produce(source,amount)
       }
       else missing[key]=(missing[key]||0)+need
     }
+    projected.counts[id]+=left
     const last=a.inputs?steps.at(-1):steps.find(step=>step.id===id)
     if(last?.id===id)last.left+=left
     else steps.push({id,left})
@@ -2432,6 +2488,12 @@ function createGame(state,data,bus) {
         pay.items[id]=(pay.items[id]||0)+n
       }
     }else if(action.inputs)pay.items=craftBatch(state,action,count,data)
+    const mastery=data.tools?.[key]&&professionPay(state,data,state.active,count)
+    if(mastery){
+      pay.xp=mastery.xp
+      pay.copper+=mastery.copper
+      pay.profession=mastery
+    }
     const before=level(state.xp[key],state.options.virtual,key)
     const cap=curve[data.skills[key].cap]??balance.xpLimit
     pay.xp=Math.min(pay.xp,cap-state.xp[key])
@@ -2442,6 +2504,7 @@ function createGame(state,data,bus) {
       const output=action.outputs?.[0]||state.active
       pay.items[output]+=toolExtras(state,key,state.counts[state.active],count)
     }
+    if(mastery?.extra)pay.items[action.outputs?.[0]||state.active]+=mastery.extra
     if(action.inputs)pay.consumed=paidCrafts(state,action,state.active,count)
     state.xp[key]+=pay.xp
     state.copper+=pay.copper
@@ -2771,13 +2834,74 @@ function drawTools(s,d,key){
 }
 
 
+// ui/professions.js
+
+
+
+
+const guildMedals=[]
+function medal(rank,size){
+  if(!guildMedals[rank]){
+    const face=['#a2acbb','#dd8856','#88d3ed','#68dca1','#b897ff','#ffbf44'][rank]
+    const pixels=[
+      '..rrr...rrr..','..rrrs.srrr..','...rrrsrrr...','...ssrrrss...',
+      '....wwmmm....','...wmdddmw...','..wmddwddmm..','..mddwwwddm..',
+      '..mdwwwwwdm..','..mddwwwddm..','..mmwdmdwmm..','...mmdddmm...','....mmmmm....'
+    ]
+    guildMedals[rank]=compileTile(pixels.join('\n'),{r:'#347c8d',s:'#27506c',m:face,d:'#273547',w:'#fff4c2'})
+  }
+  return `<svg width="${size}" height="${size}" ${guildMedals[rank]}</svg>`
+}
+function rankButton(s,d,key){
+  const {stars,index,current,next}=professionRank(s,d,key)
+  return `<button data-page="guild" data-discipline="${key}"><span>${current.name}</span><small>Mastery · ${stars}${next?' / '+next.stars:''} stars</small>${medal(index,28)}</button>`
+}
+function guildPage(s,d,key){
+  const {stars,index,current,next}=professionRank(s,d,key)
+  const {stars:steps,ranks,commissionPerLevel}=d.professionMastery
+  const ids=professionIds(d,key),total=ids.length*steps.length
+  const name=d.skills[key].name,skillLevel=level(s.xp[key])
+  const entries=ids.map(id=>({id,a:d.actions[id],done:s.counts[id],earned:activityStars(d,s.counts[id])}))
+  const geared=entries.some(({a})=>commission(d,a))
+  const tabs=Object.keys(d.tools).map(k=>`<button data-page="guild" data-discipline="${k}" aria-pressed="${key===k}">${icon('ui-'+k,24)}${d.skills[k].name}</button>`).join('')
+  const track=ranks.slice(1).map((r,i)=>`<div class="guildStep ${r===next?'upNext':''}">
+    ${medal(i+1,36)}<div><b>${r.name}</b><small>+${r.xp}% XP${r.every?' · Bonus every '+r.every:''}</small></div>
+    <strong>${i<index?'✓':r.stars+' ★'}</strong></div>`).join('')
+  const rows=entries.sort((x,y)=>x.a.level-y.a.level).map(({id,a,done,earned})=>{
+    const goal=steps[earned],base=steps[earned-1]||0,fee=commission(d,a)
+    const active=s.running&&s.active===id
+    const bonus=current.every?current.every-done%current.every:0
+    return `<button class="guildRow" data-resource="${id}" ${active?'aria-current="true"':''}>
+      ${icon(a.icon,36)}<span><b>${a.label||a.name}</b><small>${active?'Active':(a.level>skillLevel?'Requires Lv. ':'Lv. ')+a.level} · ${fmt(done,false)} done</small></span>
+      <span class="starStrip" aria-label="${earned} of ${steps.length} stars"><strong>${'★'.repeat(earned)}</strong>${'☆'.repeat(steps.length-earned)}
+      <small>${goal?fmt(goal-done,false)+' to next star':'Complete'}</small></span>
+      <span class="guildBar"><i style="width:${goal?100*(done-base)/(goal-base):100}%"></i></span>
+      ${bonus?`<small class="guildBonus">${fee?coins(fee,false,true):'+1 output'} in ${bonus}</small>`:''}</button>`
+  }).join('')
+  el('guild').innerHTML=`<div class="skillHead"><h1>Profession mastery</h1></div>
+    <div class="guildTabs">${tabs}</div>
+    <div class="guildLayout"><section class="frame guildRanks">
+      <div class="guildHero">${medal(index,66)}<div><small>${name} · ${stars} / ${total} ★</small><h2>${current.name}</h2>
+      ${next?next.stars-stars+' stars to '+next.name:'All passives unlocked'}</div></div>
+      ${track}
+      <p>Each rank replaces the previous bonus. It applies to all ${name} activities, alongside your tools and recipe bonuses.</p>
+      <p>Bonus actions give one extra output.${geared?' Equipment earns '+commissionPerLevel+' copper per recipe level instead.':''} Each activity has its own counter.</p>
+      <button data-page="${key}" class="wide">Open ${name}</button>
+    </section><section class="frame guildBook"><h2>${name} records</h2>
+      <p>Earn a star at ${steps.map(n=>fmt(n,false)).join(' · ')} completions of each activity. Select a row to preview it.</p>
+      ${rows}</section></div>`
+}
+
+
 // ui/finder.js
+
 
 
 
 
 // A destination only opens a preview. Starting an action always takes another click.
 const destinations=[
+  ['guild','Profession mastery','ui-trophy'],
   ['workshop','Profession tools','anvil'],
   ['hunts','Combat','ui-adventuring'],['inventory','Inventory','ui-inventory'],
   ['equipment','Equipment','ui-equipment'],['classes','Hero roster','helm'],
@@ -2822,7 +2946,7 @@ function professionHeading(s,d,skill){
   const next=Object.values(d.actions).filter(a=>a.skill===skill&&a.level>rank).sort((a,b)=>a.level-b.level)[0]
   const target=next?.level||info.cap
   const gap=skillCurve(skill)[target]-s.xp[skill]
-  return `<div class="workHeading"><h1>${icon(info.icon,32)}${info.name}</h1>${toolShortcut(s,d,skill)}
+  return `<div class="workHeading"><h1>${icon(info.icon,32)}${info.name}</h1>${toolShortcut(s,d,skill)}${rankButton(s,d,skill)}
    <button data-command="unlocks"><span>${next?'Next · '+(next.label||next.name):gap?'Next · Max level':'Max level reached'}</span>
    <small>Lv. ${target}${gap>0?' · '+fmt(gap,false)+' XP left':''}</small>${icon('right',14)}</button></div>`
 }
@@ -3074,7 +3198,7 @@ function paceTracker(){
     if(node.hidden)return
     const key=a.skill,xp=s.xp[key],{rank,goal}=xpProgress(xp,s.options.virtual,key)
     const cap=!goal||rank>=d.skills[key].cap
-    const t=samples.get(scoped(s.active,key,s.role)),points=a.foe?combatGain(a,xp):rewards(a).xp
+    const t=samples.get(scoped(s.active,key,s.role)),points=a.foe?combatGain(a,xp):d.tools[key]?workXP(a,professionRank(s,d,key).current):rewards(a).xp
     const ms=a.foe?killPeriod(a,s.xp[key],attributes(s.equipped,d,s),s.size):workPeriod(a,s,d)
     const live=t?.total>0&&t.time>0
     const rate=cap?0:live?t.total*3600000/Math.min(300000,t.time):points*3600000/ms
@@ -3252,7 +3376,7 @@ function outfitPreview(s,d,mode){
 function talentPage(s,d){
   const job=technique(d,s),r=s.training[s.role]
   const trainer='<button data-page="city" data-stall="training">Training Quarter</button>'
-  const header='<div class="skillHead"><h1>Mastery &amp; talents</h1></div>'
+  const header='<div class="skillHead"><h1>Mastery &amp; talents</h1></div><button data-page="guild">Profession mastery</button>'
   if(!s.job){
     el('mastery').innerHTML=header+`<div class="frame lockedPath">${icon('seal',44)}<h2>Earn a specialization</h2>
       <p>Train a technique at class level 3. At level 10, complete a trial in Highmere to begin earning mastery.</p>
@@ -3523,6 +3647,7 @@ function inventoryFilter(field){
 
 
 
+
 let pattern
 function openForge(s,d,skill){
   pattern=d.actions[s.active]?.skill===skill?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill===skill)
@@ -3532,6 +3657,7 @@ function drawForge(s,d,skill){
   el('smithNav').textContent=level(s.xp.smithing)+' / '+d.skills.smithing.cap
   el('jewelNav').textContent=level(s.xp.jewels)+' / '+d.skills.jewels.cap
   if(!['smithing','jewels'].includes(skill))return
+  const guild=professionRank(s,d,skill).current
   const jewels=skill==='jewels',listId=jewels?'jewelList':'forgeList'
   const rank=level(s.xp[skill]),{cap,name}=d.skills[skill]
   const a=d.actions[pattern],running=s.running&&s.active===pattern
@@ -3559,7 +3685,7 @@ function drawForge(s,d,skill){
     <section class="frame"><div class="between mineTitle"><h2>Recipes</h2><b>Level ${rank} / ${cap}</b></div>
       <div class="forgeTabs">${tabs}</div><div class="veins" id="${listId}">${list}</div></section>
     <section class="frame">
-      <div class="illustration anvilScene">${scenery('forge')}${icon(a.icon,74)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:a.xp} XP · ${workPeriod(a,s,d)/1000}s</span></div>
+      <div class="illustration anvilScene">${scenery('forge')}${icon(a.icon,74)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:workXP(a,guild)} XP · ${workPeriod(a,s,d)/1000}s</span></div>
       <div class="mineInfo"><div class="between"><h2>Materials</h2><small>${limit} available crafts</small></div>
       ${boss?'<b class="'+(missing?'short':'')+'">'+(missing?'Plans from '+boss.name+' · '+lootChance(boss.plan.weight)+' per kill':'Plans learned · '+boss.name)+'</b>':''}
       ${a.province?'<button class="wide" data-preview="'+a.province+'">'+a.localName+' · '+(restricted?'Trusted required':'Gather materials')+'</button>':''}
@@ -3707,6 +3833,7 @@ function paintTimers(offset){
 
 
 
+
 let vein,previousMine
 function openMine(s,data){
   if(data.actions[s.active]?.skill==='mining')vein=s.active
@@ -3723,7 +3850,8 @@ function drawMine(s,data,visible){
   const rank=level(s.xp.mining),cap=data.skills.mining.cap
   el('mineNav').textContent=rank+' / '+cap
   if(!visible)return
-  const key=[vein,s.active,s.running,rank,s.pick,s.counts[vein],s.items[vein],s.items.pebble,s.xp.mining].join('/')
+  const guild=professionRank(s,data,'mining').current
+  const key=[vein,guild.name,s.active,s.running,rank,s.pick,s.counts[vein],s.items[vein],s.items.pebble,s.xp.mining].join('/')
   if(previousMine===key)return
   const list=previousMine&&el('veinList')
   const left=list?.scrollLeft||0,top=list?.scrollTop||0
@@ -3734,7 +3862,7 @@ function drawMine(s,data,visible){
   const veins=Object.entries(data.actions).filter(([,v])=>v.skill==='mining').map(([id,v])=>{
     const gated=rank<v.level,selected=id===vein
     return `<button data-vein="${id}" aria-pressed="${selected}" title="${data.mining.locations[v.district]}">
-      ${icon(v.icon,46)}<span>${data.items[id].name}<small>${(miningPeriod(v,s,data)/1000).toFixed(1)}s · +${rank===cap?0:v.xp} XP</small></span>
+      ${icon(v.icon,46)}<span>${data.items[id].name}<small>${(miningPeriod(v,s,data)/1000).toFixed(1)}s · +${rank===cap?0:workXP(v,guild)} XP</small></span>
       <small>${gated?icon('lock',13):s.active===id&&s.running?icon('play',14):''} Lv. ${v.level}</small></button>`
   }).join('')
   const finds=Object.entries(data.mining.finds).map(([id,w])=>`<span title="${data.items[id].description}">${icon(data.items[id].icon,31)}${data.items[id].name} <b>${s.items[id]&&data.items[id].bound?'Found':w/100+'%'}</b></span>`).join('')
@@ -3745,7 +3873,7 @@ function drawMine(s,data,visible){
         <div class="mineScene district${a.district}">${icon(a.icon,150)}${s.items.pebble?'<span class="mole" title="Pebble">'+icon(data.items.pebble.icon,48)+'</span>':''}<h2>${place}</h2></div>
         <div class="mineInfo">
           <div class="between"><h2>${data.items[vein].name}</h2><span>${icon('bag')} ${fmt(s.items[vein],false)} in bag</span></div>
-          <div class="between"><span>1 ore · +${rank===cap?0:a.xp} XP</span><span>${(ms/1000).toFixed(1)}s per swing</span></div>
+          <div class="between"><span>1 ore · +${rank===cap?0:workXP(a,guild)} XP</span><span>${(ms/1000).toFixed(1)}s per swing</span></div>
           <div class="track" role="progressbar" aria-label="Mining progress" aria-valuenow="0"><i id="mineFill" data-vein-id="${vein}"></i></div>
           <button class="wide ${working?'stop':'primary'}" data-route="${vein}" ${locked?'disabled':''}>${locked?'Requires Mining '+a.level:working?'Pause mining':active?'Resume mining':a.name}</button>
           <div class="between"><b>Mastery ${m.rank} / ${data.mining.mastery.length-1}</b><small>${m.next?s.counts[vein]+' / '+m.next+' swings':'Max mastery'}</small></div>
@@ -4118,6 +4246,7 @@ function catchUp(state,now,advance) {
 
 
 
+
 const bench={}
 function openBench(s,d,skill,id){
   bench[skill]=id||(d.actions[s.active]?.skill===skill?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill===skill))
@@ -4140,6 +4269,7 @@ function potionPicker(s,d){
 function drawBench(s,d,skill){
   for(const key of ['herbalism','alchemy'])el(key+'Nav').textContent=level(s.xp[key])+' / '+d.skills[key].cap
   if(!['herbalism','alchemy'].includes(skill))return
+  const guild=professionRank(s,d,skill).current
   const brew=skill==='alchemy',id=bench[skill],a=d.actions[id],item=d.items[id]
   const rank=level(s.xp[skill]),{name,cap}=d.skills[skill],running=s.running&&s.active===id
   const listId=skill+'List',old=el(listId),top=old?.scrollTop||0,left=old?.scrollLeft||0
@@ -4162,7 +4292,7 @@ function drawBench(s,d,skill){
     <div class="veins botanical" id="${listId}">${list}</div></section>
     <section class="frame"><div class="botanicalScene" style="background-image:linear-gradient(#121a23a3,#07121ce6),url(art/${d.zones[region].art}.png)">
     <small>${d.zones[region].name}</small>${icon(item.icon,90)}<h2>${a.label}</h2>
-    <span>Lv. ${a.level} · +${rank===cap?0:a.xp} XP · ${workPeriod(a,s,d)/1000}s · ${s.items[id]} in bag</span></div>
+    <span>Lv. ${a.level} · +${rank===cap?0:workXP(a,guild)} XP · ${workPeriod(a,s,d)/1000}s · ${s.items[id]} in bag</span></div>
     <div class="mineInfo"><b>${brew?item.description:'Gather one '+a.label+' per action.'}</b>
     <div class="track" role="progressbar" aria-label="${name} progress"><i id="${skill}Fill" data-recipe="${id}"></i></div>
     <button class="wide ${running?'stop':'primary'}" data-route="${id}" ${need&&!running?'disabled':''}>${running?'Pause':need||a.name}</button>
@@ -4367,6 +4497,9 @@ function welcome(result,data) {
       <small>${data.skills[a.skill].name} +${fmt(g.xp,false)} XP ${g.after>g.before?' · Level '+g.before+' → '+g.after:''}</small>
       ${a.rooms&&g.count?'<small class="plus">+'+fmt(g.count,false)+' dungeon marks</small>':''}
       ${g.classXP?'<small>'+g.className+' +'+fmt(g.classXP,false)+' XP'+(g.trialReady?' · Trial complete':'')+'</small>':''}
+      ${g.profession?.stars?'<small class="plus">+'+g.profession.stars+' mastery ★ '+g.profession.unlocks.join(' · ')+'</small>':''}
+      ${g.profession?.extra?'<small>Mastery · +'+g.profession.extra+' included in loot</small>':''}
+      ${g.profession?.copper?'<small>Mastery commission · '+coins(g.profession.copper,false,true)+'</small>':''}
       ${g.masteryXP?'<small>'+g.path+' mastery +'+fmt(g.masteryXP,false)+' XP</small>':''}
       ${g.sighting?'<p>Rare tracks · '+g.sighting+' awaits in World Zones.</p>':''}
       ${g.readyQuest?'<p>Quest ready in '+(local?data.provinces[local].town:'Highmere')+' · '+g.readyQuest+'</p>':''}
@@ -4404,6 +4537,7 @@ function navigation(data){
     <button data-page="dungeons">${icon('ui-dungeons',27)} Dungeons</button>
     ${skill('wayfinding','home','levelNav')}
     <h3>Professions</h3>
+    <button data-page="guild">${icon("ui-trophy",26)} Profession mastery</button>
     <button data-page="workshop">${icon('anvil',26)} Profession tools</button>
     ${skill('mining','mining','mineNav')}${skill('fishing','fishing','fishNav')}${skill('cooking','cooking','cookNav')}${skill('smithing','smithing','smithNav')}${skill('jewels','jewels','jewelNav')}
     ${skill('herbalism','herbalism','herbalismNav')}${skill('alchemy','alchemy','alchemyNav')}
@@ -4891,6 +5025,7 @@ function updateFight(s,data){
 
 
 
+
 let shoal
 function openFishing(s,d,id){
   shoal=id||(d.actions[s.active]?.skill==='fishing'?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill==='fishing'))
@@ -4899,6 +5034,7 @@ function drawFishing(s,d,visible){
   const rank=level(s.xp.fishing),cap=d.skills.fishing.cap
   el('fishNav').textContent=rank+' / '+cap
   if(!visible)return
+  const guild=professionRank(s,d,'fishing').current
   const a=d.actions[shoal],f=d.items[shoal],m=fishMastery(s.counts[shoal],d)
   const active=s.active===shoal,locked=rank<a.level
   const old=el('waters'),top=old?.scrollTop||0,left=old?.scrollLeft||0
@@ -4915,7 +5051,7 @@ function drawFishing(s,d,visible){
         <div class="illustration fishScene water${a.water}">${scenery('water',a.water)}${icon(f.icon,178)}<h2>${a.place}</h2></div>
         <div class="mineInfo">
           <div class="between"><h2>${f.name}</h2><span>${icon('bag')} ${fmt(s.items[shoal],false)} in bag</span></div>
-          <div class="between"><span>1 fish · +${rank===cap?0:a.xp} XP</span><span>${workPeriod(a,s,d)/1000}s per cast</span></div>
+          <div class="between"><span>1 fish · +${rank===cap?0:workXP(a,guild)} XP</span><span>${workPeriod(a,s,d)/1000}s per cast</span></div>
           <div class="track" role="progressbar" aria-label="Fishing progress" aria-valuenow="0"><i id="fishFill" data-shoal="${shoal}"></i></div>
           <button class="wide ${active&&s.running?'stop':'primary'}" data-route="${shoal}" ${locked?'disabled':''}>${locked?'Requires Fishing '+a.level:active?s.running?'Pause fishing':'Resume fishing':'Cast line'}</button>
           <div class="between"><b>Mastery ${m.rank} / ${d.fishing.mastery.length-1}</b><small>${m.next?s.counts[shoal]+' / '+m.next+' casts':'Max mastery'}</small></div>
@@ -4933,6 +5069,7 @@ function drawFishing(s,d,visible){
 
 
 // ui/cooking.js
+
 
 
 
@@ -4958,6 +5095,7 @@ function drawKitchen(s,d,visible){
   const rank=level(s.xp.cooking),cap=d.skills.cooking.cap
   el('cookNav').textContent=rank+' / '+cap
   if(!visible)return
+  const guild=professionRank(s,d,'cooking').current
   const menu=cookbook(d),a=d.actions[dish],meal=d.items[dish],running=s.running&&s.active===dish
   const limit=craftLimit(s,a),bonus=cookBonus(s.counts[dish],d),missing=needsBook(s,a)
   const next=d.cooking.mastery.find(n=>n>s.counts[dish])
@@ -4978,7 +5116,7 @@ function drawKitchen(s,d,visible){
     <section class="frame"><div class="between mineTitle"><h2>Recipe book</h2><b>Level ${rank} / ${cap}</b></div>
       <div class="forgeTabs">${tabs}</div><div class="veins" id="cookList">${recipes}</div></section>
     <section class="frame">
-      <div class="illustration hearth">${scenery('hearth')}${icon(a.icon,84)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:a.xp} XP · ${workPeriod(a,s,d)/1000}s</span></div>
+      <div class="illustration hearth">${scenery('hearth')}${icon(a.icon,84)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:workXP(a,guild)} XP · ${workPeriod(a,s,d)/1000}s</span></div>
       <div class="mineInfo"><div class="between"><h2>Ingredients</h2><small>${limit} available batches</small></div>
       ${a.source?'<b class="'+(missing?'short':'')+'">'+(missing?a.source:'Recipe learned')+'</b>':''}
       ${inputs}
@@ -5036,6 +5174,7 @@ let pendingOutfit
 
 
 
+
 const data=globalThis.IthraData
 const bus=createBus()
 const pace=paceTracker()
@@ -5047,9 +5186,11 @@ bus.on('queue',next=>{
 let state,game,lastFrame,lastSave,hidden=false,recovering=false,blocked=false
 let hourly=false,rawSave=null,historyRows=[],page='home',dirty=true
 
+let discipline='mining'
 let toolKey='mining'
 let lastSkill='hunts'
 function hudSkillKey(){
+  if(page==='guild')return discipline
   if(page==='dungeons'||page==='hunts'&&data.actions[state.active]?.region&&state.running)return 'wayfinding'
   return {alchemy:'alchemy',herbalism:'herbalism',jewels:'jewels',cooking:'cooking',fishing:'fishing',smithing:'smithing',mining:'mining',hunts:'adventuring',home:'wayfinding'}[lastSkill]
 }
@@ -5066,6 +5207,7 @@ function showFieldGain(result){
 }
 function render() {
   clearTimers()
+  if(page==='guild')guildPage(state,data,discipline)
   if(page==='workshop')drawTools(state,data,toolKey)
   if(page==='mastery')talentPage(state,data)
   if(page==='classes')classPicker(state,data)
@@ -5110,7 +5252,7 @@ function go(next,stall,selection) {
   page=next
   document.body.dataset.page=page
   menu(false)
-  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city','cooking','fishing','mining','smithing','jewels','alchemy','herbalism','dungeons','workshop']) el(key).hidden=key!==page
+  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city','cooking','fishing','mining','smithing','jewels','alchemy','herbalism','dungeons','workshop','guild']) el(key).hidden=key!==page
   for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page&&(!b.dataset.stall||b.dataset.stall===(stall||'training')))
   if(page==='city')openCity(data,stall)
   if(page==='settings') settings(state)
@@ -5209,6 +5351,10 @@ bus.on('reward',result=>{
     if(result.sighting)toast('Rare tracks · '+result.sighting+' awaits in World Zones')
     if(result.readyQuest)toast('Quest ready · '+result.readyQuest)
     if(result.overflow)toast('Bag full · Loot saved in Inventory overflow')
+    if(result.profession?.stars){
+      const a=data.actions[result.id],rank=result.profession.unlocks.at(-1)
+      toast(rank?data.skills[a.skill].name+' · '+rank+' unlocked':(a.label||a.name)+' · +'+result.profession.stars+' ★',rank?3:1)
+    }
     if(result.masteryLevel)toast(result.path+' mastery '+result.masteryLevel+' reached!')
     if(result.classLevel)toast(result.className+' level '+result.classLevel+' · Visit Highmere for training')
     if(result.trialReady)toast('Trial complete · Return to the Training Quarter')
@@ -5342,6 +5488,7 @@ async function command(name) {
   if(name==='meals')return mealPicker(state,data)
   if(name==='guide'&&page==='cooking')return modal('Cooking guide','<p>Catch fish or hunt wolves, boars, bears and lizards. Each recipe repeats until supplies run out. Mastery adds a chance for a second serving.</p><p>Equip a dish for manual and automatic eating. Trail rations take over when meals run out. Well Fed adds damage to successful hits for two minutes of combat. Another buff meal replaces the bonus and refreshes the timer. Defeat clears it.</p><p>Check Specials for recipes from Mira, the Trading Post and Red Jack.</p>')
   if(name==='guide'&&page==='fishing')return modal('Fishing guide','<p>Pick a species and cast your line. Each cast catches one fish, even offline. Master each species at 25, 100, 250, 500 and 1,000 casts for a better chance at a second fish.</p><p>Pack fish into trail rations for combat or sell them and any moon pearls at Highmere’s Trading Post. Previewing a different fish leaves your current activity running.</p>')
+  if(name==='guide'&&page==='guild')return modal('Profession mastery','<p>Repeat an activity to earn up to five stars. Try different activities to raise the total for that profession. Each passive starts on the next action. Bonuses also work on queued jobs and offline.</p>')
   if(name==='guide'&&page==='jewels')return modal('Jewelcrafting','<p>Cut ore into stones, then combine stones and smelted bars under Jewellery. Start with copper. Choose Plan batch to queue the mining, cutting and smelting for a Dawn Band.</p><p>Each vein has its own cutting mastery. Every tenth cut yields an extra stone. After 50 cuts, every fifth cut yields an extra. Mining can uncover emeralds and rubies. Fishing can yield Moon pearls. Use them in Rare gems.</p><p>Jewellery is shared. Each wearer needs the listed Combat level.</p>')
   if(name==='guide'&&page==='smithing')return modal('Blacksmithing guide','<p>Gather ore through Mining. The Trading Post buys your ore. Smelt two ore into a bar. Combine one copper and one tin bar for bronze. Each craft spends materials only when complete.</p><p>Equipment quality improves after 10, 30, 75, 150 and 300 crafts of that recipe. Special plans from Rimefang, Brasshide and Varrok unlock permanent recipes with fixed quality.</p><p>Find fox brushes and bear hides in Briarwood Vale, and barbs and scales in Redstone Reach.</p>')
   if(name==='guide'&&lastSkill==='mining'&&page==='mining')return modal('Mining guide','<p>Preview a vein and press Mine to switch activities. Each swing gives ore and Mining XP. Reach level 60 to unlock Dragonstone.</p><p>Master each vein at 25, 100, 250, 500 and 1,000 swings. Each rank adds 5% double ore. Gems and Pebble roll separately from double ore, even offline.</p><p>Sell ore and gems at the Trading Post. Upgrade your permanent pickaxe at Ember & Anvil.</p><button class="primary wide" data-close>Got it</button>')
@@ -5427,6 +5574,7 @@ document.addEventListener('click',event=>{
     }
   }
   if(b.dataset.page){
+    if(b.dataset.page==='guild')discipline=b.dataset.discipline||(data.tools[page]?page:discipline)
     if(b.dataset.prof)toolKey=b.dataset.prof
     if(b.dataset.page==='hunts')selectMap(false)
     return go(b.dataset.page,b.dataset.stall)
@@ -5639,7 +5787,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.key==='Escape'){
     if(el('rail').classList.contains('open'))menu(false)
-    else if(page==='dungeons'||page==='city'||page==='classes'||page==='journal'||page==='settings'||page==='equipment'||page==='inventory')go('back')
+    else if(page==='guild'||page==='dungeons'||page==='city'||page==='classes'||page==='journal'||page==='settings'||page==='equipment'||page==='inventory')go('back')
     else if(page==='hunts'&&state.zone){selectMap(false);render()}
   }
   if(e.code==='Space' && !e.repeat && page==='hunts' && state.zone && el('fightToggle') && e.target===document.body && !blocked){

@@ -1,3 +1,4 @@
+import { professionRank,workXP } from '../core/formulas.js'
 import { workPeriod } from '../core/formulas.js'
 import { professionHeading } from './finder.js'
 import { scenery } from './scenery.js'
@@ -23,6 +24,7 @@ export function drawKitchen(s,d,visible){
   const rank=level(s.xp.cooking),cap=d.skills.cooking.cap
   el('cookNav').textContent=rank+' / '+cap
   if(!visible)return
+  const guild=professionRank(s,d,'cooking').current
   const menu=cookbook(d),a=d.actions[dish],meal=d.items[dish],running=s.running&&s.active===dish
   const limit=craftLimit(s,a),bonus=cookBonus(s.counts[dish],d),missing=needsBook(s,a)
   const next=d.cooking.mastery.find(n=>n>s.counts[dish])
@@ -43,7 +45,7 @@ export function drawKitchen(s,d,visible){
     <section class="frame"><div class="between mineTitle"><h2>Recipe book</h2><b>Level ${rank} / ${cap}</b></div>
       <div class="forgeTabs">${tabs}</div><div class="veins" id="cookList">${recipes}</div></section>
     <section class="frame">
-      <div class="illustration hearth">${scenery('hearth')}${icon(a.icon,84)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:a.xp} XP · ${workPeriod(a,s,d)/1000}s</span></div>
+      <div class="illustration hearth">${scenery('hearth')}${icon(a.icon,84)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:workXP(a,guild)} XP · ${workPeriod(a,s,d)/1000}s</span></div>
       <div class="mineInfo"><div class="between"><h2>Ingredients</h2><small>${limit} available batches</small></div>
       ${a.source?'<b class="'+(missing?'short':'')+'">'+(missing?a.source:'Recipe learned')+'</b>':''}
       ${inputs}

@@ -1,3 +1,4 @@
+import { professionRank,workXP } from '../core/formulas.js'
 import { workPeriod } from '../core/formulas.js'
 import { professionHeading } from './finder.js'
 import { standing } from '../systems/world.js'
@@ -15,6 +16,7 @@ export function drawForge(s,d,skill){
   el('smithNav').textContent=level(s.xp.smithing)+' / '+d.skills.smithing.cap
   el('jewelNav').textContent=level(s.xp.jewels)+' / '+d.skills.jewels.cap
   if(!['smithing','jewels'].includes(skill))return
+  const guild=professionRank(s,d,skill).current
   const jewels=skill==='jewels',listId=jewels?'jewelList':'forgeList'
   const rank=level(s.xp[skill]),{cap,name}=d.skills[skill]
   const a=d.actions[pattern],running=s.running&&s.active===pattern
@@ -42,7 +44,7 @@ export function drawForge(s,d,skill){
     <section class="frame"><div class="between mineTitle"><h2>Recipes</h2><b>Level ${rank} / ${cap}</b></div>
       <div class="forgeTabs">${tabs}</div><div class="veins" id="${listId}">${list}</div></section>
     <section class="frame">
-      <div class="illustration anvilScene">${scenery('forge')}${icon(a.icon,74)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:a.xp} XP · ${workPeriod(a,s,d)/1000}s</span></div>
+      <div class="illustration anvilScene">${scenery('forge')}${icon(a.icon,74)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:workXP(a,guild)} XP · ${workPeriod(a,s,d)/1000}s</span></div>
       <div class="mineInfo"><div class="between"><h2>Materials</h2><small>${limit} available crafts</small></div>
       ${boss?'<b class="'+(missing?'short':'')+'">'+(missing?'Plans from '+boss.name+' · '+lootChance(boss.plan.weight)+' per kill':'Plans learned · '+boss.name)+'</b>':''}
       ${a.province?'<button class="wide" data-preview="'+a.province+'">'+a.localName+' · '+(restricted?'Trusted required':'Gather materials')+'</button>':''}

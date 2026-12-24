@@ -1176,3 +1176,25 @@ test('admin refuses stale tabs and unavailable backup storage',()=>{
   assert.equal(read().copper,123)
   assert.equal(read().items.copperOre,0)
 })
+
+for(const width of [375,1440])test('profession mastery previews all seven skills without interrupting work at '+width,()=>{
+  const {mock,element,click,run,read,handlers}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'mining'})
+  click({route:'copperOre'})
+  for(const discipline of Object.keys(mock.IthraData.tools)){
+    click({page:'guild',discipline})
+    const book=element('guild').innerHTML
+    assert.ok(book.includes(mock.IthraData.skills[discipline].name+' records'))
+    assert.match(book,/Grandmaster/)
+    const id=Object.keys(mock.IthraData.actions).find(k=>mock.IthraData.actions[k].skill===discipline)
+    assert.ok(book.includes('data-resource="'+id+'"'))
+    click({resource:id})
+    assert.match(element(discipline).innerHTML,/data-page="guild"/)
+  }
+  run(3000)
+  handlers.pagehide()
+  assert.equal(read().active,'copperOre')
+  assert.equal(read().running,true)
+})

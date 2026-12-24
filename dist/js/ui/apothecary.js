@@ -1,3 +1,4 @@
+import { professionRank,workXP } from '../core/formulas.js'
 import { workPeriod } from '../core/formulas.js'
 import { professionHeading } from './finder.js'
 import { el,icon,modal,fmt } from './common.js'
@@ -25,6 +26,7 @@ export function potionPicker(s,d){
 export function drawBench(s,d,skill){
   for(const key of ['herbalism','alchemy'])el(key+'Nav').textContent=level(s.xp[key])+' / '+d.skills[key].cap
   if(!['herbalism','alchemy'].includes(skill))return
+  const guild=professionRank(s,d,skill).current
   const brew=skill==='alchemy',id=bench[skill],a=d.actions[id],item=d.items[id]
   const rank=level(s.xp[skill]),{name,cap}=d.skills[skill],running=s.running&&s.active===id
   const listId=skill+'List',old=el(listId),top=old?.scrollTop||0,left=old?.scrollLeft||0
@@ -47,7 +49,7 @@ export function drawBench(s,d,skill){
     <div class="veins botanical" id="${listId}">${list}</div></section>
     <section class="frame"><div class="botanicalScene" style="background-image:linear-gradient(#121a23a3,#07121ce6),url(art/${d.zones[region].art}.png)">
     <small>${d.zones[region].name}</small>${icon(item.icon,90)}<h2>${a.label}</h2>
-    <span>Lv. ${a.level} · +${rank===cap?0:a.xp} XP · ${workPeriod(a,s,d)/1000}s · ${s.items[id]} in bag</span></div>
+    <span>Lv. ${a.level} · +${rank===cap?0:workXP(a,guild)} XP · ${workPeriod(a,s,d)/1000}s · ${s.items[id]} in bag</span></div>
     <div class="mineInfo"><b>${brew?item.description:'Gather one '+a.label+' per action.'}</b>
     <div class="track" role="progressbar" aria-label="${name} progress"><i id="${skill}Fill" data-recipe="${id}"></i></div>
     <button class="wide ${running?'stop':'primary'}" data-route="${id}" ${need&&!running?'disabled':''}>${running?'Pause':need||a.name}</button>

@@ -94,6 +94,9 @@ export function welcome(result,data) {
       <small>${data.skills[a.skill].name} +${fmt(g.xp,false)} XP ${g.after>g.before?' · Level '+g.before+' → '+g.after:''}</small>
       ${a.rooms&&g.count?'<small class="plus">+'+fmt(g.count,false)+' dungeon marks</small>':''}
       ${g.classXP?'<small>'+g.className+' +'+fmt(g.classXP,false)+' XP'+(g.trialReady?' · Trial complete':'')+'</small>':''}
+      ${g.profession?.stars?'<small class="plus">+'+g.profession.stars+' mastery ★ '+g.profession.unlocks.join(' · ')+'</small>':''}
+      ${g.profession?.extra?'<small>Mastery · +'+g.profession.extra+' included in loot</small>':''}
+      ${g.profession?.copper?'<small>Mastery commission · '+coins(g.profession.copper,false,true)+'</small>':''}
       ${g.masteryXP?'<small>'+g.path+' mastery +'+fmt(g.masteryXP,false)+' XP</small>':''}
       ${g.sighting?'<p>Rare tracks · '+g.sighting+' awaits in World Zones.</p>':''}
       ${g.readyQuest?'<p>Quest ready in '+(local?data.provinces[local].town:'Highmere')+' · '+g.readyQuest+'</p>':''}

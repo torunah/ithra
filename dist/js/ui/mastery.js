@@ -4,7 +4,7 @@ import { masteryLevel,masteryGoal,pointBudget,buildRanks,technique } from '../co
 export function talentPage(s,d){
   const job=technique(d,s),r=s.training[s.role]
   const trainer='<button data-page="city" data-stall="training">Training Quarter</button>'
-  const header='<div class="skillHead"><h1>Mastery &amp; talents</h1></div>'
+  const header='<div class="skillHead"><h1>Mastery &amp; talents</h1></div><button data-page="guild">Profession mastery</button>'
   if(!s.job){
     el('mastery').innerHTML=header+`<div class="frame lockedPath">${icon('seal',44)}<h2>Earn a specialization</h2>
       <p>Train a technique at class level 3. At level 10, complete a trial in Highmere to begin earning mastery.</p>

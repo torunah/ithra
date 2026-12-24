@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 51 • Profession mastery
+
+All seven professions now support lifetime stars and automatic passives. Consider Woodcutting and Carpentry next. Account roles and server-side authorization remain pre-release work.
+
 ## Update 50.1 • Local admin panel
 
 Settings or F8 opens the active save editor. Update 51 remains reserved for profession mastery.

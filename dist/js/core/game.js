@@ -4,7 +4,7 @@ import { storeItem,roomFor,purchaseBag,collectStack } from '../systems/bags.js'
 import { trainingAction } from '../systems/training.js'
 import { recoverAtRest,eatRation,newHunt,advanceHunt,encounterSize } from '../systems/combat.js'
 import { redeemGear,swapGear,outfitChange } from '../systems/equipment.js'
-import { toolExtras,toolOffer,paidCrafts,workPeriod,apothecaryYield,missingClear,combatGain, invest,masteryLevel,trainKills,fishingDrops,fightStats,craftLimit,craftBatch,curve, miningPeriod, miningDrops, attributes, tradePrice, tradeLimit, rollLoot, balance, duration, level, rewards } from './formulas.js'
+import { professionPay,toolExtras,toolOffer,paidCrafts,workPeriod,apothecaryYield,missingClear,combatGain, invest,masteryLevel,trainKills,fishingDrops,fightStats,craftLimit,craftBatch,curve, miningPeriod, miningDrops, attributes, tradePrice, tradeLimit, rollLoot, balance, duration, level, rewards } from './formulas.js'
 import { consumeTicks } from './tick.js'
 
 export function createGame(state,data,bus) {
@@ -197,6 +197,12 @@ export function createGame(state,data,bus) {
         pay.items[id]=(pay.items[id]||0)+n
       }
     }else if(action.inputs)pay.items=craftBatch(state,action,count,data)
+    const mastery=data.tools?.[key]&&professionPay(state,data,state.active,count)
+    if(mastery){
+      pay.xp=mastery.xp
+      pay.copper+=mastery.copper
+      pay.profession=mastery
+    }
     const before=level(state.xp[key],state.options.virtual,key)
     const cap=curve[data.skills[key].cap]??balance.xpLimit
     pay.xp=Math.min(pay.xp,cap-state.xp[key])
@@ -207,6 +213,7 @@ export function createGame(state,data,bus) {
       const output=action.outputs?.[0]||state.active
       pay.items[output]+=toolExtras(state,key,state.counts[state.active],count)
     }
+    if(mastery?.extra)pay.items[action.outputs?.[0]||state.active]+=mastery.extra
     if(action.inputs)pay.consumed=paidCrafts(state,action,state.active,count)
     state.xp[key]+=pay.xp
     state.copper+=pay.copper

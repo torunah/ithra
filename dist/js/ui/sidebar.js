@@ -17,6 +17,7 @@ export function navigation(data){
     <button data-page="dungeons">${icon('ui-dungeons',27)} Dungeons</button>
     ${skill('wayfinding','home','levelNav')}
     <h3>Professions</h3>
+    <button data-page="guild">${icon("ui-trophy",26)} Profession mastery</button>
     <button data-page="workshop">${icon('anvil',26)} Profession tools</button>
     ${skill('mining','mining','mineNav')}${skill('fishing','fishing','fishNav')}${skill('cooking','cooking','cookNav')}${skill('smithing','smithing','smithNav')}${skill('jewels','jewels','jewelNav')}
     ${skill('herbalism','herbalism','herbalismNav')}${skill('alchemy','alchemy','alchemyNav')}

@@ -1,3 +1,4 @@
+import { professionRank,workXP } from '../core/formulas.js'
 import { professionHeading } from './finder.js'
 import { curve,level,miningPeriod,veinMastery } from '../core/formulas.js'
 import { el,icon,fmt,coins } from './common.js'
@@ -18,7 +19,8 @@ export function drawMine(s,data,visible){
   const rank=level(s.xp.mining),cap=data.skills.mining.cap
   el('mineNav').textContent=rank+' / '+cap
   if(!visible)return
-  const key=[vein,s.active,s.running,rank,s.pick,s.counts[vein],s.items[vein],s.items.pebble,s.xp.mining].join('/')
+  const guild=professionRank(s,data,'mining').current
+  const key=[vein,guild.name,s.active,s.running,rank,s.pick,s.counts[vein],s.items[vein],s.items.pebble,s.xp.mining].join('/')
   if(previousMine===key)return
   const list=previousMine&&el('veinList')
   const left=list?.scrollLeft||0,top=list?.scrollTop||0
@@ -29,7 +31,7 @@ export function drawMine(s,data,visible){
   const veins=Object.entries(data.actions).filter(([,v])=>v.skill==='mining').map(([id,v])=>{
     const gated=rank<v.level,selected=id===vein
     return `<button data-vein="${id}" aria-pressed="${selected}" title="${data.mining.locations[v.district]}">
-      ${icon(v.icon,46)}<span>${data.items[id].name}<small>${(miningPeriod(v,s,data)/1000).toFixed(1)}s · +${rank===cap?0:v.xp} XP</small></span>
+      ${icon(v.icon,46)}<span>${data.items[id].name}<small>${(miningPeriod(v,s,data)/1000).toFixed(1)}s · +${rank===cap?0:workXP(v,guild)} XP</small></span>
       <small>${gated?icon('lock',13):s.active===id&&s.running?icon('play',14):''} Lv. ${v.level}</small></button>`
   }).join('')
   const finds=Object.entries(data.mining.finds).map(([id,w])=>`<span title="${data.items[id].description}">${icon(data.items[id].icon,31)}${data.items[id].name} <b>${s.items[id]&&data.items[id].bound?'Found':w/100+'%'}</b></span>`).join('')
@@ -40,7 +42,7 @@ export function drawMine(s,data,visible){
         <div class="mineScene district${a.district}">${icon(a.icon,150)}${s.items.pebble?'<span class="mole" title="Pebble">'+icon(data.items.pebble.icon,48)+'</span>':''}<h2>${place}</h2></div>
         <div class="mineInfo">
           <div class="between"><h2>${data.items[vein].name}</h2><span>${icon('bag')} ${fmt(s.items[vein],false)} in bag</span></div>
-          <div class="between"><span>1 ore · +${rank===cap?0:a.xp} XP</span><span>${(ms/1000).toFixed(1)}s per swing</span></div>
+          <div class="between"><span>1 ore · +${rank===cap?0:workXP(a,guild)} XP</span><span>${(ms/1000).toFixed(1)}s per swing</span></div>
           <div class="track" role="progressbar" aria-label="Mining progress" aria-valuenow="0"><i id="mineFill" data-vein-id="${vein}"></i></div>
           <button class="wide ${working?'stop':'primary'}" data-route="${vein}" ${locked?'disabled':''}>${locked?'Requires Mining '+a.level:working?'Pause mining':active?'Resume mining':a.name}</button>
           <div class="between"><b>Mastery ${m.rank} / ${data.mining.mastery.length-1}</b><small>${m.next?s.counts[vein]+' / '+m.next+' swings':'Max mastery'}</small></div>
