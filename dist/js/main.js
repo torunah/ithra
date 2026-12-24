@@ -22,7 +22,7 @@ import { catchUp } from './systems/offline.js'
 import { el, icon, toast, modal } from './ui/common.js'
 import { routeCards, updateTimer, showAdventure, welcome } from './ui/adventure.js'
 import { navigation,updateSidebar,skillReport } from './ui/sidebar.js'
-import { dungeonCards } from './ui/dungeons.js'
+import { quartermaster,dungeonCards } from './ui/dungeons.js'
 import { patchNotes, journal, settings, exportBox, importBox, resetBox } from './ui/pages.js'
 
 import { renderHunts, updateFight, selectMap } from './ui/hunts.js'
@@ -278,7 +278,7 @@ async function command(name) {
   if(name==='provisions')return go('city','goods')
   if(name.startsWith('debug'))return debugCommand(name)
   if(name==="patches")return patchNotes(data)
-  if(name==='guide'&&page==='dungeons')return modal('Dungeons','<p>Train Adventuring to unlock dungeons. Combat XP per clear scales with the level gap to the final boss. Your Combat level and equipment determine your strength inside. Each regular room has three enemies. The final boss fights alone.</p><p>Every clear gives a chest. Pausing keeps your place, while defeat or switching activities resets the run.</p>')
+  if(name==='guide'&&page==='dungeons')return modal('Dungeons','<p>Train Adventuring to unlock dungeons. Combat XP per clear scales with the level gap to the final boss. Your Combat level and equipment determine your strength inside. Each regular room has three enemies. The final boss fights alone.</p><p>Clear both early dungeons and reach Adventuring 30 to enter Moonfall Observatory. Every clear gives a chest and one shared mark for that dungeon. Spend marks at the quartermaster for class armour, including on behalf of resting heroes. Pausing keeps your place, while defeat or switching activities resets the run.</p>')
   if(name==='meals')return mealPicker(state,data)
   if(name==='guide'&&page==='cooking')return modal('Cooking guide','<p>Catch fish or hunt wolves, boars, bears and lizards. Each recipe repeats until supplies run out. Mastery adds a chance for a second serving.</p><p>Equip a dish for manual and automatic eating. Trail rations take over when meals run out. Well Fed adds damage to successful hits for two minutes of combat. Another buff meal replaces the bonus and refreshes the timer. Defeat clears it.</p><p>Check Specials for recipes from Mira, the Trading Post and Red Jack.</p>')
   if(name==='guide'&&page==='fishing')return modal('Fishing guide','<p>Pick a species and cast your line. Each cast catches one fish, even offline. Master each species at 25, 100, 250, 500 and 1,000 casts for a better chance at a second fish.</p><p>Pack fish into trail rations for combat or sell them and any moon pearls at Highmere’s Trading Post. Previewing a different fish leaves your current activity running.</p>')
@@ -499,6 +499,16 @@ document.addEventListener('click',event=>{
   }
   if(b.dataset.command){menu(false);return command(b.dataset.command)}
   if(b.id==='saveNow'||b.id==='saveMobile'){menu(false);return save(true)}
+  if(page==='dungeons'){
+    const {quarter,inspectMark,redeem}=b.dataset
+    if(quarter)return quartermaster(state,data,quarter)
+    const item=data.items[inspectMark||redeem]
+    if(item?.markSource){
+      if(inspectMark)return quartermaster(state,data,item.role,inspectMark)
+      if(game.manage('redeem',redeem))toast(item.name+(state.overflow[redeem]?' · In overflow':' · In inventory'))
+      return quartermaster(state,data,item.role)
+    }
+  }
   if(b.dataset.book){menu(false);return gearBook(state,data,b.dataset.book==='sets')}
   if(b.dataset.loot)return lootTable(data,b.dataset.loot,state,b.dataset.codex)
   if(b.dataset.preview){selectMap(true,b.dataset.preview);return page==='hunts'?render():go('hunts')}

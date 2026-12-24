@@ -74,10 +74,29 @@ Object.assign(armoryGlyphs,{
     '..kdkgakdk..kgk.','.kdkrgkdk...krk.','..kgrkdk.....kgk','..krgkk......krk',
     '.krdk.........k.','kgdk............','kgk.............','.k..............']
 })
+// Quartermaster silhouettes on a shared 16-pixel grid. Each order has its own trim.
+const regalia={
+  head:['.....kkkkkk.....','...kkabwwbakk...','..kabbbwwbbbak..','..kabbaggbbbak..','.kkagggrrgggakk.','.kabakkggkkabak.','.kaakkkggkkkaak.','.kaakkkggkkkaak.','.kabbakggkabbak.','..kaabakkkbaak..','..kkabbkkbbakk..','...kkabkkbakk...','.....kk..kk.....'],
+  chest:['..kkkk....kkkk..','.kbbbgk..kgbbbk.','kbbbaagkkgaabbbk','kggaaaagaaaaggak','kkkgabbggbbagkkk','..kabbgwwgbbak..','..kaabaggbbaak..','...kaaabbaaak...','...kgggrrgggk...','...kddrwwrddk...','..kabagrrgabak..','..kaakgkkgkaak..','..kkk.k..k.kkk..'],
+  feet:['.kkkkk...kkkkk..','.kgbbgk..kgbbgk.','.kaabk...kaabk..','.kabbk...kabbk..','.kaagk...kaagk..','.kgggk...kgggk..','.kabbbkk.kaabbkk','.kaabbbbkkaabbbk','.kggaaaakkggaaak','.kddddddkkdddddk','..kkkkkk..kkkkk.'],
+  hands:['.....kk.kk......','..kk.kbkbbkk....','..kbkkbkbbkbk...','..kabkbkbbkbk...','..kabbbbbbbk.kk.','..kaaaabbabkkbk.','...kaabggbbbak..','...kaagwwgaak...','....kabggbak....','...kgggrrgggk...','...kaaaggbbak...','...kaaaabbabk...','....kkkkkkkk....']
+}
+for(const role of ['vanguard','ranger','arcanist']){
+  for(const [slot,grid] of Object.entries(regalia)){
+    const rows=['................',...grid]
+    if(slot==='head'&&role==='arcanist')rows[0]='.......gg.......'
+    if(slot==='head'&&role==='ranger')rows[0]='..........gbbk..'
+    if(slot==='chest'&&role==='arcanist')rows.splice(-2,2,'..kaabgkkgbaak..','.kaabbgkkgbbaak.','kggggggkkggggggk')
+    armoryGlyphs[role+'_'+slot]=rows
+  }
+}
 export function armoryGlyph(id,size){
   const grid=armoryGlyphs[id]
   if(!grid)return ''
   const colors={k:'#100e18',g:'#f8c667',r:'#ae6035',d:'#713128',w:'#fffded',a:'#436fbc',b:'#89e4ff'}
+  if(id.startsWith('vanguard_'))Object.assign(colors,{a:'#576681',b:'#b1c6da',r:'#bd3331'})
+  if(id.startsWith('arcanist_'))Object.assign(colors,{a:'#6942a1',b:'#bd8fee',g:'#60ebfe'})
+  if(id.startsWith('ranger_'))Object.assign(colors,{a:'#235e4b',b:'#68be76',g:'#efb669'})
   if(['knellHammer','tideStaff','reedBow'].includes(id))Object.assign(colors,{a:'#16838c',b:'#69ffe1'})
   return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${Object.entries(colors).map(([key,color])=>{
     let path=''

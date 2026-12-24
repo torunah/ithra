@@ -11,7 +11,7 @@ The runtime is entirely in dist. index.html loads data scripts in order into glo
 
 ## Persistence
 
-js/core/save.js stores version 25 at ithra.wayfinding. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
+js/core/save.js stores version 26 at ithra.wayfinding. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
 
 ## Assets and validation
 
@@ -26,3 +26,7 @@ The v23 migration preserves the active simulation. Each inactive class receives 
 ## Equipment eligibility (v25)
 
 Load data/equipment.js after world.js. It registers regional weapons before deriving Combat requirements from sources. gearLock checks the individual hero in comparisons, swaps and Equip Best. The v25 restore path checks all outfits after validating item ownership, returns incompatible copies via storeItem and clamps injuries after changes. The storage key is unchanged.
+
+## Dungeon marks (v26)
+
+The balance is lifetime dungeon clears minus spentMarks for that dungeon. Existing saves start with zero spent. Restore rejects unknown accounts and spending beyond clears. Only redeemGear spends marks, using the shared bag and overflow path. Both live and offline simulations already increment counts. Never add a second grant on rewards or import. The class sets are registered in dungeons.js before equipment.js derives other armour defaults.

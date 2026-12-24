@@ -384,3 +384,11 @@ export function invest(s,d,index){
   return true
 }
 export function masteryPower(lv){return [5,20,60,80,100].filter(n=>lv>=n).length*5}
+
+// A clear earns exactly one mark, including clears from older versions.
+export function dungeonMarks(s,id){
+  return s.counts[id]-(s.spentMarks[id]||0)
+}
+export function missingClear(s,a){
+  return a.requiresClears?.find(id=>!s.counts[id])
+}

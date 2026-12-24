@@ -1,5 +1,5 @@
 import { storeItem } from './bags.js'
-import { gearLock,currentOpponent,attributes, balance, fightStats, fits } from '../core/formulas.js'
+import { dungeonMarks,gearLock,currentOpponent,attributes, balance, fightStats, fits } from '../core/formulas.js'
 
 // Swaps are atomic. Carry the fraction of an attack forward, rounded down to a game tick.
 export function swapGear(s,data,slot,id){
@@ -83,5 +83,13 @@ export function outfitChange(s,d,mode,expected){
   s.equipped=next
   if(a?.foe)s.elapsed=Math.floor(s.elapsed*after.swing/(before.swing*balance.tick))*balance.tick
   s.hunt.injury=Math.min(s.hunt.injury,after.health-1)
+  return true
+}
+
+export function redeemGear(s,d,id){
+  const item=d.items[id],key=item?.markSource
+  if(!key||dungeonMarks(s,key)<item.cost)return false
+  s.spentMarks[key]=(s.spentMarks[key]||0)+item.cost
+  storeItem(s,d,id,1)
   return true
 }

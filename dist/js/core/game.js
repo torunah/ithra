@@ -3,8 +3,8 @@ import { standing,gatherRegion } from '../systems/world.js'
 import { storeItem,roomFor,purchaseBag,collectStack } from '../systems/bags.js'
 import { trainingAction } from '../systems/training.js'
 import { recoverAtRest,eatRation,newHunt,advanceHunt,encounterSize } from '../systems/combat.js'
-import { swapGear,outfitChange } from '../systems/equipment.js'
-import { combatGain, invest,masteryLevel,trainKills,fishingDrops,fightStats,craftLimit,craftBatch,curve, miningPeriod, miningDrops, attributes, tradePrice, tradeLimit, rollLoot, balance, duration, level, rewards } from './formulas.js'
+import { redeemGear,swapGear,outfitChange } from '../systems/equipment.js'
+import { missingClear,combatGain, invest,masteryLevel,trainKills,fishingDrops,fightStats,craftLimit,craftBatch,curve, miningPeriod, miningDrops, attributes, tradePrice, tradeLimit, rollLoot, balance, duration, level, rewards } from './formulas.js'
 import { consumeTicks } from './tick.js'
 
 export function createGame(state,data,bus) {
@@ -29,6 +29,7 @@ export function createGame(state,data,bus) {
     if(hunt?.inputs&&!craftLimit(state,hunt))return false
     if(hunt?.level && level(state.xp[hunt.skill],false,hunt.skill)<hunt.level)return false
     if(hunt?.foe){
+      if(missingClear(state,hunt))return false
       if(hunt.rooms ? level(state.xp[hunt.gate],false,hunt.gate)<hunt.required : level(state.xp[hunt.skill],false,hunt.skill)<hunt.foe.level)return false
       state.zone=hunt.zone
       state.target=id
@@ -252,7 +253,7 @@ export function createGame(state,data,bus) {
     return true
   }
   function manage(kind,index,expected){
-    const edit={outfit:outfitChange,talent:invest,bag:purchaseBag,collect:collectStack}
+    const edit={redeem:redeemGear,outfit:outfitChange,talent:invest,bag:purchaseBag,collect:collectStack}
     if(!Object.hasOwn(edit,kind)||!edit[kind](state,data,index,expected))return false
     gear=attributes(state.equipped,data,state)
     bus.emit('change',state.active)

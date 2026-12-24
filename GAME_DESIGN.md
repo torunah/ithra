@@ -33,3 +33,9 @@ Recruit one Ranger, Vanguard and Arcanist on a shared account. Only one plays at
 ## Update 46 • Arms of Aelvar
 
 Each region has a normal hunt with three rare weapons. One roll per kill gives each weapon 3,000 tickets out of one million, using previously empty outcomes. The shared inventory lets one hero farm for another. Individual Combat gates use enemy levels for drops and recipe levels for crafted equipment. Armour remains universal. Each matching cloth, leather or plate piece adds one point to Intelligence, Agility or Strength respectively for its preferred class. Mail adds five Armour for any class.
+
+## Update 47 • Moonfall Observatory
+
+Adventuring 30 and one victory in each earlier dungeon unlock Moonfall. Nine enemies and Maelis award a single guaranteed chest roll. Shard of the Lens and Orbital Band each have 47% odds. Each class trinket has 2% odds. The older tables remain unchanged.
+
+Each hero can wear its own order’s four pieces. Hollowdeep gloves cost 8 marks and boots cost 14, the Belfry head costs 20 and the Moonfall chest costs 24. A full set costs 66 clears across three dungeons. Heroes share dungeon balances. Class armour is an exception to the unrestricted ordinary armour rule. Two and four piece effects stack.

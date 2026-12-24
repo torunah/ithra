@@ -47,3 +47,47 @@
     lore:'Blackreed Fen · The bell has rung nine times since the tower sank. Silence Vesper before the tenth.',
     skill:'adventuring',zone:'belfry',foe:rooms.at(-1),xp:1650,copper:825,items:{}}
 }
+
+// Moonfall Observatory. The first two dungeons provide the first three pieces of each set.
+{
+  const d=globalThis.IthraData
+  const rooms=[
+    {title:'Star Bridge',name:'Veil Prowler',art:'stalker',attack:'Pounce',level:26,health:146,min:13,max:21,swing:2100},
+    {title:'Mirror Hall',name:'Glass Duelist',art:'spellblade',attack:'Mirror cut',level:27,health:164,min:16,max:24,swing:2200},
+    {title:'Orrery',name:'Astral Keeper',art:'knight',attack:'Orbit strike',level:29,health:208,min:20,max:30,swing:2500},
+    {title:'The Lens',name:'Maelis, Star Eater',art:'seluneir',attack:'Falling star',level:30,health:780,min:36,max:55,swing:2700,boss:true,
+      loot:{lensShard:470000,orbitBand:470000,fallingStar:20000,glassEye:20000,nightPrism:20000}}
+  ]
+  d.actions.moonfall=d.dungeons.moonfall={name:'Moonfall Observatory',art:'grove',gate:'wayfinding',required:30,
+    requiresClears:['hollowdeep','belfry'],rooms,skill:'adventuring',zone:'moonfall',foe:rooms.at(-1),xp:4200,copper:1850,items:{},
+    lore:'The great lens once charted the heavens. Now Maelis turns it on the villages below.'}
+  for(const [id,name,slot,stats,role] of [
+    ['lensShard','Shard of the Lens','neck',{stamina:4,agility:4,intelligence:4,strength:3}],
+    ['orbitBand','Orbital Band','ring',{stamina:4,armour:24,agility:4,spellPower:6}],
+    ['fallingStar','Falling Star','trinket',{strength:8,stamina:5,armour:32},'vanguard'],
+    ['glassEye','Eye of the Hunt','trinket',{agility:8,stamina:5},'ranger'],
+    ['nightPrism','Midnight Prism','trinket',{intelligence:7,spellPower:8,stamina:4},'arcanist']
+  ])d.items[id]={name,slot,stats,role,rarity:role?4:3,icon:'gear-'+id}
+
+  // Prices are in marks of the source dungeon. All heroes share the balance.
+  const patterns=[
+    ['hands','hollowdeep',8,2,12],['feet','hollowdeep',14,3,14],
+    ['head','belfry',20,5,21],['chest','moonfall',24,7,32]
+  ]
+  for(const [role,title,type,stat,names,two,four] of [
+    ['vanguard','Iron Vow','Plate','strength',['Gauntlets','Sabatons','Greathelm','Cuirass'],{stamina:3},{strength:6,guard:5}],
+    ['ranger','Thornwatch','Leather','agility',['Grips','Treads','Hood','Jerkin'],{agility:3},{precision:5,criticalBonus:15}],
+    ['arcanist','Astral Loom','Cloth','intelligence',['Gloves','Slippers','Cowl','Robes'],{spellPower:5},{intelligence:5,criticalBonus:20}]
+  ]){
+    const set=d.gearSets[role]={name:title,ids:[],two,four,role}
+    patterns.forEach(([slot,source,cost,n,base],i)=>{
+      const id=role+'_'+slot
+      const stats={[stat]:n,stamina:i+2,armour:base+(role==='vanguard'?10:role==='ranger'?4:0)}
+      if(role==='arcanist')stats.spellPower=n
+      d.items[id]={name:title+' '+names[i],slot,role,stats,icon:'gear-'+id,rarity:i<2?3:4,
+        set:title,armourType:type,requiredCombat:d.dungeons[source].required,markSource:source,cost,
+        description:d.dungeons[source].name+' · '+cost+' marks at the quartermaster'}
+      set.ids.push(id)
+    })
+  }
+}

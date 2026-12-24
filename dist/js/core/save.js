@@ -4,10 +4,10 @@ import { recoverLedger } from '../systems/collections.js'
 import { regionProgress } from '../systems/quests.js'
 import { veteran,validTraining } from '../systems/training.js'
 import { newHunt,encounterSize } from '../systems/combat.js'
-import { gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
+import { missingClear,gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
 
 export const SAVE_KEY='ithra.wayfinding'
-export const VERSION=25
+export const VERSION=26
 function emptyTable(source) {
   return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
@@ -23,7 +23,7 @@ function startingItems(data){
   return items
 }
 export function fresh(data,now=Date.now()) {
-  return {version:VERSION,...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
+  return {version:VERSION,spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
     xp:emptyTable(data.skills),items:startingItems(data),equipped:emptySlots(data),counts:emptyTable(data.actions),copper:0,
     options:{theme:'midnight',compact:true,autosave:balance.autosave,cap:balance.defaultCap,
       virtual:false,confirmSell:true}}
@@ -119,7 +119,8 @@ const migrations={
     }
     return {...old,version:24,reserves,loadouts}
   },
-  24: old=>({...old,version:25})
+  24: old=>({...old,version:25}),
+  25: old=>({...old,version:26,spentMarks:{}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -221,6 +222,11 @@ export function restore(raw,data) {
       clean[field][k]=number(v[field][k])
     }
   }
+  guard(v.spentMarks && typeof v.spentMarks==='object' && !Array.isArray(v.spentMarks))
+  for(const [id,n] of Object.entries(v.spentMarks)){
+    guard(Object.hasOwn(data.dungeons,id))
+    clean.spentMarks[id]=number(n,clean.counts[id])
+  }
   for(const id of Object.keys(clean.overflow))guard(!clean.items[id])
   guard(v.quests && typeof v.quests==='object' && !Array.isArray(v.quests))
   for(const [id,start] of Object.entries(v.quests)){
@@ -249,7 +255,7 @@ export function restore(raw,data) {
   if(action?.level)guard(level(clean.xp[action.skill],false,action.skill)>=action.level)
   if(clean.target){
     const target=data.actions[clean.target]
-    if(target.rooms)guard(clean.active===clean.target && level(clean.xp[target.gate],false,target.gate)>=target.required)
+    if(target.rooms)guard(!missingClear(clean,target)&&clean.active===clean.target && level(clean.xp[target.gate],false,target.gate)>=target.required)
     else guard(level(clean.xp.adventuring,false,'adventuring')>=target.foe.level)
   }
   const opts=v.options

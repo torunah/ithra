@@ -38,7 +38,7 @@
   }
   for(const [id,item] of Object.entries(d.items)){
     if(!item.slot)continue
-    item.requiredCombat=levels[id]??1
+    item.requiredCombat??=levels[id]??1
     if(item.weapon){
       item.weaponRole=item.role||(item.slot==='ranged'?'ranger':'vanguard')
       item.weaponType??=item.role==='arcanist'?'Staff':item.slot==='ranged'?'Bow':
@@ -46,7 +46,7 @@
         id==='knellHammer'?'Hammer':id==='barbed'?'Spear':'Sword'
     }
     if(['head','chest','hands','feet','legs','shoulders'].includes(item.slot)){
-      item.armourType=/hood|silk|cowl|reedwoven|mask|runed|moon|twilight|crown of|mantle of thunder/i.test(item.name)?'Cloth':
+      item.armourType??=/hood|silk|cowl|reedwoven|mask|runed|moon|twilight|crown of|mantle of thunder/i.test(item.name)?'Cloth':
         /mail|chain|hauberk|scale|riveted|spauld/i.test(item.name)?'Mail':
         /helm|greaves|sabatons|plate|pauldrons|iron|brass|visor|gauntlets|heartguard/i.test(item.name)?'Plate':'Leather'
     }

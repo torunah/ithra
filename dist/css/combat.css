@@ -236,3 +236,13 @@ body[data-theme="parchment"] .bossRow .tier5{--tier:#a0430c}
  .supplies button{font-size:12px;min-width:60px;padding:5px}
  .supplies small{text-align:center}
 }
+
+.markPiece{border-top:1px solid #ffffff24;padding:12px 0}
+.markPiece>div{display:flex;align-items:center;gap:12px}
+.markPiece>div+div{margin-top:8px}
+.markPiece>div>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.markPiece b{color:var(--tier)}
+.markPiece small{display:block;line-height:1.45}
+.markPiece progress{display:block;accent-color:var(--teal);height:9px;width:100%;margin-top:4px}
+.markPiece button{padding:9px 14px}
+.markPiece button:disabled{opacity:.6}

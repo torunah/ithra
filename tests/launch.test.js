@@ -1017,3 +1017,24 @@ for(const width of [375,1440])test('class weapon guide opens regional comparison
   for(const label of ['Requires Combat 4','Requires Vanguard','Requires Ranger','0.3%','Honeythorn Bow'])
     assert.ok(element('dialog').innerHTML.includes(label),label)
 })
+
+for(const width of [375,1440])test('quartermaster review and class tabs at '+width,()=>{
+  const {mock,element,click,read}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  const old=read()
+  old.counts.hollowdeep=8
+  mock.localStorage.setItem(SAVE_KEY,JSON.stringify(old))
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'dungeons'})
+  assert.match(element('dungeons').innerHTML,/Moonfall Observatory/)
+  click({quarter:'arcanist'})
+  assert.match(element('dialog').innerHTML,/Astral Loom/)
+  click({quarter:'ranger'})
+  assert.match(element('dialog').innerHTML,/Thornwatch/)
+  click({inspectMark:'ranger_hands'})
+  assert.match(element('dialog').innerHTML,/Spend 8/)
+  assert.equal(read().items.ranger_hands,0)
+  click({redeem:'ranger_hands'})
+  assert.equal(read().items.ranger_hands,1)
+  assert.match(element('dialog').innerHTML,/In bag/)
+})

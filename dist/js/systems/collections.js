@@ -34,6 +34,7 @@ export function fieldRecords(s,d){
   for(const q of Object.values(d.quests))source(q.item,q.title)
   const items=[]
   for(const [id,item] of Object.entries(d.items)){
+    if(item.markSource)source(id,item.description)
     if(item.starter||item.starting)source(id,'Starting supplies')
     if(sources[id])items.push({id,item,from:[...sources[id]].join(' · '),done:!!s.found[id]})
   }

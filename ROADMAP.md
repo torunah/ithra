@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 47 • Moonfall Observatory
+
+Three solo dungeons now fund four-piece class sets. Next, consider a three-hero readiness view and encounter simulations before introducing a raid.
+
 ## Update 46 • Arms of Aelvar
 
 Class weapons, regional loot guides, Combat gates and armour affinities shipped. Review hero damage and survivability in mixed gear before adding group encounters.

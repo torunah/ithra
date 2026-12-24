@@ -404,7 +404,7 @@ test('every monster has valid gear intervals, with starter mobs capped at Rare a
       included.add(id)
     }
   }
-  assert.equal(included.size,Object.entries(data.items).filter(([id,item])=>item.slot&&!item.crafted&&!item.starter&&!data.city.vendors.forge.stock[id]).length)
+  assert.equal(included.size,Object.entries(data.items).filter(([id,item])=>item.slot&&!item.markSource&&!item.crafted&&!item.starter&&!data.city.vendors.forge.stock[id]).length)
 })
 test('first wolf kill can roll a Rare and passing 75 kills grants nothing special',()=>{
   const {state,game}=setup()
@@ -1539,7 +1539,7 @@ test('v24 active and resting heroes return illegal gear once with a full bag',()
     if(!item.slot&&!item.bound&&!item.recipe&&!s.items[id]&&Object.values(s.items).filter(Boolean).length<s.bagBase)s.items[id]=1
   }
   const copy=decodeSave(encodeSave(s),data)
-  assert.equal(copy.version,25)
+  assert.equal(copy.version,26)
   assert.equal(copy.hunt.injury,49)
   assert.equal(copy.equipped.main,null)
   assert.equal(copy.loadouts.ranger.main,null)
@@ -1583,4 +1583,77 @@ test('armour affinity grants the named bonus once per matching piece',()=>{
       assert.equal(gear[bonus.stat],(item.stats[bonus.stat]||0)+added)
     }
   }
+})
+
+import { dungeonMarks } from '../dist/js/core/formulas.js'
+test('v25 clears fund shared marks once, including purchases with a full bag',()=>{
+  const {state:s}=setup()
+  s.counts.hollowdeep=8
+  s.version=25
+  delete s.spentMarks
+  delete s.counts.moonfall
+  for(const [id,item] of Object.entries(data.items)){
+    if(item.markSource){delete s.items[id];continue}
+    if(!item.slot&&!item.bound&&!item.recipe&&!s.items[id]&&Object.values(s.items).filter(Boolean).length<s.bagBase)s.items[id]=1
+  }
+  const copy=decodeSave(encodeSave(s),data)
+  const game=createGame(copy,data,createBus())
+  assert.equal(dungeonMarks(copy,'hollowdeep'),8)
+  assert.equal(game.manage('redeem','longbow'),false)
+  assert.equal(game.manage('redeem','ranger_head'),false)
+  assert.ok(game.manage('redeem','ranger_hands'))
+  assert.equal(copy.overflow.ranger_hands,1)
+  assert.ok(copy.found.ranger_hands)
+  assert.equal(copy.counts.hollowdeep,8)
+  assert.equal(dungeonMarks(copy,'hollowdeep'),0)
+  assert.equal(game.manage('redeem','ranger_hands'),false)
+  assert.deepEqual(decodeSave(encodeSave(copy),data),copy)
+  copy.spentMarks.hollowdeep++
+  assert.throws(()=>restore(JSON.stringify(copy),data))
+})
+
+for(const role of Object.keys(data.classes))test(role+' earns both set bonuses and clears Moonfall identically live and offline',()=>{
+  const {state:s,game}=setup()
+  game.train(role,'learn')
+  s.xp.adventuring=combatCurve[30]
+  s.xp.wayfinding=routeCurve[30]
+  assert.equal(game.choose('moonfall'),false)
+  s.counts.hollowdeep=22
+  assert.equal(game.choose('moonfall'),false)
+  s.counts.belfry=20
+  s.xp.wayfinding--
+  assert.equal(game.choose('moonfall'),false)
+  s.xp.wayfinding++
+  const set=data.gearSets[role]
+  for(const id of set.ids.slice(0,3)){
+    assert.ok(game.manage('redeem',id))
+    assert.ok(game.equip(data.items[id].slot,id))
+  }
+  function bonus(check){
+    const noSets=attributes(s.equipped,{...data,gearSets:{}},s)
+    const actual=attributes(s.equipped,data,s)
+    for(const [key,n] of Object.entries(check)){
+      const delta=actual[key]-(noSets[key]||0)
+      assert.ok(Math.abs(delta-(data.attributes[key]?n:n/100))<1e-8,key)
+    }
+  }
+  bonus(set.two)
+  for(const id of ['reedBow','knellHammer','tideStaff','sunMail4','crestGuard4','vesperRing','korrSeal','choirCloak','idol','charm','pants','guard','skyward'])s.items[id]=1
+  s.items.ration=5000
+  game.manage('outfit','balanced')
+  game.choose('moonfall')
+  assert.equal(s.active,'moonfall')
+  assert.equal(s.hunt.others.length,2)
+  game.advance(2700)
+  const copy=decodeSave(encodeSave(s),data)
+  const report=catchUp(copy,3600000,createGame(copy,data,createBus()).advance)
+  for(let i=0;i<3600;i++)game.advance(1000)
+  s.savedAt=3600000
+  assert.deepEqual(copy,s)
+  assert.equal(report.gain.count,dungeonMarks(s,'moonfall'))
+  assert.equal(Object.values(report.collected).reduce((a,b)=>a+b,0),s.counts.moonfall)
+  assert.ok(game.manage('redeem',set.ids[3]))
+  assert.ok(game.equip('chest',set.ids[3]))
+  bonus(set.four)
+  assert.deepEqual(decodeSave(encodeSave(s),data),s)
 })

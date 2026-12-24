@@ -459,6 +459,14 @@ function invest(s,d,index){
 }
 function masteryPower(lv){return [5,20,60,80,100].filter(n=>lv>=n).length*5}
 
+// A clear earns exactly one mark, including clears from older versions.
+function dungeonMarks(s,id){
+  return s.counts[id]-(s.spentMarks[id]||0)
+}
+function missingClear(s,a){
+  return a.requiresClears?.find(id=>!s.counts[id])
+}
+
 
 // systems/organizer.js
 
@@ -680,10 +688,29 @@ Object.assign(armoryGlyphs,{
     '..kdkgakdk..kgk.','.kdkrgkdk...krk.','..kgrkdk.....kgk','..krgkk......krk',
     '.krdk.........k.','kgdk............','kgk.............','.k..............']
 })
+// Quartermaster silhouettes on a shared 16-pixel grid. Each order has its own trim.
+const regalia={
+  head:['.....kkkkkk.....','...kkabwwbakk...','..kabbbwwbbbak..','..kabbaggbbbak..','.kkagggrrgggakk.','.kabakkggkkabak.','.kaakkkggkkkaak.','.kaakkkggkkkaak.','.kabbakggkabbak.','..kaabakkkbaak..','..kkabbkkbbakk..','...kkabkkbakk...','.....kk..kk.....'],
+  chest:['..kkkk....kkkk..','.kbbbgk..kgbbbk.','kbbbaagkkgaabbbk','kggaaaagaaaaggak','kkkgabbggbbagkkk','..kabbgwwgbbak..','..kaabaggbbaak..','...kaaabbaaak...','...kgggrrgggk...','...kddrwwrddk...','..kabagrrgabak..','..kaakgkkgkaak..','..kkk.k..k.kkk..'],
+  feet:['.kkkkk...kkkkk..','.kgbbgk..kgbbgk.','.kaabk...kaabk..','.kabbk...kabbk..','.kaagk...kaagk..','.kgggk...kgggk..','.kabbbkk.kaabbkk','.kaabbbbkkaabbbk','.kggaaaakkggaaak','.kddddddkkdddddk','..kkkkkk..kkkkk.'],
+  hands:['.....kk.kk......','..kk.kbkbbkk....','..kbkkbkbbkbk...','..kabkbkbbkbk...','..kabbbbbbbk.kk.','..kaaaabbabkkbk.','...kaabggbbbak..','...kaagwwgaak...','....kabggbak....','...kgggrrgggk...','...kaaaggbbak...','...kaaaabbabk...','....kkkkkkkk....']
+}
+for(const role of ['vanguard','ranger','arcanist']){
+  for(const [slot,grid] of Object.entries(regalia)){
+    const rows=['................',...grid]
+    if(slot==='head'&&role==='arcanist')rows[0]='.......gg.......'
+    if(slot==='head'&&role==='ranger')rows[0]='..........gbbk..'
+    if(slot==='chest'&&role==='arcanist')rows.splice(-2,2,'..kaabgkkgbaak..','.kaabbgkkgbbaak.','kggggggkkggggggk')
+    armoryGlyphs[role+'_'+slot]=rows
+  }
+}
 function armoryGlyph(id,size){
   const grid=armoryGlyphs[id]
   if(!grid)return ''
   const colors={k:'#100e18',g:'#f8c667',r:'#ae6035',d:'#713128',w:'#fffded',a:'#436fbc',b:'#89e4ff'}
+  if(id.startsWith('vanguard_'))Object.assign(colors,{a:'#576681',b:'#b1c6da',r:'#bd3331'})
+  if(id.startsWith('arcanist_'))Object.assign(colors,{a:'#6942a1',b:'#bd8fee',g:'#60ebfe'})
+  if(id.startsWith('ranger_'))Object.assign(colors,{a:'#235e4b',b:'#68be76',g:'#efb669'})
   if(['knellHammer','tideStaff','reedBow'].includes(id))Object.assign(colors,{a:'#16838c',b:'#69ffe1'})
   return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${Object.entries(colors).map(([key,color])=>{
     let path=''
@@ -1128,6 +1155,7 @@ function wardrobe(s,d){
 function blockReason(s,d,id){
   const a=d.actions[id]
   if(a.foe&&!s.role)return 'Choose a class'
+  if(missingClear(s,a))return 'Clear '+d.dungeons[missingClear(s,a)].name
   if(a.foe?.rare&&s.tracks[a.zone]!==-1)return 'Find rare tracks'
   if(a.province&&standing(s,d,a.province).rank<2)return 'Requires Trusted standing'
   const skill=a.gate||a.skill,required=a.required||a.foe?.level||a.level||1
@@ -1533,6 +1561,7 @@ function fieldRecords(s,d){
   for(const q of Object.values(d.quests))source(q.item,q.title)
   const items=[]
   for(const [id,item] of Object.entries(d.items)){
+    if(item.markSource)source(id,item.description)
     if(item.starter||item.starting)source(id,'Starting supplies')
     if(sources[id])items.push({id,item,from:[...sources[id]].join(' · '),done:!!s.found[id]})
   }
@@ -1632,6 +1661,14 @@ function outfitChange(s,d,mode,expected){
   return true
 }
 
+function redeemGear(s,d,id){
+  const item=d.items[id],key=item?.markSource
+  if(!key||dungeonMarks(s,key)<item.cost)return false
+  s.spentMarks[key]=(s.spentMarks[key]||0)+item.cost
+  storeItem(s,d,id,1)
+  return true
+}
+
 
 // ui/armory.js
 
@@ -1662,7 +1699,7 @@ function armoryStatsView(s,d,equipped=s.equipped){
 function compareView(s,d,slot,id){
   const item=d.items[id]
   const lock=gearLock(s,d,id)
-  if(lock&&item.weaponRole&&item.weaponRole!==s.role)return '<small class="minus">'+lock+'</small>'
+  if(lock&&(item.weaponRole||item.role)&&(item.weaponRole||item.role)!==s.role)return '<small class="minus">'+lock+'</small>'
   const old=armoryStatsView(s,d),next=armoryStatsView(s,d,{...s.equipped,[slot]:id})
   const diff=(n,label,precision=0)=>{
     const value=Number(n.toFixed(precision))
@@ -1696,7 +1733,7 @@ function gearBook(s,d,sets=false){
     <small>${s.counts[id]} ${a.rooms?'clears':'kills'} ›</small></button>`).join('')
   const setsList=Object.values(d.gearSets).map(set=>setView(s,d,set)+set.ids.map(id=>{
     const a=Object.values(d.actions).find(x=>x.foe?.loot[id])
-    return `<div class="between setSource"><span>${d.items[id].name}</span><small>${a.rooms?a.name:a.foe.name}</small></div>`
+    return `<div class="between setSource"><span>${d.items[id].name}</span><small>${d.items[id].markSource?d.items[id].description:a.rooms?a.name:a.foe.name}</small></div>`
   }).join('')).join('')
   modal('Armory',`<div class="switch bookTabs"><button data-book="bosses" aria-pressed="${!sets}">Loot guide</button><button data-book="sets" aria-pressed="${sets}">Gear sets</button></div>
     <p>${sets?'Each unique piece counts once. Duplicate rings and trinkets keep their stats but repeat no named effect.':'Select a boss for drop rates and equipment effects. Compare gear against your current loadout.'}</p>
@@ -1882,7 +1919,7 @@ function lootTable(data,id,s,book){
       <strong>${lootChance(weight)}</strong></div>`
   }).join('')
   const guaranteed=Object.entries(data.actions[id].items).map(([key,n])=>lootLabel(data,key,n)).join('')
-  const info=data.actions[id].rooms?'One guaranteed gear roll per clear. All rooms repeat automatically, including offline.':foe.rare?'One fight per sighting. Gather in the region to find new tracks.':foe.boss?'Solo boss · Level '+foe.level+'. Each victory can drop up to one piece of gear. The fight repeats automatically, including offline.':'Each kill rolls once for gear, even offline. Every enemy in a pack rolls separately.'
+  const info=data.actions[id].rooms?'One guaranteed gear roll and one dungeon mark per clear. All rooms repeat automatically, including offline.':foe.rare?'One fight per sighting. Gather in the region to find new tracks.':foe.boss?'Solo boss · Level '+foe.level+'. Each victory can drop up to one piece of gear. The fight repeats automatically, including offline.':'Each kill rolls once for gear, even offline. Every enemy in a pack rolls separately.'
   modal(foe.name+' loot',`<p>${info}</p>
     <div class="lootSheet">
       ${guaranteed?'<div class="between">'+guaranteed+'<small>Guaranteed</small></div>':''}
@@ -2228,7 +2265,7 @@ function trainingAction(s,d,key,verb,id){
 
 
 const SAVE_KEY='ithra.wayfinding'
-const VERSION=25
+const VERSION=26
 function emptyTable(source) {
   return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
@@ -2244,7 +2281,7 @@ function startingItems(data){
   return items
 }
 function fresh(data,now=Date.now()) {
-  return {version:VERSION,...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
+  return {version:VERSION,spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
     xp:emptyTable(data.skills),items:startingItems(data),equipped:emptySlots(data),counts:emptyTable(data.actions),copper:0,
     options:{theme:'midnight',compact:true,autosave:balance.autosave,cap:balance.defaultCap,
       virtual:false,confirmSell:true}}
@@ -2340,7 +2377,8 @@ const migrations={
     }
     return {...old,version:24,reserves,loadouts}
   },
-  24: old=>({...old,version:25})
+  24: old=>({...old,version:25}),
+  25: old=>({...old,version:26,spentMarks:{}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -2442,6 +2480,11 @@ function restore(raw,data) {
       clean[field][k]=number(v[field][k])
     }
   }
+  guard(v.spentMarks && typeof v.spentMarks==='object' && !Array.isArray(v.spentMarks))
+  for(const [id,n] of Object.entries(v.spentMarks)){
+    guard(Object.hasOwn(data.dungeons,id))
+    clean.spentMarks[id]=number(n,clean.counts[id])
+  }
   for(const id of Object.keys(clean.overflow))guard(!clean.items[id])
   guard(v.quests && typeof v.quests==='object' && !Array.isArray(v.quests))
   for(const [id,start] of Object.entries(v.quests)){
@@ -2470,7 +2513,7 @@ function restore(raw,data) {
   if(action?.level)guard(level(clean.xp[action.skill],false,action.skill)>=action.level)
   if(clean.target){
     const target=data.actions[clean.target]
-    if(target.rooms)guard(clean.active===clean.target && level(clean.xp[target.gate],false,target.gate)>=target.required)
+    if(target.rooms)guard(!missingClear(clean,target)&&clean.active===clean.target && level(clean.xp[target.gate],false,target.gate)>=target.required)
     else guard(level(clean.xp.adventuring,false,'adventuring')>=target.foe.level)
   }
   const opts=v.options
@@ -2632,6 +2675,7 @@ function createGame(state,data,bus) {
     if(hunt?.inputs&&!craftLimit(state,hunt))return false
     if(hunt?.level && level(state.xp[hunt.skill],false,hunt.skill)<hunt.level)return false
     if(hunt?.foe){
+      if(missingClear(state,hunt))return false
       if(hunt.rooms ? level(state.xp[hunt.gate],false,hunt.gate)<hunt.required : level(state.xp[hunt.skill],false,hunt.skill)<hunt.foe.level)return false
       state.zone=hunt.zone
       state.target=id
@@ -2855,7 +2899,7 @@ function createGame(state,data,bus) {
     return true
   }
   function manage(kind,index,expected){
-    const edit={outfit:outfitChange,talent:invest,bag:purchaseBag,collect:collectStack}
+    const edit={redeem:redeemGear,outfit:outfitChange,talent:invest,bag:purchaseBag,collect:collectStack}
     if(!Object.hasOwn(edit,kind)||!edit[kind](state,data,index,expected))return false
     gear=attributes(state.equipped,data,state)
     bus.emit('change',state.active)
@@ -3442,19 +3486,22 @@ function refreshFood(s,active,health,data){
 
 
 
+
 function dungeonCards(s,data){
   return Object.entries(data.dungeons).map(([id,a])=>{
-    const locked=level(s.xp[a.gate],false,a.gate)<a.required,active=s.active===id
+    const prior=missingClear(s,a)
+    const locked=prior||level(s.xp[a.gate],false,a.gate)<a.required,active=s.active===id
     const gate=data.skills[a.gate].name+' '+a.required
-    const label=locked?'Requires '+gate:active&&s.defeat?'Retry dungeon':active?(s.running?'Return to run':'Resume run'):'Enter dungeon'
+    const label=prior?'Clear '+data.dungeons[prior].name:locked?'Requires '+gate:active&&s.defeat?'Retry dungeon':active?(s.running?'Return to run':'Resume run'):'Enter dungeon'
     return `<article class="frame dungeonCard">
       <div class="dungeonBanner" style="background-image:linear-gradient(90deg,#14100eee,#14100e55),url(art/${a.art}.png)">
         <span>Dungeon · ${gate}</span><h2>${a.name}</h2>
         ${a.lore?`<p>${a.lore}</p>`:''}<small>${fmt(s.counts[id],false)} clears · Auto-repeat</small>
       </div>
       ${roomStrip(a,active?s.hunt.room:-1)}
-      <div class="dungeonPay">+${combatGain(a,s.xp[a.skill])} ${data.skills[a.skill].name} XP ${coins(a.copper)} <span>1 gear drop per clear</span>${locked?'':'1 min without food · '+riskLabel(s,data,a)}</div>
+      <div class="dungeonPay">+${combatGain(a,s.xp[a.skill])} ${data.skills[a.skill].name} XP ${coins(a.copper)} <span>1 item + 1 mark per clear</span>${locked?'':'1 min without food · '+riskLabel(s,data,a)}</div>
       <div class="dungeonActions"><button data-loot="${id}">${icon('bag')} Chest odds</button>
+      <button data-quarter="${s.role||'vanguard'}">${icon('seal')} Quartermaster · ${fmt(dungeonMarks(s,id),false)} marks</button>
       <button class="primary" data-hunt="${id}" ${locked?'disabled':''}>${locked?icon('lock',15):icon('play',15)}${label}</button></div>
     </article>`
   }).join('')
@@ -3462,6 +3509,32 @@ function dungeonCards(s,data){
 function roomStrip(a,current){
   return `<div class="roomStrip">${a.rooms.map((f,i)=>`<div class="${current===i?'currentRoom':''}" title="${f.name} · ${f.health} HP" ${current===i?'aria-current="step"':''}>
     <img class="pixel" alt="" src="art/${f.art}.png"><span><small>${i<current?'Cleared':f.boss?'Boss':'Room '+(i+1)+' · ×3'}</small>${f.title}</span></div>`).join('')}</div>`
+}
+
+function quartermaster(s,d,role,review){
+  const set=d.gearSets[role]
+  if(!set?.role)return
+  const outfit=role===s.role?s.equipped:s.loadouts[role]||{}
+  const tabs=Object.entries(d.classes).map(([key,c])=>
+    `<button data-quarter="${key}" aria-pressed="${key===role}">${c.name}</button>`).join('')
+  const rows=set.ids.filter(id=>!review||id===review).map(id=>{
+    const item=d.items[id],key=item.markSource,marks=dungeonMarks(s,key)
+    const owned=Object.values(outfit).includes(id)?'Equipped':s.items[id]?'In bag':s.overflow[id]?'In overflow':''
+    const stats=Object.entries(item.stats).map(([stat,n])=>'+'+n+' '+d.attributes[stat]).join(' · ')
+    const detail=role===s.role?compareView(s,d,item.slot,id):''
+    return `<section class="markPiece tier${item.rarity}">
+      <div>${icon(item.icon,42)}<div><b>${item.name}</b>
+      <small>${item.armourType} · Combat ${item.requiredCombat} ${owned?' · '+owned:''}</small>
+      <small>${stats}</small><div class="diff">${detail}</div></div></div>
+      <div><div><small>${d.dungeons[key].name} · ${fmt(marks,false)} / ${item.cost} marks</small>
+      <progress value="${Math.min(marks,item.cost)}" max="${item.cost}" aria-label="${item.name} marks"></progress></div>
+      <button class="primary" ${marks<item.cost?'disabled':''} data-${review?'redeem':'inspect-mark'}="${id}">${review?'Spend '+item.cost:marks<item.cost?(item.cost-marks)+' to go':'Review'}</button></div>
+    </section>`
+  }).join('')
+  modal('Dungeon quartermaster',`<div class="switch bookTabs">${tabs}</div>
+    <p>${review?'Spend marks for one copy? It goes to your shared bag or overflow.':'Earn one mark per clear, including previous and offline runs. Marks are shared across heroes and specific to each dungeon.'}</p>
+    ${setView({...s,equipped:outfit},d,set)}${rows}
+    ${review?'<button class="wide" data-quarter="'+role+'">Cancel</button>':''}`)
 }
 
 
@@ -3553,6 +3626,7 @@ function welcome(result,data) {
     const a=data.actions[g.id],local=g.readyQuest&&Object.values(data.quests||{}).find(q=>q.title===g.readyQuest)?.local
     return `<section class="awayStep"><div class="between"><b>${a.foe&&!a.rooms?a.foe.name:a.name}</b> <span>${fmt(g.count,false)} ${a.rooms?'clears':a.foe?'defeated':'completed'}</span></div>
       <small>${data.skills[a.skill].name} +${fmt(g.xp,false)} XP ${g.after>g.before?' · Level '+g.before+' → '+g.after:''}</small>
+      ${a.rooms&&g.count?'<small class="plus">+'+fmt(g.count,false)+' dungeon marks</small>':''}
       ${g.classXP?'<small>'+g.className+' +'+fmt(g.classXP,false)+' XP'+(g.trialReady?' · Trial complete':'')+'</small>':''}
       ${g.masteryXP?'<small>'+g.path+' mastery +'+fmt(g.masteryXP,false)+' XP</small>':''}
       ${g.sighting?'<p>Rare tracks · '+g.sighting+' awaits in World Zones.</p>':''}
@@ -4455,7 +4529,7 @@ async function command(name) {
   if(name==='provisions')return go('city','goods')
   if(name.startsWith('debug'))return debugCommand(name)
   if(name==="patches")return patchNotes(data)
-  if(name==='guide'&&page==='dungeons')return modal('Dungeons','<p>Train Adventuring to unlock dungeons. Combat XP per clear scales with the level gap to the final boss. Your Combat level and equipment determine your strength inside. Each regular room has three enemies. The final boss fights alone.</p><p>Every clear gives a chest. Pausing keeps your place, while defeat or switching activities resets the run.</p>')
+  if(name==='guide'&&page==='dungeons')return modal('Dungeons','<p>Train Adventuring to unlock dungeons. Combat XP per clear scales with the level gap to the final boss. Your Combat level and equipment determine your strength inside. Each regular room has three enemies. The final boss fights alone.</p><p>Clear both early dungeons and reach Adventuring 30 to enter Moonfall Observatory. Every clear gives a chest and one shared mark for that dungeon. Spend marks at the quartermaster for class armour, including on behalf of resting heroes. Pausing keeps your place, while defeat or switching activities resets the run.</p>')
   if(name==='meals')return mealPicker(state,data)
   if(name==='guide'&&page==='cooking')return modal('Cooking guide','<p>Catch fish or hunt wolves, boars, bears and lizards. Each recipe repeats until supplies run out. Mastery adds a chance for a second serving.</p><p>Equip a dish for manual and automatic eating. Trail rations take over when meals run out. Well Fed adds damage to successful hits for two minutes of combat. Another buff meal replaces the bonus and refreshes the timer. Defeat clears it.</p><p>Check Specials for recipes from Mira, the Trading Post and Red Jack.</p>')
   if(name==='guide'&&page==='fishing')return modal('Fishing guide','<p>Pick a species and cast your line. Each cast catches one fish, even offline. Master each species at 25, 100, 250, 500 and 1,000 casts for a better chance at a second fish.</p><p>Pack fish into trail rations for combat or sell them and any moon pearls at Highmere’s Trading Post. Previewing a different fish leaves your current activity running.</p>')
@@ -4676,6 +4750,16 @@ document.addEventListener('click',event=>{
   }
   if(b.dataset.command){menu(false);return command(b.dataset.command)}
   if(b.id==='saveNow'||b.id==='saveMobile'){menu(false);return save(true)}
+  if(page==='dungeons'){
+    const {quarter,inspectMark,redeem}=b.dataset
+    if(quarter)return quartermaster(state,data,quarter)
+    const item=data.items[inspectMark||redeem]
+    if(item?.markSource){
+      if(inspectMark)return quartermaster(state,data,item.role,inspectMark)
+      if(game.manage('redeem',redeem))toast(item.name+(state.overflow[redeem]?' · In overflow':' · In inventory'))
+      return quartermaster(state,data,item.role)
+    }
+  }
   if(b.dataset.book){menu(false);return gearBook(state,data,b.dataset.book==='sets')}
   if(b.dataset.loot)return lootTable(data,b.dataset.loot,state,b.dataset.codex)
   if(b.dataset.preview){selectMap(true,b.dataset.preview);return page==='hunts'?render():go('hunts')}

@@ -26,7 +26,7 @@ export function armoryStatsView(s,d,equipped=s.equipped){
 export function compareView(s,d,slot,id){
   const item=d.items[id]
   const lock=gearLock(s,d,id)
-  if(lock&&item.weaponRole&&item.weaponRole!==s.role)return '<small class="minus">'+lock+'</small>'
+  if(lock&&(item.weaponRole||item.role)&&(item.weaponRole||item.role)!==s.role)return '<small class="minus">'+lock+'</small>'
   const old=armoryStatsView(s,d),next=armoryStatsView(s,d,{...s.equipped,[slot]:id})
   const diff=(n,label,precision=0)=>{
     const value=Number(n.toFixed(precision))
@@ -60,7 +60,7 @@ export function gearBook(s,d,sets=false){
     <small>${s.counts[id]} ${a.rooms?'clears':'kills'} ›</small></button>`).join('')
   const setsList=Object.values(d.gearSets).map(set=>setView(s,d,set)+set.ids.map(id=>{
     const a=Object.values(d.actions).find(x=>x.foe?.loot[id])
-    return `<div class="between setSource"><span>${d.items[id].name}</span><small>${a.rooms?a.name:a.foe.name}</small></div>`
+    return `<div class="between setSource"><span>${d.items[id].name}</span><small>${d.items[id].markSource?d.items[id].description:a.rooms?a.name:a.foe.name}</small></div>`
   }).join('')).join('')
   modal('Armory',`<div class="switch bookTabs"><button data-book="bosses" aria-pressed="${!sets}">Loot guide</button><button data-book="sets" aria-pressed="${sets}">Gear sets</button></div>
     <p>${sets?'Each unique piece counts once. Duplicate rings and trinkets keep their stats but repeat no named effect.':'Select a boss for drop rates and equipment effects. Compare gear against your current loadout.'}</p>
