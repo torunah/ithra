@@ -15,7 +15,7 @@ globalThis.IthraData.slots={
 }
 globalThis.IthraData.rarities=['Poor','Common','Uncommon','Rare','Epic','Legendary']
 globalThis.IthraData.attributes={
-  strength:'Strength',agility:'Agility',stamina:'Stamina',armour:'Armour'
+  strength:'Strength',agility:'Agility',intelligence:'Intelligence',spellPower:'Spell Power',stamina:'Stamina',armour:'Armour'
 }
 Object.assign(globalThis.IthraData.items,{
   bow:{name:'Ashwood Bow',slot:'ranged',weapon:{min:5,max:9,swing:2000},stats:{agility:3},starter:true,description:'A light hunting bow cut from a single branch of ash.'},
@@ -193,7 +193,7 @@ globalThis.IthraData.bags={base:24,tiers:[
   for(const [id,name,role,slot,stats,min,max,swing] of [
     ['thornshot','Thornstring','ranger','ranged',{agility:4},6,10,1600],
     ['oathsteel','Oathsteel Saber','vanguard','main',{strength:3,armour:12},6,9,1500],
-    ['spellstaff','Lamplight Staff','arcanist','main',{agility:4},9,14,2100]
+    ['spellstaff','Lamplight Staff','arcanist','main',{intelligence:4,spellPower:5},9,14,2100]
   ]){
     d.items[id]={name,role,slot,stats,rarity:3,icon:'gear-'+id,weapon:{min,max,swing},description:'Highmere · Ember & Anvil'}
     d.city.vendors.forge.stock[id]=1600
@@ -226,11 +226,33 @@ globalThis.IthraData.bags={base:24,tiers:[
   d.gearSets={
     trails:{name:'Trailguard',ids:['helmBoar','guard','cloak','gloves'],two:{armour:18},four:{strength:2,agility:2}},
     winter:{name:'Frostbound Hunt',ids:['rimecloak','icefang','packring','longbow'],two:{agility:2},four:{precision:5}},
-    depths:{name:'Hollowdeep Watch',ids:['lampCap','oreGrips','korrSeal','shaftBoots'],two:{stamina:2},four:{recovery:5}},
+    depths:{name:'Hollowdeep Watch',ids:['lampCap','oreGrips','korrSeal','shaftBoots'],two:{stamina:2,spellPower:2},four:{recovery:5}},
     iron:{name:'Ironjaw Legion',ids:['warpauldrons','graskaxe','ironjaw','bloodplate'],two:{strength:3},four:{criticalBonus:25}},
-    moon:{name:'Court of Stars',ids:['starveil','lunarband','moonstride','eclipse'],two:{agility:4},four:{precision:7}},
+    moon:{name:'Court of Stars',ids:['starveil','lunarband','moonstride','eclipse'],two:{agility:4,intelligence:4},four:{precision:7}},
     ash:{name:'Cinderwatch Guard',ids:['kingmail','ashcrown','pyreguard','lastflame'],two:{armour:50},four:{guard:8}}
   }
   for(const set of Object.values(d.gearSets))for(const id of set.ids)if(d.items[id])d.items[id].set=set.name
   for(const [id,e] of Object.entries(d.effects))d.items[id].effect=e
+}
+
+// Independent caster rolls on shared loot. Existing saves reference these item IDs.
+{
+  const {items}=globalThis.IthraData
+  const casterGear={
+    // Intelligence, Spell Power
+    fang:[1,1],gloves:[1,1],moon:[2,1],charm:[2,3],cloak:[1,1],ruby:[1,3],idol:[3,3],
+    furwrap:[1,0],sash:[1,1],bead:[2,1],hood:[2,1],silkglove:[1,2],plainband:[1,0],
+    fox2:[2,2],bear2:[2,2],scorpion2:[2,2],drake2:[2,2],icefang:[3,3],packring:[3,2],
+    rimecloak:[3,2],brasstreads:[2,2],rushguard:[2,1],signet:[3,3],citycap:[2,1],
+    roadboots:[2,2],pithelm:[2,2],purse:[2,1],nugget:[2,2],cavern:[3,3],jackhood:[4,3],
+    skyward:[4,4],totem:[3,3],tempest:[5,4],warbelt:[2,2],ironjaw:[5,4],bloodplate:[3,2],
+    reedguard:[4,4],hagstone:[5,5],vines:[3,3],marshhide:[2,2],swamp:[5,4],dusk:[3,2],
+    fengrasp:[6,5],seedheart:[7,4],veil:[5,4],crescent:[6,4],starcoat:[5,5],silvered:[4,3],
+    starveil:[7,5],lunarband:[7,5],moonstride:[6,5],eclipse:[9,7],shroud:[5,4],diadem:[7,5],
+    bones:[6,4],pyreheart:[9,7],ashchain:[4,4],ashcrown:[8,6],pyreguard:[6,6],kingmail:[6,5]
+  }
+  for(const [id,[intelligence,spellPower]] of Object.entries(casterGear)){
+    items[id].stats.intelligence=intelligence
+    if(spellPower)items[id].stats.spellPower=spellPower
+  }
 }

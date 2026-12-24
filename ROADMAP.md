@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 43 • Arcanist spell stats
+
+Intelligence and Spell Power replace Agility for spells. Five-seed drop-only Combat 20 mean is now 216.6 minutes for Arcanist. Compare staff purchases and caster drops in future pacing tests. The Update 42 numbers below are historical.
+
 ## Shipped through Update 42
 
 Combat & Class Identity adds Keen Eye and Starweave and labels the existing Vanguard Strength bonus Iron Grip. No changes to XP curves, drop tables, timers or save schema.

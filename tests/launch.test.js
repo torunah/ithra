@@ -956,3 +956,12 @@ test('all major pages can be visited while running a route and saving',()=>{
   }
   assert.equal(read().counts.scout,14)
 })
+
+test('Arcanist equipment panel lists spell stats',()=>{
+  const {mock,element,click}=page('arcanist','storm')
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'equipment'})
+  assert.match(element('bonuses').innerHTML,/Intelligence.*Spell Power/s)
+  assert.doesNotMatch(element('bonuses').innerHTML,/Agility/)
+  assert.match(element('gearEffects').innerHTML,/Starweave/)
+})

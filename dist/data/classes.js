@@ -10,7 +10,7 @@ globalThis.IthraData.classes={
       duelist:{name:'Duelist',ability:'Sundering Blow',damage:210,cooldown:4200,targets:1,effect:'sunder'},
       reaver:{name:'Reaver',ability:'Blade Cyclone',damage:110,cooldown:4200,targets:3,effect:'cyclone'}
     }},
-  arcanist:{passive:{name:'Starweave',text:'Each Agility adds 1 extra damage to your hits, up to +20. This also applies to every target of Thunderfall.',step:1,power:1,cap:20},name:'Arcanist',style:'Caster',attack:'Star bolt',icon:'gear-charm',weapon:{min:7,max:11,swing:2200},
+  arcanist:{passive:{name:'Starweave',text:'Each Intelligence adds 1 spell damage and 0.5 percentage points of spell crit (up to 25 points). Each Spell Power adds 1 damage per target.',caster:true},name:'Arcanist',style:'Caster',attack:'Star bolt',icon:'gear-charm',weapon:{min:7,max:11,swing:2200},
     jobs:{
       pyre:{name:'Pyromancer',ability:'Ember Lance',damage:220,cooldown:6600,targets:1,effect:'ember'},
       storm:{name:'Stormcaller',ability:'Thunderfall',damage:135,cooldown:6600,targets:3,effect:'storm'}

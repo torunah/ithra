@@ -1344,16 +1344,16 @@ test('class passives count Agility thresholds after gear and keep Strength exclu
   assert.equal(ranger.focusPower,4)
   assert.equal(ranger.focusCrit,4)
   assert.equal(ranger.meleePower,0)
-  assert.equal(mage.focusPower,9)
-  assert.equal(mage.focusCrit,0)
+  assert.equal(mage.focusPower,0)
+  assert.equal(fightStats(null,0,mage).crit,.05)
   assert.equal(guard.meleePower,6)
   assert.equal(fightStats(null,0,guard).min,guard.weapon.min+15)
-  assert.equal(fightStats(null,0,mage).min,mage.weapon.min+18)
+  assert.equal(fightStats(null,0,mage).min,mage.weapon.min)
   assert.ok(Math.abs(fightStats(null,0,ranger).crit-.135)<1e-8)
   d.items.fixture.stats.agility=60
   assert.equal(stats('ranger').focusPower,15)
   assert.equal(stats('ranger').focusCrit,10)
-  assert.equal(stats('arcanist').focusPower,20)
+  assert.deepEqual(fightStats(null,0,stats("arcanist")),fightStats(null,0,mage))
 })
 
 test('passive bonuses apply equally to live and offline special attacks on old saves',()=>{
@@ -1367,4 +1367,34 @@ test('passive bonuses apply equally to live and offline special attacks on old s
     state.savedAt=600000
     assert.deepEqual(off,state)
   }
+})
+
+test('Starweave separates spell damage from spell crit and leaves physical classes alone',()=>{
+  const stats={}
+  const d={...data,items:{...data.items,fixture:{stats}}}
+  const hit=role=>fightStats(null,0,attributes({neck:'fixture'},d,{role}))
+  const initial=hit('arcanist'),ranger=hit('ranger'),melee=hit('vanguard')
+  stats.intelligence=10
+  assert.equal(hit('arcanist').min,initial.min+10)
+  assert.equal(hit('arcanist').crit,.1)
+  stats.spellPower=7
+  assert.equal(hit('arcanist').max,initial.max+17)
+  assert.equal(hit('arcanist').crit,.1)
+  assert.deepEqual(hit('ranger'),ranger)
+  assert.deepEqual(hit('vanguard'),melee)
+  stats.intelligence=80
+  assert.equal(hit('arcanist').crit,.30)
+})
+
+test('Arcanist Equip Best chooses spell gear and keeps it through a save round trip',()=>{
+  const {game,state:s}=setup()
+  game.train('arcanist','learn')
+  s.items.spellstaff=s.items.charm=s.items.purse=1
+  const next=bestOutfit(s,data,'damage')
+  assert.equal(next.main,'spellstaff')
+  assert.ok(Object.values(next).includes('charm'))
+  assert.ok(game.manage('outfit','damage'))
+  const saved=decodeSave(encodeSave(s),data)
+  const gear=attributes(saved.equipped,data,saved)
+  assert.ok(gear.intelligence>=6&&gear.spellPower>=8)
 })

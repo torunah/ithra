@@ -18,7 +18,7 @@
   // A plan is kept permanently. Regular recipes roll one quality per craft.
   const patterns=[
     ['shiv','Copper Dagger',1,'main',{copperBar:2},{agility:1}],
-    ['mitts','Copper Gauntlets',2,'hands',{copperBar:2,brush:1},{armour:10,agility:1}],
+    ['mitts','Copper Gauntlets',2,'hands',{copperBar:2,brush:1},{armour:10,agility:1,intelligence:1}],
     ['barbBow','Barbed Bow',4,'ranged',{copperBar:3,sting:2},{agility:2}],
     ['bronzePlate','Bronze Hauberk',6,'chest',{bronzeBar:3,hide:2},{armour:25,stamina:2}],
     ['crestGuard','Crest Shield',8,'off',{bronzeBar:3,scale:2},{armour:22,stamina:2}],
@@ -28,10 +28,10 @@
     ['silverHelm','Silver Helm',15,'head',{silverBar:3,ironBar:2},{armour:24,stamina:3}],
     ['sunMail','Sunforged Mail',20,'chest',{goldBar:4,ironBar:3},{armour:40,stamina:3}],
     ['silverBow','Mithril Longbow',25,'ranged',{mithrilBar:5,silverBar:1},{agility:5}],
-    ['trueBoots','Truesilver Sabatons',30,'feet',{truesilverBar:4},{armour:32,agility:4}],
+    ['trueBoots','Truesilver Sabatons',30,'feet',{truesilverBar:4},{armour:32,agility:4,intelligence:3,spellPower:2}],
     ['thorn','Thorium Greatblade',35,'main',{thoriumBar:5},{agility:7,stamina:3}],
     ['nightPlate','Darksteel Plate',40,'chest',{darksteelBar:6},{armour:68,stamina:6}],
-    ['adamant','Adamantite Greaves',45,'legs',{adamantiteBar:5},{armour:50,agility:6}],
+    ['adamant','Adamantite Greaves',45,'legs',{adamantiteBar:5},{armour:50,agility:6,intelligence:5,spellPower:3}],
     ['runeguard','Runestone Shield',50,'off',{runestoneBar:5},{armour:76,stamina:6}],
     ['skybow','Celestium Bow',55,'ranged',{celestiumBar:6},{agility:9}],
     ['wyrmblade','Wyrmheart',60,'main',{dragonstoneBar:30,rubyGem:5,emerald:10},{agility:16,stamina:11,armour:66},'varrok',5]

@@ -1,4 +1,4 @@
-# Ithra • Update 42 — Combat & Class Identity
+# Ithra • Update 43 — Arcanist Spell Stats
 
 A single-player idle RPG set in Aelvar. Play directly from **dist/index.html**, or run **npm run dev** and open http://localhost:5173/. The checked-in game is ready to play. No account, external assets or package installation needed.
 

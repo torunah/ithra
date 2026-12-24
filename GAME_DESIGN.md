@@ -16,4 +16,8 @@ A long-term completionist run of 1,400–2,000 hours is an aspiration for the ex
 
 ## Update 42 • Class passives
 
-Apply the active class passive once after equipment and set bonuses. Keen Eye grants Rangers 1 damage per 2 Agility (max 15) and 1 percentage point of crit per 2 Agility (max 10 points). Starweave grants Arcanists 1 extra damage per Agility (max 20). Iron Grip names the existing Vanguard bonus of 1 damage per Strength. Special attacks use the same base hit. Changing classes recalculates the passive. No additional XP, item or save field is required.
+Apply the active class passive once after equipment and set bonuses. Keen Eye grants Rangers 1 damage per 2 Agility (max 15) and 1 percentage point of crit per 2 Agility (max 10 points). Update 43 replaces the original Agility-based Starweave with caster stats. Iron Grip names the existing Vanguard bonus of 1 damage per Strength. Special attacks use the same base hit. Changing classes recalculates the passive. No additional XP, item or save field is required.
+
+## Update 43 • Arcanist
+
+Arcanists use Intelligence for spell damage (+1 per point) and crit (+0.5 percentage points per point, maximum +25 points from Intelligence). Spell Power adds another 1 damage per point. Apply these to base hits before ability and crit multipliers, including each area target. Agility and Strength give no spell bonuses. Ranger and Vanguard ignore both caster stats. Shared equipment keeps its physical stats. Gear IDs and saves remain unchanged.

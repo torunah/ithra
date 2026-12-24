@@ -94,11 +94,11 @@ export function drawEquipment(s,data){
     <div>${row('neck back ring1 ring2 trinket1 trinket2')}</div>`
   el('combatRank').textContent='Level '+level(s.xp.adventuring,s.options.virtual,'adventuring')+' · Combat'
   el('worn').textContent=Object.values(s.equipped).filter(Boolean).length+' / '+Object.keys(data.slots).length+' equipped'
-  el('bonuses').innerHTML=Object.entries(data.attributes).map(([k,label])=>`<div><small>${label}</small><b>+${gear[k]}</b></div>`).join('')+
-    `<div><small>Health</small><b>${stats.health}</b></div><div><small>Base hit</small><b>${stats.min}–${stats.max}</b></div><div><small>Est. DPS</small><b>${stats.dps.toFixed(2)}</b></div><div><small>Crit</small><b>${(stats.crit*100).toFixed(1)}%</b></div><div><small>Effective HP</small><b>${ehp}</b></div>`
+  el('bonuses').innerHTML=Object.entries(data.attributes).filter(([k])=>gear.caster?!['strength','agility'].includes(k):!['intelligence','spellPower'].includes(k)).map(([k,label])=>`<div><small>${label}</small><b>+${gear[k]}</b></div>`).join('')+
+    `<div><small>Health</small><b>${stats.health}</b></div><div><small>${gear.caster?'Spell hit':'Base hit'}</small><b>${stats.min}–${stats.max}</b></div><div><small>Est. DPS</small><b>${stats.dps.toFixed(2)}</b></div><div><small>${gear.caster?'Spell crit':'Crit'}</small><b>${(stats.crit*100).toFixed(1)}%</b></div><div><small>Effective HP</small><b>${ehp}</b></div>`
   el('gearEffects').innerHTML=`<b>${gear.weaponName} · ${gear.weapon.swing/1000}s</b>
-    ${s.role?`<div class="plus">${data.classes[s.role].passive.name} · +${gear.focusPower??gear.meleePower} damage${gear.focusCrit?' · +'+gear.focusCrit+'% crit':''}</div><small>${data.classes[s.role].passive.text}</small>`:''}
-    <small>Base hit and crit already include equipment and passive bonuses.</small>
+    ${s.role?`<div class="plus">${data.classes[s.role].passive.name} · +${gear.caster?gear.intelligence+gear.spellPower:gear.focusPower??gear.meleePower} damage${gear.focusCrit?' · +'+gear.focusCrit+'% crit':''}</div><small>${data.classes[s.role].passive.text}</small>`:''}
+    <small>Hit and crit already include equipment and passive bonuses.</small>
     <small>Effective HP accounts for armour and damage reduction against level ${enemy}. DPS estimates one target without food or conditional mastery attacks.</small>
     ${gear.proc?'<div class="plus">'+gear.proc.name+' · '+gear.proc.chance+'% on hit for '+gear.proc.power+'% extra weapon damage</div>':''}
     ${[...new Set(Object.values(s.equipped))].filter(k=>data.effects[k]).map(k=>'<div class="plus">'+equipmentNote(data,data.items[k])+'</div>').join('')}
