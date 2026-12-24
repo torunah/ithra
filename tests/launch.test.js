@@ -639,6 +639,7 @@ test('new character visits Highmere and buys their first technique',()=>{
   const {mock,element,click,run,read}=page()
   vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
   assert.match(element('classes').innerHTML,/Choose your class/)
+  for(const name of ['Keen Eye','Iron Grip','Starweave'])assert.ok(element('classes').innerHTML.includes(name))
   click({train:'learn',role:'vanguard'})
   assert.equal(read().job,null)
   click({hunt:'vale'})
@@ -652,6 +653,7 @@ test('new character visits Highmere and buys their first technique',()=>{
   assert.match(element('hunts').innerHTML,/Pommel Strike/)
   click({page:'equipment'})
   assert.equal(element('className').textContent,'Vanguard')
+  assert.match(element('gearEffects').innerHTML,/Iron Grip/)
 })
 
 import { questAction,questStatus,regionProgress,claimRegion } from '../dist/js/systems/quests.js'

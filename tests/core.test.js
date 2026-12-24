@@ -1336,3 +1336,35 @@ test('old foes pay reduced Combat XP even across multiple offline boundaries',()
   assert.equal(combatGain(wolf,start,20000),xp-start)
   assert.equal(combatGain(data.actions.lich,combatCurve[99]),data.actions.lich.xp)
 })
+
+test('class passives count Agility thresholds after gear and keep Strength exclusive',()=>{
+  const d={...data,items:{...data.items,fixture:{stats:{agility:9,strength:6}}}}
+  const stats=role=>attributes({neck:'fixture'},d,{role})
+  const ranger=stats('ranger'),mage=stats('arcanist'),guard=stats('vanguard')
+  assert.equal(ranger.focusPower,4)
+  assert.equal(ranger.focusCrit,4)
+  assert.equal(ranger.meleePower,0)
+  assert.equal(mage.focusPower,9)
+  assert.equal(mage.focusCrit,0)
+  assert.equal(guard.meleePower,6)
+  assert.equal(fightStats(null,0,guard).min,guard.weapon.min+15)
+  assert.equal(fightStats(null,0,mage).min,mage.weapon.min+18)
+  assert.ok(Math.abs(fightStats(null,0,ranger).crit-.135)<1e-8)
+  d.items.fixture.stats.agility=60
+  assert.equal(stats('ranger').focusPower,15)
+  assert.equal(stats('ranger').focusCrit,10)
+  assert.equal(stats('arcanist').focusPower,20)
+})
+
+test('passive bonuses apply equally to live and offline special attacks on old saves',()=>{
+  for(const [role,id] of [['ranger','volley'],['arcanist','storm'],['vanguard','reaver']]){
+    const {state,game}=setup()
+    equipTrained(state,game,role,id,3)
+    game.choose('vale')
+    const off=decodeSave(encodeSave(state),data)
+    catchUp(off,600000,createGame(off,data,createBus()).advance)
+    for(let i=0;i<6000;i++)game.advance(100)
+    state.savedAt=600000
+    assert.deepEqual(off,state)
+  }
+})

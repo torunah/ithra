@@ -66,8 +66,8 @@ export function mitigation(armour,enemyLevel){
 export function fightStats(foe,xp=0,gear={}) {
   const rank=level(xp,false,'adventuring')
   const {min,max,swing}=gear.weapon
-  const bonus=Math.min(6,Math.floor((rank-1)/2))+gear.agility+(gear.meleePower||0)
-  const crit=balance.crit+Math.min(.25,gear.agility*.005)+(gear.precision||0)
+  const bonus=(gear.focusPower||0)+Math.min(6,Math.floor((rank-1)/2))+gear.agility+(gear.meleePower||0)
+  const crit=balance.crit+Math.min(.25,gear.agility*.005)+(gear.precision||0)+(gear.focusCrit||0)/100
   const reduction=1-(1-mitigation(gear.armour,foe?.level||1))*(1-(gear.guard||0))
   const mean=(min+max)/2+bonus
   const pressure=foe?1+Math.min(.5,Math.max(0,foe.level-rank)*.06):1
@@ -161,6 +161,12 @@ export function attributes(equipped,data,state){
   }
   totals.job=role?technique(data,state):null
   armoryStats(totals,equipped,data,state?.role)
+  const passive=role?.passive
+  if(passive?.step){
+    const steps=Math.min(passive.cap,Math.floor(totals.agility/passive.step))
+    totals.focusPower=steps*passive.power
+    totals.focusCrit=Math.min(10,steps*(passive.crit||0))
+  }
   return totals
 }
 export function fits(data,id,slot) {

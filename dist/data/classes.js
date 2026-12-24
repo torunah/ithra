@@ -1,16 +1,16 @@
 // Special attacks replace a basic attack when ready. Damage is a percentage of the roll.
 globalThis.IthraData.classes={
-  ranger:{name:'Ranger',style:'Ranged',attack:'Bow shot',icon:'gear-bow',weapon:null,
+  ranger:{passive:{name:'Keen Eye',text:'Every 2 Agility adds 1 extra damage and 1 percentage point of crit chance. Caps at +15 damage and +10% crit.',step:2,power:1,crit:1,cap:15},name:'Ranger',style:'Ranged',attack:'Bow shot',icon:'gear-bow',weapon:null,
     jobs:{
       marksman:{name:'Marksman',ability:'Piercing Shot',damage:200,cooldown:4800,targets:1,effect:'pierce'},
       volley:{name:'Skirmisher',ability:'Arrow Rain',damage:115,cooldown:4800,targets:3,effect:'rain'}
     }},
-  vanguard:{name:'Vanguard',style:'Melee',attack:'Sword strike',icon:'gear-knife',weapon:{min:4,max:6,swing:1400},
+  vanguard:{passive:{name:'Iron Grip',text:'Each Strength adds 1 damage to your melee hits, including special attacks.'},name:'Vanguard',style:'Melee',attack:'Sword strike',icon:'gear-knife',weapon:{min:4,max:6,swing:1400},
     jobs:{
       duelist:{name:'Duelist',ability:'Sundering Blow',damage:210,cooldown:4200,targets:1,effect:'sunder'},
       reaver:{name:'Reaver',ability:'Blade Cyclone',damage:110,cooldown:4200,targets:3,effect:'cyclone'}
     }},
-  arcanist:{name:'Arcanist',style:'Caster',attack:'Star bolt',icon:'gear-charm',weapon:{min:7,max:11,swing:2200},
+  arcanist:{passive:{name:'Starweave',text:'Each Agility adds 1 extra damage to your hits, up to +20. This also applies to every target of Thunderfall.',step:1,power:1,cap:20},name:'Arcanist',style:'Caster',attack:'Star bolt',icon:'gear-charm',weapon:{min:7,max:11,swing:2200},
     jobs:{
       pyre:{name:'Pyromancer',ability:'Ember Lance',damage:220,cooldown:6600,targets:1,effect:'ember'},
       storm:{name:'Stormcaller',ability:'Thunderfall',damage:135,cooldown:6600,targets:3,effect:'storm'}

@@ -48,6 +48,7 @@ function schoolCard(s,d,key,city){
   return `<section class="frame profession school ${active?'enrolled':''}">
     <div class="classArt ${key}"><div><h2>${c.name}</h2><span>${active?'Active · ':''}${c.style}</span></div></div>
     <div class="lessons">
+      <div class="mentor"><b>${c.passive.name} · Passive</b><small>${c.passive.text}</small></div>
       ${city?`<div class="mentor"><b>${teacher}</b><small>“${quote}”</small></div>`:''}
       ${r?`<div class="between"><b>Level ${lv} / ${rules.cap}</b><small>${max?'Max level':fmt(classCurve[lv+1]-r.xp,false)+' XP left'}</small></div><div class="schoolXP"><i style="width:${max?100:100*xpProgress(r.xp,false,'class').ratio}%"></i></div>`:''}
       <small>${c.attack} · ${r?.rank?(c.jobs[r.selected]?.ability||skill)+' · Rank '+r.rank:'Lv. 3 · '+skill}</small>

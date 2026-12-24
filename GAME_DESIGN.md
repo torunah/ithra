@@ -13,3 +13,7 @@ Mining supplies Blacksmithing. Fishing supplies Cooking. Keep ore acquisition ti
 Combat and Adventuring have separate XP curves, with levels to 99 and optional virtual levels to 120. Class training caps at 60. Combat compares the player up to level 49 against the enemy or dungeon boss. A lead of 0–5 levels gives full XP, 6–10 gives 60%, 11–15 gives 30%, and 16+ gives 10%, rounded per kill. Loot and coin stay unchanged. Class training uses its own gap and starts from 75% of base XP. Specialization mastery is independent.
 
 A long-term completionist run of 1,400–2,000 hours is an aspiration for the expanded game, not a measured duration. Keep the early levels approachable. Retest pacing when adding zones or changing the level 49 comparison ceiling.
+
+## Update 42 • Class passives
+
+Apply the active class passive once after equipment and set bonuses. Keen Eye grants Rangers 1 damage per 2 Agility (max 15) and 1 percentage point of crit per 2 Agility (max 10 points). Starweave grants Arcanists 1 extra damage per Agility (max 20). Iron Grip names the existing Vanguard bonus of 1 damage per Strength. Special attacks use the same base hit. Changing classes recalculates the passive. No additional XP, item or save field is required.

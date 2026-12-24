@@ -1,16 +1,18 @@
 # Development roadmap
 
-## Shipped through Update 41
+## Shipped through Update 42
 
-The Long Road introduced distinct Combat, Adventuring and class XP curves plus a v23 migration. Check the in-game patch log for earlier releases. The baseline has 123 tests.
+Combat & Class Identity adds Keen Eye and Starweave and labels the existing Vanguard Strength bonus Iron Grip. No changes to XP curves, drop tables, timers or save schema.
 
-## Proposed Update 42 • Combat balance and class identity
+Run node tools/balance.mjs to repeat the five-seed comparison. The normal route checks balanced gear and the highest available regular enemy every five minutes. It measures the first minute reaching each threshold, with no lessons purchased.
 
-Run node tools/audit.mjs before tuning. In the Update 41 fixed-seed solo scenario, with loot equipped every five minutes and progressively tougher normal enemies, Vanguard reached Combat 20 in 200 minutes, Ranger in 260 and Arcanist in 275. A single seed cannot establish the cause.
+| Class | Combat 20 minutes before → after | Class 10 minutes before → after | Solo kills before → after | Pack kills before → after |
+|---|---|---|---|---|
+| Ranger | 252 → 200.4 | 46.2 → 42.8 | 104 → 125.4 | 134.6 → 168.4 |
+| Vanguard | 183.4 → 183.4 | 39 → 39 | 118 → 118 | 142.8 → 142.8 |
+| Arcanist | 255.6 → 200 | 45.8 → 41.4 | 82.2 → 95.4 | 118.4 → 162.6 |
 
-1. Compare several seeds with matched gear, solo and pack builds. Separate kill time, healing costs, deaths, overkill, gear drops and travel choices.
-2. Compare class lessons and specialization timings. Preserve the differences between single-target and area attacks.
-3. Present changes and expected effects before rebalancing. Confirm offline parity and old save compatibility. Record the results here.
+Kill tests are separate ten-minute Shaman encounters with matched equipment and level 20 specialists. No deaths. Mean pack ration use fell from 25 to 17.4 for Ranger and 28 to 22.8 for Arcanist. Vanguard used 17.8. These are scenario results. Test late weapons, boss health thresholds and caster overkill before further tuning.
 
 ## Later candidates
 

@@ -97,7 +97,8 @@ export function drawEquipment(s,data){
   el('bonuses').innerHTML=Object.entries(data.attributes).map(([k,label])=>`<div><small>${label}</small><b>+${gear[k]}</b></div>`).join('')+
     `<div><small>Health</small><b>${stats.health}</b></div><div><small>Base hit</small><b>${stats.min}–${stats.max}</b></div><div><small>Est. DPS</small><b>${stats.dps.toFixed(2)}</b></div><div><small>Crit</small><b>${(stats.crit*100).toFixed(1)}%</b></div><div><small>Effective HP</small><b>${ehp}</b></div>`
   el('gearEffects').innerHTML=`<b>${gear.weaponName} · ${gear.weapon.swing/1000}s</b>
-    <small>Strength adds 1 damage per point for Vanguard. Agility adds damage and critical chance for every class.</small>
+    ${s.role?`<div class="plus">${data.classes[s.role].passive.name} · +${gear.focusPower??gear.meleePower} damage${gear.focusCrit?' · +'+gear.focusCrit+'% crit':''}</div><small>${data.classes[s.role].passive.text}</small>`:''}
+    <small>Base hit and crit already include equipment and passive bonuses.</small>
     <small>Effective HP accounts for armour and damage reduction against level ${enemy}. DPS estimates one target without food or conditional mastery attacks.</small>
     ${gear.proc?'<div class="plus">'+gear.proc.name+' · '+gear.proc.chance+'% on hit for '+gear.proc.power+'% extra weapon damage</div>':''}
     ${[...new Set(Object.values(s.equipped))].filter(k=>data.effects[k]).map(k=>'<div class="plus">'+equipmentNote(data,data.items[k])+'</div>').join('')}
