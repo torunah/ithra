@@ -1,12 +1,13 @@
+import { storeItem } from '../systems/bags.js'
 import { newOrganizer,readOrganizer } from '../systems/organizer.js'
 import { recoverLedger } from '../systems/collections.js'
 import { regionProgress } from '../systems/quests.js'
 import { veteran,validTraining } from '../systems/training.js'
 import { newHunt,encounterSize } from '../systems/combat.js'
-import { skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
+import { gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
 
 export const SAVE_KEY='ithra.wayfinding'
-export const VERSION=24
+export const VERSION=25
 function emptyTable(source) {
   return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
@@ -117,7 +118,8 @@ const migrations={
       }
     }
     return {...old,version:24,reserves,loadouts}
-  }
+  },
+  24: old=>({...old,version:25})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -302,6 +304,22 @@ export function restore(raw,data) {
       worn.add(id)
     }
   }
+  // Validate ownership first, then move ineligible pieces once, even with full bags.
+  function checkOutfit(role,set,hero,xp){
+    let changed=false
+    for(const [slot,id] of Object.entries(set)){
+      if(!gearLock({role,xp:{adventuring:xp}},data,id))continue
+      set[slot]=null
+      storeItem(clean,data,id,1)
+      changed=true
+      if(hero===clean.hunt&&action?.foe&&data.items[id].weapon)clean.elapsed=0
+    }
+    if(!changed)return
+    const view={...clean,role,job:clean.training[role]?.selected}
+    hero.injury=Math.min(hero.injury,fightStats(null,xp,attributes(set,data,view)).health-1)
+  }
+  checkOutfit(clean.role,clean.equipped,clean.hunt,clean.xp.adventuring)
+  for(const role of inactive)checkOutfit(role,clean.loadouts[role],clean.reserves[role],clean.reserves[role].xp)
   return clean
 }
 function restoreHunt(value,foe,stats,size,job){

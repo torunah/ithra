@@ -29,3 +29,7 @@ Base spell scaling remains unchanged. Starweave adds one percentage point of cri
 ## Update 45 • Hero roster
 
 Recruit one Ranger, Vanguard and Arcanist on a shared account. Only one plays at a time. Inactive heroes keep their health and gear and their food timers pause. To transfer an item, unequip it or return the inactive outfit to the shared bag. Professions, Adventuring, dungeon access, world standing, currencies and collections are account-wide. Combat requirements are checked per active hero. Future raids require all three heroes at once.
+
+## Update 46 • Arms of Aelvar
+
+Each region has a normal hunt with three rare weapons. One roll per kill gives each weapon 3,000 tickets out of one million, using previously empty outcomes. The shared inventory lets one hero farm for another. Individual Combat gates use enemy levels for drops and recipe levels for crafted equipment. Armour remains universal. Each matching cloth, leather or plate piece adds one point to Intelligence, Agility or Strength respectively for its preferred class. Mail adds five Armour for any class.

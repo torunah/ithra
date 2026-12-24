@@ -17,6 +17,8 @@ function armoryStats(totals,equipped,d,role){
   }
   totals.precision??=0
   for(const id of new Set(Object.values(equipped))){
+    const bonus=d.armourTypes?.[d.items[id]?.armourType]
+    if(bonus&&(!bonus.role||bonus.role===role))add({[bonus.stat]:bonus.amount})
     const effect=d.effects[id]
     if(effect)add({[effect[1]]:effect[2]})
   }
@@ -248,6 +250,15 @@ function attributes(equipped,data,state){
   }
   return totals
 }
+function gearLock(s,d,id){
+  const item=d.items[id]
+  if(!item?.slot)return ''
+  const role=item.weaponRole||item.role
+  if(role&&role!==s.role&&(s.role||!item.starter))return 'Requires '+d.classes[role].name
+  if(level(s.xp.adventuring,false,'adventuring')<item.requiredCombat)return 'Requires Combat '+item.requiredCombat
+  return ''
+}
+
 function fits(data,id,slot) {
   return Object.hasOwn(data.slots,slot) && Object.hasOwn(data.items,id)
     && data.items[id].slot===slot.replace(/[12]$/,'')
@@ -651,6 +662,24 @@ const armoryGlyphs={
     '.......kgk.krdk.','......kgk..krdk.','...kkkgk...kgdk.','..kbbgk....kgk..',
     '.kbagbk...kgk...','kakkkbk..kgk....','kk..kk..kkk.....','................']
 }
+Object.assign(armoryGlyphs,{
+  Sword:armoryGlyphs.oathsteel,Bow:armoryGlyphs.thornshot,Staff:armoryGlyphs.tideStaff,
+  Axe:[
+    '.........kkk....','.......kkwwbk.k.','.....kkwwbakkgk.','....kwbbbakgrk..',
+    '....kbbbakgrkk..','...kbaakgrkawk..','...kakkgrkabwk..','...kkkgrkaabwk..',
+    '....kgrkkabbwk..','...kgrk.kbbwk...','..krdk..kkwk....','.krdk.....k.....',
+    'kgdk............','kgk.............','.k..............','................'],
+  Wand:[
+    '..........kkk...','.........kbwbk..','......b.kbwwbak.','........kabbbak.',
+    '.......kgkaakk..','.......krgkk..b.','........kggk....','.......kgkrk....',
+    '......krkkk.....','..b..krk........','....kgk.........','...krk..........',
+    '..kgk...........','.kbk............','.kk.............','................'],
+  Crossbow:[
+    '....kk..........','...kgrkk....kkk.','....krgrkk.kwwk.','.....kkgrkkbbk..',
+    '......kkgkbkk...','.....kdkgbkgk...','....kdkgbkkrgk..','...kdkgbkdkkrk..',
+    '..kdkgakdk..kgk.','.kdkrgkdk...krk.','..kgrkdk.....kgk','..krgkk......krk',
+    '.krdk.........k.','kgdk............','kgk.............','.k..............']
+})
 function armoryGlyph(id,size){
   const grid=armoryGlyphs[id]
   if(!grid)return ''
@@ -1521,7 +1550,7 @@ function fieldRecords(s,d){
 // Swaps are atomic. Carry the fraction of an attack forward, rounded down to a game tick.
 function swapGear(s,data,slot,id){
   if(!Object.hasOwn(data.slots,slot))return false
-  if(data.items[id]?.role&&data.items[id].role!==s.role)return false
+  if(gearLock(s,data,id))return false
   const old=s.equipped[slot]
   if(id===old || (id!==null && (!fits(data,id,slot)||!s.items[id])))return false
   const a=data.actions[s.active]
@@ -1539,7 +1568,7 @@ function swapGear(s,data,slot,id){
 function bestOutfit(s,d,mode){
   const pool={...s.items},slots=Object.keys(d.slots)
   for(const id of Object.values(s.equipped))if(id)pool[id]++
-  const choices=Object.keys(pool).filter(id=>pool[id]&&d.items[id].slot&&(!d.items[id].role||d.items[id].role===s.role))
+  const choices=Object.keys(pool).filter(id=>pool[id]&&d.items[id].slot&&!gearLock(s,d,id))
   const options=Object.fromEntries(slots.map(k=>[k,choices.filter(id=>fits(d,id,k))]))
   const enemy=currentOpponent(s,d)
   function rate(outfit){
@@ -1616,7 +1645,10 @@ function describeBonus(d,stats){
 function equipmentNote(d,item){
   const effect=item.effect,p=item.proc
   const role=item.role||(item.weapon?(item.slot==='ranged'?'ranger':'vanguard'):null)
-  return [role?d.classes[role].name+(item.role?' only':' weapon'):'',
+  const bonus=d.armourTypes?.[item.armourType]
+  return [item.weaponType||item.armourType,role?d.classes[role].name+' only':'',
+    item.requiredCombat?'Combat '+item.requiredCombat:'',
+    bonus?(bonus.role?d.classes[bonus.role].name:'All heroes')+' +'+bonus.amount+' '+d.attributes[bonus.stat]:'',
     p?p.name+' · '+p.chance+'% on hit for '+p.power+'% extra weapon damage':'',
     effect?effect[0]+' · '+describeBonus(d,{[effect[1]]:effect[2]}):'',
     item.set].filter(Boolean).join(' · ')
@@ -1629,13 +1661,14 @@ function armoryStatsView(s,d,equipped=s.equipped){
 }
 function compareView(s,d,slot,id){
   const item=d.items[id]
-  if(item.role&&item.role!==s.role)return '<small>'+d.classes[item.role].name+' only</small>'
+  const lock=gearLock(s,d,id)
+  if(lock&&item.weaponRole&&item.weaponRole!==s.role)return '<small class="minus">'+lock+'</small>'
   const old=armoryStatsView(s,d),next=armoryStatsView(s,d,{...s.equipped,[slot]:id})
   const diff=(n,label,precision=0)=>{
     const value=Number(n.toFixed(precision))
     return value?`<span class="${value>0?'plus':'minus'}">${value>0?'+':''}${value} ${label}</span>`:''
   }
-  return [...Object.entries(d.attributes).map(([key,label])=>diff(next.gear[key]-old.gear[key],label)),
+  return [lock?'<small class="minus">'+lock+' · Preview</small>':'',...Object.entries(d.attributes).map(([key,label])=>diff(next.gear[key]-old.gear[key],label)),
     diff(next.stats.dps-old.stats.dps,'est. DPS',2),diff(next.ehp-old.ehp,'effective HP'),
     diff(100*((next.gear.recovery||0)-(old.gear.recovery||0)),'% victory heal',1)].filter(Boolean).join(' ')||'<small>No stat change</small>'
 }
@@ -1647,6 +1680,15 @@ function setView(s,d,set){
     <small class="${count>=4?'plus':''}">4 pieces · ${describeBonus(d,set.four)}</small></section>`
 }
 function gearBook(s,d,sets=false){
+  const hunts=Object.entries(d.items).filter(([,item])=>item.hunt&&item.role===s.role)
+    .map(([id,item])=>{
+      const a=d.actions[item.hunt],lock=gearLock(s,d,id)
+      return `<button class="codexRow tier${item.rarity}" data-loot="${item.hunt}" data-codex="yes">
+        ${icon(item.icon,40)}<span><b>${item.name}</b><small>${a.foe.name} · ${d.zones[a.zone].name}</small>
+        <small class="${lock?'minus':'plus'}">${lock||'Combat '+item.requiredCombat}${s.found[id]?' · Collected':''}</small></span>
+        <small>${lootChance(a.foe.loot[id])} ›</small></button>`
+    }).join('')
+  const guide=hunts?`<details class="weaponGuide"><summary>${d.classes[s.role].name} weapon hunts</summary>${hunts}</details>`:''
   const encounters=Object.entries(d.actions).filter(([,a])=>a.foe?.boss)
     .sort(([,a],[,b])=>a.foe.level-b.foe.level)
   const rows=encounters.map(([id,a])=>`<button class="codexRow" data-loot="${id}" data-codex="yes">
@@ -1656,9 +1698,9 @@ function gearBook(s,d,sets=false){
     const a=Object.values(d.actions).find(x=>x.foe?.loot[id])
     return `<div class="between setSource"><span>${d.items[id].name}</span><small>${a.rooms?a.name:a.foe.name}</small></div>`
   }).join('')).join('')
-  modal('Armory',`<div class="switch bookTabs"><button data-book="bosses" aria-pressed="${!sets}">Boss & dungeon loot</button><button data-book="sets" aria-pressed="${sets}">Gear sets</button></div>
+  modal('Armory',`<div class="switch bookTabs"><button data-book="bosses" aria-pressed="${!sets}">Loot guide</button><button data-book="sets" aria-pressed="${sets}">Gear sets</button></div>
     <p>${sets?'Each unique piece counts once. Duplicate rings and trinkets keep their stats but repeat no named effect.':'Select a boss for drop rates and equipment effects. Compare gear against your current loadout.'}</p>
-    ${sets?setsList:rows}`)
+    ${sets?setsList:guide+rows}`)
   el('dialog').scrollTop=0
 }
 
@@ -1910,7 +1952,8 @@ function itemHeading(data,item){
     <div><h3>${item.name}</h3><small>${data.rarities[item.rarity]} · ${item.slot?data.slots[item.slot]||item.slot:item.heal?'Meal':item.recipe?(data.actions[item.recipe]?.skill==='cooking'?'Cookbook':'Smithing plans'):item.bound?'Companion':'Material'}</small></div></div>`
 }
 function compareGear(s,data,id,key){
-  if(data.items[id].role&&data.items[id].role!==s.role)return '<div class="compare">Requires '+data.classes[data.items[id].role].name+'</div>'
+  const lock=gearLock(s,data,id)
+  if(lock)return '<div class="compare minus">'+lock+'</div>'
   if(s.equipped[key]===id)return '<div class="compare">'+data.slots[key]+' · Equipped</div>'
   const old=data.items[s.equipped[key]]
   return `<div class="compare"><div class="between"><b>${data.slots[key]}</b><small>${old?.name||'Empty'}</small></div>
@@ -1963,6 +2006,7 @@ function drawEquipment(s,data){
   el('bonuses').innerHTML=Object.entries(data.attributes).filter(([k])=>gear.caster?!['strength','agility'].includes(k):!['intelligence','spellPower'].includes(k)).map(([k,label])=>`<div><small>${label}</small><b>+${gear[k]}</b></div>`).join('')+
     `<div><small>Health</small><b>${stats.health}</b></div><div><small>${gear.caster?'Spell hit':'Base hit'}</small><b>${stats.min}–${stats.max}</b></div><div><small>Est. DPS</small><b>${stats.dps.toFixed(2)}</b></div><div><small>${gear.caster?'Spell crit':'Crit'}</small><b>${(stats.crit*100).toFixed(1)}%</b></div><div><small>Effective HP</small><b>${ehp}</b></div>`
   el('gearEffects').innerHTML=`<b>${gear.weaponName} · ${gear.weapon.swing/1000}s</b>
+    <small>Per piece · Cloth +1 Intelligence for Arcanists · Leather +1 Agility for Rangers · Plate +1 Strength for Vanguards · Mail +5 Armour for all</small>
     ${s.role?`<div class="plus">${data.classes[s.role].passive.name} · +${gear.caster?gear.starweave+'% spell crit damage · '+Math.round(100*(2+stats.criticalBonus))+'% total':(gear.focusPower??gear.meleePower)+' damage'}${gear.focusCrit?' · +'+gear.focusCrit+'% crit':''}</div><small>${data.classes[s.role].passive.text}</small>`:''}
     <small>${gear.caster?'Intelligence and Spell Power add 1 damage each. Intelligence also adds 0.5 percentage points of crit chance per point, capped at +25 points.':'Hit and crit already include equipment and passive bonuses.'}</small>
     <small>Effective HP accounts for armour and damage reduction against level ${enemy}. DPS estimates one target without food or conditional mastery attacks.</small>
@@ -1977,7 +2021,7 @@ function drawEquipment(s,data){
       const other=data.items[k],where=Object.keys(s.equipped).find(key=>s.equipped[key]===k)
       return `<div class="option tier${other.rarity}">${icon(other.icon,34)}<div><b>${other.name}</b><small>${equipmentNote(data,other)}</small>
       ${s.items[k]?'<div class="diff">'+compareView(s,data,slot,k)+'</div>':'<small>'+(where?'Equipped · '+data.slots[where]:source(data,k))+'</small>'}</div>
-      ${s.items[k]&&(!other.role||other.role===s.role)?'<button class="primary" data-wear="'+k+'" data-where="'+slot+'">'+(item?'Swap':'Equip')+'</button>':''}</div>`
+      ${s.items[k]&&!gearLock(s,data,k)?'<button class="primary" data-wear="'+k+'" data-where="'+slot+'">'+(item?'Swap':'Equip')+'</button>':''}</div>`
     }).join('')}`
 }
 function inventoryClick(button,game){
@@ -2182,8 +2226,9 @@ function trainingAction(s,d,key,verb,id){
 
 
 
+
 const SAVE_KEY='ithra.wayfinding'
-const VERSION=24
+const VERSION=25
 function emptyTable(source) {
   return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
@@ -2294,7 +2339,8 @@ const migrations={
       }
     }
     return {...old,version:24,reserves,loadouts}
-  }
+  },
+  24: old=>({...old,version:25})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -2479,6 +2525,22 @@ function restore(raw,data) {
       worn.add(id)
     }
   }
+  // Validate ownership first, then move ineligible pieces once, even with full bags.
+  function checkOutfit(role,set,hero,xp){
+    let changed=false
+    for(const [slot,id] of Object.entries(set)){
+      if(!gearLock({role,xp:{adventuring:xp}},data,id))continue
+      set[slot]=null
+      storeItem(clean,data,id,1)
+      changed=true
+      if(hero===clean.hunt&&action?.foe&&data.items[id].weapon)clean.elapsed=0
+    }
+    if(!changed)return
+    const view={...clean,role,job:clean.training[role]?.selected}
+    hero.injury=Math.min(hero.injury,fightStats(null,xp,attributes(set,data,view)).health-1)
+  }
+  checkOutfit(clean.role,clean.equipped,clean.hunt,clean.xp.adventuring)
+  for(const role of inactive)checkOutfit(role,clean.loadouts[role],clean.reserves[role],clean.reserves[role].xp)
   return clean
 }
 function restoreHunt(value,foe,stats,size,job){
@@ -2608,7 +2670,7 @@ function createGame(state,data,bus) {
   function applyStyle(role,job,size){
     size=changeLoadout(state,data,role,size)
     for(const [slot,id] of Object.entries(state.equipped)){
-      const owner=data.items[id]?.role
+      const owner=data.items[id]?.weaponRole||data.items[id]?.role
       if(owner&&owner!==role){
         state.equipped[slot]=null
         storeItem(state,data,id,1)
@@ -4401,7 +4463,7 @@ async function command(name) {
   if(name==='guide'&&lastSkill==='mining'&&page==='mining')return modal('Mining guide','<p>Preview a vein and press Mine to switch activities. Each swing gives ore and Mining XP. Reach level 60 to unlock Dragonstone.</p><p>Master each vein at 25, 100, 250, 500 and 1,000 swings. Each rank adds 5% double ore. Gems and Pebble roll separately from double ore, even offline.</p><p>Sell ore and gems at the Trading Post. Upgrade your permanent pickaxe at Ember & Anvil.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='guide'&&page==='city')return modal(data.city.name+' market','<p>Open Quests to meet both keepers. Talk to them to accept a quest and return for your reward. Only actions after acceptance count, including offline progress. Finish The Last Cart Home to start either road. Region seals count all past hunts as well as story chapters. Claim each seal once in World Zones.</p><p>Choose the smith for equipment or the trading post for materials. Select Buy or Sell, set a quantity and choose an item. Max uses your available coins or bag count. Rare and higher sales and bulk trades always ask for confirmation. Hunting and training continue while you shop.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='guide'&&page==='classes')return modal('Class guide','<p>Single-target specialists strike one foe for extra damage. Area specialists open with a hit against every living enemy in a pack. Their special replaces the first basic attack after each cooldown.</p><p>Choose Solo or Pack ×3 in combat. Each surviving enemy attacks on the same beat. You earn rewards per kill and heal after the whole pack falls.</p><p>Only the active hero earns Combat XP. Rangers use bows, Vanguards use melee weapons and Arcanists use staves. Your class passive is always active. See Equipment for the current bonus. Each hero keeps their equipment. Change heroes after pausing to leave the current encounter.</p><button class="primary wide" data-close>Got it</button>')
-  if(name==='guide'&&(page==='inventory'||page==='equipment'))return modal('Equipment guide','<p>World enemies roll for gear individually. Dungeons award one piece per completed run. Open Loot table in combat or the zone browser for exact odds. Extra copies stack in your inventory. Select any slot to see its source or equip a matching item. Swapping puts the old item back in your inventory.</p><p>Strength adds 1 damage per point for Vanguards. Arcanists use Intelligence for damage and critical chance, plus 1 damage per Spell Power. Before class passives, each point of Agility gives Rangers and Vanguards 1 damage and 0.5 percentage points of critical chance, up to 25 extra percentage points. Stamina grants 10 health per point. Armour reduces incoming damage by up to 75%.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='guide'&&(page==='inventory'||page==='equipment'))return modal('Equipment guide','<p>Each hero needs their own Combat level to equip gear. Weapons require a matching class. Any hero can wear armour. Check each piece for class bonuses.</p><p>World enemies roll for gear individually. Dungeons award one piece per completed run. Open Loot table in combat or the zone browser for exact odds. Extra copies stack in your inventory. Select any slot to see its source or equip a matching item. Swapping puts the old item back in your inventory.</p><p>Strength adds 1 damage per point for Vanguards. Arcanists use Intelligence for damage and critical chance, plus 1 damage per Spell Power. Before class passives, each point of Agility gives Rangers and Vanguards 1 damage and 0.5 percentage points of critical chance, up to 25 extra percentage points. Stamina grants 10 health per point. Armour reduces incoming damage by up to 75%.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='log')return lootLog(historyRows,data,state.finds)
   if(name==='guide'&&lastSkill==='hunts')return modal('Combat guide','<p>Pick a zone to hunt automatically. Combat XP is full through a five-level lead. At 6, 11 and 16 levels ahead it falls to 60%, 30% and 10%. The comparison stops at Combat 49. Your class trains separately. Loot odds stay the same. The blue bars show when each fighter will attack. Base odds are 85% normal hit, 5% critical hit, 5% miss and 5% dodge. Critical hits start at double damage. Intelligence increases spell crit for Arcanists. Other classes use Agility.</p><p>Every kill gives a material and a chance at one piece of gear. Drop odds stay the same on every kill, online or offline. Loot history keeps your last 12 Rare or better drops. Base healing restores 3% of max HP every 5 seconds and 12% after each pack, room or solo fight. Gear and talents can increase victory healing. Training another skill restores 15% every 5 seconds. Trail rations restore 35% with a 4-second cooldown. Auto cycles between 35%, 50%, 70% and Off. Food is used after a surviving hit, so a lethal attack can still kill you. Your specialization casts automatically when ready. Pack hunts have three attackers. A solo boss unlocks at the top of each zone’s level range. Boss fights repeat automatically and your pack preference returns on normal hunts. Danger labels sample one minute without food. Stronger foes deal extra damage above your Combat level. Defeat stops combat, restores full health and resets the current encounter or dungeon. Completed rewards stay yours, including offline. Select Change zone to preview new enemies. Each hunt unlocks at the enemy’s Combat level and stays open. Damage numbers show the full hit. DPS counts only health removed over the active hunt, including respawns. Changing activities clears the combat log.</p><p>Pause to keep your current progress. Starting a different activity resets the timer. The bottom bar estimates hourly rewards at your current level.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='guide') return modal('Adventuring guide','<p>At Adventuring 10, enter Hollowdeep Mine below the routes. At Adventuring 20, enter The Sunken Belfry in Blackreed Fen. Each pack has three enemies. Defeat the solo boss for a chest and Combat XP. Pausing keeps the room. Switching activities ends the run.</p><p>Start a route to repeat it automatically. Pause keeps your progress. Changing routes starts a new timer.</p><p>Scouting earns XP faster. Deliveries earn more coin. Switch to Per hour to compare the rewards for uninterrupted training.</p><p>Choose your offline time limit in Settings. Open Journal to see your completed routes and level milestones.</p><button class="primary wide" data-close>Got it</button>')

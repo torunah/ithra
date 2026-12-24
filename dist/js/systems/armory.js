@@ -12,6 +12,8 @@ export function armoryStats(totals,equipped,d,role){
   }
   totals.precision??=0
   for(const id of new Set(Object.values(equipped))){
+    const bonus=d.armourTypes?.[d.items[id]?.armourType]
+    if(bonus&&(!bonus.role||bonus.role===role))add({[bonus.stat]:bonus.amount})
     const effect=d.effects[id]
     if(effect)add({[effect[1]]:effect[2]})
   }

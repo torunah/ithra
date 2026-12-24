@@ -67,7 +67,7 @@ export function createGame(state,data,bus) {
   function applyStyle(role,job,size){
     size=changeLoadout(state,data,role,size)
     for(const [slot,id] of Object.entries(state.equipped)){
-      const owner=data.items[id]?.role
+      const owner=data.items[id]?.weaponRole||data.items[id]?.role
       if(owner&&owner!==role){
         state.equipped[slot]=null
         storeItem(state,data,id,1)

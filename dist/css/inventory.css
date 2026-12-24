@@ -99,3 +99,8 @@ body[data-theme=parchment] .item .lootLabel{padding:3px 6px;background:#171614}
  .lootRow b,.lootLabel{font-size:14px}
  .lootRow small{font-size:13px}
 }
+
+.weaponGuide{margin:8px 0 14px;border:1px solid #ffffff25;border-radius:12px;overflow:hidden}
+.weaponGuide summary{cursor:pointer;padding:12px;color:var(--teal);background:#77e9cb0d;font-weight:bold}
+.weaponGuide .codexRow span{min-width:0;overflow-wrap:anywhere}
+.weaponGuide .codexRow b{color:var(--tier)}

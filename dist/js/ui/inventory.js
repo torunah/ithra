@@ -5,7 +5,7 @@ import { overflowList } from './bags.js'
 import { capacity } from '../systems/bags.js'
 import { lootSource } from './loot.js'
 import { lootChance } from '../core/formulas.js'
-import { fits, level } from '../core/formulas.js'
+import { gearLock,fits, level } from '../core/formulas.js'
 import { el, icon, fmt, coins } from './common.js'
 import { gearIcon } from './gearIcons.js'
 
@@ -44,7 +44,8 @@ function itemHeading(data,item){
     <div><h3>${item.name}</h3><small>${data.rarities[item.rarity]} · ${item.slot?data.slots[item.slot]||item.slot:item.heal?'Meal':item.recipe?(data.actions[item.recipe]?.skill==='cooking'?'Cookbook':'Smithing plans'):item.bound?'Companion':'Material'}</small></div></div>`
 }
 function compareGear(s,data,id,key){
-  if(data.items[id].role&&data.items[id].role!==s.role)return '<div class="compare">Requires '+data.classes[data.items[id].role].name+'</div>'
+  const lock=gearLock(s,data,id)
+  if(lock)return '<div class="compare minus">'+lock+'</div>'
   if(s.equipped[key]===id)return '<div class="compare">'+data.slots[key]+' · Equipped</div>'
   const old=data.items[s.equipped[key]]
   return `<div class="compare"><div class="between"><b>${data.slots[key]}</b><small>${old?.name||'Empty'}</small></div>
@@ -97,6 +98,7 @@ export function drawEquipment(s,data){
   el('bonuses').innerHTML=Object.entries(data.attributes).filter(([k])=>gear.caster?!['strength','agility'].includes(k):!['intelligence','spellPower'].includes(k)).map(([k,label])=>`<div><small>${label}</small><b>+${gear[k]}</b></div>`).join('')+
     `<div><small>Health</small><b>${stats.health}</b></div><div><small>${gear.caster?'Spell hit':'Base hit'}</small><b>${stats.min}–${stats.max}</b></div><div><small>Est. DPS</small><b>${stats.dps.toFixed(2)}</b></div><div><small>${gear.caster?'Spell crit':'Crit'}</small><b>${(stats.crit*100).toFixed(1)}%</b></div><div><small>Effective HP</small><b>${ehp}</b></div>`
   el('gearEffects').innerHTML=`<b>${gear.weaponName} · ${gear.weapon.swing/1000}s</b>
+    <small>Per piece · Cloth +1 Intelligence for Arcanists · Leather +1 Agility for Rangers · Plate +1 Strength for Vanguards · Mail +5 Armour for all</small>
     ${s.role?`<div class="plus">${data.classes[s.role].passive.name} · +${gear.caster?gear.starweave+'% spell crit damage · '+Math.round(100*(2+stats.criticalBonus))+'% total':(gear.focusPower??gear.meleePower)+' damage'}${gear.focusCrit?' · +'+gear.focusCrit+'% crit':''}</div><small>${data.classes[s.role].passive.text}</small>`:''}
     <small>${gear.caster?'Intelligence and Spell Power add 1 damage each. Intelligence also adds 0.5 percentage points of crit chance per point, capped at +25 points.':'Hit and crit already include equipment and passive bonuses.'}</small>
     <small>Effective HP accounts for armour and damage reduction against level ${enemy}. DPS estimates one target without food or conditional mastery attacks.</small>
@@ -111,7 +113,7 @@ export function drawEquipment(s,data){
       const other=data.items[k],where=Object.keys(s.equipped).find(key=>s.equipped[key]===k)
       return `<div class="option tier${other.rarity}">${icon(other.icon,34)}<div><b>${other.name}</b><small>${equipmentNote(data,other)}</small>
       ${s.items[k]?'<div class="diff">'+compareView(s,data,slot,k)+'</div>':'<small>'+(where?'Equipped · '+data.slots[where]:source(data,k))+'</small>'}</div>
-      ${s.items[k]&&(!other.role||other.role===s.role)?'<button class="primary" data-wear="'+k+'" data-where="'+slot+'">'+(item?'Swap':'Equip')+'</button>':''}</div>`
+      ${s.items[k]&&!gearLock(s,data,k)?'<button class="primary" data-wear="'+k+'" data-where="'+slot+'">'+(item?'Swap':'Equip')+'</button>':''}</div>`
     }).join('')}`
 }
 export function inventoryClick(button,game){

@@ -176,6 +176,15 @@ export function attributes(equipped,data,state){
   }
   return totals
 }
+export function gearLock(s,d,id){
+  const item=d.items[id]
+  if(!item?.slot)return ''
+  const role=item.weaponRole||item.role
+  if(role&&role!==s.role&&(s.role||!item.starter))return 'Requires '+d.classes[role].name
+  if(level(s.xp.adventuring,false,'adventuring')<item.requiredCombat)return 'Requires Combat '+item.requiredCombat
+  return ''
+}
+
 export function fits(data,id,slot) {
   return Object.hasOwn(data.slots,slot) && Object.hasOwn(data.items,id)
     && data.items[id].slot===slot.replace(/[12]$/,'')

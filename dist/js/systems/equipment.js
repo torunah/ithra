@@ -1,10 +1,10 @@
 import { storeItem } from './bags.js'
-import { currentOpponent,attributes, balance, fightStats, fits } from '../core/formulas.js'
+import { gearLock,currentOpponent,attributes, balance, fightStats, fits } from '../core/formulas.js'
 
 // Swaps are atomic. Carry the fraction of an attack forward, rounded down to a game tick.
 export function swapGear(s,data,slot,id){
   if(!Object.hasOwn(data.slots,slot))return false
-  if(data.items[id]?.role&&data.items[id].role!==s.role)return false
+  if(gearLock(s,data,id))return false
   const old=s.equipped[slot]
   if(id===old || (id!==null && (!fits(data,id,slot)||!s.items[id])))return false
   const a=data.actions[s.active]
@@ -22,7 +22,7 @@ export function swapGear(s,data,slot,id){
 export function bestOutfit(s,d,mode){
   const pool={...s.items},slots=Object.keys(d.slots)
   for(const id of Object.values(s.equipped))if(id)pool[id]++
-  const choices=Object.keys(pool).filter(id=>pool[id]&&d.items[id].slot&&(!d.items[id].role||d.items[id].role===s.role))
+  const choices=Object.keys(pool).filter(id=>pool[id]&&d.items[id].slot&&!gearLock(s,d,id))
   const options=Object.fromEntries(slots.map(k=>[k,choices.filter(id=>fits(d,id,k))]))
   const enemy=currentOpponent(s,d)
   function rate(outfit){

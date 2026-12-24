@@ -5,7 +5,7 @@ import {combatCurve,routeCurve,level,lootScale} from '../dist/js/core/formulas.j
 import {catchUp} from '../dist/js/systems/offline.js'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
-for(const file of 'skills classes items monsters zones actions mining recipes dungeons fishing quests cooking world patches'.split(' '))await import('../dist/data/'+file+'.js')
+for(const file of 'skills classes items monsters zones actions mining recipes dungeons fishing quests cooking world equipment patches'.split(' '))await import('../dist/data/'+file+'.js')
 const d=globalThis.IthraData
 const build=s=>createGame(s,d,createBus())
 const seed=()=>fresh(d,0)

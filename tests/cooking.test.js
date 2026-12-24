@@ -4,7 +4,7 @@ import { fresh,restore } from '../dist/js/core/save.js'
 import { createGame } from '../dist/js/core/game.js'
 import { createBus } from '../dist/js/core/events.js'
 import { curve,craftLimit } from '../dist/js/core/formulas.js'
-for(const file of 'skills classes items monsters zones actions mining recipes dungeons fishing quests cooking'.split(' '))await import('../dist/data/'+file+'.js')
+for(const file of 'skills classes items monsters zones actions mining recipes dungeons fishing quests cooking equipment'.split(' '))await import('../dist/data/'+file+'.js')
 const d=globalThis.IthraData
 test('20 cooking recipes, required unlocks and mastery give identical online and offline results',()=>{
   const recipes=Object.entries(d.actions).filter(([,a])=>a.skill==='cooking')

@@ -56,6 +56,24 @@ const armoryGlyphs={
     '.......kgk.krdk.','......kgk..krdk.','...kkkgk...kgdk.','..kbbgk....kgk..',
     '.kbagbk...kgk...','kakkkbk..kgk....','kk..kk..kkk.....','................']
 }
+Object.assign(armoryGlyphs,{
+  Sword:armoryGlyphs.oathsteel,Bow:armoryGlyphs.thornshot,Staff:armoryGlyphs.tideStaff,
+  Axe:[
+    '.........kkk....','.......kkwwbk.k.','.....kkwwbakkgk.','....kwbbbakgrk..',
+    '....kbbbakgrkk..','...kbaakgrkawk..','...kakkgrkabwk..','...kkkgrkaabwk..',
+    '....kgrkkabbwk..','...kgrk.kbbwk...','..krdk..kkwk....','.krdk.....k.....',
+    'kgdk............','kgk.............','.k..............','................'],
+  Wand:[
+    '..........kkk...','.........kbwbk..','......b.kbwwbak.','........kabbbak.',
+    '.......kgkaakk..','.......krgkk..b.','........kggk....','.......kgkrk....',
+    '......krkkk.....','..b..krk........','....kgk.........','...krk..........',
+    '..kgk...........','.kbk............','.kk.............','................'],
+  Crossbow:[
+    '....kk..........','...kgrkk....kkk.','....krgrkk.kwwk.','.....kkgrkkbbk..',
+    '......kkgkbkk...','.....kdkgbkgk...','....kdkgbkkrgk..','...kdkgbkdkkrk..',
+    '..kdkgakdk..kgk.','.kdkrgkdk...krk.','..kgrkdk.....kgk','..krgkk......krk',
+    '.krdk.........k.','kgdk............','kgk.............','.k..............']
+})
 export function armoryGlyph(id,size){
   const grid=armoryGlyphs[id]
   if(!grid)return ''

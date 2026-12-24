@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 46 • Arms of Aelvar
+
+Class weapons, regional loot guides, Combat gates and armour affinities shipped. Review hero damage and survivability in mixed gear before adding group encounters.
+
 ## Update 45 • Hero roster
 
 Independent Combat XP, health and equipment shipped. Next focus is equipment progression and class-specific loot. A future raid must require the three distinct recruited heroes together. Plan simultaneous attack timers, targeting, healing, team defeat and deterministic offline resolution before introducing bosses.

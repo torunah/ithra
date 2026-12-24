@@ -9,6 +9,7 @@ import '../dist/data/actions.js'
 import '../dist/data/mining.js'
 import '../dist/data/recipes.js'
 import '../dist/data/dungeons.js'
+import '../dist/data/equipment.js'
 import {fresh,restore,encodeSave,decodeSave} from '../dist/js/core/save.js'
 import {createGame} from '../dist/js/core/game.js'
 import {createBus} from '../dist/js/core/events.js'
@@ -180,7 +181,9 @@ test('v3 migration adds only starter gear, swapped equipment and invalid slots',
   assert.deepEqual(decodeSave(encodeSave(state),data),state)
   assert.throws(()=>restore(JSON.stringify({...state,equipped:{head:'bow'}}),data))
   assert.throws(()=>restore(JSON.stringify({...state,items:{...state.items,bow:1}}),data))
+  assert.ok(game.train('ranger','learn'))
   game.choose('vale')
+  state.xp.adventuring=combatCurve[10]
   state.items.longbow=2
   game.equip('ranged','longbow')
   assert.equal(state.items.longbow,1)
@@ -342,10 +345,10 @@ test('new zones have two regular hunts and a boss, and blocked hunts preserve th
 // Give long-duration loot and replay tests a survivable late-game loadout.
 function provision(state,game){
   state.items.ration=50000
-  for(const id of ['kingmail','pyreguard','lastflame','ashcrown']){
-    state.items[id]=1
-    assert.ok(game.equip(data.items[id].slot,id))
+  for(const id of ['chaincoat','citycap','watchshield','rivets','spellstaff','thornshot','oathsteel','highbow','bronzePlate4','trueBoots4','crestGuard4','silverHelm4','sunMail4','mitts4']){
+    if(data.items[id].requiredCombat<=level(state.xp.adventuring,false,'adventuring'))state.items[id]=1
   }
+  game.manage('outfit','balanced')
 }
 test('all new pack hunts roll per kill and stack equipment across offline sessions',()=>{
   for(const [id,a] of Object.entries(data.actions).filter(([,a])=>a.foe?.level>1&&!a.foe.boss)){
@@ -437,8 +440,8 @@ test('v7 migration keeps equipped rewards, never grants gear based on total kill
   state.equipped.chest='plate'
   state.items.pyreheart=1
   const back=restore(JSON.stringify(state),data)
-  assert.equal(back.equipped.chest,'plate')
-  assert.equal(back.items.plate,0)
+  assert.equal(back.equipped.chest,null)
+  assert.equal(back.items.plate,1)
   assert.equal(back.items.pyreheart,1)
   assert.equal(back.items.ruby,0)
   assert.deepEqual(back.finds,[])
@@ -657,6 +660,7 @@ test('craft quality is identical across offline batching and live mastery levels
   a.game.advance(5100*400)
   for(let i=0;i<400;i++)b.game.advance(5100)
   assert.deepEqual(a.state,b.state)
+  a.game.train('vanguard','learn')
   assert.ok(a.game.equip('main','shiv1'))
 })
 test('boss plans are permanent, unique and drop from the correct bosses',()=>{
@@ -676,6 +680,7 @@ test('Hollowdeep requires Adventuring alone, resumes rooms and awards one item p
   assert.equal(game.choose('hollowdeep'),false)
   assert.equal(state.active,'scout')
   state.xp.wayfinding++
+  state.xp.adventuring=combatCurve[10]
   provision(state,game)
   game.choose('hollowdeep')
   assert.equal(state.hunt.others.length,2)
@@ -696,7 +701,7 @@ test('Hollowdeep requires Adventuring alone, resumes rooms and awards one item p
   assert.ok(gain.count>0)
   assert.equal(gain.count,state.counts.hollowdeep)
   assert.equal(Object.values(gain.items).reduce((a,b)=>a+b,0),gain.count)
-  assert.equal(state.xp.adventuring,a.xp*gain.count)
+  assert.equal(state.xp.adventuring,combatCurve[10]+a.xp*gain.count)
   assert.equal(state.copper,a.copper*gain.count)
   assert.equal(Object.values(a.foe.loot).reduce((a,b)=>a+b,0),lootScale)
   assert.deepEqual(restore(JSON.stringify(state),data),state)
@@ -879,10 +884,10 @@ for(const [role,c] of Object.entries(data.classes)){
     test('earn '+id+' via a saved trial and offline kills',()=>{
       const {game,state:s}=setup()
       game.train(role,'learn')
-      provision(s,game)
       s.copper=50
       s.training[role].xp=classCurve[10]
       s.xp.adventuring=combatCurve[25]
+      provision(s,game)
       assert.ok(game.train(role,'lesson'))
       assert.ok(game.train(role,'start',id))
       assert.equal(game.train(role,'finish',id),false)
@@ -1005,6 +1010,7 @@ test('Strength improves only Vanguard hits and main-hand weapons set their own s
   game.equip('hands','bracers')
   assert.equal(stats().min,base.min+1)
   assert.equal(stats().max,base.max+1)
+  s.xp.adventuring=combatCurve[19]
   s.items.graskaxe=1
   game.choose('vale')
   game.advance(700)
@@ -1039,6 +1045,7 @@ test('four distinct set pieces activate both thresholds and paired duplicates ne
   const {game,state:s}=setup()
   game.train('ranger','learn')
   const gear=()=>attributes(s.equipped,data,s)
+  s.xp.adventuring=combatCurve[10]
   s.items.packring=2
   game.equip('ring1','packring')
   game.equip('ring2','packring')
@@ -1056,6 +1063,7 @@ test('four distinct set pieces activate both thresholds and paired duplicates ne
 test('weapon effects occur on hits, carry through saves and replay offline',()=>{
   const {state:s,game}=setup()
   equipTrained(s,game,'vanguard','reaver',3)
+  s.xp.adventuring=combatCurve[49]
   s.items.lastflame=1
   game.equip('main','lastflame')
   game.choose('vale')
@@ -1078,6 +1086,7 @@ import { storeItem } from '../dist/js/systems/bags.js'
 test('Equip Best respects roles and paired slots, preserves copies, and applies once',()=>{
   const {state:s,game}=setup()
   equipTrained(s,game,'ranger','marksman',1)
+  s.xp.adventuring=combatCurve[6]
   for(const id of ['spellstaff','thornshot','packring','cloak','icefang','longbow'])storeItem(s,data,id,1)
   const total=id=>s.items[id]+Object.values(s.equipped).filter(k=>k===id).length+(s.overflow[id]||0)
   const counts=Object.keys(s.items).map(total)
@@ -1204,6 +1213,7 @@ test('switch classes with a full bag, restore the right weapons and paired rings
   s.copper=10000
   game.train('ranger','learn')
   game.equip('ranged','bow')
+  s.xp.adventuring=combatCurve[6]
   storeItem(s,data,'packring',2)
   game.equip('ring1','packring')
   game.equip('ring2','packring')
@@ -1511,4 +1521,66 @@ test('returning a reserve outfit with a full bag preserves every item and hero X
   assert.equal(s.reserves.ranger.xp,234)
   assert.equal(s.loadouts.ranger.ranged,null)
   assert.deepEqual(decodeSave(encodeSave(s),data),s)
+})
+
+test('v24 active and resting heroes return illegal gear once with a full bag',()=>{
+  const {state:s,game}=setup()
+  s.copper=10000
+  game.train('ranger','learn')
+  game.train('arcanist','learn')
+  game.train('vanguard','learn')
+  s.version=24
+  s.loadouts.ranger.main='graskaxe'
+  s.loadouts.arcanist.chest='kingmail'
+  s.equipped.main='lastflame'
+  s.hunt.injury=90
+  for(const [id,item] of Object.entries(data.items)){
+    if(item.hunt){delete s.items[id];continue}
+    if(!item.slot&&!item.bound&&!item.recipe&&!s.items[id]&&Object.values(s.items).filter(Boolean).length<s.bagBase)s.items[id]=1
+  }
+  const copy=decodeSave(encodeSave(s),data)
+  assert.equal(copy.version,25)
+  assert.equal(copy.hunt.injury,49)
+  assert.equal(copy.equipped.main,null)
+  assert.equal(copy.loadouts.ranger.main,null)
+  assert.equal(copy.loadouts.arcanist.chest,null)
+  for(const id of ['kingmail','graskaxe','lastflame'])assert.equal(copy.overflow[id],1)
+  assert.deepEqual(decodeSave(encodeSave(copy),data),copy)
+})
+
+test('regional weapons respect individual Combat thresholds and class in manual and automatic outfits',()=>{
+  for(const key of ['bear','drake','kobold','shaman','witch','spellblade','lich']){
+    const foe=data.actions[key].foe
+    const drops=Object.keys(foe.loot).filter(id=>data.items[id].hunt)
+    assert.equal(drops.length,3)
+    for(const role of Object.keys(data.classes)){
+      const {state:s,game}=setup()
+      game.train(role,'learn')
+      const id=drops.find(k=>data.items[k].role===role)
+      const {slot,requiredCombat}=data.items[id]
+      assert.equal(foe.loot[id],3000)
+      assert.equal(requiredCombat,foe.level)
+      for(const k of drops)storeItem(s,data,k,1)
+      s.xp.adventuring=combatCurve[requiredCombat]-1
+      assert.equal(game.equip(slot,id),false)
+      assert.ok(!Object.values(bestOutfit(s,data,'damage')).includes(id))
+      s.xp.adventuring++
+      for(const k of drops)if(k!==id)assert.equal(game.equip(data.items[k].slot,k),false)
+      assert.equal(bestOutfit(s,data,'damage')[slot],id)
+      assert.ok(game.equip(slot,id))
+      assert.deepEqual(decodeSave(encodeSave(s),data),s)
+    }
+  }
+})
+
+test('armour affinity grants the named bonus once per matching piece',()=>{
+  for(const [type,bonus] of Object.entries(data.armourTypes)){
+    const id=Object.keys(data.items).find(k=>data.items[k].armourType===type)
+    const item=data.items[id]
+    for(const role of Object.keys(data.classes)){
+      const gear=attributes({[item.slot]:id},data,{role})
+      const added=!bonus.role||bonus.role===role?bonus.amount:0
+      assert.equal(gear[bonus.stat],(item.stats[bonus.stat]||0)+added)
+    }
+  }
 })

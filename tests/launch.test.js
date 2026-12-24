@@ -16,6 +16,7 @@ import '../dist/data/fishing.js'
 import '../dist/data/quests.js'
 import '../dist/data/cooking.js'
 import '../dist/data/world.js'
+import '../dist/data/equipment.js'
 import '../dist/data/patches.js'
 import { fresh,SAVE_KEY, decodeSave, encodeSave } from '../dist/js/core/save.js'
 
@@ -49,7 +50,7 @@ for(const mode of ['file','modules']){
     const {mock,element,click,run,handlers,read}=page()
     if(mode==='file'){
       const context=vm.createContext(mock)
-      for(const src of ['data/skills.js','data/classes.js','data/items.js','data/monsters.js','data/zones.js','data/actions.js','data/mining.js','data/recipes.js','data/dungeons.js','data/fishing.js','data/quests.js','data/cooking.js','data/world.js','data/patches.js','js/local.js']){
+      for(const src of ['data/skills.js','data/classes.js','data/items.js','data/monsters.js','data/zones.js','data/actions.js','data/mining.js','data/recipes.js','data/dungeons.js','data/fishing.js','data/quests.js','data/cooking.js','data/world.js','data/equipment.js','data/patches.js','js/local.js']){
         vm.runInContext(fs.readFileSync('dist/'+src,'utf8'),context)
       }
     }else{
@@ -1002,4 +1003,17 @@ test('roster switches without moving gear or food buffs and keeps gathering prog
   click({forgetOutfit:'ranger'})
   assert.equal(read().items.bow,1)
   assert.equal(read().loadouts.ranger.ranged,null)
+})
+
+for(const width of [375,1440])test('class weapon guide opens regional comparisons at '+width,()=>{
+  const {mock,element,click}=page('arcanist','storm')
+  mock.window.innerWidth=width
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'equipment'})
+  click({book:'bosses'})
+  assert.match(element('dialog').innerHTML,/Honeythorn Wand/)
+  assert.doesNotMatch(element('dialog').innerHTML,/Honeythorn Sword/)
+  click({loot:'bear',codex:'yes'})
+  for(const label of ['Requires Combat 4','Requires Vanguard','Requires Ranger','0.3%','Honeythorn Bow'])
+    assert.ok(element('dialog').innerHTML.includes(label),label)
 })
