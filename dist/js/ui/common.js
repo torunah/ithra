@@ -26,6 +26,7 @@ import { fishSprite } from './fishSprite.js'
 import { dishSprite } from './dishes.js'
 const emblems = ['adventuring','world','dungeons','wayfinding','mining','fishing','cooking','smithing','inventory','equipment','city','quest','trophy','book','gem','settings']
 export function icon(name,size=20) {
+  if(name==='ui-jewels')return icon('gear-cut_copper',size)
   const pos = name?.startsWith('ui-') ? emblems.indexOf(name.slice(3)) : -1
   if(pos>=0) return `<span aria-hidden="true" class="emblem38" style="width:${size}px;height:${size}px;background-position:${pos%4*100/3}% ${Math.floor(pos/4)*100/3}%"></span>`
   if(name?.startsWith('dish-'))return dishSprite(name.slice(5),size)

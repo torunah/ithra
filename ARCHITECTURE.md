@@ -11,7 +11,7 @@ The runtime is entirely in dist. index.html loads data scripts in order into glo
 
 ## Persistence
 
-js/core/save.js stores version 26 at ithra.wayfinding. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
+js/core/save.js stores version 27 at ithra.wayfinding. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
 
 ## Assets and validation
 
@@ -30,3 +30,9 @@ Load data/equipment.js after world.js. It registers regional weapons before deri
 ## Dungeon marks (v26)
 
 The balance is lifetime dungeon clears minus spentMarks for that dungeon. Existing saves start with zero spent. Restore rejects unknown accounts and spending beyond clears. Only redeemGear spends marks, using the shared bag and overflow path. Both live and offline simulations already increment counts. Never add a second grant on rewards or import. The class sets are registered in dungeons.js before equipment.js derives other armour defaults.
+
+## Profession batches (v27)
+
+Load data/jewels.js before equipment.js. The v26 migration initializes the jewels XP key. Existing item and action defaults fill missing keys. Mastery derives from counts, with cutExtras calculating the difference in cumulative bonus yields. Jewelcrafting and Blacksmithing share the recipe browser.
+
+planBatch reserves current bag quantities recursively using single-output recipes and guaranteed mining or fishing. Keep dependencies acyclic. The plan excludes random drops, hunt steps, bonus yields, overflow and future changes by existing orders. Confirmation appends ordinary queue entries. The simulation owns all costs, rewards and progression.

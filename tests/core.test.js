@@ -9,6 +9,7 @@ import '../dist/data/actions.js'
 import '../dist/data/mining.js'
 import '../dist/data/recipes.js'
 import '../dist/data/dungeons.js'
+import '../dist/data/jewels.js'
 import '../dist/data/equipment.js'
 import {fresh,restore,encodeSave,decodeSave} from '../dist/js/core/save.js'
 import {createGame} from '../dist/js/core/game.js'
@@ -630,7 +631,7 @@ test('starter zones progress through 1, 2, 4 and 6 and legacy boss saves load',(
   }
 })
 test('every recipe consumes exact materials and stops when empty, even offline',()=>{
-  const recipes=Object.entries(data.actions).filter(([,a])=>a.inputs)
+  const recipes=Object.entries(data.actions).filter(([,a])=>a.skill==='smithing'&&a.inputs)
   assert.equal(recipes.length,32)
   for(const [id,a] of recipes){
     const {state,game}=setup()
@@ -1539,7 +1540,7 @@ test('v24 active and resting heroes return illegal gear once with a full bag',()
     if(!item.slot&&!item.bound&&!item.recipe&&!s.items[id]&&Object.values(s.items).filter(Boolean).length<s.bagBase)s.items[id]=1
   }
   const copy=decodeSave(encodeSave(s),data)
-  assert.equal(copy.version,26)
+  assert.equal(copy.version,27)
   assert.equal(copy.hunt.injury,49)
   assert.equal(copy.equipped.main,null)
   assert.equal(copy.loadouts.ranger.main,null)

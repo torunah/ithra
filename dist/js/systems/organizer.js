@@ -102,3 +102,31 @@ export function sellOffer(s,d,offer){
   s.copper+=offer.total
   return true
 }
+
+// Reserve inventory as the recipe tree is traversed. Only deterministic sources can
+// be scheduled. A rare drop or a combat ingredient must already be in the bag.
+export function planBatch(s,d,recipe,amount){
+  const stock={...s.items},steps=[],missing={},sources={}
+  for(const [id,a] of Object.entries(d.actions)){
+    if(a.province||a.region)continue
+    if(a.outputs?.length===1)sources[a.outputs[0]]=id
+    if(['mining','fishing'].includes(a.skill)&&a.items[id]===1)sources[id]=id
+  }
+  function produce(id,left){
+    const a=d.actions[id]
+    for(const [key,n] of Object.entries(a.inputs||{})){
+      const use=Math.min(stock[key],n*left)
+      stock[key]-=use
+      const need=n*left-use
+      if(!need)continue
+      if(sources[key])produce(sources[key],need)
+      else missing[key]=(missing[key]||0)+need
+    }
+    const last=a.inputs?steps.at(-1):steps.find(step=>step.id===id)
+    if(last?.id===id)last.left+=left
+    else steps.push({id,left})
+  }
+  if(!validOrder(d,recipe,amount)||!d.actions[recipe].inputs)return null
+  produce(recipe,amount)
+  return {steps,missing}
+}

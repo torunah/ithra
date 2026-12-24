@@ -29,6 +29,7 @@ export function updateTimer(s,data) {
   }
   const period=a?.skill==='mining'?miningPeriod(a,s,data):a?duration(a):1
   if(a?.skill==='cooking'&&!el('cooking').hidden&&el('cookFill')?.dataset.recipe===s.active)timerFill(el('cookFill'),s.elapsed,period,true)
+  if(a?.skill==='jewels' && !el('jewels').hidden && el('jewelFill')?.dataset.recipe===s.active)timerFill(el('jewelFill'),s.elapsed,period,true)
   if(a?.skill==='smithing' && !el('smithing').hidden && el('smithFill')?.dataset.recipe===s.active)timerFill(el('smithFill'),s.elapsed,period,true)
   if(a?.skill==='fishing'&&!el('fishing').hidden&&el('fishFill')?.dataset.shoal===s.active)timerFill(el('fishFill'),s.elapsed,period,true)
   if(a?.skill==='mining' && !el('mining').hidden && el('mineFill')?.dataset.veinId===s.active)timerFill(el('mineFill'),s.elapsed,period,true)

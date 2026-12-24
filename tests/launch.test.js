@@ -16,6 +16,7 @@ import '../dist/data/fishing.js'
 import '../dist/data/quests.js'
 import '../dist/data/cooking.js'
 import '../dist/data/world.js'
+import '../dist/data/jewels.js'
 import '../dist/data/equipment.js'
 import '../dist/data/patches.js'
 import { fresh,SAVE_KEY, decodeSave, encodeSave } from '../dist/js/core/save.js'
@@ -50,7 +51,7 @@ for(const mode of ['file','modules']){
     const {mock,element,click,run,handlers,read}=page()
     if(mode==='file'){
       const context=vm.createContext(mock)
-      for(const src of ['data/skills.js','data/classes.js','data/items.js','data/monsters.js','data/zones.js','data/actions.js','data/mining.js','data/recipes.js','data/dungeons.js','data/fishing.js','data/quests.js','data/cooking.js','data/world.js','data/equipment.js','data/patches.js','js/local.js']){
+      for(const src of ['data/skills.js','data/classes.js','data/items.js','data/monsters.js','data/zones.js','data/actions.js','data/mining.js','data/recipes.js','data/dungeons.js','data/fishing.js','data/quests.js','data/cooking.js','data/world.js','data/jewels.js','data/equipment.js','data/patches.js','js/local.js']){
         vm.runInContext(fs.readFileSync('dist/'+src,'utf8'),context)
       }
     }else{
@@ -1037,4 +1038,25 @@ for(const width of [375,1440])test('quartermaster review and class tabs at '+wid
   click({redeem:'ranger_hands'})
   assert.equal(read().items.ranger_hands,1)
   assert.match(element('dialog').innerHTML,/In bag/)
+})
+
+for(const width of [375,1440])test('Jewelcrafting preview and queued Dawn Band from scratch at '+width,()=>{
+  const {mock,element,click,run,read,handlers}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'jewels'})
+  assert.match(element('jewels').innerHTML,/Sunstone/)
+  click({pattern:'gem_shell'})
+  click({planBatch:'gem_shell'})
+  assert.match(element('dialog').innerHTML,/Moon pearl · Fishing/)
+  click({pattern:'set_copper'})
+  click({planBatch:'set_copper'})
+  assert.match(element('dialog').innerHTML,/Smelt Copper bar/)
+  click({appendBatch:'set_copper',amount:'1'})
+  assert.equal(read().queue.length,4)
+  click({runOrders:'yes'})
+  run(30000)
+  handlers.pagehide()
+  assert.equal(read().items.set_copper,1)
+  assert.equal(read().queue.length,0)
 })

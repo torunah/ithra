@@ -3,7 +3,7 @@
   d.skills.fishing={name:'Fishing',icon:'fish-minnow',cap:60}
   d.fishing={mastery:[0,25,100,250,500,1000],doublePerRank:5,pearlChance:0.005,
     waters:['Highmere Millpond','Briarwood River','Redstone Inlet','Frostglass Sound','The Starfall Deep']}
-  d.items.riverPearl={name:'Moon pearl',icon:'fish-pearl',rarity:3,sale:180,description:'A rare find in all fishing waters. Sell at the Trading Post.'}
+  d.items.riverPearl={name:'Moon pearl',icon:'fish-pearl',rarity:3,sale:180,description:'A rare find in all fishing waters. Use in Jewelcrafting or sell at the Trading Post.'}
   // Species, name, level, water, cast time, XP, resale, ration yield.
   const shoals=[
     ['minnow','Goldfin Minnow',1,0,3000,16,4,1],

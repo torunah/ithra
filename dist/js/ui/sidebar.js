@@ -16,7 +16,7 @@ export function navigation(data){
     <button data-page="dungeons">${icon('ui-dungeons',27)} Dungeons</button>
     ${skill('wayfinding','home','levelNav')}
     <h3>Professions</h3>
-    ${skill('mining','mining','mineNav')}${skill('fishing','fishing','fishNav')}${skill('cooking','cooking','cookNav')}${skill('smithing','smithing','smithNav')}
+    ${skill('mining','mining','mineNav')}${skill('fishing','fishing','fishNav')}${skill('cooking','cooking','cookNav')}${skill('smithing','smithing','smithNav')}${skill('jewels','jewels','jewelNav')}
     <h3>Highmere</h3>
     <button data-page="city" data-stall="training">${icon('ui-adventuring',27)} Training Quarter</button>
     <button data-page="city" data-stall="quests">${icon('ui-quest',27)} Quests <small id="questBadge"></small></button>

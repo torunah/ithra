@@ -47,6 +47,7 @@ export function drawKitchen(s,d,visible){
       ${inputs}
       <div class="track" role="progressbar" aria-label="Cooking progress" aria-valuenow="0"><i id="cookFill" data-recipe="${dish}"></i></div>
       <button class="wide ${running?'stop':'primary'}" data-route="${dish}" ${!running&&(rank<a.level||!limit)?'disabled':''}>${running?'Pause cooking':rank<a.level?'Requires Cooking '+a.level:missing?'Recipe locked':!limit?'Missing ingredients':a.name}</button>
+      <button class="wide" data-plan-batch="${dish}">Plan batch</button>
       <div class="between"><b>Mastery ${bonus/d.cooking.extra} / 5</b><small>${next?s.counts[dish]+' / '+next+' batches':'Max mastery'} · ${bonus}% extra serving</small></div>
       <div class="between"><h2>Servings ×${s.items[dish]}</h2><button data-food="${dish}" ${s.food===dish||!s.items[dish]?'disabled':''}>${s.food===dish?'Equipped':'Equip meal'}</button></div>
       <small>${meal.description}</small>

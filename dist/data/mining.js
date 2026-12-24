@@ -14,7 +14,7 @@
     finds:{emerald:100,rubyGem:30,pebble:1}
   }
   Object.assign(d.items,{
-    emerald:{name:'Emerald',icon:'vein13.png',rarity:2,description:'A green gemstone found in every mine.'},
+    emerald:{name:'Emerald',icon:'vein13.png',rarity:2,description:'A green gemstone found in every mine. Used in Jewelcrafting.'},
     rubyGem:{name:'Ruby',icon:'vein14.png',rarity:3,description:'A deep red gem found while mining.'},
     pebble:{name:'Pebble',icon:'vein15.png',rarity:4,bound:true,description:'Your trusty mining mole. A permanent cosmetic companion.'}
   })

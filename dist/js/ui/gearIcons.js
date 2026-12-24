@@ -90,10 +90,19 @@ for(const role of ['vanguard','ranger','arcanist']){
     armoryGlyphs[role+'_'+slot]=rows
   }
 }
+// Facets use the material tint from the recipe and a silhouette for each slot.
+const jewelShapes={
+  stone:['......kkk.......','....kkwbakk.....','...kwwbbbaak....','..kbwbbbbbaak...','.kbbwbbaaaaadk..','kabbbaaaaaddddk.','kgggggggggggggk.','.kbbaaaaaadddk..','..kbbaaaadddk...','...kbbaadddk....','....kbbaadk.....','.....kbadk......','......kdk.......','.......k........'],
+  ring:['.....kkkkk......','....kwbbbak.....','...kwbbbaadk....','...kgbbaadgk....','..kgkgggggkgk...','.kggrkkkkkrggk..','kggrk.....krggk.','kgwk.......kwgk.','kggk.......kgrk.','krgk.......kgrk.','.krgk.....kgrk..','..kgrkkkkkrgk...','...krgggggrk....','....kkkkkkk.....'],
+  neck:['kgk..........kgk','.kgk........kgk.','.krk........krk.','..kgk......kgk..','...kgk....kgk...','....krkkkkrk....','.....kgwwgk.....','....kgwbbagk....','...kgwbbbaagk...','...kgbbbaadgk...','....kgbaadgk....','.....kgadgk.....','......kggk......','.......kk.......'],
+  trinket:['.......kk.......','......kggk......','..kk..kgwk..kk..','..kgkkgbbgkkgk..','...kgbbwwbbgk...','..kgabbwbbaagk..','kkgbbbwwwbbbggkk','kggabbwwbbbaaggk','.kkgaabbbaadgkk.','...kgaaaaadgk...','..kgkkgddgkkgk..','..kk..kggk..kk..','......kgrk......','.......kk.......']
+}
 export function armoryGlyph(id,size){
-  const grid=armoryGlyphs[id]
+  const item=globalThis.IthraData.items[id]
+  const grid=item?.tint?jewelShapes[item.slot||'stone']:armoryGlyphs[id]
   if(!grid)return ''
   const colors={k:'#100e18',g:'#f8c667',r:'#ae6035',d:'#713128',w:'#fffded',a:'#436fbc',b:'#89e4ff'}
+  if(item?.tint)Object.assign(colors,{b:item.tint,a:item.tint.replace(/[0-9a-f]{2}/gi,v=>Math.round(parseInt(v,16)*.59).toString(16).padStart(2,'0')),d:'#36244a'})
   if(id.startsWith('vanguard_'))Object.assign(colors,{a:'#576681',b:'#b1c6da',r:'#bd3331'})
   if(id.startsWith('arcanist_'))Object.assign(colors,{a:'#6942a1',b:'#bd8fee',g:'#60ebfe'})
   if(id.startsWith('ranger_'))Object.assign(colors,{a:'#235e4b',b:'#68be76',g:'#efb669'})

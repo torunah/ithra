@@ -284,6 +284,7 @@ export function craftBatch(s,a,count,d,offset=0){
     }
     return {[a.outputs[0]]:servings}
   }
+  if(a.cutting)return {[a.outputs[0]]:count+cutExtras(s.counts[s.active]+offset,count,d)}
   if(a.outputs.length===1)return {[a.outputs[0]]:count}
   for(let i=0;i<count;i++){
     let ticket=draw(s)*1000
@@ -391,4 +392,11 @@ export function dungeonMarks(s,id){
 }
 export function missingClear(s,a){
   return a.requiresClears?.find(id=>!s.counts[id])
+}
+
+// Cumulative totals make crossing the mastery threshold independent of batch size.
+export function cutExtras(done,count,d){
+  const {expert,step,expertStep}=d.jewels
+  const total=n=>Math.floor(Math.min(expert,n)/step)+Math.floor(Math.max(0,n-expert)/expertStep)
+  return total(done+count)-total(done)
 }

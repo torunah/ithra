@@ -5,18 +5,20 @@ import { summary } from './inventory.js'
 import { level,craftLimit,qualityWeights,lootChance,duration } from '../core/formulas.js'
 
 let pattern
-export function openForge(s,d){
-  pattern=d.actions[s.active]?.skill==='smithing'?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill==='smithing')
+export function openForge(s,d,skill){
+  pattern=d.actions[s.active]?.skill===skill?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill===skill)
 }
 export function selectPattern(id){pattern=id}
-export function drawForge(s,d,visible){
-  const rank=level(s.xp.smithing),cap=d.skills.smithing.cap
-  el('smithNav').textContent=rank+' / '+cap
-  if(!visible)return
+export function drawForge(s,d,skill){
+  el('smithNav').textContent=level(s.xp.smithing)+' / '+d.skills.smithing.cap
+  el('jewelNav').textContent=level(s.xp.jewels)+' / '+d.skills.jewels.cap
+  if(!['smithing','jewels'].includes(skill))return
+  const jewels=skill==='jewels',listId=jewels?'jewelList':'forgeList'
+  const rank=level(s.xp[skill]),{cap,name}=d.skills[skill]
   const a=d.actions[pattern],running=s.running&&s.active===pattern
   const restricted=a.province&&standing(s,d,a.province).rank<2
   const limit=restricted?0:craftLimit(s,a),locked=rank<a.level
-  const recipes=Object.entries(d.actions).filter(([,r])=>r.skill==='smithing')
+  const recipes=Object.entries(d.actions).filter(([,r])=>r.skill===skill)
   const tabs=[...new Set(recipes.map(([,r])=>r.category))].map(group=>{
     const first=recipes.find(([,r])=>r.category===group)[0]
     return `<button data-pattern="${first}" aria-pressed="${group===a.category}">${group}</button>`
@@ -32,23 +34,35 @@ export function drawForge(s,d,visible){
   }).join('')
   const boss=a.plan&&Object.values(d.monsters).find(f=>f.plan?.id===a.plan)
   const missing=boss&&!s.items[a.plan]
-  const before=el('forgeList'),top=before?.scrollTop||0,left=before?.scrollLeft||0
-  el('smithing').innerHTML=`<div class="skillHead"><h1>Blacksmithing</h1></div>
+  const before=el(listId),top=before?.scrollTop||0,left=before?.scrollLeft||0
+  el(skill).innerHTML=`<div class="skillHead"><h1>${name}</h1></div>
     <div class="mineLayout">
     <section class="frame"><div class="between mineTitle"><h2>Recipes</h2><b>Level ${rank} / ${cap}</b></div>
-      <div class="forgeTabs">${tabs}</div><div class="veins" id="forgeList">${list}</div></section>
+      <div class="forgeTabs">${tabs}</div><div class="veins" id="${listId}">${list}</div></section>
     <section class="frame">
       <div class="illustration anvilScene">${scenery('forge')}${icon(a.icon,74)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:a.xp} XP · ${duration(a)/1000}s</span></div>
       <div class="mineInfo"><div class="between"><h2>Materials</h2><small>${limit} available crafts</small></div>
       ${boss?'<b class="'+(missing?'short':'')+'">'+(missing?'Plans from '+boss.name+' · '+lootChance(boss.plan.weight)+' per kill':'Plans learned · '+boss.name)+'</b>':''}
       ${a.province?'<button class="wide" data-preview="'+a.province+'">'+a.localName+' · '+(restricted?'Trusted required':'Gather materials')+'</button>':''}
       ${ingredients}
-      <div class="track" role="progressbar" aria-label="Craft progress"><i id="smithFill" data-recipe="${pattern}"></i></div>
-      <button class="wide ${running?'stop':'primary'}" data-route="${pattern}" ${!running&&(locked||!limit)?'disabled':''}>${running?'Pause crafting':locked?'Requires Blacksmithing '+a.level:restricted?'Requires Trusted':missing?'Plans required':!limit?'Missing materials':a.name}</button>
+      <div class="track" role="progressbar" aria-label="Craft progress"><i id="${jewels?'jewelFill':'smithFill'}" data-recipe="${pattern}"></i></div>
+      <button class="wide ${running?'stop':'primary'}" data-route="${pattern}" ${!running&&(locked||!limit)?'disabled':''}>${running?'Pause crafting':locked?'Requires '+name+' '+a.level:restricted?'Requires Trusted':missing?'Plans required':!limit?'Missing materials':a.name}</button>
+      <button class="wide" data-plan-batch="${pattern}">Plan batch</button>
+      ${a.cutting?cutNote(s,d,pattern):''}
       <div class="between"><h2>Result</h2><small>${a.outputs.length>1?'Mastery '+mastery+' / 5 · ':''}${s.counts[pattern]} crafted</small></div>
-      ${output}<small>Repeats until materials run out.</small>
+      ${output}
+      ${a.related?'<button class="wide" data-pattern="'+a.related+'">'+(a.cutting?'View matching jewellery':'View stone recipe')+'</button>':''}
+      <small>Repeats until materials run out.</small>
       <div class="between"><button data-page="mining">Mining</button><button data-page="city">Highmere</button></div>
       </div></section></div>`
-  el('forgeList').scrollTop=top
-  el('forgeList').scrollLeft=left
+  el(listId).scrollTop=top
+  el(listId).scrollLeft=left
+}
+
+function cutNote(s,d,id){
+  const n=s.counts[id],{expert,step,expertStep}=d.jewels
+  const period=n>=expert?expertStep:step
+  return `<div class="cutMaster"><div class="between"><b>${n>=expert?'Expert':'Apprentice'} · ${n} cuts</b><small>Bonus stone in ${period-n%period}</small></div>
+    <progress max="${period}" value="${n%period}" aria-label="Bonus stone progress"></progress>
+    <small>+1 stone every ${period} cuts${n<expert?' · Every '+expertStep+' after '+expert:''}</small></div>`
 }

@@ -39,3 +39,7 @@ Each region has a normal hunt with three rare weapons. One roll per kill gives e
 Adventuring 30 and one victory in each earlier dungeon unlock Moonfall. Nine enemies and Maelis award a single guaranteed chest roll. Shard of the Lens and Orbital Band each have 47% odds. Each class trinket has 2% odds. The older tables remain unchanged.
 
 Each hero can wear its own order’s four pieces. Hollowdeep gloves cost 8 marks and boots cost 14, the Belfry head costs 20 and the Moonfall chest costs 24. A full set costs 66 clears across three dungeons. Heroes share dungeon balances. Class armour is an exception to the unrestricted ordinary armour rule. Two and four piece effects stack.
+
+## Update 48 • Jewelcrafting and batch planning
+
+Each base ore gives a cut stone. Make jewellery from two matching stones and a bar. A fresh Dawn Band takes four copper ore, two cuts, one smelt and one setting. Six optional designs consume rare finds from Mining and Fishing. Each mineral awards an extra stone every ten cuts through 50, then every five. Jewellery uses the shared inventory and personal Combat requirements. The planner also prepares Blacksmithing materials and fish for meals.

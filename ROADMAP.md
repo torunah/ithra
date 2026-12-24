@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 48 • Jewelcrafting and batch planning
+
+Prioritize the profession loop. Explore crafting orders and more uses for gathered materials before revisiting raid preparation.
+
 ## Update 47 • Moonfall Observatory
 
 Three solo dungeons now fund four-piece class sets. Next, consider a three-hero readiness view and encounter simulations before introducing a raid.

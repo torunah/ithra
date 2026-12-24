@@ -7,7 +7,7 @@ import { newHunt,encounterSize } from '../systems/combat.js'
 import { missingClear,gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
 
 export const SAVE_KEY='ithra.wayfinding'
-export const VERSION=26
+export const VERSION=27
 function emptyTable(source) {
   return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
@@ -120,7 +120,8 @@ const migrations={
     return {...old,version:24,reserves,loadouts}
   },
   24: old=>({...old,version:25}),
-  25: old=>({...old,version:26,spentMarks:{}})
+  25: old=>({...old,version:26,spentMarks:{}}),
+  26: old=>({...old,version:27,xp:{jewels:0,...old.xp}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -249,6 +250,7 @@ export function restore(raw,data) {
   }
   if(data.skills.fishing)guard(clean.xp.fishing<=curve[data.skills.fishing.cap])
   if(data.cooking)guard(clean.xp.cooking<=curve[data.skills.cooking.cap])
+  guard(clean.xp.jewels<=curve[data.skills.jewels.cap])
   guard(clean.xp.smithing<=curve[data.skills.smithing.cap])
   guard(clean.xp.mining<=curve[data.skills.mining.cap] && clean.items.pebble<=1)
   guard(level(clean.xp.mining)>=data.mining.picks[clean.pick].level)

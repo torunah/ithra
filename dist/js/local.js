@@ -358,6 +358,7 @@ function craftBatch(s,a,count,d,offset=0){
     }
     return {[a.outputs[0]]:servings}
   }
+  if(a.cutting)return {[a.outputs[0]]:count+cutExtras(s.counts[s.active]+offset,count,d)}
   if(a.outputs.length===1)return {[a.outputs[0]]:count}
   for(let i=0;i<count;i++){
     let ticket=draw(s)*1000
@@ -467,6 +468,13 @@ function missingClear(s,a){
   return a.requiresClears?.find(id=>!s.counts[id])
 }
 
+// Cumulative totals make crossing the mastery threshold independent of batch size.
+function cutExtras(done,count,d){
+  const {expert,step,expertStep}=d.jewels
+  const total=n=>Math.floor(Math.min(expert,n)/step)+Math.floor(Math.max(0,n-expert)/expertStep)
+  return total(done+count)-total(done)
+}
+
 
 // systems/organizer.js
 
@@ -572,6 +580,34 @@ function sellOffer(s,d,offer){
   for(const row of offer.rows)s.items[row.id]-=row.n
   s.copper+=offer.total
   return true
+}
+
+// Reserve inventory as the recipe tree is traversed. Only deterministic sources can
+// be scheduled. A rare drop or a combat ingredient must already be in the bag.
+function planBatch(s,d,recipe,amount){
+  const stock={...s.items},steps=[],missing={},sources={}
+  for(const [id,a] of Object.entries(d.actions)){
+    if(a.province||a.region)continue
+    if(a.outputs?.length===1)sources[a.outputs[0]]=id
+    if(['mining','fishing'].includes(a.skill)&&a.items[id]===1)sources[id]=id
+  }
+  function produce(id,left){
+    const a=d.actions[id]
+    for(const [key,n] of Object.entries(a.inputs||{})){
+      const use=Math.min(stock[key],n*left)
+      stock[key]-=use
+      const need=n*left-use
+      if(!need)continue
+      if(sources[key])produce(sources[key],need)
+      else missing[key]=(missing[key]||0)+need
+    }
+    const last=a.inputs?steps.at(-1):steps.find(step=>step.id===id)
+    if(last?.id===id)last.left+=left
+    else steps.push({id,left})
+  }
+  if(!validOrder(d,recipe,amount)||!d.actions[recipe].inputs)return null
+  produce(recipe,amount)
+  return {steps,missing}
 }
 
 
@@ -704,10 +740,19 @@ for(const role of ['vanguard','ranger','arcanist']){
     armoryGlyphs[role+'_'+slot]=rows
   }
 }
+// Facets use the material tint from the recipe and a silhouette for each slot.
+const jewelShapes={
+  stone:['......kkk.......','....kkwbakk.....','...kwwbbbaak....','..kbwbbbbbaak...','.kbbwbbaaaaadk..','kabbbaaaaaddddk.','kgggggggggggggk.','.kbbaaaaaadddk..','..kbbaaaadddk...','...kbbaadddk....','....kbbaadk.....','.....kbadk......','......kdk.......','.......k........'],
+  ring:['.....kkkkk......','....kwbbbak.....','...kwbbbaadk....','...kgbbaadgk....','..kgkgggggkgk...','.kggrkkkkkrggk..','kggrk.....krggk.','kgwk.......kwgk.','kggk.......kgrk.','krgk.......kgrk.','.krgk.....kgrk..','..kgrkkkkkrgk...','...krgggggrk....','....kkkkkkk.....'],
+  neck:['kgk..........kgk','.kgk........kgk.','.krk........krk.','..kgk......kgk..','...kgk....kgk...','....krkkkkrk....','.....kgwwgk.....','....kgwbbagk....','...kgwbbbaagk...','...kgbbbaadgk...','....kgbaadgk....','.....kgadgk.....','......kggk......','.......kk.......'],
+  trinket:['.......kk.......','......kggk......','..kk..kgwk..kk..','..kgkkgbbgkkgk..','...kgbbwwbbgk...','..kgabbwbbaagk..','kkgbbbwwwbbbggkk','kggabbwwbbbaaggk','.kkgaabbbaadgkk.','...kgaaaaadgk...','..kgkkgddgkkgk..','..kk..kggk..kk..','......kgrk......','.......kk.......']
+}
 function armoryGlyph(id,size){
-  const grid=armoryGlyphs[id]
+  const item=globalThis.IthraData.items[id]
+  const grid=item?.tint?jewelShapes[item.slot||'stone']:armoryGlyphs[id]
   if(!grid)return ''
   const colors={k:'#100e18',g:'#f8c667',r:'#ae6035',d:'#713128',w:'#fffded',a:'#436fbc',b:'#89e4ff'}
+  if(item?.tint)Object.assign(colors,{b:item.tint,a:item.tint.replace(/[0-9a-f]{2}/gi,v=>Math.round(parseInt(v,16)*.59).toString(16).padStart(2,'0')),d:'#36244a'})
   if(id.startsWith('vanguard_'))Object.assign(colors,{a:'#576681',b:'#b1c6da',r:'#bd3331'})
   if(id.startsWith('arcanist_'))Object.assign(colors,{a:'#6942a1',b:'#bd8fee',g:'#60ebfe'})
   if(id.startsWith('ranger_'))Object.assign(colors,{a:'#235e4b',b:'#68be76',g:'#efb669'})
@@ -1046,6 +1091,7 @@ const shapes={
 
 const emblems = ['adventuring','world','dungeons','wayfinding','mining','fishing','cooking','smithing','inventory','equipment','city','quest','trophy','book','gem','settings']
 function icon(name,size=20) {
+  if(name==='ui-jewels')return icon('gear-cut_copper',size)
   const pos = name?.startsWith('ui-') ? emblems.indexOf(name.slice(3)) : -1
   if(pos>=0) return `<span aria-hidden="true" class="emblem38" style="width:${size}px;height:${size}px;background-position:${pos%4*100/3}% ${Math.floor(pos/4)*100/3}%"></span>`
   if(name?.startsWith('dish-'))return dishSprite(name.slice(5),size)
@@ -1204,7 +1250,9 @@ function toolClick(b,s,d,game,commit){
   const x=b.dataset
   const close=()=>el('dialog').close()
   const changed=()=>{commit();return true}
-  if(x.orders){
+  if(x.planBatch||x.appendBatch){
+    batchPreview(s,d,x.planBatch||x.appendBatch,Number(x.amount||1),!!x.appendBatch,commit)
+  }else if(x.orders){
     if(s.active){queueSkill=d.actions[s.active].skill;queueChoice=s.active}
     queueWindow(s,d)
   }else if(x.enqueue||x.earlier||x.unqueue||x.runOrders){
@@ -1264,6 +1312,47 @@ function toolClick(b,s,d,game,commit){
     return changed()
   }else return false
   return true
+}
+
+function batchPreview(s,d,id,n,append,commit){
+  const plan=planBatch(s,d,id,n)
+  if(!plan)return
+  const {steps,missing}=plan
+  const issues=Object.entries(missing).map(([k,count])=>{
+    const hint=d.mining.finds[k]?'Mining':k==='riverPearl'?'Fishing':Object.values(d.actions).find(a=>a.foe&&a.items[k])?.foe.name
+    return 'Need '+count+' × '+d.items[k].name+(hint?' · '+hint:'')
+  })
+  for(const step of steps){
+    const a=d.actions[step.id]
+    if(!validOrder(d,step.id,step.left))issues.push('Choose a smaller batch.')
+    if(level(s.xp[a.skill])<a.level)issues.push(d.skills[a.skill].name+' '+a.level+' required')
+    if(a.plan&&!s.items[a.plan])issues.push('Need '+d.items[a.plan].name)
+    if(a.quest&&s.quests[a.quest]!=='done')issues.push(a.source)
+    if(a.province&&standing(s,d,a.province).rank<2)issues.push('Trusted standing required')
+  }
+  if(steps.length+s.queue.length>30)issues.push('Queue full · 30 steps maximum')
+  if(append&&!issues.length){
+    s.queue.push(...steps)
+    queueSkill=d.actions[id].skill
+    queueChoice=id
+    commit()
+    return queueWindow(s,d)
+  }
+  const total=steps.reduce((ms,{id,left})=>{
+    const a=d.actions[id]
+    return ms+left*(a.skill==='mining'?miningPeriod(a,s,d):duration(a))
+  },0)
+  const choices=[1,5,10,50,100].map(count=>`<button data-plan-batch="${id}" data-amount="${count}" aria-pressed="${n===count}">×${count}</button>`).join('')
+  const rows=steps.map(({id,left},i)=>{
+    const a=d.actions[id]
+    return `<div class="orderRow"><span>${i+1}</span><div><b>${a.name}</b><small>${d.skills[a.skill].name}</small></div><b>×${left}</b></div>`
+  }).join('')
+  modal('Plan batch',`<p>${d.actions[id].name} · Choose how many times to craft.</p>
+    <div class="folioTabs">${choices}</div><div class="orderList">${rows}</div>
+    <b>Estimated time · ${timeText(Math.ceil(total/1000)*1000)}</b>
+    <p>Uses your current bag. Bonus yields are extra. Leave room for intermediate materials.${s.queue.length?' Earlier queue steps may change your supplies.':''}</p>
+    ${[...new Set(issues)].map(issue=>'<p class="minus">'+issue+'</p>').join('')}
+    <button class="primary wide" data-append-batch="${id}" data-amount="${n}" ${issues.length?'disabled':''}>Add ${steps.length} ${steps.length===1?'step':'steps'} to queue</button>`)
 }
 
 
@@ -2086,18 +2175,20 @@ function inventoryFilter(field){
 
 
 let pattern
-function openForge(s,d){
-  pattern=d.actions[s.active]?.skill==='smithing'?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill==='smithing')
+function openForge(s,d,skill){
+  pattern=d.actions[s.active]?.skill===skill?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill===skill)
 }
 function selectPattern(id){pattern=id}
-function drawForge(s,d,visible){
-  const rank=level(s.xp.smithing),cap=d.skills.smithing.cap
-  el('smithNav').textContent=rank+' / '+cap
-  if(!visible)return
+function drawForge(s,d,skill){
+  el('smithNav').textContent=level(s.xp.smithing)+' / '+d.skills.smithing.cap
+  el('jewelNav').textContent=level(s.xp.jewels)+' / '+d.skills.jewels.cap
+  if(!['smithing','jewels'].includes(skill))return
+  const jewels=skill==='jewels',listId=jewels?'jewelList':'forgeList'
+  const rank=level(s.xp[skill]),{cap,name}=d.skills[skill]
   const a=d.actions[pattern],running=s.running&&s.active===pattern
   const restricted=a.province&&standing(s,d,a.province).rank<2
   const limit=restricted?0:craftLimit(s,a),locked=rank<a.level
-  const recipes=Object.entries(d.actions).filter(([,r])=>r.skill==='smithing')
+  const recipes=Object.entries(d.actions).filter(([,r])=>r.skill===skill)
   const tabs=[...new Set(recipes.map(([,r])=>r.category))].map(group=>{
     const first=recipes.find(([,r])=>r.category===group)[0]
     return `<button data-pattern="${first}" aria-pressed="${group===a.category}">${group}</button>`
@@ -2113,25 +2204,37 @@ function drawForge(s,d,visible){
   }).join('')
   const boss=a.plan&&Object.values(d.monsters).find(f=>f.plan?.id===a.plan)
   const missing=boss&&!s.items[a.plan]
-  const before=el('forgeList'),top=before?.scrollTop||0,left=before?.scrollLeft||0
-  el('smithing').innerHTML=`<div class="skillHead"><h1>Blacksmithing</h1></div>
+  const before=el(listId),top=before?.scrollTop||0,left=before?.scrollLeft||0
+  el(skill).innerHTML=`<div class="skillHead"><h1>${name}</h1></div>
     <div class="mineLayout">
     <section class="frame"><div class="between mineTitle"><h2>Recipes</h2><b>Level ${rank} / ${cap}</b></div>
-      <div class="forgeTabs">${tabs}</div><div class="veins" id="forgeList">${list}</div></section>
+      <div class="forgeTabs">${tabs}</div><div class="veins" id="${listId}">${list}</div></section>
     <section class="frame">
       <div class="illustration anvilScene">${scenery('forge')}${icon(a.icon,74)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:a.xp} XP · ${duration(a)/1000}s</span></div>
       <div class="mineInfo"><div class="between"><h2>Materials</h2><small>${limit} available crafts</small></div>
       ${boss?'<b class="'+(missing?'short':'')+'">'+(missing?'Plans from '+boss.name+' · '+lootChance(boss.plan.weight)+' per kill':'Plans learned · '+boss.name)+'</b>':''}
       ${a.province?'<button class="wide" data-preview="'+a.province+'">'+a.localName+' · '+(restricted?'Trusted required':'Gather materials')+'</button>':''}
       ${ingredients}
-      <div class="track" role="progressbar" aria-label="Craft progress"><i id="smithFill" data-recipe="${pattern}"></i></div>
-      <button class="wide ${running?'stop':'primary'}" data-route="${pattern}" ${!running&&(locked||!limit)?'disabled':''}>${running?'Pause crafting':locked?'Requires Blacksmithing '+a.level:restricted?'Requires Trusted':missing?'Plans required':!limit?'Missing materials':a.name}</button>
+      <div class="track" role="progressbar" aria-label="Craft progress"><i id="${jewels?'jewelFill':'smithFill'}" data-recipe="${pattern}"></i></div>
+      <button class="wide ${running?'stop':'primary'}" data-route="${pattern}" ${!running&&(locked||!limit)?'disabled':''}>${running?'Pause crafting':locked?'Requires '+name+' '+a.level:restricted?'Requires Trusted':missing?'Plans required':!limit?'Missing materials':a.name}</button>
+      <button class="wide" data-plan-batch="${pattern}">Plan batch</button>
+      ${a.cutting?cutNote(s,d,pattern):''}
       <div class="between"><h2>Result</h2><small>${a.outputs.length>1?'Mastery '+mastery+' / 5 · ':''}${s.counts[pattern]} crafted</small></div>
-      ${output}<small>Repeats until materials run out.</small>
+      ${output}
+      ${a.related?'<button class="wide" data-pattern="'+a.related+'">'+(a.cutting?'View matching jewellery':'View stone recipe')+'</button>':''}
+      <small>Repeats until materials run out.</small>
       <div class="between"><button data-page="mining">Mining</button><button data-page="city">Highmere</button></div>
       </div></section></div>`
-  el('forgeList').scrollTop=top
-  el('forgeList').scrollLeft=left
+  el(listId).scrollTop=top
+  el(listId).scrollLeft=left
+}
+
+function cutNote(s,d,id){
+  const n=s.counts[id],{expert,step,expertStep}=d.jewels
+  const period=n>=expert?expertStep:step
+  return `<div class="cutMaster"><div class="between"><b>${n>=expert?'Expert':'Apprentice'} · ${n} cuts</b><small>Bonus stone in ${period-n%period}</small></div>
+    <progress max="${period}" value="${n%period}" aria-label="Bonus stone progress"></progress>
+    <small>+1 stone every ${period} cuts${n<expert?' · Every '+expertStep+' after '+expert:''}</small></div>`
 }
 
 
@@ -2265,7 +2368,7 @@ function trainingAction(s,d,key,verb,id){
 
 
 const SAVE_KEY='ithra.wayfinding'
-const VERSION=26
+const VERSION=27
 function emptyTable(source) {
   return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
@@ -2378,7 +2481,8 @@ const migrations={
     return {...old,version:24,reserves,loadouts}
   },
   24: old=>({...old,version:25}),
-  25: old=>({...old,version:26,spentMarks:{}})
+  25: old=>({...old,version:26,spentMarks:{}}),
+  26: old=>({...old,version:27,xp:{jewels:0,...old.xp}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -2507,6 +2611,7 @@ function restore(raw,data) {
   }
   if(data.skills.fishing)guard(clean.xp.fishing<=curve[data.skills.fishing.cap])
   if(data.cooking)guard(clean.xp.cooking<=curve[data.skills.cooking.cap])
+  guard(clean.xp.jewels<=curve[data.skills.jewels.cap])
   guard(clean.xp.smithing<=curve[data.skills.smithing.cap])
   guard(clean.xp.mining<=curve[data.skills.mining.cap] && clean.items.pebble<=1)
   guard(level(clean.xp.mining)>=data.mining.picks[clean.pick].level)
@@ -3570,6 +3675,7 @@ function updateTimer(s,data) {
   }
   const period=a?.skill==='mining'?miningPeriod(a,s,data):a?duration(a):1
   if(a?.skill==='cooking'&&!el('cooking').hidden&&el('cookFill')?.dataset.recipe===s.active)timerFill(el('cookFill'),s.elapsed,period,true)
+  if(a?.skill==='jewels' && !el('jewels').hidden && el('jewelFill')?.dataset.recipe===s.active)timerFill(el('jewelFill'),s.elapsed,period,true)
   if(a?.skill==='smithing' && !el('smithing').hidden && el('smithFill')?.dataset.recipe===s.active)timerFill(el('smithFill'),s.elapsed,period,true)
   if(a?.skill==='fishing'&&!el('fishing').hidden&&el('fishFill')?.dataset.shoal===s.active)timerFill(el('fishFill'),s.elapsed,period,true)
   if(a?.skill==='mining' && !el('mining').hidden && el('mineFill')?.dataset.veinId===s.active)timerFill(el('mineFill'),s.elapsed,period,true)
@@ -3664,7 +3770,7 @@ function navigation(data){
     <button data-page="dungeons">${icon('ui-dungeons',27)} Dungeons</button>
     ${skill('wayfinding','home','levelNav')}
     <h3>Professions</h3>
-    ${skill('mining','mining','mineNav')}${skill('fishing','fishing','fishNav')}${skill('cooking','cooking','cookNav')}${skill('smithing','smithing','smithNav')}
+    ${skill('mining','mining','mineNav')}${skill('fishing','fishing','fishNav')}${skill('cooking','cooking','cookNav')}${skill('smithing','smithing','smithNav')}${skill('jewels','jewels','jewelNav')}
     <h3>Highmere</h3>
     <button data-page="city" data-stall="training">${icon('ui-adventuring',27)} Training Quarter</button>
     <button data-page="city" data-stall="quests">${icon('ui-quest',27)} Quests <small id="questBadge"></small></button>
@@ -4237,6 +4343,7 @@ function drawKitchen(s,d,visible){
       ${inputs}
       <div class="track" role="progressbar" aria-label="Cooking progress" aria-valuenow="0"><i id="cookFill" data-recipe="${dish}"></i></div>
       <button class="wide ${running?'stop':'primary'}" data-route="${dish}" ${!running&&(rank<a.level||!limit)?'disabled':''}>${running?'Pause cooking':rank<a.level?'Requires Cooking '+a.level:missing?'Recipe locked':!limit?'Missing ingredients':a.name}</button>
+      <button class="wide" data-plan-batch="${dish}">Plan batch</button>
       <div class="between"><b>Mastery ${bonus/d.cooking.extra} / 5</b><small>${next?s.counts[dish]+' / '+next+' batches':'Max mastery'} · ${bonus}% extra serving</small></div>
       <div class="between"><h2>Servings ×${s.items[dish]}</h2><button data-food="${dish}" ${s.food===dish||!s.items[dish]?'disabled':''}>${s.food===dish?'Equipped':'Equip meal'}</button></div>
       <small>${meal.description}</small>
@@ -4297,7 +4404,7 @@ let hourly=false,rawSave=null,historyRows=[],page='home',dirty=true
 let lastSkill='hunts'
 function hudSkillKey(){
   if(page==='dungeons'||page==='hunts'&&data.actions[state.active]?.region&&state.running)return 'wayfinding'
-  return {cooking:'cooking',fishing:'fishing',smithing:'smithing',mining:'mining',hunts:'adventuring',home:'wayfinding'}[lastSkill]
+  return {jewels:'jewels',cooking:'cooking',fishing:'fishing',smithing:'smithing',mining:'mining',hunts:'adventuring',home:'wayfinding'}[lastSkill]
 }
 let pendingGain=null
 // Level changes rebuild the scene. Show the reward only after the new nodes exist.
@@ -4318,7 +4425,7 @@ function render() {
   questBadge(state,data)
   if(page==='dungeons')el('dungeons').innerHTML='<div class="skillHead"><h1>Dungeons</h1></div>'+dungeonCards(state,data)
   drawKitchen(state,data,page==='cooking')
-  drawForge(state,data,page==='smithing')
+  drawForge(state,data,page)
   drawFishing(state,data,page==='fishing')
   drawMine(state,data,page==='mining')
   drawHud(state,data,hudSkillKey())
@@ -4346,14 +4453,14 @@ function menu(open) {
 function go(next,stall) {
   if(next==='back') next=lastSkill
   if(next==='cooking')openKitchen(state,data)
-  if(next==='smithing')openForge(state,data)
+  if(next==='smithing'||next==='jewels')openForge(state,data,next)
   if(next==='fishing')openFishing(state,data)
   if(next==='mining')openMine(state,data)
-  if(next==='cooking'||next==='fishing'||next==='smithing'||next==='mining'||next==='home'||next==='hunts') lastSkill=next
+  if(next==='jewels'||next==='cooking'||next==='fishing'||next==='smithing'||next==='mining'||next==='home'||next==='hunts') lastSkill=next
   page=next
   document.body.dataset.page=page
   menu(false)
-  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city','cooking','fishing','mining','smithing','dungeons']) el(key).hidden=key!==page
+  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city','cooking','fishing','mining','smithing','jewels','dungeons']) el(key).hidden=key!==page
   for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page)
   if(page==='city')openCity(data,stall)
   if(page==='settings') settings(state)
@@ -4533,6 +4640,7 @@ async function command(name) {
   if(name==='meals')return mealPicker(state,data)
   if(name==='guide'&&page==='cooking')return modal('Cooking guide','<p>Catch fish or hunt wolves, boars, bears and lizards. Each recipe repeats until supplies run out. Mastery adds a chance for a second serving.</p><p>Equip a dish for manual and automatic eating. Trail rations take over when meals run out. Well Fed adds damage to successful hits for two minutes of combat. Another buff meal replaces the bonus and refreshes the timer. Defeat clears it.</p><p>Check Specials for recipes from Mira, the Trading Post and Red Jack.</p>')
   if(name==='guide'&&page==='fishing')return modal('Fishing guide','<p>Pick a species and cast your line. Each cast catches one fish, even offline. Master each species at 25, 100, 250, 500 and 1,000 casts for a better chance at a second fish.</p><p>Pack fish into trail rations for combat or sell them and any moon pearls at Highmere’s Trading Post. Previewing a different fish leaves your current activity running.</p>')
+  if(name==='guide'&&page==='jewels')return modal('Jewelcrafting','<p>Cut ore into stones, then combine stones and smelted bars under Jewellery. Start with copper. Choose Plan batch to queue the mining, cutting and smelting for a Dawn Band.</p><p>Each vein has its own cutting mastery. Every tenth cut yields an extra stone. After 50 cuts, every fifth cut yields an extra. Mining can uncover emeralds and rubies. Fishing can yield Moon pearls. Use them in Rare gems.</p><p>Jewellery is shared. Each wearer needs the listed Combat level.</p>')
   if(name==='guide'&&page==='smithing')return modal('Blacksmithing guide','<p>Gather ore through Mining. The Trading Post buys your ore. Smelt two ore into a bar. Combine one copper and one tin bar for bronze. Each craft spends materials only when complete.</p><p>Equipment quality improves after 10, 30, 75, 150 and 300 crafts of that recipe. Special plans from Rimefang, Brasshide and Varrok unlock permanent recipes with fixed quality.</p><p>Find fox brushes and bear hides in Briarwood Vale, and barbs and scales in Redstone Reach.</p>')
   if(name==='guide'&&lastSkill==='mining'&&page==='mining')return modal('Mining guide','<p>Preview a vein and press Mine to switch activities. Each swing gives ore and Mining XP. Reach level 60 to unlock Dragonstone.</p><p>Master each vein at 25, 100, 250, 500 and 1,000 swings. Each rank adds 5% double ore. Gems and Pebble roll separately from double ore, even offline.</p><p>Sell ore and gems at the Trading Post. Upgrade your permanent pickaxe at Ember & Anvil.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='guide'&&page==='city')return modal(data.city.name+' market','<p>Open Quests to meet both keepers. Talk to them to accept a quest and return for your reward. Only actions after acceptance count, including offline progress. Finish The Last Cart Home to start either road. Region seals count all past hunts as well as story chapters. Claim each seal once in World Zones.</p><p>Choose the smith for equipment or the trading post for materials. Select Buy or Sell, set a quantity and choose an item. Max uses your available coins or bag count. Rare and higher sales and bulk trades always ask for confirmation. Hunting and training continue while you shop.</p><button class="primary wide" data-close>Got it</button>')
@@ -4625,7 +4733,7 @@ document.addEventListener('click',event=>{
     go(skill)
     if(skill==='mining')selectVein(id)
     if(skill==='fishing')openFishing(state,data,id)
-    if(skill==='smithing')selectPattern(id)
+    if(skill==='smithing'||skill==='jewels')selectPattern(id)
     return render()
   }
   if(b.dataset.local){

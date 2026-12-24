@@ -29,18 +29,18 @@
 @media(max-width:720px){.mineLayout{display:flex;flex-direction:column;gap:10px}.mineLayout section{width:100%}.veins{display:flex;overflow:auto}.veins button{flex:none;min-height:55px}.veins img{width:34px;height:34px}.mineTitle,.mineInfo{padding:10px}.mineLayout h2{font-size:18px}.mineInfo{font-size:14px}.mineInfo .between{flex-wrap:wrap}.mineScene{max-height:180px;width:100%}}
 .mineScene .mole img{left:73%;height:23%;bottom:18%}
 @media(min-width:1111px){.pages>div:first-child{grid-row:span 2}.pages>div:first-child .records{max-height:76vh;overflow:auto}.pages>div:last-child{grid-column:2/-1}}
-#smithing{margin-left:var(--rail);padding:clamp(12px,3vh,36px) 2vw}
+:is(#smithing,#jewels){margin-left:var(--rail);padding:clamp(12px,3vh,36px) 2vw}
 .forgeTabs{display:flex;gap:4px;padding:0 10px 12px}
 .forgeTabs button{flex:1;padding:8px 3px;font-size:clamp(13px,1vw,16px)}
 .forgeTabs [aria-pressed=true]{color:var(--gold);border-color:var(--gold);background:#94633744}
-#forgeList{max-height:61vh;overflow:auto}
-#forgeList button>span{flex:1}
+:is(#forgeList,#jewelList){max-height:61vh;overflow:auto}
+:is(#forgeList,#jewelList) button>span{flex:1}
 .anvilScene{text-align:center;background:radial-gradient(ellipse at bottom,#aa561862,transparent 75%),var(--box);padding:14px;border-bottom:1px solid var(--trim)}
 .anvilScene h2{margin:4px auto}
-#smithFill{width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(#ffdb74,#d56516)}
-#smithing .short{color:var(--red)}
-#smithing svg{flex-shrink:0}
-#smithing .mineInfo .between{flex-wrap:wrap}
+:is(#smithFill,#jewelFill){width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(#ffdb74,#d56516)}
+:is(#smithing,#jewels) .short{color:var(--red)}
+:is(#smithing,#jewels) svg{flex-shrink:0}
+:is(#smithing,#jewels) .mineInfo .between{flex-wrap:wrap}
 .anvilScene>svg{margin:0 auto}
 #fishing{margin-left:var(--rail);padding:clamp(12px,3vh,36px) 2vw}
 #waters{max-height:68vh;overflow:auto;scrollbar-color:var(--trim) var(--box)}
@@ -67,3 +67,8 @@
 .mealChoices small{display:block;color:var(--dim)}
 .mealChoices button[aria-pressed=true]{border-color:var(--gold);color:var(--gold)}
 #rationCount{overflow-wrap:anywhere;white-space:normal}
+#jewels .backdrop{filter:hue-rotate(151deg) saturate(.75)}
+#jewels .anvilScene>svg{filter:drop-shadow(0 3px 6px #041e24)}
+#jewelFill{background:linear-gradient(#a3ffec,#209b99)}
+.cutMaster{padding:10px 12px;border:1px solid #80d5ce44;border-radius:12px;background:#07514b33}
+.cutMaster progress{width:100%;height:10px;accent-color:var(--teal)}

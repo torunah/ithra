@@ -1,7 +1,7 @@
-import { returnGear,validOrder,saleOffer,protectedItem } from '../systems/organizer.js'
-import { missingClear,level,craftLimit } from '../core/formulas.js'
+import { planBatch,returnGear,validOrder,saleOffer,protectedItem } from '../systems/organizer.js'
+import { duration,miningPeriod,missingClear,level,craftLimit } from '../core/formulas.js'
 import { standing } from '../systems/world.js'
-import { el,icon,modal,toast,coins,fmt } from './common.js'
+import { timeText,el,icon,modal,toast,coins,fmt } from './common.js'
 
 const tabText=name=>name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 let tabIndex=-1,offer,queueSkill='mining',queueChoice
@@ -104,7 +104,9 @@ export function toolClick(b,s,d,game,commit){
   const x=b.dataset
   const close=()=>el('dialog').close()
   const changed=()=>{commit();return true}
-  if(x.orders){
+  if(x.planBatch||x.appendBatch){
+    batchPreview(s,d,x.planBatch||x.appendBatch,Number(x.amount||1),!!x.appendBatch,commit)
+  }else if(x.orders){
     if(s.active){queueSkill=d.actions[s.active].skill;queueChoice=s.active}
     queueWindow(s,d)
   }else if(x.enqueue||x.earlier||x.unqueue||x.runOrders){
@@ -164,4 +166,45 @@ export function toolClick(b,s,d,game,commit){
     return changed()
   }else return false
   return true
+}
+
+function batchPreview(s,d,id,n,append,commit){
+  const plan=planBatch(s,d,id,n)
+  if(!plan)return
+  const {steps,missing}=plan
+  const issues=Object.entries(missing).map(([k,count])=>{
+    const hint=d.mining.finds[k]?'Mining':k==='riverPearl'?'Fishing':Object.values(d.actions).find(a=>a.foe&&a.items[k])?.foe.name
+    return 'Need '+count+' × '+d.items[k].name+(hint?' · '+hint:'')
+  })
+  for(const step of steps){
+    const a=d.actions[step.id]
+    if(!validOrder(d,step.id,step.left))issues.push('Choose a smaller batch.')
+    if(level(s.xp[a.skill])<a.level)issues.push(d.skills[a.skill].name+' '+a.level+' required')
+    if(a.plan&&!s.items[a.plan])issues.push('Need '+d.items[a.plan].name)
+    if(a.quest&&s.quests[a.quest]!=='done')issues.push(a.source)
+    if(a.province&&standing(s,d,a.province).rank<2)issues.push('Trusted standing required')
+  }
+  if(steps.length+s.queue.length>30)issues.push('Queue full · 30 steps maximum')
+  if(append&&!issues.length){
+    s.queue.push(...steps)
+    queueSkill=d.actions[id].skill
+    queueChoice=id
+    commit()
+    return queueWindow(s,d)
+  }
+  const total=steps.reduce((ms,{id,left})=>{
+    const a=d.actions[id]
+    return ms+left*(a.skill==='mining'?miningPeriod(a,s,d):duration(a))
+  },0)
+  const choices=[1,5,10,50,100].map(count=>`<button data-plan-batch="${id}" data-amount="${count}" aria-pressed="${n===count}">×${count}</button>`).join('')
+  const rows=steps.map(({id,left},i)=>{
+    const a=d.actions[id]
+    return `<div class="orderRow"><span>${i+1}</span><div><b>${a.name}</b><small>${d.skills[a.skill].name}</small></div><b>×${left}</b></div>`
+  }).join('')
+  modal('Plan batch',`<p>${d.actions[id].name} · Choose how many times to craft.</p>
+    <div class="folioTabs">${choices}</div><div class="orderList">${rows}</div>
+    <b>Estimated time · ${timeText(Math.ceil(total/1000)*1000)}</b>
+    <p>Uses your current bag. Bonus yields are extra. Leave room for intermediate materials.${s.queue.length?' Earlier queue steps may change your supplies.':''}</p>
+    ${[...new Set(issues)].map(issue=>'<p class="minus">'+issue+'</p>').join('')}
+    <button class="primary wide" data-append-batch="${id}" data-amount="${n}" ${issues.length?'disabled':''}>Add ${steps.length} ${steps.length===1?'step':'steps'} to queue</button>`)
 }
