@@ -33,7 +33,7 @@ function regionalWork(s,d,key,p){
     <small>Adventuring Lv. ${a.level} · +${a.xp} XP · ${duration(a)/1000}s</small></div></div>
     <button class="wide ${running?'stop':'primary'}" data-route="${p.gather}" ${locked?'disabled':''}>${running?'Pause gathering':locked?'Requires Adventuring '+a.level:a.name}</button>
     <small>${s.counts[p.gather]} trips · ${s.tracks[key]===-1?'Rare tracks found! Open Explore.':'Each trip can uncover rare tracks.'}</small>
-    <div class="regionalLinks">${[p.mine,p.fish,...d.alchemy.herbs[key]].map(id=>`<button data-resource="${id}">${icon(d.actions[id].icon,24)} ${d.actions[id].name} · Lv. ${d.actions[id].level}</button>`).join('')}</div>
+    <div class="regionalLinks">${[p.mine,p.fish,...d.alchemy.herbs[key],...Object.values(d.timber||{}).filter(t=>t.zone===key).map(t=>t.log)].map(id=>`<button data-resource="${id}">${icon(d.actions[id].icon,24)} ${d.actions[id].name} · Lv. ${d.actions[id].level}</button>`).join('')}</div>
     <h3>Local smithing</h3><div class="localTalk">${icon(r.icon,38)}<div><b class="tier3">${p.ring}</b><small>12 × ${p.material} · 2 × ${d.items[p.metal].name}</small></div></div>
     <button class="wide" data-resource="${p.ringId}">View recipe · Blacksmithing ${r.level}</button></div>`
 }

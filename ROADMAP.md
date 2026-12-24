@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 52 • Woodcutting & Carpentry
+
+Thirteen trees, thirteen planks and twenty-one class items connect nine professions. Next, consider crafting orders and profession guilds.
+
 ## Update 51 • Profession mastery
 
 All seven professions now support lifetime stars and automatic passives. Consider Woodcutting and Carpentry next. Account roles and server-side authorization remain pre-release work.

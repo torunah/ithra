@@ -268,7 +268,7 @@ export function miningDrops(s,data,count,items){
 export function craftLimit(s,a,id=s.active){
   if(a.quest&&s.quests[a.quest]!=='done'||a.plan&&!s.items[a.plan])return 0
   const stock=Math.min(...Object.entries(a.inputs).map(([id,n])=>Math.floor(s.items[id]/n)))
-  const step=['smithing','jewels'].includes(a.skill)&&toolInterval(s,a.skill)
+  const step=['smithing','jewels','carpentry'].includes(a.skill)&&toolInterval(s,a.skill)
   // Even a preserved craft needs a full set on hand to start.
   return stock&&step?stock+Math.floor((stock-1+(s.counts[id]||0)%step)/(step-1)):stock
 }
@@ -440,7 +440,7 @@ export function toolExtras(s,key,done,n){
   return step?Math.floor((done%step+n)/step):0
 }
 export function paidCrafts(s,a,id,count,offset=0){
-  if(!['smithing','jewels'].includes(a.skill))return count
+  if(!['smithing','jewels','carpentry'].includes(a.skill))return count
   return count-toolExtras(s,a.skill,(s.counts[id]||0)+offset,count)
 }
 export function toolOffer(s,d,key){

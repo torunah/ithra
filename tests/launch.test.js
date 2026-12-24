@@ -18,6 +18,7 @@ import '../dist/data/cooking.js'
 import '../dist/data/world.js'
 import '../dist/data/alchemy.js'
 import '../dist/data/jewels.js'
+import '../dist/data/timber.js'
 import '../dist/data/equipment.js'
 import '../dist/data/patches.js'
 import { fresh,SAVE_KEY, decodeSave, encodeSave } from '../dist/js/core/save.js'
@@ -52,7 +53,7 @@ for(const mode of ['file','modules']){
     const {mock,element,click,run,handlers,read}=page()
     if(mode==='file'){
       const context=vm.createContext(mock)
-      for(const src of ['data/skills.js','data/classes.js','data/items.js','data/monsters.js','data/zones.js','data/actions.js','data/mining.js','data/recipes.js','data/dungeons.js','data/fishing.js','data/quests.js','data/cooking.js','data/world.js','data/alchemy.js','data/jewels.js','data/equipment.js','data/patches.js','js/local.js']){
+      for(const src of ['data/skills.js','data/classes.js','data/items.js','data/monsters.js','data/zones.js','data/actions.js','data/mining.js','data/recipes.js','data/dungeons.js','data/fishing.js','data/quests.js','data/cooking.js','data/world.js','data/alchemy.js','data/jewels.js','data/timber.js','data/equipment.js','data/patches.js','js/local.js']){
         vm.runInContext(fs.readFileSync('dist/'+src,'utf8'),context)
       }
     }else{
@@ -1177,7 +1178,7 @@ test('admin refuses stale tabs and unavailable backup storage',()=>{
   assert.equal(read().items.copperOre,0)
 })
 
-for(const width of [375,1440])test('profession mastery previews all seven skills without interrupting work at '+width,()=>{
+for(const width of [375,1440])test('profession mastery previews all professions without interrupting work at '+width,()=>{
   const {mock,element,click,run,read,handlers}=page('ranger','marksman')
   mock.window.innerWidth=width
   vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
@@ -1197,4 +1198,32 @@ for(const width of [375,1440])test('profession mastery previews all seven skills
   handlers.pagehide()
   assert.equal(read().active,'copperOre')
   assert.equal(read().running,true)
+})
+
+for(const width of [375,1440])test('timber previews and queued Ash Longbow at '+width,()=>{
+  const {mock,element,click,run,read,handlers}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'woodcutting'})
+  assert.match(element('woodcutting').innerHTML,/Millstream Bank/)
+  const sprites=new Set()
+  for(const wood of Object.values(mock.IthraData.timber)){
+    click({resource:wood.log})
+    const html=element('woodcutting').innerHTML
+    assert.ok(html.includes('data-resource="'+wood.board+'"'))
+    sprites.add(html.match(/<svg width="100".*?<\/svg>/)[0])
+  }
+  assert.equal(sprites.size,13)
+  click({resource:'board_ash'})
+  assert.match(element('carpentry').innerHTML,/Ash Longbow/)
+  click({resource:'bow_ash'})
+  click({planBatch:'bow_ash'})
+  assert.match(element('dialog').innerHTML,/Chop Ash/)
+  click({appendBatch:'bow_ash',amount:'1'})
+  assert.deepEqual(read().queue.map(x=>x.left),[6,3,1])
+  click({runOrders:'yes'})
+  run(30000)
+  handlers.pagehide()
+  assert.equal(read().items.bow_ash,1)
+  assert.equal(read().queue.length,0)
 })

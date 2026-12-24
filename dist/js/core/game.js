@@ -209,7 +209,7 @@ export function createGame(state,data,bus) {
     if(key==='herbalism')pay.items[state.active]=apothecaryYield(data,state.counts[state.active],count)
     if(key==='fishing')fishingDrops(state,data,count,pay.items)
     if(key==='mining')miningDrops(state,data,count,pay.items)
-    if(['mining','herbalism','alchemy','cooking'].includes(key)){
+    if(['mining','herbalism','alchemy','cooking','woodcutting'].includes(key)){
       const output=action.outputs?.[0]||state.active
       pay.items[output]+=toolExtras(state,key,state.counts[state.active],count)
     }

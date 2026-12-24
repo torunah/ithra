@@ -15,6 +15,7 @@ import '../dist/data/cooking.js'
 import '../dist/data/world.js'
 import '../dist/data/alchemy.js'
 import '../dist/data/jewels.js'
+import '../dist/data/timber.js'
 import '../dist/data/equipment.js'
 import '../dist/data/patches.js'
 import { fresh,restore } from '../dist/js/core/save.js'
@@ -85,7 +86,7 @@ for(const key of Object.keys(d.tools)){
     t.savedAt=s.savedAt
     assert.deepEqual(s,t)
     if(key==='fishing')assert.ok(s.items.lanternfin)
-    if(['smithing','jewels'].includes(key)){
+    if(['smithing','jewels','carpentry'].includes(key)){
       assert.equal(s.counts[id],111)
       for(const [item,n] of Object.entries(a.inputs))assert.equal(report.used[item],100*n)
     }

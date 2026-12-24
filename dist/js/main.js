@@ -36,6 +36,7 @@ import { questAction,claimRegion,newlyReady } from './systems/quests.js'
 import { questBadge } from './ui/quests.js'
 import { openFishing,drawFishing } from './ui/fishing.js'
 import { packFish } from './core/formulas.js'
+import { openTimber,drawTimber } from './ui/timber.js'
 import { openBench,drawBench,potionPicker } from './ui/apothecary.js'
 import { openKitchen,drawKitchen,mealPicker } from './ui/cooking.js'
 const data=globalThis.IthraData
@@ -55,7 +56,7 @@ let lastSkill='hunts'
 function hudSkillKey(){
   if(page==='guild')return discipline
   if(page==='dungeons'||page==='hunts'&&data.actions[state.active]?.region&&state.running)return 'wayfinding'
-  return {alchemy:'alchemy',herbalism:'herbalism',jewels:'jewels',cooking:'cooking',fishing:'fishing',smithing:'smithing',mining:'mining',hunts:'adventuring',home:'wayfinding'}[lastSkill]
+  return {hunts:'adventuring',home:'wayfinding'}[lastSkill]||lastSkill
 }
 let pendingGain=null
 // Level changes rebuild the scene. Show the reward only after the new nodes exist.
@@ -78,6 +79,7 @@ function render() {
   questBadge(state,data)
   if(page==='dungeons')el('dungeons').innerHTML='<div class="skillHead"><h1>Dungeons</h1></div>'+dungeonCards(state,data)
   drawKitchen(state,data,page==='cooking')
+  drawTimber(state,data,page)
   drawBench(state,data,page)
   drawForge(state,data,page)
   drawFishing(state,data,page==='fishing')
@@ -106,16 +108,17 @@ function menu(open) {
 }
 function go(next,stall,selection) {
   if(next==='back') next=lastSkill
+  if(next==='woodcutting'||next==='carpentry')openTimber(state,data,next,selection)
   if(next==='alchemy'||next==='herbalism')openBench(state,data,next,selection)
   if(next==='cooking')openKitchen(state,data,selection)
   if(next==='smithing'||next==='jewels')openForge(state,data,next)
   if(next==='fishing')openFishing(state,data,selection)
   if(next==='mining')openMine(state,data)
-  if(next==='alchemy'||next==='herbalism'||next==='jewels'||next==='cooking'||next==='fishing'||next==='smithing'||next==='mining'||next==='home'||next==='hunts') lastSkill=next
+  if(data.tools[next]||next==='home'||next==='hunts') lastSkill=next
   page=next
   document.body.dataset.page=page
   menu(false)
-  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city','cooking','fishing','mining','smithing','jewels','alchemy','herbalism','dungeons','workshop','guild']) el(key).hidden=key!==page
+  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city',...Object.keys(data.tools),'dungeons','workshop','guild']) el(key).hidden=key!==page
   for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page&&(!b.dataset.stall||b.dataset.stall===(stall||'training')))
   if(page==='city')openCity(data,stall)
   if(page==='settings') settings(state)
@@ -166,7 +169,7 @@ function load(next) {
   game=createGame(state,data,bus)
   selectMap(false)
   if(data.actions[state.active]?.region){selectMap(true,data.actions[state.active].region,'work');go('hunts')}
-  else go(data.actions[state.active]?.skill==='herbalism'?'herbalism':data.actions[state.active]?.skill==='fishing'?'fishing':data.actions[state.active]?.inputs?data.actions[state.active].skill:data.actions[state.active]?.skill==='mining'?'mining':state.active&&!data.actions[state.active].foe&&state.zone?'home':'hunts')
+  else go(data.tools[data.actions[state.active]?.skill]?data.actions[state.active].skill:state.active&&!data.actions[state.active].foe&&state.zone?'home':'hunts')
   if(!state.role)go('classes')
   resume(Date.now())
 }
@@ -352,6 +355,7 @@ async function command(name) {
   if(name==='guide'&&page==='cooking')return modal('Cooking guide','<p>Catch fish or hunt wolves, boars, bears and lizards. Each recipe repeats until supplies run out. Mastery adds a chance for a second serving.</p><p>Equip a dish for manual and automatic eating. Trail rations take over when meals run out. Well Fed adds damage to successful hits for two minutes of combat. Another buff meal replaces the bonus and refreshes the timer. Defeat clears it.</p><p>Check Specials for recipes from Mira, the Trading Post and Red Jack.</p>')
   if(name==='guide'&&page==='fishing')return modal('Fishing guide','<p>Pick a species and cast your line. Each cast catches one fish, even offline. Master each species at 25, 100, 250, 500 and 1,000 casts for a better chance at a second fish.</p><p>Pack fish into trail rations for combat or sell them and any moon pearls at Highmere’s Trading Post. Previewing a different fish leaves your current activity running.</p>')
   if(name==='guide'&&page==='guild')return modal('Profession mastery','<p>Repeat an activity to earn up to five stars. Try different activities to raise the total for that profession. Each passive starts on the next action. Bonuses also work on queued jobs and offline.</p>')
+  if(name==='guide'&&['woodcutting','carpentry'].includes(page))return modal('Woodcutting & Carpentry','<p>Chop six Ash logs in Briarwood Vale and saw them into three planks. Use those planks for a longbow, staff or bulwark. Select Plan batch on the finished item to queue the steps.</p><p>Later designs combine two woods with a metal bar or cut stone. Select any ingredient to see its source. Axes give extra logs and handsaws preserve inputs.</p>')
   if(name==='guide'&&page==='jewels')return modal('Jewelcrafting','<p>Cut ore into stones, then combine stones and smelted bars under Jewellery. Start with copper. Choose Plan batch to queue the mining, cutting and smelting for a Dawn Band.</p><p>Each vein has its own cutting mastery. Every tenth cut yields an extra stone. After 50 cuts, every fifth cut yields an extra. Mining can uncover emeralds and rubies. Fishing can yield Moon pearls. Use them in Rare gems.</p><p>Jewellery is shared. Each wearer needs the listed Combat level.</p>')
   if(name==='guide'&&page==='smithing')return modal('Blacksmithing guide','<p>Gather ore through Mining. The Trading Post buys your ore. Smelt two ore into a bar. Combine one copper and one tin bar for bronze. Each craft spends materials only when complete.</p><p>Equipment quality improves after 10, 30, 75, 150 and 300 crafts of that recipe. Special plans from Rimefang, Brasshide and Varrok unlock permanent recipes with fixed quality.</p><p>Find fox brushes and bear hides in Briarwood Vale, and barbs and scales in Redstone Reach.</p>')
   if(name==='guide'&&lastSkill==='mining'&&page==='mining')return modal('Mining guide','<p>Preview a vein and press Mine to switch activities. Each swing gives ore and Mining XP. Reach level 60 to unlock Dragonstone.</p><p>Master each vein at 25, 100, 250, 500 and 1,000 swings. Each rank adds 5% double ore. Gems and Pebble roll separately from double ore, even offline.</p><p>Sell ore and gems at the Trading Post. Upgrade your permanent pickaxe at Ember & Anvil.</p><button class="primary wide" data-close>Got it</button>')
@@ -414,7 +418,7 @@ document.addEventListener('click',event=>{
   }
   if(b.id==='follow'){
     selectMap(false)
-    return go(data.actions[state.active]?.skill==='herbalism'?'herbalism':data.actions[state.active]?.skill==='fishing'?'fishing':data.actions[state.active]?.inputs?data.actions[state.active].skill:data.actions[state.active]?.skill==='mining'?'mining':state.active&&!data.actions[state.active].foe?'home':'hunts')
+    return go(data.tools[data.actions[state.active]?.skill]?data.actions[state.active].skill:state.active&&!data.actions[state.active].foe?'home':'hunts')
   }
   if(b.dataset.pane){document.body.dataset.battlePane=b.dataset.pane;return}
   if(b.id==='zones'||b.id==='quickMap'){selectMap(true,data.actions[state.active]?.region);return go('hunts')}

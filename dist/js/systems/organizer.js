@@ -110,7 +110,7 @@ export function planBatch(s,d,recipe,amount){
   for(const [id,a] of Object.entries(d.actions)){
     if(a.province||a.region)continue
     if(a.outputs?.length===1)sources[a.outputs[0]]=id
-    if(['mining','fishing','herbalism'].includes(a.skill)&&a.items[id]===1)sources[id]=id
+    if(['mining','fishing','herbalism','woodcutting'].includes(a.skill)&&a.items[id]===1)sources[id]=id
   }
   function produce(id,left){
     const a=d.actions[id]
@@ -129,7 +129,7 @@ export function planBatch(s,d,recipe,amount){
         if(d.tools[skill]){
           // Only count guaranteed output. Random double rolls are a surplus.
           const output=n=>n+professionPay(projected,d,source,n).extra+
-            (['mining','herbalism','alchemy','cooking'].includes(skill)?toolExtras(s,skill,done,n):0)
+            (['mining','herbalism','alchemy','cooking','woodcutting'].includes(skill)?toolExtras(s,skill,done,n):0)
           const done=s.counts[source]+(planned[source]||0)
           let lo=1
           while(lo<amount){

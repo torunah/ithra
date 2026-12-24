@@ -47,7 +47,7 @@
     alchemy:['Retort','Starwell','extra potion','herb_vale1'],
     jewels:['Loupe','Prism Eye','inputs saved','copperOre']
   }
-  for(const [key,[type,legend,effect,material]] of Object.entries(jobs)){
+  d.registerTool=(key,[type,legend,effect,material])=>{
     const tiers=['Worn','Copper','Iron','Steel','Mithril','Adamant','Dragonstone',legend].map((name,i)=>({
       name,level:[1,5,15,25,35,45,55,60][i],speed:[0,3,6,9,13,17,22,28][i],
       price:[0,250,1200][i]||0
@@ -73,4 +73,5 @@
       {name:'III · Awaken '+legend,zone:'moonfall',marks:5,inputs:{...tiers[7].inputs,cut_dragonstone:10}}
     ]}
   }
+  for(const [key,job] of Object.entries(jobs))d.registerTool(key,job)
 }

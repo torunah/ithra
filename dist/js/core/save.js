@@ -7,7 +7,7 @@ import { newHunt,encounterSize } from '../systems/combat.js'
 import { workPeriod,missingClear,gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
 
 export const SAVE_KEY='ithra.wayfinding'
-export const VERSION=29
+export const VERSION=30
 function emptyTable(source) {
   return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
@@ -123,7 +123,8 @@ const migrations={
   25: old=>({...old,version:26,spentMarks:{}}),
   26: old=>({...old,version:27,xp:{jewels:0,...old.xp}}),
   27: old=>({...old,version:28,flasks:{}}),
-  28: old=>({...old,version:29,tools:{},trials:{}})
+  28: old=>({...old,version:29,tools:{},trials:{}}),
+  29: (old,d)=>({...old,version:30,xp:{...Object.fromEntries(Object.keys(d.skills).map(k=>[k,0])),...old.xp}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -266,12 +267,7 @@ export function restore(raw,data) {
     if(item.recipe)guard(clean.items[id]<=1)
     if(item.starter)guard(clean.items[id]+(clean.overflow[id]||0)+Number(worn.has(id))<=1)
   }
-  if(data.skills.fishing)guard(clean.xp.fishing<=curve[data.skills.fishing.cap])
-  if(data.cooking)guard(clean.xp.cooking<=curve[data.skills.cooking.cap])
-  for(const skill of ['herbalism','alchemy'])guard(clean.xp[skill]<=curve[data.skills[skill].cap])
-  guard(clean.xp.jewels<=curve[data.skills.jewels.cap])
-  guard(clean.xp.smithing<=curve[data.skills.smithing.cap])
-  guard(clean.xp.mining<=curve[data.skills.mining.cap] && clean.items.pebble<=1)
+  for(const [key,skill] of Object.entries(data.skills))if(skill.cap)guard(clean.xp[key]<=curve[skill.cap])
   for(const [key,n] of Object.entries(clean.tools))guard(level(clean.xp[key])>=data.tools[key].tiers[n].level)
   guard(level(clean.xp.mining)>=data.mining.picks[clean.pick].level)
   if(action?.level)guard(level(clean.xp[action.skill],false,action.skill)>=action.level)

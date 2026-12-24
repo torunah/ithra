@@ -11,7 +11,7 @@ The runtime is entirely in dist. index.html loads data scripts in order into glo
 
 ## Persistence
 
-js/core/save.js stores version 29 at ithra.wayfinding. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
+js/core/save.js stores version 30 at ithra.wayfinding. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
 
 ## Assets and validation
 
@@ -55,4 +55,8 @@ F8 and Settings open the active browser save editor. This static game has no ser
 
 ## Profession mastery
 
-Save v29 remains unchanged. Activity stars and profession ranks derive from lifetime counts. Configure the thresholds in dist/data/skills.js. The formulas module resolves batches in segments ending at each new star. The completion earning the star uses the old rank. A rank replaces the previous passive and works alongside tools. Equipment bonuses pay commissions without touching item rolls. The batch planner uses guaranteed outputs only.
+Update 51 used the existing v29 schema. Activity stars and profession ranks derive from lifetime counts. Configure the thresholds in dist/data/skills.js. The formulas module resolves batches in segments ending at each new star. The completion earning the star uses the old rank. A rank replaces the previous passive and works alongside tools. Equipment bonuses pay commissions without touching item rolls. The batch planner uses guaranteed outputs only.
+
+## Timber professions
+
+Save v30 initializes missing skill XP and keeps previous counts, inventory, tools and queues. Load dist/data/timber.js after regional and crafting content but before equipment finalization. The gathering action ID matches the log stack, and every Carpentry action shares its output ID. Linked previews and batch planning use those stable IDs. Tree, log, plank and equipment sprites share the existing pixel tile renderer.

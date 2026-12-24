@@ -83,3 +83,13 @@
 #herbalismFill,#alchemyFill{width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(#b1ed89,#268163)}
 #alchemyFill{background:linear-gradient(#debfff,#8455c5)}
 @media(max-width:720px){.botanical h3{display:none}.botanical button{min-width:145px}}
+
+:is(#woodcutting,#carpentry){margin-left:var(--rail);padding:clamp(12px,3vh,36px) 2vw}
+:is(#woodcutting,#carpentry) .mineInfo .between{flex-wrap:wrap;gap:6px}
+:is(#woodcutting,#carpentry) .mineInfo b{display:flex;align-items:center;gap:6px}
+.timberScene,.mineLayout .timberScene h2{color:#fff3d4;text-align:center}
+.timberScene small{color:#f6faf8}
+.timberLinks{display:flex;flex-wrap:wrap;gap:6px}
+.timberLinks button{flex:auto}
+#woodcuttingFill,#carpentryFill{width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(#bce882,#268161)}
+#carpentryFill{background:linear-gradient(#ffdc89,#c17732)}

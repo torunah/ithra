@@ -30,7 +30,7 @@ export function updateTimer(s,data) {
   }
   const period=a?workPeriod(a,s,data):1
   if(a?.skill==='cooking'&&!el('cooking').hidden&&el('cookFill')?.dataset.recipe===s.active)timerFill(el('cookFill'),s.elapsed,period,true)
-  if((a?.skill==='herbalism'||a?.skill==='alchemy')&&!el(a.skill).hidden){
+  if((a?.skill==='herbalism'||a?.skill==='alchemy'||a?.skill==='woodcutting'||a?.skill==='carpentry')&&!el(a.skill).hidden){
     const fill=el(a.skill+'Fill')
     if(fill?.dataset.recipe===s.active)timerFill(fill,s.elapsed,period,true)
   }
