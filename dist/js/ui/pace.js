@@ -5,8 +5,12 @@ import { el,fmt,timeText,modal,icon } from './common.js'
 // Retain the last five active minutes per activity, excluding pauses and catch-up.
 export function paceTracker(){
   const samples=new Map(),session=new Map()
-  function record({id,ms,xp},d){
-    const key=d.actions[id].skill
+  function scoped(id,skill,role){
+    return skill==='adventuring'?role+'/'+id:id
+  }
+  function record({id,ms,xp},d,role){
+    const skillId=d.actions[id].skill,key=scoped(skillId,skillId,role)
+    id=scoped(id,skillId,role)
     if(!session.has(key))session.set(key,{time:0,total:0})
     const skill=session.get(key)
     skill.time+=ms
@@ -24,7 +28,7 @@ export function paceTracker(){
     if(node.hidden)return
     const key=a.skill,xp=s.xp[key],{rank,goal}=xpProgress(xp,s.options.virtual,key)
     const cap=!goal||rank>=d.skills[key].cap
-    const t=samples.get(s.active),points=a.foe?combatGain(a,xp):rewards(a).xp
+    const t=samples.get(scoped(s.active,key,s.role)),points=a.foe?combatGain(a,xp):rewards(a).xp
     const ms=a.foe?killPeriod(a,s.xp[key],attributes(s.equipped,d,s),s.size):key==='mining'?miningPeriod(a,s,d):duration(a)
     const live=t?.total>0&&t.time>0
     const rate=cap?0:live?t.total*3600000/Math.min(300000,t.time):points*3600000/ms
@@ -37,13 +41,13 @@ export function paceTracker(){
   }
   function report(s,d){
     const rows=Object.entries(d.skills).map(([key,skill])=>{
-      const t=session.get(key),xp=s.xp[key],{rank,goal}=xpProgress(xp,s.options.virtual,key)
+      const t=session.get(scoped(key,key,s.role)),xp=s.xp[key],{rank,goal}=xpProgress(xp,s.options.virtual,key)
       const rate=t?.time?t.total*3600000/t.time:0
       const next=!goal||rank>=skill.cap?'Max level':rate?'Lv. '+(rank+1)+' in '+timeText(Math.ceil((goal-xp)*3600/rate)*1000):'Waiting for XP'
       return `<div class="awayStep"><div class="between"><b>${icon(skill.icon,21)} ${skill.name} · ${rank}</b><b>${fmt(Math.round(rate),false)} XP/h</b></div>
         <small>+${fmt(t?.total||0,false)} XP · ${timeText(t?.time||0)} active · ${next}</small></div>`
     }).join('')
-    modal('Session rates','<p>Average per skill since loading this character, excluding pauses and offline time.</p>'+rows+'<p>The activity bar uses the last five active minutes of that action. ~ marks an estimate. * means the current supplies or step may run out before the next level.</p>')
+    modal('Session rates','<p>Combat rates follow the active hero. Profession and Adventuring rates are shared. Pauses and offline time are excluded.</p>'+rows+'<p>The activity bar uses the last five active minutes of that action. ~ marks an estimate. * means the current supplies or step may run out before the next level.</p>')
   }
   return {record,draw,report,reset:()=>{samples.clear();session.clear()}}
 }

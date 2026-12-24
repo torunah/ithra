@@ -8,7 +8,7 @@ export function navigation(data){
     const {name,icon:key}=data.skills[id]
     return `<button title="${name}" aria-label="${name}" data-page="${page}" class="navSkill" id="nav-${id}">${icon('ui-'+id,28)}<span class="navLabel">${name}</span><small id="${label}"></small><i id="xp-${id}"></i></button>`
   }
-  return `<button id="profile" data-page="classes" title="Class and specialization"></button>
+  return `<button id="profile" data-page="classes" title="Hero roster and specializations"></button>
     <button data-orders="yes">${icon('ui-quest',27)} Action queue <small id="queueBadge"></small></button>
     <h3>Expeditions</h3>
     ${skill('adventuring','hunts','huntNav')}

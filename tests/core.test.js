@@ -499,6 +499,11 @@ test('boss combat stays solo across class switches, save, offline and resuming p
     game.choose(id)
     assert.equal(state.hunt.others.length,0)
     equipTrained(state,game,'arcanist','storm',3)
+    assert.equal(state.active,null)
+    assert.equal(game.choose(id),false)
+    state.xp.adventuring=combatCurve[a.foe.level]
+    provision(state,game)
+    game.choose(id)
     game.advance(4500)
     assert.equal(state.hunt.others.length,0)
     assert.ok(state.hunt.log.length && state.hunt.log.every(e=>e.targets===1))
@@ -711,7 +716,7 @@ test('dungeon packs ignore solo preference, require all kills and reset after th
   for(const [room,size] of [[0,3],[1,3],[2,1]]){
     assert.equal(h().room,room)
     assert.equal(h().others.length,size-1)
-    if(room===1)equipTrained(state,game,'arcanist','storm',3)
+    if(room===1)equipTrained(state,game,'ranger','volley',3)
     if(room===2)equipTrained(state,game,'ranger','volley',3)
     assert.equal(h().others.length,size-1)
     game.advance(2400)
@@ -1026,7 +1031,8 @@ test('class weapons enforce eligibility, survive switching and stay owned',()=>{
   assert.equal(attributes(s.equipped,data,s).weapon.swing,2100)
   game.train('vanguard','learn')
   assert.equal(s.equipped.main,null)
-  assert.equal(s.items.spellstaff,1)
+  assert.equal(s.items.spellstaff,0)
+  assert.equal(s.loadouts.arcanist.main,'spellstaff')
   assert.deepEqual(decodeSave(encodeSave(s),data),s)
 })
 test('four distinct set pieces activate both thresholds and paired duplicates never double passives',()=>{
@@ -1187,13 +1193,13 @@ test('lock and exact rarity sale respect saved gear and only sell reviewed quant
   assert.ok(game.bulk(offer))
   assert.equal(s.copper,before+offer.total)
   assert.equal(s.items.gloves,1)
-  assert.equal(s.items.cloak,2)
+  assert.equal(s.items.cloak,1)
   assert.deepEqual(decodeSave(encodeSave(s),data).tabs,s.tabs)
   assert.ok(game.train('ranger','use'))
   assert.equal(s.equipped.back,'cloak')
   assert.equal(s.items.cloak,1)
 })
-test('switch classes with a full bag, restore the right weapons and paired rings from overflow',()=>{
+test('switch classes with a full bag, restore the right weapons and paired rings without moving them to overflow',()=>{
   const {state:s,game}=setup()
   s.copper=10000
   game.train('ranger','learn')
@@ -1212,7 +1218,8 @@ test('switch classes with a full bag, restore the right weapons and paired rings
   }
   game.train('arcanist','use')
   assert.equal(s.equipped.main,'spellstaff')
-  assert.ok(s.overflow.packring||s.overflow.bow)
+  assert.equal(s.loadouts.ranger.ring2,'packring')
+  assert.equal(s.overflow.bow,undefined)
   const copy=decodeSave(encodeSave(s),data)
   const g=createGame(copy,data,createBus())
   g.train('ranger','use')
@@ -1409,4 +1416,99 @@ test('Starweave boosts crit damage only, stacks with talents and caps independen
   assert.equal(gear().starweave,40)
   assert.equal(fightStats(null,0,gear()).criticalBonus,.5)
   assert.equal(attributes({neck:'fixture'},d,{role:'ranger'}).starweave,undefined)
+})
+
+import {heroStats,returnGear} from '../dist/js/systems/organizer.js'
+test('three heroes retain distinct earnings, health and equipment, including offline',()=>{
+  const {game,state:s}=setup()
+  s.copper=1000
+  game.train('ranger','learn')
+  game.equip('ranged','bow')
+  s.xp.adventuring=combatCurve[20]
+  s.xp.wayfinding=routeCurve[10]
+  s.hunt.injury=10
+  s.hunt.foodClock=800
+  game.train('arcanist','learn')
+  assert.equal(s.hunt.injury,0)
+  assert.equal(s.fed,0)
+  assert.equal(s.xp.adventuring,0)
+  assert.equal(s.equipped.ranged,null)
+  assert.equal(s.items.bow,0)
+  assert.equal(game.choose('bandit'),false)
+  game.choose('vale')
+  catchUp(s,60000,game.advance)
+  const xp=s.xp.adventuring
+  assert.ok(xp>0)
+  assert.ok(s.items.pelt>0)
+  assert.equal(game.train('vanguard','learn'),false)
+  game.pause()
+  game.train('vanguard','learn')
+  assert.equal(s.active,null)
+  assert.equal(s.xp.adventuring,0)
+  assert.equal(s.xp.wayfinding,routeCurve[10])
+  assert.equal(heroStats(s,data,'arcanist').xp,xp)
+  assert.equal(heroStats(s,data,'ranger').slots,1)
+  const copy=restore(JSON.stringify(s),data)
+  const g=createGame(copy,data,createBus())
+  g.train('ranger','use')
+  assert.equal(copy.xp.adventuring,combatCurve[20])
+  assert.equal(copy.hunt.injury,10)
+  assert.equal(copy.hunt.foodClock,800)
+  assert.equal(copy.equipped.ranged,'bow')
+  assert.equal(copy.items.pelt,s.items.pelt)
+  g.choose('hollowdeep')
+  g.pause()
+  g.train('arcanist','use')
+  assert.equal(copy.target,null)
+  assert.equal(copy.xp.adventuring,xp)
+  assert.deepEqual(decodeSave(encodeSave(copy),data),copy)
+})
+
+test('v23 migration keeps the active hunt and assigns only spare copies to inactive heroes',()=>{
+  const {state:s,game}=setup()
+  game.train('ranger','learn')
+  game.equip('ranged','bow')
+  s.xp.adventuring=combatCurve[15]
+  game.choose('bandit')
+  game.advance(900)
+  s.version=23
+  delete s.reserves
+  s.training.arcanist={...s.training.ranger,xp:classCurve[8]}
+  s.training.vanguard={...s.training.ranger,xp:classCurve[18]}
+  s.items.moon=1
+  s.overflow.fang=1
+  s.loadouts.arcanist={...s.equipped,ring1:'moon',ring2:'moon',neck:'fang'}
+  s.loadouts.vanguard={...s.loadouts.arcanist}
+  const out=decodeSave(encodeSave(s),data)
+  assert.equal(out.xp.adventuring,s.xp.adventuring)
+  assert.deepEqual(out.hunt,s.hunt)
+  assert.equal(out.reserves.arcanist.xp,combatCurve[8])
+  assert.equal(out.reserves.vanguard.xp,combatCurve[15])
+  assert.equal(out.loadouts.arcanist.ranged,null)
+  assert.equal(out.loadouts.arcanist.ring1,'moon')
+  assert.equal(out.loadouts.arcanist.ring2,null)
+  assert.equal(out.loadouts.vanguard.ring1,null)
+  assert.equal(out.items.moon,0)
+  assert.equal(out.overflow.fang,undefined)
+  assert.deepEqual(decodeSave(encodeSave(out),data),out)
+  out.loadouts.arcanist.ranged='bow'
+  assert.throws(()=>decodeSave(encodeSave(out),data))
+})
+
+test('returning a reserve outfit with a full bag preserves every item and hero XP',()=>{
+  const {state:s,game}=setup()
+  s.copper=500
+  game.train('ranger','learn')
+  game.equip('ranged','bow')
+  s.xp.adventuring=234
+  game.train('arcanist','learn')
+  for(const [id,it] of Object.entries(data.items)){
+    if(!it.starter&&!it.bound&&!it.recipe&&!s.items[id])storeItem(s,data,id,1)
+    if(Object.values(s.items).filter(Boolean).length===s.bagBase)break
+  }
+  returnGear(s,data,'ranger')
+  assert.equal(s.overflow.bow,1)
+  assert.equal(s.reserves.ranger.xp,234)
+  assert.equal(s.loadouts.ranger.ranged,null)
+  assert.deepEqual(decodeSave(encodeSave(s),data),s)
 })

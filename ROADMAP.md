@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 45 • Hero roster
+
+Independent Combat XP, health and equipment shipped. Next focus is equipment progression and class-specific loot. A future raid must require the three distinct recruited heroes together. Plan simultaneous attack timers, targeting, healing, team defeat and deterministic offline resolution before introducing bosses.
+
 ## Update 44 • Starweave
 
 Arcanist critical damage now scales with Intelligence. Check high-crit builds when balancing late-game equipment.

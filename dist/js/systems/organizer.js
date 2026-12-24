@@ -1,7 +1,7 @@
-import { fits,tradePrice,balance } from '../core/formulas.js'
+import { attributes,fightStats,fits,tradePrice,balance } from '../core/formulas.js'
 import { storeItem } from './bags.js'
 
-export const newOrganizer=()=>({queue:[],scheduled:false,tabs:[],locked:[],loadouts:{}})
+export const newOrganizer=()=>({queue:[],scheduled:false,tabs:[],locked:[],loadouts:{},reserves:{}})
 export function validOrder(d,id,n){
   return typeof id==='string'&&Object.hasOwn(d.actions,id)&&Number.isSafeInteger(n)&&n>=1&&n<=999999
 }
@@ -35,32 +35,49 @@ export function readOrganizer(s,v,d,guard){
   }
 }
 
-// Gear is shared between classes. Move the net difference, including stored overflow.
-export function changeLoadout(s,d,role){
-  if(role===s.role)return
-  if(s.role)s.loadouts[s.role]={...s.equipped}
-  const target=s.loadouts[role]
-  if(!target)return
-  const pool={...s.items}
-  for(const [id,n] of Object.entries(s.overflow))pool[id]+=n
-  for(const id of Object.values(s.equipped))if(id)pool[id]++
-  const delta={}
-  for(const [slot,id] of Object.entries(target)){
-    const old=s.equipped[slot]
-    if(old)delta[old]=(delta[old]||0)+1
-    s.equipped[slot]=id&&pool[id]>0?id:null
-    if(s.equipped[slot]){
-      pool[id]--
-      delta[id]=(delta[id]||0)-1
-    }
+// The active hero lives in the simulation. Only inactive heroes have reserve entries.
+export function changeLoadout(s,d,role,size){
+  if(!s.role||role===s.role)return size
+  const {injury,foodClock}=s.hunt
+  s.reserves[s.role]={xp:s.xp.adventuring,injury,foodClock,fed:s.fed,power:s.power,size:s.size}
+  s.loadouts[s.role]=s.equipped
+  const hero=s.reserves[role]
+  s.equipped=s.loadouts[role]??Object.fromEntries(Object.keys(d.slots).map(k=>[k,null]))
+  s.xp.adventuring=hero?.xp??0
+  s.fed=hero?.fed??0
+  s.power=hero?.power??0
+  delete s.reserves[role]
+  delete s.loadouts[role]
+  // Paused fights and dungeon rooms cannot be passed to another hero.
+  if(d.actions[s.active]?.foe){
+    s.active=null
+    s.running=s.scheduled=false
+    s.elapsed=s.remainder=0
   }
-  for(const [id,n] of Object.entries(delta))if(n<0){
-    if(s.overflow[id]){
-      s.overflow[id]+=n
-      if(!s.overflow[id])delete s.overflow[id]
-    }else s.items[id]+=n
+  s.zone=s.target=s.defeat=null
+  Object.assign(s.hunt,{room:0,injury:hero?.injury??0,foodClock:hero?.foodClock??0})
+  return hero?.size??size
+}
+
+export function returnGear(s,d,role){
+  const set=s.loadouts[role],hero=s.reserves[role]
+  if(!hero||!set||!Object.hasOwn(s.reserves,role))return false
+  for(const [slot,id] of Object.entries(set)){
+    if(id)storeItem(s,d,id,1)
+    set[slot]=null
   }
-  for(const [id,n] of Object.entries(delta))if(n>0)storeItem(s,d,id,n)
+  const stats=heroStats(s,d,role)
+  hero.injury=Math.min(hero.injury,stats.health-1)
+  return true
+}
+
+export function heroStats(s,d,role){
+  const active=role===s.role,hero=s.reserves[role]
+  const set=active?s.equipped:s.loadouts[role]
+  const xp=active?s.xp.adventuring:hero.xp
+  const view={...s,role,job:s.training[role].selected}
+  const {health}=fightStats(null,xp,attributes(set,d,view))
+  return {xp,health,hp:health-(active?s.hunt.injury:hero.injury),slots:Object.values(set).filter(Boolean).length}
 }
 export function protectedItem(s,id){
   return s.locked.includes(id)||Object.entries(s.loadouts).some(([role,set])=>role!==s.role&&Object.values(set).includes(id))

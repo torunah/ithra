@@ -11,8 +11,14 @@ The runtime is entirely in dist. index.html loads data scripts in order into glo
 
 ## Persistence
 
-js/core/save.js stores version 23 at ithra.wayfinding. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
+js/core/save.js stores version 24 at ithra.wayfinding. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
 
 ## Assets and validation
 
 art and fonts are committed runtime assets. Preserve exact file case. Some original illustrations are only stored as finished PNGs. Generators in tools are optional authoring utilities and can overwrite art. Run them on a separate branch. Tests cover mechanics, save migration, offline behavior and UI handlers through DOM doubles. Use a real browser for layout checks.
+
+## Hero ownership (v24)
+
+The active hero uses xp.adventuring, equipped, hunt, fed, power and size. For each inactive learned role, reserves holds Combat XP, injury, eating cooldown, food buff and pack preference. Its loadouts entry contains real equipped items outside the bank. Use heroStats for a read-only snapshot of either. The class record in training still holds lessons, class XP and path selection.
+
+The v23 migration preserves the active simulation. Each inactive class receives its class level plus fractional progress on the Combat curve, clamped to the original shared Combat total. Matching bag and overflow copies fill inactive presets in training record order. Active gear takes priority. Slot conflicts leave missing pieces empty. Changing hero clears paused encounters and targets without deleting queued orders. Use returnGear for inactive outfits so the bag and overflow remain consistent.

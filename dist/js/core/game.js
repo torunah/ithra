@@ -65,7 +65,7 @@ export function createGame(state,data,bus) {
     return size===state.size||applyStyle(role,job,size)
   }
   function applyStyle(role,job,size){
-    changeLoadout(state,data,role)
+    size=changeLoadout(state,data,role,size)
     for(const [slot,id] of Object.entries(state.equipped)){
       const owner=data.items[id]?.role
       if(owner&&owner!==role){

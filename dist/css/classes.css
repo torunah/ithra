@@ -76,3 +76,13 @@ body[data-page=classes] .tools [data-page=classes]{color:var(--gold);box-shadow:
  .portraitArt h2{font-size:14px}
 }
 @media(max-width:380px){.paths .emblem{display:none}.classArt h2{font-size:18px}}
+
+/* Roster vitals use separate colours for Combat XP, health and class training. */
+.roster .heroVitals{display:grid;gap:6px;padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--base)}
+.roster .heroVitals .schoolXP{border-radius:6px;overflow:hidden;height:7px}
+.roster .heroVitals .schoolXP i{background:linear-gradient(#75e1e2,#219ea6)}
+.roster .heroVitals .healthLine i{background:linear-gradient(#ff9481,#bd4051)}
+.roster .lessons .heroVitals .between{flex-wrap:wrap;gap:4px}
+.roster .heroVitals button{min-height:34px}
+#classes .rosterTools{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-bottom:8px}
+#classes .rosterIntro{max-width:76ch;line-height:1.45}

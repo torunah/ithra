@@ -453,7 +453,7 @@ function masteryPower(lv){return [5,20,60,80,100].filter(n=>lv>=n).length*5}
 
 
 
-const newOrganizer=()=>({queue:[],scheduled:false,tabs:[],locked:[],loadouts:{}})
+const newOrganizer=()=>({queue:[],scheduled:false,tabs:[],locked:[],loadouts:{},reserves:{}})
 function validOrder(d,id,n){
   return typeof id==='string'&&Object.hasOwn(d.actions,id)&&Number.isSafeInteger(n)&&n>=1&&n<=999999
 }
@@ -487,32 +487,49 @@ function readOrganizer(s,v,d,guard){
   }
 }
 
-// Gear is shared between classes. Move the net difference, including stored overflow.
-function changeLoadout(s,d,role){
-  if(role===s.role)return
-  if(s.role)s.loadouts[s.role]={...s.equipped}
-  const target=s.loadouts[role]
-  if(!target)return
-  const pool={...s.items}
-  for(const [id,n] of Object.entries(s.overflow))pool[id]+=n
-  for(const id of Object.values(s.equipped))if(id)pool[id]++
-  const delta={}
-  for(const [slot,id] of Object.entries(target)){
-    const old=s.equipped[slot]
-    if(old)delta[old]=(delta[old]||0)+1
-    s.equipped[slot]=id&&pool[id]>0?id:null
-    if(s.equipped[slot]){
-      pool[id]--
-      delta[id]=(delta[id]||0)-1
-    }
+// The active hero lives in the simulation. Only inactive heroes have reserve entries.
+function changeLoadout(s,d,role,size){
+  if(!s.role||role===s.role)return size
+  const {injury,foodClock}=s.hunt
+  s.reserves[s.role]={xp:s.xp.adventuring,injury,foodClock,fed:s.fed,power:s.power,size:s.size}
+  s.loadouts[s.role]=s.equipped
+  const hero=s.reserves[role]
+  s.equipped=s.loadouts[role]??Object.fromEntries(Object.keys(d.slots).map(k=>[k,null]))
+  s.xp.adventuring=hero?.xp??0
+  s.fed=hero?.fed??0
+  s.power=hero?.power??0
+  delete s.reserves[role]
+  delete s.loadouts[role]
+  // Paused fights and dungeon rooms cannot be passed to another hero.
+  if(d.actions[s.active]?.foe){
+    s.active=null
+    s.running=s.scheduled=false
+    s.elapsed=s.remainder=0
   }
-  for(const [id,n] of Object.entries(delta))if(n<0){
-    if(s.overflow[id]){
-      s.overflow[id]+=n
-      if(!s.overflow[id])delete s.overflow[id]
-    }else s.items[id]+=n
+  s.zone=s.target=s.defeat=null
+  Object.assign(s.hunt,{room:0,injury:hero?.injury??0,foodClock:hero?.foodClock??0})
+  return hero?.size??size
+}
+
+function returnGear(s,d,role){
+  const set=s.loadouts[role],hero=s.reserves[role]
+  if(!hero||!set||!Object.hasOwn(s.reserves,role))return false
+  for(const [slot,id] of Object.entries(set)){
+    if(id)storeItem(s,d,id,1)
+    set[slot]=null
   }
-  for(const [id,n] of Object.entries(delta))if(n>0)storeItem(s,d,id,n)
+  const stats=heroStats(s,d,role)
+  hero.injury=Math.min(hero.injury,stats.health-1)
+  return true
+}
+
+function heroStats(s,d,role){
+  const active=role===s.role,hero=s.reserves[role]
+  const set=active?s.equipped:s.loadouts[role]
+  const xp=active?s.xp.adventuring:hero.xp
+  const view={...s,role,job:s.training[role].selected}
+  const {health}=fightStats(null,xp,attributes(set,d,view))
+  return {xp,health,hp:health-(active?s.hunt.injury:hero.injury),slots:Object.values(set).filter(Boolean).length}
 }
 function protectedItem(s,id){
   return s.locked.includes(id)||Object.entries(s.loadouts).some(([role,set])=>role!==s.role&&Object.values(set).includes(id))
@@ -1071,13 +1088,13 @@ function bulkMenu(s,d,tier=1,kind='gear'){
     <div class="buttons"><button data-close>Cancel</button><button class="danger" data-sell-now="yes" ${offer.total?'':'disabled'}>Confirm sale</button></div>`)
 }
 function wardrobe(s,d){
-  modal('Class loadouts',`<p>Changing class at the Training Quarter saves the outfit you leave and equips the returning class’s last outfit. Shared pieces move with you. Missing items leave empty slots.</p>
+  modal('Class loadouts',`<p>Each hero keeps their equipment. To share a piece, unequip it first or return the entire inactive outfit to your bag.</p>
     ${Object.entries(d.classes).map(([id,c])=>{
       const active=id===s.role,set=active?s.equipped:s.loadouts[id]
       return `<section class="awayStep"><b>${c.name} · ${active?'Current':set?'Saved':'No outfit yet'}</b>
       <div class="folioTabs">${set?Object.values(set).filter(Boolean).map(k=>'<span class="tile" title="'+d.items[k].name+'">'+icon(d.items[k].icon,30)+'</span>').join(''):''}</div>
-      ${set&&!active?'<button data-forget-outfit="'+id+'">Forget outfit</button>':''}</section>`
-    }).join('')}<small>Saved outfits protect their items from sale. Forgetting an outfit keeps the gear.</small>`)
+      ${set&&!active&&Object.values(set).some(Boolean)?'<button data-forget-outfit="'+id+'">Return gear to bag</button>':''}</section>`
+    }).join('')}<small>Saved outfits protect their items from sale. Extra gear goes to overflow if your bag is full.</small>`)
 }
 function blockReason(s,d,id){
   const a=d.actions[id]
@@ -1154,7 +1171,7 @@ function toolClick(b,s,d,game,commit){
     commit();queueWindow(s,d)
   }else if(x.wardrobe)wardrobe(s,d)
   else if(x.forgetOutfit){
-    delete s.loadouts[x.forgetOutfit];commit();wardrobe(s,d)
+    returnGear(s,d,x.forgetOutfit);commit();wardrobe(s,d)
   }else if(x.bulk)bulkMenu(s,d)
   else if(x.sellTier||x.sellKind)bulkMenu(s,d,Number(x.sellTier??offer.rarity),x.sellKind||offer.kind)
   else if(x.sellNow){
@@ -1402,8 +1419,12 @@ function recoverAtRest(h,ms,health){
 // Retain the last five active minutes per activity, excluding pauses and catch-up.
 function paceTracker(){
   const samples=new Map(),session=new Map()
-  function record({id,ms,xp},d){
-    const key=d.actions[id].skill
+  function scoped(id,skill,role){
+    return skill==='adventuring'?role+'/'+id:id
+  }
+  function record({id,ms,xp},d,role){
+    const skillId=d.actions[id].skill,key=scoped(skillId,skillId,role)
+    id=scoped(id,skillId,role)
     if(!session.has(key))session.set(key,{time:0,total:0})
     const skill=session.get(key)
     skill.time+=ms
@@ -1421,7 +1442,7 @@ function paceTracker(){
     if(node.hidden)return
     const key=a.skill,xp=s.xp[key],{rank,goal}=xpProgress(xp,s.options.virtual,key)
     const cap=!goal||rank>=d.skills[key].cap
-    const t=samples.get(s.active),points=a.foe?combatGain(a,xp):rewards(a).xp
+    const t=samples.get(scoped(s.active,key,s.role)),points=a.foe?combatGain(a,xp):rewards(a).xp
     const ms=a.foe?killPeriod(a,s.xp[key],attributes(s.equipped,d,s),s.size):key==='mining'?miningPeriod(a,s,d):duration(a)
     const live=t?.total>0&&t.time>0
     const rate=cap?0:live?t.total*3600000/Math.min(300000,t.time):points*3600000/ms
@@ -1434,13 +1455,13 @@ function paceTracker(){
   }
   function report(s,d){
     const rows=Object.entries(d.skills).map(([key,skill])=>{
-      const t=session.get(key),xp=s.xp[key],{rank,goal}=xpProgress(xp,s.options.virtual,key)
+      const t=session.get(scoped(key,key,s.role)),xp=s.xp[key],{rank,goal}=xpProgress(xp,s.options.virtual,key)
       const rate=t?.time?t.total*3600000/t.time:0
       const next=!goal||rank>=skill.cap?'Max level':rate?'Lv. '+(rank+1)+' in '+timeText(Math.ceil((goal-xp)*3600/rate)*1000):'Waiting for XP'
       return `<div class="awayStep"><div class="between"><b>${icon(skill.icon,21)} ${skill.name} · ${rank}</b><b>${fmt(Math.round(rate),false)} XP/h</b></div>
         <small>+${fmt(t?.total||0,false)} XP · ${timeText(t?.time||0)} active · ${next}</small></div>`
     }).join('')
-    modal('Session rates','<p>Average per skill since loading this character, excluding pauses and offline time.</p>'+rows+'<p>The activity bar uses the last five active minutes of that action. ~ marks an estimate. * means the current supplies or step may run out before the next level.</p>')
+    modal('Session rates','<p>Combat rates follow the active hero. Profession and Adventuring rates are shared. Pauses and offline time are excluded.</p>'+rows+'<p>The activity bar uses the last five active minutes of that action. ~ marks an estimate. * means the current supplies or step may run out before the next level.</p>')
   }
   return {record,draw,report,reset:()=>{samples.clear();session.clear()}}
 }
@@ -2162,7 +2183,7 @@ function trainingAction(s,d,key,verb,id){
 
 
 const SAVE_KEY='ithra.wayfinding'
-const VERSION=23
+const VERSION=24
 function emptyTable(source) {
   return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
@@ -2246,6 +2267,33 @@ const migrations={
     for(const id of ['adventuring','wayfinding'])old.xp[id]=rebaseXP(Object.hasOwn(old.xp,id)?old.xp[id]:0,id)
     for(const record of Object.values(old.training))record.xp=rebaseXP(record.xp,'class')
     return {...old,version:23}
+  },
+  23: (old,d)=>{
+    const reserves={},loadouts={}
+    for(const [role,r] of Object.entries(old.training)){
+      if(role===old.role)continue
+      guard(Object.hasOwn(d.classes,role))
+      // Pre-24 saves tracked class XP separately, but only one Combat XP total.
+      const rank=level(number(r.xp),false,'class')
+      const from=skillCurve('class'),to=skillCurve('adventuring')
+      const part=(r.xp-from[rank])/(from[rank+1]-from[rank])
+      const xp=Math.min(old.xp.adventuring,to[rank]+Math.floor(part*(to[rank+1]-to[rank])))
+      reserves[role]={xp,injury:0,foodClock:0,fed:0,power:0,size:d.classes[role].jobs[r.selected]?.targets||1}
+      const gear=loadouts[role]=emptySlots(d)
+      // Old loadouts were wish lists. Reserve only real, unequipped copies.
+      for(const slot of Object.keys(gear)){
+        const id=old.loadouts?.[role]?.[slot]
+        if(!id)continue
+        guard(Object.hasOwn(d.items,id)&&fits(d,id,slot))
+        if(old.items[id]>0)old.items[id]--
+        else if(old.overflow[id]>0){
+          old.overflow[id]--
+          if(!old.overflow[id])delete old.overflow[id]
+        }else continue
+        gear[slot]=id
+      }
+    }
+    return {...old,version:24,reserves,loadouts}
   }
 }
 function guard(ok) {
@@ -2413,6 +2461,24 @@ function restore(raw,data) {
   }
   if(action?.foe?.rare&&clean.running)guard(clean.tracks[action.zone]===-1)
   readOrganizer(clean,v,data,guard)
+  guard(v.reserves&&typeof v.reserves==='object'&&!Array.isArray(v.reserves))
+  const inactive=Object.keys(v.training).filter(role=>role!==v.role)
+  guard(Object.keys(v.reserves).length===inactive.length&&Object.keys(clean.loadouts).length===inactive.length)
+  for(const role of inactive){
+    const hero=v.reserves[role],set=clean.loadouts[role]
+    guard(hero&&set&&(hero.size===1||hero.size===3))
+    const xp=number(hero.xp)
+    const view={...clean,role,job:clean.training[role].selected}
+    const {health}=fightStats(null,xp,attributes(set,data,view))
+    clean.reserves[role]={xp,size:hero.size,injury:number(hero.injury,health-1),
+      foodClock:number(hero.foodClock,balance.foodDelay),fed:number(hero.fed,data.cooking?.duration||0),power:number(hero.power,5)}
+    guard(hero.foodClock%balance.tick===0)
+    for(const id of Object.values(set)){
+      if(!id)continue
+      if(data.items[id].starter)guard(!clean.items[id]&&!clean.overflow[id]&&!worn.has(id))
+      worn.add(id)
+    }
+  }
   return clean
 }
 function restoreHunt(value,foe,stats,size,job){
@@ -2540,7 +2606,7 @@ function createGame(state,data,bus) {
     return size===state.size||applyStyle(role,job,size)
   }
   function applyStyle(role,job,size){
-    changeLoadout(state,data,role)
+    size=changeLoadout(state,data,role,size)
     for(const [slot,id] of Object.entries(state.equipped)){
       const owner=data.items[id]?.role
       if(owner&&owner!==role){
@@ -2946,6 +3012,16 @@ function describe(job){
 }
 
 
+
+
+function heroSummary(s,d,key){
+  const {xp,health,hp,slots}=heroStats(s,d,key)
+  const {rank,goal,ratio}=xpProgress(xp,s.options.virtual,'adventuring')
+  return `<div class="heroVitals"><div class="between"><b>Combat ${rank}</b><small>${goal?fmt(goal-xp,false)+' XP left':'Max level'}</small></div>
+    <div class="schoolXP"><i style="width:${100*ratio}%"></i></div>
+    <div class="between"><small>${hp} / ${health} HP</small><small>${slots} / ${Object.keys(d.slots).length} equipped</small></div>
+    <div class="schoolXP healthLine"><i style="width:${100*hp/health}%"></i></div></div>`
+}
 function schoolCard(s,d,key,city){
   const c=d.classes[key],r=s.training[key],active=s.role===key,rules=d.training
   const [teacher,quote,skill,solo,pack]=rules.mentors[key]
@@ -2955,9 +3031,10 @@ function schoolCard(s,d,key,city){
   const fee=s.role?rules.fee:0
   let action=''
   if(!s.role)action=button('learn','Choose '+c.name)
-  else if(!city)action=`<button data-page="city" data-stall="training">${active?'Visit trainer':r?'Change class':'Learn in Highmere'}</button>`
+  else if(!city&&r&&!active)action=button('use','Switch to '+c.name)
+  else if(!city)action=`<button data-page="city" data-stall="training">${active?'Visit trainer':'Learn in Highmere'}</button>`
   else if(!r)action=button('learn','Learn '+c.name+' '+coins(fee,false),'',s.copper<fee)
-  else if(!active)action=button('use','Equip '+c.name)
+  else if(!active)action=button('use','Switch to '+c.name)
   else if(next)action=button('lesson',(r.rank?'Rank '+(r.rank+1)+' · +'+next[2]+'%':'Train '+skill)+' · Lv. '+next[0]+' '+coins(next[1],false),'',lv<next[0]||s.copper<next[1])
   const paths=Object.entries(c.jobs).map(([id,j])=>{
     const earned=r?.known.includes(id),trial=r?.trial===id,goal=rules.trials[j.targets]
@@ -2978,9 +3055,10 @@ function schoolCard(s,d,key,city){
   return `<section class="frame profession school ${active?'enrolled':''}">
     <div class="classArt ${key}"><div><h2>${c.name}</h2><span>${active?'Active · ':''}${c.style}</span></div></div>
     <div class="lessons">
+      ${r?heroSummary(s,d,key):''}
       <div class="mentor"><b>${c.passive.name} · Passive</b><small>${c.passive.text}</small></div>
       ${city?`<div class="mentor"><b>${teacher}</b><small>“${quote}”</small></div>`:''}
-      ${r?`<div class="between"><b>Level ${lv} / ${rules.cap}</b><small>${max?'Max level':fmt(classCurve[lv+1]-r.xp,false)+' XP left'}</small></div><div class="schoolXP"><i style="width:${max?100:100*xpProgress(r.xp,false,'class').ratio}%"></i></div>`:''}
+      ${r?`<div class="between"><b>Class ${lv} / ${rules.cap}</b><small>${max?'Max level':fmt(classCurve[lv+1]-r.xp,false)+' XP left'}</small></div><div class="schoolXP"><i style="width:${max?100:100*xpProgress(r.xp,false,'class').ratio}%"></i></div>`:''}
       <small>${c.attack} · ${r?.rank?(c.jobs[r.selected]?.ability||skill)+' · Rank '+r.rank:'Lv. 3 · '+skill}</small>
       ${action}
       ${paths}
@@ -2990,16 +3068,20 @@ function schoolRoster(s,d,city){
   return `<div class="roster">${Object.keys(d.classes).map(k=>schoolCard(s,d,k,city)).join('')}</div>`
 }
 function classPicker(s,d){
-  el('classes').innerHTML=`<div class="skillHead"><h1>${s.role?'Class progression':'Choose your class'}</h1></div>
-    <p>${s.role?'Only your active class earns XP. Train in Highmere at level 3 and take specialization trials at level 10.':'Your first class is free. Learn the others later in Highmere.'}</p>
+  el('classes').innerHTML=`<div class="skillHead"><h1>${s.role?'Hero roster · '+Object.keys(s.training).length+' / '+Object.keys(d.classes).length:'Choose your class'}</h1></div>
+    <p class="rosterIntro">${s.role?'Each hero keeps their Combat XP, class training, health and gear. Your bag, coins, professions and world progress are shared. Switching heroes ends a paused encounter.':'Your first class is free. Learn the others later in Highmere.'}</p>
+    <div class="rosterTools">
     ${s.role?'<button class="primary" data-page="mastery">Mastery &amp; talents</button>':''}
+    ${s.running&&d.actions[s.active]?.foe?'<button data-pause-training>Pause combat to switch</button>':''}
+    ${s.role?'<button data-wardrobe="yes">Class loadouts</button>':''}
+    </div>
     ${schoolRoster(s,d,false)}
     <p>Class XP starts at 75% of base Combat XP, before Combat level penalties. Foes 6 levels below your class give half credit, and those 11 below give a quarter.</p>
     ${s.role?'<button data-page="back">Back to game</button>':''}`
 }
 function trainingQuarter(s,d){
   return `<div class="counter between"><h2>Training Quarter</h2>${coins(s.copper,false,true)}</div>
-  <div class="tutorHint">${s.running&&d.actions[s.active]?.foe?'<button data-pause-training>Pause combat to train</button>':'Train at level 3, then take a trial at 10. Changing classes or techniques restarts the current fight.'}</div>
+  <div class="tutorHint">${s.running&&d.actions[s.active]?.foe?'<button data-pause-training>Pause combat to train</button>':'New heroes start at Combat 1 with empty slots. Train at class level 3 and take a trial at 10. Switching heroes ends a paused encounter.'}</div>
   ${schoolRoster(s,d,true)}`
 }
 
@@ -3438,7 +3520,7 @@ function navigation(data){
     const {name,icon:key}=data.skills[id]
     return `<button title="${name}" aria-label="${name}" data-page="${page}" class="navSkill" id="nav-${id}">${icon('ui-'+id,28)}<span class="navLabel">${name}</span><small id="${label}"></small><i id="xp-${id}"></i></button>`
   }
-  return `<button id="profile" data-page="classes" title="Class and specialization"></button>
+  return `<button id="profile" data-page="classes" title="Hero roster and specializations"></button>
     <button data-orders="yes">${icon('ui-quest',27)} Action queue <small id="queueBadge"></small></button>
     <h3>Expeditions</h3>
     ${skill('adventuring','hunts','huntNav')}
@@ -4068,7 +4150,7 @@ let pendingOutfit
 const data=globalThis.IthraData
 const bus=createBus()
 const pace=paceTracker()
-bus.on('sample',sample=>{if(!recovering)pace.record(sample,data)})
+bus.on('sample',sample=>{if(!recovering)pace.record(sample,data,state.role)})
 bus.on('queue',next=>{
   dirty=true
   if(!recovering)toast(!next?'Queue complete':state.running?'Next · '+data.actions[next].name:'Queue stopped · Check requirements')
@@ -4318,7 +4400,7 @@ async function command(name) {
   if(name==='guide'&&page==='smithing')return modal('Blacksmithing guide','<p>Gather ore through Mining. The Trading Post buys your ore. Smelt two ore into a bar. Combine one copper and one tin bar for bronze. Each craft spends materials only when complete.</p><p>Equipment quality improves after 10, 30, 75, 150 and 300 crafts of that recipe. Special plans from Rimefang, Brasshide and Varrok unlock permanent recipes with fixed quality.</p><p>Find fox brushes and bear hides in Briarwood Vale, and barbs and scales in Redstone Reach.</p>')
   if(name==='guide'&&lastSkill==='mining'&&page==='mining')return modal('Mining guide','<p>Preview a vein and press Mine to switch activities. Each swing gives ore and Mining XP. Reach level 60 to unlock Dragonstone.</p><p>Master each vein at 25, 100, 250, 500 and 1,000 swings. Each rank adds 5% double ore. Gems and Pebble roll separately from double ore, even offline.</p><p>Sell ore and gems at the Trading Post. Upgrade your permanent pickaxe at Ember & Anvil.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='guide'&&page==='city')return modal(data.city.name+' market','<p>Open Quests to meet both keepers. Talk to them to accept a quest and return for your reward. Only actions after acceptance count, including offline progress. Finish The Last Cart Home to start either road. Region seals count all past hunts as well as story chapters. Claim each seal once in World Zones.</p><p>Choose the smith for equipment or the trading post for materials. Select Buy or Sell, set a quantity and choose an item. Max uses your available coins or bag count. Rare and higher sales and bulk trades always ask for confirmation. Hunting and training continue while you shop.</p><button class="primary wide" data-close>Got it</button>')
-  if(name==='guide'&&page==='classes')return modal('Class guide','<p>Single-target specialists strike one foe for extra damage. Area specialists open with a hit against every living enemy in a pack. Their special replaces the first basic attack after each cooldown.</p><p>Choose Solo or Pack ×3 in combat. Each surviving enemy attacks on the same beat. You earn rewards per kill and heal after the whole pack falls.</p><p>All classes share equipment bonuses. Rangers use bows, Vanguards use melee weapons and Arcanists use staves. Your class passive is always active. See Equipment for the current bonus. Class-only items return to inventory or overflow when changing class.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='guide'&&page==='classes')return modal('Class guide','<p>Single-target specialists strike one foe for extra damage. Area specialists open with a hit against every living enemy in a pack. Their special replaces the first basic attack after each cooldown.</p><p>Choose Solo or Pack ×3 in combat. Each surviving enemy attacks on the same beat. You earn rewards per kill and heal after the whole pack falls.</p><p>Only the active hero earns Combat XP. Rangers use bows, Vanguards use melee weapons and Arcanists use staves. Your class passive is always active. See Equipment for the current bonus. Each hero keeps their equipment. Change heroes after pausing to leave the current encounter.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='guide'&&(page==='inventory'||page==='equipment'))return modal('Equipment guide','<p>World enemies roll for gear individually. Dungeons award one piece per completed run. Open Loot table in combat or the zone browser for exact odds. Extra copies stack in your inventory. Select any slot to see its source or equip a matching item. Swapping puts the old item back in your inventory.</p><p>Strength adds 1 damage per point for Vanguards. Arcanists use Intelligence for damage and critical chance, plus 1 damage per Spell Power. Before class passives, each point of Agility gives Rangers and Vanguards 1 damage and 0.5 percentage points of critical chance, up to 25 extra percentage points. Stamina grants 10 health per point. Armour reduces incoming damage by up to 75%.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='log')return lootLog(historyRows,data,state.finds)
   if(name==='guide'&&lastSkill==='hunts')return modal('Combat guide','<p>Pick a zone to hunt automatically. Combat XP is full through a five-level lead. At 6, 11 and 16 levels ahead it falls to 60%, 30% and 10%. The comparison stops at Combat 49. Your class trains separately. Loot odds stay the same. The blue bars show when each fighter will attack. Base odds are 85% normal hit, 5% critical hit, 5% miss and 5% dodge. Critical hits start at double damage. Intelligence increases spell crit for Arcanists. Other classes use Agility.</p><p>Every kill gives a material and a chance at one piece of gear. Drop odds stay the same on every kill, online or offline. Loot history keeps your last 12 Rare or better drops. Base healing restores 3% of max HP every 5 seconds and 12% after each pack, room or solo fight. Gear and talents can increase victory healing. Training another skill restores 15% every 5 seconds. Trail rations restore 35% with a 4-second cooldown. Auto cycles between 35%, 50%, 70% and Off. Food is used after a surviving hit, so a lethal attack can still kill you. Your specialization casts automatically when ready. Pack hunts have three attackers. A solo boss unlocks at the top of each zone’s level range. Boss fights repeat automatically and your pack preference returns on normal hunts. Danger labels sample one minute without food. Stronger foes deal extra damage above your Combat level. Defeat stops combat, restores full health and resets the current encounter or dungeon. Completed rewards stay yours, including offline. Select Change zone to preview new enemies. Each hunt unlocks at the enemy’s Combat level and stays open. Damage numbers show the full hit. DPS counts only health removed over the active hunt, including respawns. Changing activities clears the combat log.</p><p>Pause to keep your current progress. Starting a different activity resets the timer. The bottom bar estimates hourly rewards at your current level.</p><button class="primary wide" data-close>Got it</button>')
@@ -4356,9 +4438,9 @@ document.addEventListener('click',event=>{
     step()
     if(blocked)return
     const {role,train,path}=b.dataset,first=!state.role
-    if(!first&&page!=='city')return
+    if(!first&&page!=='city'&&!(page==='classes'&&train==='use'))return
     if(!game.train(role,train,path))return toast('Check the training requirements or pause combat.')
-    toast(data.classes[role].name+' · '+({learn:'Class learned',use:'Class equipped',lesson:'Technique trained',start:'Trial accepted',finish:'Specialization earned',switch:'Specialization equipped',abandon:'Trial abandoned'})[train])
+    toast(data.classes[role].name+' · '+({learn:'Hero recruited',use:'Hero active',lesson:'Technique trained',start:'Trial accepted',finish:'Specialization earned',switch:'Specialization equipped',abandon:'Trial abandoned'})[train])
     if(first){selectMap(false);go('hunts')}
     return
   }

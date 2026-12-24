@@ -1,4 +1,4 @@
-import { validOrder,saleOffer,protectedItem } from '../systems/organizer.js'
+import { returnGear,validOrder,saleOffer,protectedItem } from '../systems/organizer.js'
 import { level,craftLimit } from '../core/formulas.js'
 import { standing } from '../systems/world.js'
 import { el,icon,modal,toast,coins,fmt } from './common.js'
@@ -44,13 +44,13 @@ function bulkMenu(s,d,tier=1,kind='gear'){
     <div class="buttons"><button data-close>Cancel</button><button class="danger" data-sell-now="yes" ${offer.total?'':'disabled'}>Confirm sale</button></div>`)
 }
 function wardrobe(s,d){
-  modal('Class loadouts',`<p>Changing class at the Training Quarter saves the outfit you leave and equips the returning class’s last outfit. Shared pieces move with you. Missing items leave empty slots.</p>
+  modal('Class loadouts',`<p>Each hero keeps their equipment. To share a piece, unequip it first or return the entire inactive outfit to your bag.</p>
     ${Object.entries(d.classes).map(([id,c])=>{
       const active=id===s.role,set=active?s.equipped:s.loadouts[id]
       return `<section class="awayStep"><b>${c.name} · ${active?'Current':set?'Saved':'No outfit yet'}</b>
       <div class="folioTabs">${set?Object.values(set).filter(Boolean).map(k=>'<span class="tile" title="'+d.items[k].name+'">'+icon(d.items[k].icon,30)+'</span>').join(''):''}</div>
-      ${set&&!active?'<button data-forget-outfit="'+id+'">Forget outfit</button>':''}</section>`
-    }).join('')}<small>Saved outfits protect their items from sale. Forgetting an outfit keeps the gear.</small>`)
+      ${set&&!active&&Object.values(set).some(Boolean)?'<button data-forget-outfit="'+id+'">Return gear to bag</button>':''}</section>`
+    }).join('')}<small>Saved outfits protect their items from sale. Extra gear goes to overflow if your bag is full.</small>`)
 }
 function blockReason(s,d,id){
   const a=d.actions[id]
@@ -127,7 +127,7 @@ export function toolClick(b,s,d,game,commit){
     commit();queueWindow(s,d)
   }else if(x.wardrobe)wardrobe(s,d)
   else if(x.forgetOutfit){
-    delete s.loadouts[x.forgetOutfit];commit();wardrobe(s,d)
+    returnGear(s,d,x.forgetOutfit);commit();wardrobe(s,d)
   }else if(x.bulk)bulkMenu(s,d)
   else if(x.sellTier||x.sellKind)bulkMenu(s,d,Number(x.sellTier??offer.rarity),x.sellKind||offer.kind)
   else if(x.sellNow){

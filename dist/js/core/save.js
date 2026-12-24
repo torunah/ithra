@@ -6,7 +6,7 @@ import { newHunt,encounterSize } from '../systems/combat.js'
 import { skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
 
 export const SAVE_KEY='ithra.wayfinding'
-export const VERSION=23
+export const VERSION=24
 function emptyTable(source) {
   return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
@@ -90,6 +90,33 @@ const migrations={
     for(const id of ['adventuring','wayfinding'])old.xp[id]=rebaseXP(Object.hasOwn(old.xp,id)?old.xp[id]:0,id)
     for(const record of Object.values(old.training))record.xp=rebaseXP(record.xp,'class')
     return {...old,version:23}
+  },
+  23: (old,d)=>{
+    const reserves={},loadouts={}
+    for(const [role,r] of Object.entries(old.training)){
+      if(role===old.role)continue
+      guard(Object.hasOwn(d.classes,role))
+      // Pre-24 saves tracked class XP separately, but only one Combat XP total.
+      const rank=level(number(r.xp),false,'class')
+      const from=skillCurve('class'),to=skillCurve('adventuring')
+      const part=(r.xp-from[rank])/(from[rank+1]-from[rank])
+      const xp=Math.min(old.xp.adventuring,to[rank]+Math.floor(part*(to[rank+1]-to[rank])))
+      reserves[role]={xp,injury:0,foodClock:0,fed:0,power:0,size:d.classes[role].jobs[r.selected]?.targets||1}
+      const gear=loadouts[role]=emptySlots(d)
+      // Old loadouts were wish lists. Reserve only real, unequipped copies.
+      for(const slot of Object.keys(gear)){
+        const id=old.loadouts?.[role]?.[slot]
+        if(!id)continue
+        guard(Object.hasOwn(d.items,id)&&fits(d,id,slot))
+        if(old.items[id]>0)old.items[id]--
+        else if(old.overflow[id]>0){
+          old.overflow[id]--
+          if(!old.overflow[id])delete old.overflow[id]
+        }else continue
+        gear[slot]=id
+      }
+    }
+    return {...old,version:24,reserves,loadouts}
   }
 }
 function guard(ok) {
@@ -257,6 +284,24 @@ export function restore(raw,data) {
   }
   if(action?.foe?.rare&&clean.running)guard(clean.tracks[action.zone]===-1)
   readOrganizer(clean,v,data,guard)
+  guard(v.reserves&&typeof v.reserves==='object'&&!Array.isArray(v.reserves))
+  const inactive=Object.keys(v.training).filter(role=>role!==v.role)
+  guard(Object.keys(v.reserves).length===inactive.length&&Object.keys(clean.loadouts).length===inactive.length)
+  for(const role of inactive){
+    const hero=v.reserves[role],set=clean.loadouts[role]
+    guard(hero&&set&&(hero.size===1||hero.size===3))
+    const xp=number(hero.xp)
+    const view={...clean,role,job:clean.training[role].selected}
+    const {health}=fightStats(null,xp,attributes(set,data,view))
+    clean.reserves[role]={xp,size:hero.size,injury:number(hero.injury,health-1),
+      foodClock:number(hero.foodClock,balance.foodDelay),fed:number(hero.fed,data.cooking?.duration||0),power:number(hero.power,5)}
+    guard(hero.foodClock%balance.tick===0)
+    for(const id of Object.values(set)){
+      if(!id)continue
+      if(data.items[id].starter)guard(!clean.items[id]&&!clean.overflow[id]&&!worn.has(id))
+      worn.add(id)
+    }
+  }
   return clean
 }
 function restoreHunt(value,foe,stats,size,job){

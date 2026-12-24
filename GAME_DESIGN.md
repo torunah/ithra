@@ -25,3 +25,7 @@ Arcanists use Intelligence for spell damage (+1 per point) and crit (+0.5 percen
 ## Update 44 • Starweave
 
 Base spell scaling remains unchanged. Starweave adds one percentage point of critical damage per Intelligence, capped at 40 points. Add this to the 200% base and any talent and gear bonuses. Each target rolls independently.
+
+## Update 45 • Hero roster
+
+Recruit one Ranger, Vanguard and Arcanist on a shared account. Only one plays at a time. Inactive heroes keep their health and gear and their food timers pause. To transfer an item, unequip it or return the inactive outfit to the shared bag. Professions, Adventuring, dungeon access, world standing, currencies and collections are account-wide. Combat requirements are checked per active hero. Future raids require all three heroes at once.

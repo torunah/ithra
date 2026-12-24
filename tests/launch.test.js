@@ -965,3 +965,41 @@ test('Arcanist equipment panel lists spell stats',()=>{
   assert.doesNotMatch(element('bonuses').innerHTML,/Agility/)
   assert.match(element('gearEffects').innerHTML,/Starweave/)
 })
+
+test('roster switches without moving gear or food buffs and keeps gathering progress',()=>{
+  const {mock,element,click,read,run}=page()
+  const s=fresh(mock.IthraData,1000000)
+  s.copper=1000
+  s.xp.adventuring=combatCurve[18]
+  s.equipped.ranged='bow'
+  s.items.bow=0
+  s.fed=30000
+  s.power=3
+  mock.localStorage.setItem(SAVE_KEY,JSON.stringify(s))
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({train:'learn',role:'ranger'})
+  click({route:'scout'})
+  run(1500)
+  click({page:'city',stall:'training'})
+  click({train:'learn',role:'arcanist'})
+  assert.equal(read().xp.adventuring,0)
+  assert.equal(read().fed,0)
+  assert.equal(read().reserves.ranger.fed,30000)
+  assert.equal(read().loadouts.ranger.ranged,'bow')
+  click({page:'classes'})
+  assert.match(element('classes').innerHTML,/Hero roster · 2 \/ 3/)
+  assert.match(element('classes').innerHTML,/Combat 18/)
+  assert.match(element('classes').innerHTML,/Switch to Ranger/)
+  run(1500)
+  click({train:'use',role:'ranger'})
+  assert.equal(read().counts.scout,1)
+  assert.equal(read().equipped.ranged,'bow')
+  assert.equal(read().fed,30000)
+  assert.equal(read().xp.adventuring,combatCurve[18])
+  click({train:'use',role:'arcanist'})
+  click({wardrobe:'yes'})
+  assert.match(element('dialog').innerHTML,/Return gear to bag/)
+  click({forgetOutfit:'ranger'})
+  assert.equal(read().items.bow,1)
+  assert.equal(read().loadouts.ranger.ranged,null)
+})
