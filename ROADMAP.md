@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 50.1 • Local admin panel
+
+Settings or F8 opens the active save editor. Update 51 remains reserved for profession mastery.
+
 ## Update 50 • Tools of the Trade
 
 Seven shared tools and three-stage legendary commissions shipped. Next, consider profession mastery and passive milestones.

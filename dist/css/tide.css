@@ -283,3 +283,33 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
  .toolRack button{flex:none}
 }
 @media(max-width:670px){.toolGrid{grid-template-columns:minmax(0,1fr)}.toolGrid .toolBench{padding:13px}}
+
+/* Local save editor */
+#dialog:has(.edPanel){width:min(880px,96vw);max-height:94dvh;padding:18px;overflow:auto}
+.edPanel{display:grid;gap:10px;margin-top:12px;min-width:0}
+.edPanel :is(.between,.edControls,.edTabs,.edSearch){display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.edPanel :is(button,input,select){min-height:36px;font-size:14px;padding:7px 10px;max-width:100%}
+.edPanel input[type=number]{width:88px}
+.edPanel #ed-wallet-{width:142px}
+.edTabs button{flex:1}
+.edPanel .edTabs button[aria-pressed=true]{color:var(--teal)!important;box-shadow:inset 0 -3px var(--teal)!important}
+#edScroll{overflow:auto;overscroll-behavior:contain;height:min(530px,58dvh);padding-right:6px}
+.edPanel p,.edPanel small{color:var(--dim);font-size:13px;line-height:1.45;margin:4px 0}
+#edMessage{font-size:14px;color:var(--teal);background:#0002;border-radius:8px;padding:9px}
+.edSearch{margin:12px 0}
+#edSearch{flex:1;min-width:165px}
+.edRow{display:grid;grid-template-columns:34px minmax(0,1fr) auto;align-items:center;gap:8px;padding:9px;border-bottom:1px solid var(--line)}
+.edRow:nth-child(even){background:#0001}
+.edRow small{display:block;margin:2px 0}
+.edRow b{font-size:15px}
+.edRow .edControls{justify-content:end;max-width:420px}
+@media(max-width:720px){
+ #dialog:has(.edPanel){padding:10px}
+ .edPanel{gap:6px}
+ .edRow{grid-template-columns:32px minmax(0,1fr)}
+ .edRow .edControls{grid-column:1/-1}
+ .edTabs{display:grid!important;grid-template-columns:repeat(4,1fr)}
+ .edPanel button{padding:6px;font-size:12px}
+ #edSearch{flex-basis:100%}
+ #edScroll{height:48dvh}
+}

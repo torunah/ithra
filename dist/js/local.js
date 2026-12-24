@@ -2,273 +2,132 @@
 (()=>{
 'use strict'
 
-// ui/fishSprite.js
-// Each species has its own pixel map. Palette order: back, scales, light,
-// belly, fin shadow, fin light, accent. Black and white are shared.
-const fishTiles={
-lanternfin:['272562 6555ae 90d0f9 fcecc4 5c378c d984ff ffbd40',`
-....sss.....f
-...s...s...ff
-..g....as.fff.....f
-.gwg..aaasssf....ff
-..g..llsssasss..fef
-....lwkgglslssafee
-...slkkllllglaaaef
-..lshhhsseesss..ffe
-....ahhhasea.....ef
-.....aaa..ee......f`],
-minnow:['984223 ff9b22 ffda4a fff3af cd4819 ff8524 fff993',`
-..........ff......l
-........fff......lf
-......ffss.....lff
-....llsssss...lffs
-..lllslslsassfffs
-.llwkllllllllsss
-slwkkslhllllllllf
-.hhhllffshh...fffl
-..hhhhhf.......fffl
-.....ef.........ffl
-..................l`],
-perch:['224638 519353 a9cd51 f5e388 bd4023 ff8934 ffd15d',`
-.......f..f..f
-......lf.lf.lf.f
-.....lflflflflff..ff
-....saaassaassaasfff...ef
-...slsaaslsaassasss...fff
-..lllssasllasslassassffef
-.llwwlslssllssllslsasffee
-llwkklllslsllslllslsseff
-slakklalsllsllllllsssfe
-.llllaalllaaasslllssefff
-..lllahllleffflhlls..feef
-...hhhhhhheffhhhsff....ef
-.....hhhhhhehh...ef
-.......fff
-........ef`],
-trout:['203d48 3a887f 78d4b8 ffeac4 ab3b54 ff8587 ffce67',`
-............ss
-..........slss..........
-.........sllssa.....s......l
-.....llssassssaas..ss....lsl
-...llsalssalsassssasas..lsss
-..lllsllllsslllsllssasssssas
-.llwklfflffflfflffflfffsssa
-lswkkaffffffffffffffffffss
-.llllashhlhhffllhhlhhlssssa
-llshlasllssshhhhhhhss...lsss
-..hhhlhhhsffshhh..ff.....lss
-....hhhhhhhs....ff.........l
-...........ff`],
-carp:['a13221 e56923 ffaf29 ffe294 c94414 ffcb43 fff584',`
-.........lf
-........lfffee
-.......lfefefffee
-.....llssslssssefff......f
-....llhllsllslllssee....ff
-...lhllslhlllhlllsee...ffe
-..lhllsllssllssllslsa.ffee
-.llwwllshlllhlllhllssffef
-slwkklasllslllslllslsffe
-llakklaalllhlllhllsssffef
-.llllaasfffsslllslsse.ffee
-s.hhhalhefffflllhhse...ffe
-s..hhhhlhefeffhhhs......ff
-.s..hhhhhhhehhhsffe......f
-......hhhhhhs...eeff
-........fffe
-.........ef`],
-pike:['183938 427252 8cac52 e4df88 48613a e8b746 fff68b',`
-......................lls
-.....................lssl
-....................lslse.....f
-.............sssssaaasssa....ff
-.......llllssasslssslssssaa.fff
-.....lslsssslsssssslssllssseffe
-....llwkaallsllsllssllssllssfef
-..lllakklsllslsllsllsllslllsfe
-llsssssslaashhllhhllhhlllssefff
-aaahhhhhahhseffshhhhhhhs....eff
-.hhhhhhhhhhhheff...fffe.......f
-..............ef....eef`],
-bream:['812139 dc3431 fd7540 ffd669 be2320 ff9625 fff38b',`
-.........g
-........gf..f
-.......gff.ff
-.......fegfff.f
-......ffeefefff
-.....llssseeeff
-....llglllsasee.....g
-...lghgllsslsas....gf
-..llgllsslllslsa..ffe
-.lgwwlsaalllsslseffef
-llwkklssaaallsssaeef
-slaaklassgfsaassaee
-.llllaasfffgfaslefff
-..lhllleffflssle..fef
-...lhhhheffllse....ff
-....lhhhhhlsee......f
-.....llhhseeff
-.......eeffef
-........eff.f
-.........ef`],
-mackerel:['172954 3d70a4 4bc6db e5faff 344d8b 709ab9 ffe464',`
-..........l.................l
-.........ls...............ls
-........lss....ls........ls
-......lsaasaasalss.l.l..lsa
-....llalslassalslasass.lsa
-..lllsallallallallallaass
-.llwklsssassassassassssaa
-llwkklaalllllllllllllllg
-.hhhhlashhhwwwhhhhhhhhssa
-...hhhhaaaashhhhhhs.g.g.sa
-......hhhhaashh...ss.....sa
-..........ss..............sa
-...........................s`],
-snapper:['731c42 c12345 f24c54 ffb7a2 a91943 ff6062 ffe37e',`
-.........l
-........gl.l.l..l
-.......lflflfflfll
-......lfeefeefefeffff
-.....llsssssasasssssee....f
-....lgllllllssllsslss...lf
-...lgllsllsllsllsllsss.lff
-..lgllssllsllsllsllslsefff
-.lgwwgllgllgllgllglsseffe
-llwkkglssllsllsllsssaeee
-ssakkllasssffeesssssefeff
-aalllllassfeeelllle...eeff
-.wawaaashhheelllseff....ef
-lllhhlhhhhhhhlse..eff.....f
-...hhhhhhhhssee
-......fffe...ef
-.......ee`],
-salmon:['263b54 477582 91cfc2 ffd2ad 913450 f56961 ffa466',`
-.............ll
-..........lllss
-........llslsssa....l
-......llslsaaaaasa.ls....sl
-.....lllsasssssasaaaa...lsl
-....llsassffffffffffssslsss
-...llssafffgffgffgfffssssa
-..llwklsfffffffffffffffss
-.llakklaefffffffffffffsssa
-llslslaasfffeeeffggghs..sss
-..aalahhheffffhhhhhsse...sl
-laahhhhhhhseehhhs..see....l
-.hhhhhh.....ff......ss
-.............e`],
-icefin:['193366 3863b0 58d4f7 c1faff 383492 799afc f4feff',`
-.......................w
-......................gl..g
-..................g..gll.gl
-.................gl.glflgfl....w
-................glfglfflfef...gl
-............g..glfflfefefee..gl
-.........ggglllglllsslssssa.glf
-......gllslsslllsslssllssssllff
-....glwwssllglslglslgllslglefe
-...glgkkllllllglllglllglllsff
-.gllllslsahhhhhhhhhhhhhsllseff
-llssaaaahhhlfffehhh..hff....gff
-.gghhhhhh...lfffe.....lff....glf
-.............g..ff.....gl.....gl
-.................g......g......g`],
-grouper:['251e44 594080 9265bd e8b2df 3a285e 794996 ffc45c',`
-.......l.l..l..l
-......lflfflfflflll
-.....llsssssseefffff
-....llgllslgllssseff...ll
-...lllsllsssllglssse..lfff
-..llgggssglsslllslss.lffee
-.llgwkkgsllsllgsllssefffee
-.lsskkkaslssgssssssaeffeee
-llsssaaassllffffssaaefffee
-ssllllsaasffeeffasgs.efeee
-...aaaaaasffeeeesss...ffee
-lllsssaashhseeeesae....ff
-.sllssahhhhsssaeeff
-..sshhhhhhssaae..fe
-....hhhhssfffe
-..........eee`],
-marlin:['142552 274b9d 3ca6ed caf7ff 30296b 5e52bd ffd562',`
-.............gg
-............glfg
-...........glfffg
-...........glfeffg
-..........glfeefffg
-..........glfeeffffg.............g
-.........gllfeefffffg..........gl
-.........lllllssssaaa........gls
-........llslsslsslsslssa....ls
-.......glwkslgslgslgslsss.glss
-gggggggllkkllsllsllsllslsssaa
-......aahhhasgggggggggggssa
-.........hhhaaaashhhhs...gssa
-............haaaas..ss.....gsa
-..............aaaas..........gs
-................ass............g
-..................s`],
-koi:['42206a e87818 ffc53f fff2ce 7a3bb3 cb79f5 ffe879',`
-..........................w
-...........gf.............g
-..........gfff...........gf
-.........gfefef......w..gff
-....w...gfeeffff.......gffe
-.......hhlllhhfff.....gffef
-......whlllllhhhhf...gffef
-.....whhlsslhlhhhhf.gffef
-....whhhslshhhsshhhfefef..g
-...whlllhlhhhlllhhhfeef..gf
-...hgsslhhhlhlllhlheeeffgf
-..hgwwshhhllhhhlhhhefffff
-..hgkkhhhlshhhlhhsheeefffg
-.gllkklhhlhhhhshhheff...ffg
-g.hhlhhahgfhhhhhsheeff....f
-..hhhhaagfffhhlhh...eff
-.g.hhhhgffefhhhg.....ffg
-g...hhgffef.hhff......fg
-.....gffef...gfff......g
-....gffef......gff
-....gff..........g
-...gf.......w
-...g`],
-pearl:['899fd6 899fd6 d1f6fc fff4ce 899fd6 899fd6 fff4ce',`
-...hhh
-..hwwll
-.hwwwwll
-hwwwwllsl
-hwwlllsls
-hllllssss
-.lsssss
-..ssss`]
+// ui/gearIcons.js
+// Each silhouette has a base, a lit face and trim. Empty slots reuse the same art.
+const gearShapes={
+  ranged:['M5 10 16 6Q36 11 42 32L38 44 34 31Q30 19 16 14Z','M9 10 16 7Q37 12 41 32L37 29Q31 13 9 10','M20 14 29 9 28 17 20 21ZM31 7 42 5 39 15 36 11 8 40 5 37 34 9Z'],
+  chest:['M4 10 16 4 24 11 32 4 44 10 37 22 38 41 24 45 10 41 11 22Z','M6 11 15 6 22 13 22 29 12 25ZM26 13 33 6 42 11 34 24 26 29','M9 29 22 32 37 29 37 34 24 37 10 34ZM18 12 24 15 30 12 24 24Z'],
+  feet:['M7 4 23 5 20 23 26 30 23 36 4 36 4 24ZM25 9 42 8 39 30 46 36 44 42 23 42 23 29Z','M8 8 16 9 12 24 5 29ZM26 13 35 14 31 30 24 36','M6 4 23 5 22 11 5 9ZM24 9 43 7 43 14 24 15ZM25 25 40 22 40 26 24 29Z'],
+  back:['M16 5 31 5 38 11 34 16 44 41 31 38 24 45 17 40 4 43 14 16 9 12Z','M17 8 25 9 15 38 8 40ZM24 16 32 34 24 42','M10 12 24 16 38 10 34 17 24 22 14 17Z'],
+  neck:['M4 6 8 5Q24 37 40 5L44 6Q37 24 26 25L27 31 20 31 22 25Q10 22 4 6','M6 6Q22 40 42 6Q23 34 6 6','M15 25 25 21 32 27Q31 38 17 45Q23 33 15 25'],
+  hands:['M4 23 7 17 16 21 11 7 16 5 22 17 21 4 27 3 29 16 33 6 38 9 35 21 42 16 44 21 34 34 34 43 14 43 15 34Z','M6 22 12 21 24 30 17 32ZM17 18 31 16 33 26 25 29','M13 33 35 31 35 39 13 41Z'],
+  ring:['M7 28A17 17 0 1 1 41 28A17 17 0 1 1 7 28M14 28A10 10 0 1 0 34 28A10 10 0 1 0 14 28','M10 35Q3 16 23 13L20 17Q10 21 10 35','M11 10 17 3 31 3 37 10 24 23Z'],
+  main:['M4 40 15 27 14 22 37 4 45 3 43 12 24 34 19 32 9 45Z','M16 23 42 5 22 28','M9 19 16 21 27 32 29 40 21 36 13 26ZM2 38 10 39 11 46 4 45Z'],
+  off:['M4 10 24 3 44 10 40 31 24 46 8 31Z','M8 13 23 7 23 40 12 29','M24 12 34 23 24 35 14 23Z'],
+  head:['M4 28 7 14 16 6 31 6 41 15 44 29 39 39 28 44 30 28 24 24 17 28 20 44 9 39Z','M9 18 18 8 24 8 18 21 6 25','M20 4 28 4 26 31 22 34ZM4 28 17 22 17 26 6 33ZM44 28 32 22 32 26 42 33Z'],
+  legs:['M8 4 40 4 39 43 26 43 23 24 21 43 8 43Z','M10 12 22 13 15 40 10 40ZM28 14 38 11 30 38','M7 5 41 5 41 11 7 11ZM7 29 21 32 21 36 7 34ZM26 32 40 29 40 34 26 36Z'],
+  shoulders:['M2 25 7 11 16 6 22 11 19 30 6 38ZM46 25 41 11 32 6 26 11 29 30 42 38Z','M5 22 10 12 16 9 20 13ZM29 13 33 8 40 13 44 21','M2 24 22 15 20 23 3 30ZM26 15 46 24 45 30 28 23Z'],
+  trinket:['M17 5 30 5 37 12 35 35 24 45 12 34 10 12Z','M14 13 22 7 20 36 15 32','M24 10 33 22 24 36 15 22Z']
+}
+function gearIcon(type,rarity=0,size=40){
+  const [base,face,trim]=gearShapes[type]
+  const [body,light,metal]=[
+    ['#393833','#53514a','#777266'],['#804123','#d48942','#ffdc87'],['#125a49','#56b579','#ffda7e'],
+    ['#334a7e','#92cae9','#ffdd8a'],['#593281','#cd97ff','#ffe2a2']
+  ][rarity]||['#c3521f','#ffb256','#fff5a9']
+  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" stroke="#181411" stroke-linejoin="round"><path fill="${body}" stroke-width="2.4" d="${base}"/><path fill="${light}" stroke="none" d="${face}"/><path fill="${metal}" stroke-width="1.4" d="${trim}"/></svg>`
 }
 
-const fishPaths=new Map()
-function compileFish(tile){
-  const [palette,pixels]=tile
-  const grid=pixels.trim().split('\n')
-  // Preserve leading dots in each row and outline all exposed sides.
-  const colors={k:'#190f26',w:'#ffffff'}
-  palette.split(' ').forEach((value,i)=>colors['aslhefg'[i]]='#'+value)
-  return compileTile(grid.join('\n'),colors)
+const armoryGlyphs={
+  knellHammer:[
+    '.......kkk......','......kgwgk.....','.....kgwwggkk...','....kgggggrgdk..',
+    '....kkgrragrrdk.','.....kkgabagrdkk','......kkgagrrdgk','.....kgrkgrrdggk',
+    '....kgrk.kkdggk.','...kgrk....kkk..','..kgrk..........','.kgrk...........',
+    'kggk............','kbk.............','kk..............','................'],
+  tideStaff:[
+    '..........k..kk.','.........kgkkbk.','.........kgkbwk.','.........krkbbkk',
+    '.........kgkakgk','........kggggrk.','.......kgrkkk...','......kbak......',
+    '.....kgrk.......','....kgrk........','...kbak.........','..kgrk..........',
+    '.kgrk...........','kggk............','kbk.............','kk..............'],
+  reedBow:[
+    '...kk...........','...kgkk.........','...kbgdkk.......','...kkaggrk......',
+    '...k.kkrggkk....','...k...kkrrgkk..','...k.....kgbbk..','...k......kagkk.',
+    '...k.....kgbbk..','...k...kkrrgkk..','...k.kkrggkk....','...kkaggrk......',
+    '...kbgdkk.......','...kgkk.........','...kk...........','................'],
+
+  spellstaff:[
+    '..........kk....','.........kgwk...','........kbwwbk..','.......kgbaabgk.',
+    '.......kgbbbbgk.','........kgbbgk..','.......kkgggk...','......kgdkkk....',
+    '.....kgrk.......','....kgrk........','...kgrk.........','..kgrk..........',
+    '.kgrk...........','kggk............','kgk.............','.k..............'],
+  oathsteel:[
+    '.............kk.','............kwk.','...........kwbk.','..........kwbak.',
+    '.........kwbak..','........kwbak...','...kk..kwbak....','...kgkkwbak.....',
+    '....kggbak......','.....kggkk......','....krkgggk.....','...krk.kkgk.....',
+    '..krk....kk.....','.kgk............','.kk.............','................'],
+  thornshot:[
+    '....kkkk........','...kggddkk......','....kkgrrdk..kkk','......kkgrdk.kwk',
+    '........kgrkkgbk','.........kgggkk.','.........kggrk..','........kgkkgk..',
+    '.......kgk.krdk.','......kgk..krdk.','...kkkgk...kgdk.','..kbbgk....kgk..',
+    '.kbagbk...kgk...','kakkkbk..kgk....','kk..kk..kkk.....','................']
 }
-function compileTile(pixels,palette){
-  const grid=pixels.split('\n')
-  const colors={k:'#190f26',...palette}
-  const paths={}
-  const width=Math.max(...grid.map(row=>row.length))
-  const at=(x,y)=>colors[grid[y]?.[x]]
-  for(let y=-1;y<=grid.length;y++)for(let x=-1;x<=width;x++){
-    let ink=at(x,y)
-    if(!ink&&(at(x-1,y)||at(x+1,y)||at(x,y-1)||at(x,y+1)))ink=colors.k
-    if(ink)paths[ink]=(paths[ink]||'')+'M'+(x+1)+' '+(y+1)+'h1v1h-1z'
+Object.assign(armoryGlyphs,{
+  Sword:armoryGlyphs.oathsteel,Bow:armoryGlyphs.thornshot,Staff:armoryGlyphs.tideStaff,
+  Axe:[
+    '.........kkk....','.......kkwwbk.k.','.....kkwwbakkgk.','....kwbbbakgrk..',
+    '....kbbbakgrkk..','...kbaakgrkawk..','...kakkgrkabwk..','...kkkgrkaabwk..',
+    '....kgrkkabbwk..','...kgrk.kbbwk...','..krdk..kkwk....','.krdk.....k.....',
+    'kgdk............','kgk.............','.k..............','................'],
+  Wand:[
+    '..........kkk...','.........kbwbk..','......b.kbwwbak.','........kabbbak.',
+    '.......kgkaakk..','.......krgkk..b.','........kggk....','.......kgkrk....',
+    '......krkkk.....','..b..krk........','....kgk.........','...krk..........',
+    '..kgk...........','.kbk............','.kk.............','................'],
+  Crossbow:[
+    '....kk..........','...kgrkk....kkk.','....krgrkk.kwwk.','.....kkgrkkbbk..',
+    '......kkgkbkk...','.....kdkgbkgk...','....kdkgbkkrgk..','...kdkgbkdkkrk..',
+    '..kdkgakdk..kgk.','.kdkrgkdk...krk.','..kgrkdk.....kgk','..krgkk......krk',
+    '.krdk.........k.','kgdk............','kgk.............','.k..............']
+})
+// Quartermaster silhouettes on a shared 16-pixel grid. Each order has its own trim.
+const regalia={
+  head:['.....kkkkkk.....','...kkabwwbakk...','..kabbbwwbbbak..','..kabbaggbbbak..','.kkagggrrgggakk.','.kabakkggkkabak.','.kaakkkggkkkaak.','.kaakkkggkkkaak.','.kabbakggkabbak.','..kaabakkkbaak..','..kkabbkkbbakk..','...kkabkkbakk...','.....kk..kk.....'],
+  chest:['..kkkk....kkkk..','.kbbbgk..kgbbbk.','kbbbaagkkgaabbbk','kggaaaagaaaaggak','kkkgabbggbbagkkk','..kabbgwwgbbak..','..kaabaggbbaak..','...kaaabbaaak...','...kgggrrgggk...','...kddrwwrddk...','..kabagrrgabak..','..kaakgkkgkaak..','..kkk.k..k.kkk..'],
+  feet:['.kkkkk...kkkkk..','.kgbbgk..kgbbgk.','.kaabk...kaabk..','.kabbk...kabbk..','.kaagk...kaagk..','.kgggk...kgggk..','.kabbbkk.kaabbkk','.kaabbbbkkaabbbk','.kggaaaakkggaaak','.kddddddkkdddddk','..kkkkkk..kkkkk.'],
+  hands:['.....kk.kk......','..kk.kbkbbkk....','..kbkkbkbbkbk...','..kabkbkbbkbk...','..kabbbbbbbk.kk.','..kaaaabbabkkbk.','...kaabggbbbak..','...kaagwwgaak...','....kabggbak....','...kgggrrgggk...','...kaaaggbbak...','...kaaaabbabk...','....kkkkkkkk....']
+}
+for(const role of ['vanguard','ranger','arcanist']){
+  for(const [slot,grid] of Object.entries(regalia)){
+    const rows=['................',...grid]
+    if(slot==='head'&&role==='arcanist')rows[0]='.......gg.......'
+    if(slot==='head'&&role==='ranger')rows[0]='..........gbbk..'
+    if(slot==='chest'&&role==='arcanist')rows.splice(-2,2,'..kaabgkkgbaak..','.kaabbgkkgbbaak.','kggggggkkggggggk')
+    armoryGlyphs[role+'_'+slot]=rows
   }
-  return 'viewBox="0 0 '+(width+2)+' '+(grid.length+2)+'" shape-rendering="crispEdges" aria-hidden="true">'+Object.entries(paths).map(([color,d])=>'<path fill="'+color+'" d="'+d+'"/>').join('')
 }
-function fishSprite(id,size){
-  if(!fishPaths.has(id))fishPaths.set(id,compileFish(fishTiles[id]||fishTiles.minnow))
-  return '<svg width="'+size+'" height="'+size+'" '+fishPaths.get(id)+'</svg>'
+// Facets use the material tint from the recipe and a silhouette for each slot.
+const jewelShapes={
+  stone:['......kkk.......','....kkwbakk.....','...kwwbbbaak....','..kbwbbbbbaak...','.kbbwbbaaaaadk..','kabbbaaaaaddddk.','kgggggggggggggk.','.kbbaaaaaadddk..','..kbbaaaadddk...','...kbbaadddk....','....kbbaadk.....','.....kbadk......','......kdk.......','.......k........'],
+  ring:['.....kkkkk......','....kwbbbak.....','...kwbbbaadk....','...kgbbaadgk....','..kgkgggggkgk...','.kggrkkkkkrggk..','kggrk.....krggk.','kgwk.......kwgk.','kggk.......kgrk.','krgk.......kgrk.','.krgk.....kgrk..','..kgrkkkkkrgk...','...krgggggrk....','....kkkkkkk.....'],
+  neck:['kgk..........kgk','.kgk........kgk.','.krk........krk.','..kgk......kgk..','...kgk....kgk...','....krkkkkrk....','.....kgwwgk.....','....kgwbbagk....','...kgwbbbaagk...','...kgbbbaadgk...','....kgbaadgk....','.....kgadgk.....','......kggk......','.......kk.......'],
+  trinket:['.......kk.......','......kggk......','..kk..kgwk..kk..','..kgkkgbbgkkgk..','...kgbbwwbbgk...','..kgabbwbbaagk..','kkgbbbwwwbbbggkk','kggabbwwbbbaaggk','.kkgaabbbaadgkk.','...kgaaaaadgk...','..kgkkgddgkkgk..','..kk..kggk..kk..','......kgrk......','.......kk.......']
+}
+const apothecaryShapes={
+  bloom:['......kkk.......','...kkkwwbkkk....','..kwbbwbabbwk...','..kbbbagabbak...','...kbagwgabk....','..kwbbgggbbak...','..kbbabbabbbk...','...kkkaabkkk....','.kkk..kak...kkk.','.kwggkkrk.kkgwk.','..kaggrrkkggak..','...kkarrgakk....','.....krgkk......','.....krk........','.....kk.........'],
+  fern:['...........kkk..','..........kbwk..','......kk.kbbak..','......kbkabkk...','.....kabkgkkkk..','...kkkabgkbbwk..','...kbkaggbakk...','..kabbggkkk.....','..kkkgakgggak...','.kkkagkkkakk....','.kgggkagk.......','..kkgkggak......','...kgkkakk......','..krk...........','.kkk............'],
+  cap:['......kkk.......','....kkbwbkk.....','...kwwbbbwbk....','..kbbbbabbabk...','.kabbwbbbaabak..','kbaaaaaaaaadddk.','kgggggggggggggk.','.kkkkrwwrkkkk...','.....kwwrk..kk..','....kwwgrkkgbbk.','....kwgrkbggaak.','..kkkwgrkkggrk..','.kggkrrrkkrrkk..','..kkggggggkk....'],
+  spire:['......kk........','.....kwbk.......','....kwbbak......','.....kabkbk.....','...kwbbkbwak....','...kaabkabk.....','..kwbbkbwbak....','...kbbkabak.....','....kkgkk..kkk..','..kk.krk.kkgwk..','.kwgkkrkkggak...','..kaggrgakk.....','...kkkrkk.......','.....kgk........','.....kk.........'],
+  bell:['....kkkkk.......','...kgggagkk.....','..kgrkkkrggkk...','..krkkbbkkrgak..','..krkbbwbkkakk..','..krkbbbaak.....','..krkbbbaak.....','..kkbwbabaak....','..kbbbaaaaak....','...kkkgkgkk.....','..kk..kgk.......','.kwgkkkrk..kkk..','..kaggkrkkggwk..','...kkgrgggakk...','.....krkkk......'],
+  fury:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','.....kwddak.....','....kwddddak....','...kwddabbaak...','..kwdbbbbaaaak..','..kwbbbbbbaaak..','..kbbwbbbbaaak..','..kbbbbbbbaaak..','..kabbbbbaaaak..','...kaaaaaaaak...','....kkkkkkkk....'],
+  guard:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','...kkwwddakkk...','..kwddddddddak..','..kwbbbbbbbaak..','..kwbbgggbbaak..','..kbbbgwgbbaak..','..kggggwgggggk..','..kabbgggbbaak..','..kabbbaaaaadk..','..kggggggggggk..','...kkkkkkkkkk...'],
+  renew:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','.....kwddak.....','.....kwddak.....','....kwbbbaak....','....kwbbbaak....','...kwbbgbaaak...','...kbbgwgbaak...','..kbbggwggbaak..','..kabbgwgbaadk..','.kaabbbgbaaaadk.','.kggggggggggggk.','..kkkkkkkkkkkk..']
+}
+function armoryGlyph(id,size){
+  const item=globalThis.IthraData.items[id]
+  const grid=item?.sprite?apothecaryShapes[item.sprite]:item?.tint?jewelShapes[item.slot||'stone']:armoryGlyphs[id]
+  if(!grid)return ''
+  const colors={k:'#100e18',g:'#f8c667',r:'#ae6035',d:'#713128',w:'#fffded',a:'#436fbc',b:'#89e4ff'}
+  if(item?.tint)Object.assign(colors,{b:item.tint,a:item.tint.replace(/[0-9a-f]{2}/gi,v=>Math.round(parseInt(v,16)*.59).toString(16).padStart(2,'0')),d:'#36244a'})
+  if(item?.sprite&&!item.potion)Object.assign(colors,{r:'#568e47',g:'#bbdb58'})
+  if(id.startsWith('vanguard_'))Object.assign(colors,{a:'#576681',b:'#b1c6da',r:'#bd3331'})
+  if(id.startsWith('arcanist_'))Object.assign(colors,{a:'#6942a1',b:'#bd8fee',g:'#60ebfe'})
+  if(id.startsWith('ranger_'))Object.assign(colors,{a:'#235e4b',b:'#68be76',g:'#efb669'})
+  if(['knellHammer','tideStaff','reedBow'].includes(id))Object.assign(colors,{a:'#16838c',b:'#69ffe1'})
+  return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${Object.entries(colors).map(([key,color])=>{
+    let path=''
+    grid.forEach((row,y)=>[...row].forEach((v,x)=>{if(v===key)path+='M'+x+' '+y+'h1v1h-1Z'}))
+    return `<path fill="${color}" d="${path}"/>`
+  }).join('')}</svg>`
 }
 
 
@@ -799,132 +658,273 @@ function toolOffer(s,d,key){
 }
 
 
-// ui/gearIcons.js
-// Each silhouette has a base, a lit face and trim. Empty slots reuse the same art.
-const gearShapes={
-  ranged:['M5 10 16 6Q36 11 42 32L38 44 34 31Q30 19 16 14Z','M9 10 16 7Q37 12 41 32L37 29Q31 13 9 10','M20 14 29 9 28 17 20 21ZM31 7 42 5 39 15 36 11 8 40 5 37 34 9Z'],
-  chest:['M4 10 16 4 24 11 32 4 44 10 37 22 38 41 24 45 10 41 11 22Z','M6 11 15 6 22 13 22 29 12 25ZM26 13 33 6 42 11 34 24 26 29','M9 29 22 32 37 29 37 34 24 37 10 34ZM18 12 24 15 30 12 24 24Z'],
-  feet:['M7 4 23 5 20 23 26 30 23 36 4 36 4 24ZM25 9 42 8 39 30 46 36 44 42 23 42 23 29Z','M8 8 16 9 12 24 5 29ZM26 13 35 14 31 30 24 36','M6 4 23 5 22 11 5 9ZM24 9 43 7 43 14 24 15ZM25 25 40 22 40 26 24 29Z'],
-  back:['M16 5 31 5 38 11 34 16 44 41 31 38 24 45 17 40 4 43 14 16 9 12Z','M17 8 25 9 15 38 8 40ZM24 16 32 34 24 42','M10 12 24 16 38 10 34 17 24 22 14 17Z'],
-  neck:['M4 6 8 5Q24 37 40 5L44 6Q37 24 26 25L27 31 20 31 22 25Q10 22 4 6','M6 6Q22 40 42 6Q23 34 6 6','M15 25 25 21 32 27Q31 38 17 45Q23 33 15 25'],
-  hands:['M4 23 7 17 16 21 11 7 16 5 22 17 21 4 27 3 29 16 33 6 38 9 35 21 42 16 44 21 34 34 34 43 14 43 15 34Z','M6 22 12 21 24 30 17 32ZM17 18 31 16 33 26 25 29','M13 33 35 31 35 39 13 41Z'],
-  ring:['M7 28A17 17 0 1 1 41 28A17 17 0 1 1 7 28M14 28A10 10 0 1 0 34 28A10 10 0 1 0 14 28','M10 35Q3 16 23 13L20 17Q10 21 10 35','M11 10 17 3 31 3 37 10 24 23Z'],
-  main:['M4 40 15 27 14 22 37 4 45 3 43 12 24 34 19 32 9 45Z','M16 23 42 5 22 28','M9 19 16 21 27 32 29 40 21 36 13 26ZM2 38 10 39 11 46 4 45Z'],
-  off:['M4 10 24 3 44 10 40 31 24 46 8 31Z','M8 13 23 7 23 40 12 29','M24 12 34 23 24 35 14 23Z'],
-  head:['M4 28 7 14 16 6 31 6 41 15 44 29 39 39 28 44 30 28 24 24 17 28 20 44 9 39Z','M9 18 18 8 24 8 18 21 6 25','M20 4 28 4 26 31 22 34ZM4 28 17 22 17 26 6 33ZM44 28 32 22 32 26 42 33Z'],
-  legs:['M8 4 40 4 39 43 26 43 23 24 21 43 8 43Z','M10 12 22 13 15 40 10 40ZM28 14 38 11 30 38','M7 5 41 5 41 11 7 11ZM7 29 21 32 21 36 7 34ZM26 32 40 29 40 34 26 36Z'],
-  shoulders:['M2 25 7 11 16 6 22 11 19 30 6 38ZM46 25 41 11 32 6 26 11 29 30 42 38Z','M5 22 10 12 16 9 20 13ZM29 13 33 8 40 13 44 21','M2 24 22 15 20 23 3 30ZM26 15 46 24 45 30 28 23Z'],
-  trinket:['M17 5 30 5 37 12 35 35 24 45 12 34 10 12Z','M14 13 22 7 20 36 15 32','M24 10 33 22 24 36 15 22Z']
-}
-function gearIcon(type,rarity=0,size=40){
-  const [base,face,trim]=gearShapes[type]
-  const [body,light,metal]=[
-    ['#393833','#53514a','#777266'],['#804123','#d48942','#ffdc87'],['#125a49','#56b579','#ffda7e'],
-    ['#334a7e','#92cae9','#ffdd8a'],['#593281','#cd97ff','#ffe2a2']
-  ][rarity]||['#c3521f','#ffb256','#fff5a9']
-  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" stroke="#181411" stroke-linejoin="round"><path fill="${body}" stroke-width="2.4" d="${base}"/><path fill="${light}" stroke="none" d="${face}"/><path fill="${metal}" stroke-width="1.4" d="${trim}"/></svg>`
+// ui/fishSprite.js
+// Each species has its own pixel map. Palette order: back, scales, light,
+// belly, fin shadow, fin light, accent. Black and white are shared.
+const fishTiles={
+lanternfin:['272562 6555ae 90d0f9 fcecc4 5c378c d984ff ffbd40',`
+....sss.....f
+...s...s...ff
+..g....as.fff.....f
+.gwg..aaasssf....ff
+..g..llsssasss..fef
+....lwkgglslssafee
+...slkkllllglaaaef
+..lshhhsseesss..ffe
+....ahhhasea.....ef
+.....aaa..ee......f`],
+minnow:['984223 ff9b22 ffda4a fff3af cd4819 ff8524 fff993',`
+..........ff......l
+........fff......lf
+......ffss.....lff
+....llsssss...lffs
+..lllslslsassfffs
+.llwkllllllllsss
+slwkkslhllllllllf
+.hhhllffshh...fffl
+..hhhhhf.......fffl
+.....ef.........ffl
+..................l`],
+perch:['224638 519353 a9cd51 f5e388 bd4023 ff8934 ffd15d',`
+.......f..f..f
+......lf.lf.lf.f
+.....lflflflflff..ff
+....saaassaassaasfff...ef
+...slsaaslsaassasss...fff
+..lllssasllasslassassffef
+.llwwlslssllssllslsasffee
+llwkklllslsllslllslsseff
+slakklalsllsllllllsssfe
+.llllaalllaaasslllssefff
+..lllahllleffflhlls..feef
+...hhhhhhheffhhhsff....ef
+.....hhhhhhehh...ef
+.......fff
+........ef`],
+trout:['203d48 3a887f 78d4b8 ffeac4 ab3b54 ff8587 ffce67',`
+............ss
+..........slss..........
+.........sllssa.....s......l
+.....llssassssaas..ss....lsl
+...llsalssalsassssasas..lsss
+..lllsllllsslllsllssasssssas
+.llwklfflffflfflffflfffsssa
+lswkkaffffffffffffffffffss
+.llllashhlhhffllhhlhhlssssa
+llshlasllssshhhhhhhss...lsss
+..hhhlhhhsffshhh..ff.....lss
+....hhhhhhhs....ff.........l
+...........ff`],
+carp:['a13221 e56923 ffaf29 ffe294 c94414 ffcb43 fff584',`
+.........lf
+........lfffee
+.......lfefefffee
+.....llssslssssefff......f
+....llhllsllslllssee....ff
+...lhllslhlllhlllsee...ffe
+..lhllsllssllssllslsa.ffee
+.llwwllshlllhlllhllssffef
+slwkklasllslllslllslsffe
+llakklaalllhlllhllsssffef
+.llllaasfffsslllslsse.ffee
+s.hhhalhefffflllhhse...ffe
+s..hhhhlhefeffhhhs......ff
+.s..hhhhhhhehhhsffe......f
+......hhhhhhs...eeff
+........fffe
+.........ef`],
+pike:['183938 427252 8cac52 e4df88 48613a e8b746 fff68b',`
+......................lls
+.....................lssl
+....................lslse.....f
+.............sssssaaasssa....ff
+.......llllssasslssslssssaa.fff
+.....lslsssslsssssslssllssseffe
+....llwkaallsllsllssllssllssfef
+..lllakklsllslsllsllsllslllsfe
+llsssssslaashhllhhllhhlllssefff
+aaahhhhhahhseffshhhhhhhs....eff
+.hhhhhhhhhhhheff...fffe.......f
+..............ef....eef`],
+bream:['812139 dc3431 fd7540 ffd669 be2320 ff9625 fff38b',`
+.........g
+........gf..f
+.......gff.ff
+.......fegfff.f
+......ffeefefff
+.....llssseeeff
+....llglllsasee.....g
+...lghgllsslsas....gf
+..llgllsslllslsa..ffe
+.lgwwlsaalllsslseffef
+llwkklssaaallsssaeef
+slaaklassgfsaassaee
+.llllaasfffgfaslefff
+..lhllleffflssle..fef
+...lhhhheffllse....ff
+....lhhhhhlsee......f
+.....llhhseeff
+.......eeffef
+........eff.f
+.........ef`],
+mackerel:['172954 3d70a4 4bc6db e5faff 344d8b 709ab9 ffe464',`
+..........l.................l
+.........ls...............ls
+........lss....ls........ls
+......lsaasaasalss.l.l..lsa
+....llalslassalslasass.lsa
+..lllsallallallallallaass
+.llwklsssassassassassssaa
+llwkklaalllllllllllllllg
+.hhhhlashhhwwwhhhhhhhhssa
+...hhhhaaaashhhhhhs.g.g.sa
+......hhhhaashh...ss.....sa
+..........ss..............sa
+...........................s`],
+snapper:['731c42 c12345 f24c54 ffb7a2 a91943 ff6062 ffe37e',`
+.........l
+........gl.l.l..l
+.......lflflfflfll
+......lfeefeefefeffff
+.....llsssssasasssssee....f
+....lgllllllssllsslss...lf
+...lgllsllsllsllsllsss.lff
+..lgllssllsllsllsllslsefff
+.lgwwgllgllgllgllglsseffe
+llwkkglssllsllsllsssaeee
+ssakkllasssffeesssssefeff
+aalllllassfeeelllle...eeff
+.wawaaashhheelllseff....ef
+lllhhlhhhhhhhlse..eff.....f
+...hhhhhhhhssee
+......fffe...ef
+.......ee`],
+salmon:['263b54 477582 91cfc2 ffd2ad 913450 f56961 ffa466',`
+.............ll
+..........lllss
+........llslsssa....l
+......llslsaaaaasa.ls....sl
+.....lllsasssssasaaaa...lsl
+....llsassffffffffffssslsss
+...llssafffgffgffgfffssssa
+..llwklsfffffffffffffffss
+.llakklaefffffffffffffsssa
+llslslaasfffeeeffggghs..sss
+..aalahhheffffhhhhhsse...sl
+laahhhhhhhseehhhs..see....l
+.hhhhhh.....ff......ss
+.............e`],
+icefin:['193366 3863b0 58d4f7 c1faff 383492 799afc f4feff',`
+.......................w
+......................gl..g
+..................g..gll.gl
+.................gl.glflgfl....w
+................glfglfflfef...gl
+............g..glfflfefefee..gl
+.........ggglllglllsslssssa.glf
+......gllslsslllsslssllssssllff
+....glwwssllglslglslgllslglefe
+...glgkkllllllglllglllglllsff
+.gllllslsahhhhhhhhhhhhhsllseff
+llssaaaahhhlfffehhh..hff....gff
+.gghhhhhh...lfffe.....lff....glf
+.............g..ff.....gl.....gl
+.................g......g......g`],
+grouper:['251e44 594080 9265bd e8b2df 3a285e 794996 ffc45c',`
+.......l.l..l..l
+......lflfflfflflll
+.....llsssssseefffff
+....llgllslgllssseff...ll
+...lllsllsssllglssse..lfff
+..llgggssglsslllslss.lffee
+.llgwkkgsllsllgsllssefffee
+.lsskkkaslssgssssssaeffeee
+llsssaaassllffffssaaefffee
+ssllllsaasffeeffasgs.efeee
+...aaaaaasffeeeesss...ffee
+lllsssaashhseeeesae....ff
+.sllssahhhhsssaeeff
+..sshhhhhhssaae..fe
+....hhhhssfffe
+..........eee`],
+marlin:['142552 274b9d 3ca6ed caf7ff 30296b 5e52bd ffd562',`
+.............gg
+............glfg
+...........glfffg
+...........glfeffg
+..........glfeefffg
+..........glfeeffffg.............g
+.........gllfeefffffg..........gl
+.........lllllssssaaa........gls
+........llslsslsslsslssa....ls
+.......glwkslgslgslgslsss.glss
+gggggggllkkllsllsllsllslsssaa
+......aahhhasgggggggggggssa
+.........hhhaaaashhhhs...gssa
+............haaaas..ss.....gsa
+..............aaaas..........gs
+................ass............g
+..................s`],
+koi:['42206a e87818 ffc53f fff2ce 7a3bb3 cb79f5 ffe879',`
+..........................w
+...........gf.............g
+..........gfff...........gf
+.........gfefef......w..gff
+....w...gfeeffff.......gffe
+.......hhlllhhfff.....gffef
+......whlllllhhhhf...gffef
+.....whhlsslhlhhhhf.gffef
+....whhhslshhhsshhhfefef..g
+...whlllhlhhhlllhhhfeef..gf
+...hgsslhhhlhlllhlheeeffgf
+..hgwwshhhllhhhlhhhefffff
+..hgkkhhhlshhhlhhsheeefffg
+.gllkklhhlhhhhshhheff...ffg
+g.hhlhhahgfhhhhhsheeff....f
+..hhhhaagfffhhlhh...eff
+.g.hhhhgffefhhhg.....ffg
+g...hhgffef.hhff......fg
+.....gffef...gfff......g
+....gffef......gff
+....gff..........g
+...gf.......w
+...g`],
+pearl:['899fd6 899fd6 d1f6fc fff4ce 899fd6 899fd6 fff4ce',`
+...hhh
+..hwwll
+.hwwwwll
+hwwwwllsl
+hwwlllsls
+hllllssss
+.lsssss
+..ssss`]
 }
 
-const armoryGlyphs={
-  knellHammer:[
-    '.......kkk......','......kgwgk.....','.....kgwwggkk...','....kgggggrgdk..',
-    '....kkgrragrrdk.','.....kkgabagrdkk','......kkgagrrdgk','.....kgrkgrrdggk',
-    '....kgrk.kkdggk.','...kgrk....kkk..','..kgrk..........','.kgrk...........',
-    'kggk............','kbk.............','kk..............','................'],
-  tideStaff:[
-    '..........k..kk.','.........kgkkbk.','.........kgkbwk.','.........krkbbkk',
-    '.........kgkakgk','........kggggrk.','.......kgrkkk...','......kbak......',
-    '.....kgrk.......','....kgrk........','...kbak.........','..kgrk..........',
-    '.kgrk...........','kggk............','kbk.............','kk..............'],
-  reedBow:[
-    '...kk...........','...kgkk.........','...kbgdkk.......','...kkaggrk......',
-    '...k.kkrggkk....','...k...kkrrgkk..','...k.....kgbbk..','...k......kagkk.',
-    '...k.....kgbbk..','...k...kkrrgkk..','...k.kkrggkk....','...kkaggrk......',
-    '...kbgdkk.......','...kgkk.........','...kk...........','................'],
-
-  spellstaff:[
-    '..........kk....','.........kgwk...','........kbwwbk..','.......kgbaabgk.',
-    '.......kgbbbbgk.','........kgbbgk..','.......kkgggk...','......kgdkkk....',
-    '.....kgrk.......','....kgrk........','...kgrk.........','..kgrk..........',
-    '.kgrk...........','kggk............','kgk.............','.k..............'],
-  oathsteel:[
-    '.............kk.','............kwk.','...........kwbk.','..........kwbak.',
-    '.........kwbak..','........kwbak...','...kk..kwbak....','...kgkkwbak.....',
-    '....kggbak......','.....kggkk......','....krkgggk.....','...krk.kkgk.....',
-    '..krk....kk.....','.kgk............','.kk.............','................'],
-  thornshot:[
-    '....kkkk........','...kggddkk......','....kkgrrdk..kkk','......kkgrdk.kwk',
-    '........kgrkkgbk','.........kgggkk.','.........kggrk..','........kgkkgk..',
-    '.......kgk.krdk.','......kgk..krdk.','...kkkgk...kgdk.','..kbbgk....kgk..',
-    '.kbagbk...kgk...','kakkkbk..kgk....','kk..kk..kkk.....','................']
+const fishPaths=new Map()
+function compileFish(tile){
+  const [palette,pixels]=tile
+  const grid=pixels.trim().split('\n')
+  // Preserve leading dots in each row and outline all exposed sides.
+  const colors={k:'#190f26',w:'#ffffff'}
+  palette.split(' ').forEach((value,i)=>colors['aslhefg'[i]]='#'+value)
+  return compileTile(grid.join('\n'),colors)
 }
-Object.assign(armoryGlyphs,{
-  Sword:armoryGlyphs.oathsteel,Bow:armoryGlyphs.thornshot,Staff:armoryGlyphs.tideStaff,
-  Axe:[
-    '.........kkk....','.......kkwwbk.k.','.....kkwwbakkgk.','....kwbbbakgrk..',
-    '....kbbbakgrkk..','...kbaakgrkawk..','...kakkgrkabwk..','...kkkgrkaabwk..',
-    '....kgrkkabbwk..','...kgrk.kbbwk...','..krdk..kkwk....','.krdk.....k.....',
-    'kgdk............','kgk.............','.k..............','................'],
-  Wand:[
-    '..........kkk...','.........kbwbk..','......b.kbwwbak.','........kabbbak.',
-    '.......kgkaakk..','.......krgkk..b.','........kggk....','.......kgkrk....',
-    '......krkkk.....','..b..krk........','....kgk.........','...krk..........',
-    '..kgk...........','.kbk............','.kk.............','................'],
-  Crossbow:[
-    '....kk..........','...kgrkk....kkk.','....krgrkk.kwwk.','.....kkgrkkbbk..',
-    '......kkgkbkk...','.....kdkgbkgk...','....kdkgbkkrgk..','...kdkgbkdkkrk..',
-    '..kdkgakdk..kgk.','.kdkrgkdk...krk.','..kgrkdk.....kgk','..krgkk......krk',
-    '.krdk.........k.','kgdk............','kgk.............','.k..............']
-})
-// Quartermaster silhouettes on a shared 16-pixel grid. Each order has its own trim.
-const regalia={
-  head:['.....kkkkkk.....','...kkabwwbakk...','..kabbbwwbbbak..','..kabbaggbbbak..','.kkagggrrgggakk.','.kabakkggkkabak.','.kaakkkggkkkaak.','.kaakkkggkkkaak.','.kabbakggkabbak.','..kaabakkkbaak..','..kkabbkkbbakk..','...kkabkkbakk...','.....kk..kk.....'],
-  chest:['..kkkk....kkkk..','.kbbbgk..kgbbbk.','kbbbaagkkgaabbbk','kggaaaagaaaaggak','kkkgabbggbbagkkk','..kabbgwwgbbak..','..kaabaggbbaak..','...kaaabbaaak...','...kgggrrgggk...','...kddrwwrddk...','..kabagrrgabak..','..kaakgkkgkaak..','..kkk.k..k.kkk..'],
-  feet:['.kkkkk...kkkkk..','.kgbbgk..kgbbgk.','.kaabk...kaabk..','.kabbk...kabbk..','.kaagk...kaagk..','.kgggk...kgggk..','.kabbbkk.kaabbkk','.kaabbbbkkaabbbk','.kggaaaakkggaaak','.kddddddkkdddddk','..kkkkkk..kkkkk.'],
-  hands:['.....kk.kk......','..kk.kbkbbkk....','..kbkkbkbbkbk...','..kabkbkbbkbk...','..kabbbbbbbk.kk.','..kaaaabbabkkbk.','...kaabggbbbak..','...kaagwwgaak...','....kabggbak....','...kgggrrgggk...','...kaaaggbbak...','...kaaaabbabk...','....kkkkkkkk....']
-}
-for(const role of ['vanguard','ranger','arcanist']){
-  for(const [slot,grid] of Object.entries(regalia)){
-    const rows=['................',...grid]
-    if(slot==='head'&&role==='arcanist')rows[0]='.......gg.......'
-    if(slot==='head'&&role==='ranger')rows[0]='..........gbbk..'
-    if(slot==='chest'&&role==='arcanist')rows.splice(-2,2,'..kaabgkkgbaak..','.kaabbgkkgbbaak.','kggggggkkggggggk')
-    armoryGlyphs[role+'_'+slot]=rows
+function compileTile(pixels,palette){
+  const grid=pixels.split('\n')
+  const colors={k:'#190f26',...palette}
+  const paths={}
+  const width=Math.max(...grid.map(row=>row.length))
+  const at=(x,y)=>colors[grid[y]?.[x]]
+  for(let y=-1;y<=grid.length;y++)for(let x=-1;x<=width;x++){
+    let ink=at(x,y)
+    if(!ink&&(at(x-1,y)||at(x+1,y)||at(x,y-1)||at(x,y+1)))ink=colors.k
+    if(ink)paths[ink]=(paths[ink]||'')+'M'+(x+1)+' '+(y+1)+'h1v1h-1z'
   }
+  return 'viewBox="0 0 '+(width+2)+' '+(grid.length+2)+'" shape-rendering="crispEdges" aria-hidden="true">'+Object.entries(paths).map(([color,d])=>'<path fill="'+color+'" d="'+d+'"/>').join('')
 }
-// Facets use the material tint from the recipe and a silhouette for each slot.
-const jewelShapes={
-  stone:['......kkk.......','....kkwbakk.....','...kwwbbbaak....','..kbwbbbbbaak...','.kbbwbbaaaaadk..','kabbbaaaaaddddk.','kgggggggggggggk.','.kbbaaaaaadddk..','..kbbaaaadddk...','...kbbaadddk....','....kbbaadk.....','.....kbadk......','......kdk.......','.......k........'],
-  ring:['.....kkkkk......','....kwbbbak.....','...kwbbbaadk....','...kgbbaadgk....','..kgkgggggkgk...','.kggrkkkkkrggk..','kggrk.....krggk.','kgwk.......kwgk.','kggk.......kgrk.','krgk.......kgrk.','.krgk.....kgrk..','..kgrkkkkkrgk...','...krgggggrk....','....kkkkkkk.....'],
-  neck:['kgk..........kgk','.kgk........kgk.','.krk........krk.','..kgk......kgk..','...kgk....kgk...','....krkkkkrk....','.....kgwwgk.....','....kgwbbagk....','...kgwbbbaagk...','...kgbbbaadgk...','....kgbaadgk....','.....kgadgk.....','......kggk......','.......kk.......'],
-  trinket:['.......kk.......','......kggk......','..kk..kgwk..kk..','..kgkkgbbgkkgk..','...kgbbwwbbgk...','..kgabbwbbaagk..','kkgbbbwwwbbbggkk','kggabbwwbbbaaggk','.kkgaabbbaadgkk.','...kgaaaaadgk...','..kgkkgddgkkgk..','..kk..kggk..kk..','......kgrk......','.......kk.......']
-}
-const apothecaryShapes={
-  bloom:['......kkk.......','...kkkwwbkkk....','..kwbbwbabbwk...','..kbbbagabbak...','...kbagwgabk....','..kwbbgggbbak...','..kbbabbabbbk...','...kkkaabkkk....','.kkk..kak...kkk.','.kwggkkrk.kkgwk.','..kaggrrkkggak..','...kkarrgakk....','.....krgkk......','.....krk........','.....kk.........'],
-  fern:['...........kkk..','..........kbwk..','......kk.kbbak..','......kbkabkk...','.....kabkgkkkk..','...kkkabgkbbwk..','...kbkaggbakk...','..kabbggkkk.....','..kkkgakgggak...','.kkkagkkkakk....','.kgggkagk.......','..kkgkggak......','...kgkkakk......','..krk...........','.kkk............'],
-  cap:['......kkk.......','....kkbwbkk.....','...kwwbbbwbk....','..kbbbbabbabk...','.kabbwbbbaabak..','kbaaaaaaaaadddk.','kgggggggggggggk.','.kkkkrwwrkkkk...','.....kwwrk..kk..','....kwwgrkkgbbk.','....kwgrkbggaak.','..kkkwgrkkggrk..','.kggkrrrkkrrkk..','..kkggggggkk....'],
-  spire:['......kk........','.....kwbk.......','....kwbbak......','.....kabkbk.....','...kwbbkbwak....','...kaabkabk.....','..kwbbkbwbak....','...kbbkabak.....','....kkgkk..kkk..','..kk.krk.kkgwk..','.kwgkkrkkggak...','..kaggrgakk.....','...kkkrkk.......','.....kgk........','.....kk.........'],
-  bell:['....kkkkk.......','...kgggagkk.....','..kgrkkkrggkk...','..krkkbbkkrgak..','..krkbbwbkkakk..','..krkbbbaak.....','..krkbbbaak.....','..kkbwbabaak....','..kbbbaaaaak....','...kkkgkgkk.....','..kk..kgk.......','.kwgkkkrk..kkk..','..kaggkrkkggwk..','...kkgrgggakk...','.....krkkk......'],
-  fury:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','.....kwddak.....','....kwddddak....','...kwddabbaak...','..kwdbbbbaaaak..','..kwbbbbbbaaak..','..kbbwbbbbaaak..','..kbbbbbbbaaak..','..kabbbbbaaaak..','...kaaaaaaaak...','....kkkkkkkk....'],
-  guard:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','...kkwwddakkk...','..kwddddddddak..','..kwbbbbbbbaak..','..kwbbgggbbaak..','..kbbbgwgbbaak..','..kggggwgggggk..','..kabbgggbbaak..','..kabbbaaaaadk..','..kggggggggggk..','...kkkkkkkkkk...'],
-  renew:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','.....kwddak.....','.....kwddak.....','....kwbbbaak....','....kwbbbaak....','...kwbbgbaaak...','...kbbgwgbaak...','..kbbggwggbaak..','..kabbgwgbaadk..','.kaabbbgbaaaadk.','.kggggggggggggk.','..kkkkkkkkkkkk..']
-}
-function armoryGlyph(id,size){
-  const item=globalThis.IthraData.items[id]
-  const grid=item?.sprite?apothecaryShapes[item.sprite]:item?.tint?jewelShapes[item.slot||'stone']:armoryGlyphs[id]
-  if(!grid)return ''
-  const colors={k:'#100e18',g:'#f8c667',r:'#ae6035',d:'#713128',w:'#fffded',a:'#436fbc',b:'#89e4ff'}
-  if(item?.tint)Object.assign(colors,{b:item.tint,a:item.tint.replace(/[0-9a-f]{2}/gi,v=>Math.round(parseInt(v,16)*.59).toString(16).padStart(2,'0')),d:'#36244a'})
-  if(item?.sprite&&!item.potion)Object.assign(colors,{r:'#568e47',g:'#bbdb58'})
-  if(id.startsWith('vanguard_'))Object.assign(colors,{a:'#576681',b:'#b1c6da',r:'#bd3331'})
-  if(id.startsWith('arcanist_'))Object.assign(colors,{a:'#6942a1',b:'#bd8fee',g:'#60ebfe'})
-  if(id.startsWith('ranger_'))Object.assign(colors,{a:'#235e4b',b:'#68be76',g:'#efb669'})
-  if(['knellHammer','tideStaff','reedBow'].includes(id))Object.assign(colors,{a:'#16838c',b:'#69ffe1'})
-  return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${Object.entries(colors).map(([key,color])=>{
-    let path=''
-    grid.forEach((row,y)=>[...row].forEach((v,x)=>{if(v===key)path+='M'+x+' '+y+'h1v1h-1Z'}))
-    return `<path fill="${color}" d="${path}"/>`
-  }).join('')}</svg>`
+function fishSprite(id,size){
+  if(!fishPaths.has(id))fishPaths.set(id,compileFish(fishTiles[id]||fishTiles.minnow))
+  return '<svg width="'+size+'" height="'+size+'" '+fishPaths.get(id)+'</svg>'
 }
 
 
@@ -1048,123 +1048,196 @@ function modal(title,html) {
 }
 
 
-// ui/tools.js
-
-
-
-
-const silhouettes={
-  mining:'..wwmm/....mmmd/......dmmd/......ghmmd/.....gh..dm/....gh....d/...gh/..gh/.gh/gg',
-  fishing:'.......wmmm/......wm..s/.....wm...s/....wm....s/...wm.....s/...gh.....s/..gmmd....g/.ghwmd...gd/gh.dd.....g/g',
-  smithing:'....wwm/....wmmm/...dmggmm/....dmggmw/....ghdmmw/...gh..dm/..gh/.gh/gd',
-  cooking:'.....wwmm/....wmddmm/...wmddggdm/...mddgwgdm/...mdddgddm/...dmddddm/..ghdmmmd/.gh/gh/g',
-  herbalism:'...wwmm/......mmm/.......dmm/........wm/.......wmm/......wmm/....gmmmd/...ghdd/..gh/.gh/gd',
-  alchemy:'...gggg/...dmm/....wm/....wm/...wmmmss/..wmddmm.s/.wmgwwgmm.s/.wmggggdm.g/.dmgggddm/..dddddd',
-  jewels:'....wgggg/...gwmmssg/..gwmwsdmsg/..gmswdmmsg/..gsdmmmsg/...gsmmmg/..ghdggg/.gh/gh/g'
+// systems/world.js
+// Reputation is derived from lifetime progress. Old hunts count, but never replace local stories.
+function standing(s,d,key){
+  const p=d.provinces[key]
+  const hunts=d.zones[key].hunts.reduce((n,id)=>n+s.counts[d.monsters[id].huntId||id],0)
+  const score=Math.min(30,hunts)+Math.min(60,s.counts[p.gather])+p.steps.filter(k=>s.quests[k]==='done').length*20+
+    Math.min(30,10*s.counts[p.rareId])+(s.secrets.includes(key)?20:0)
+  const rank=d.standing.filter(([,n])=>score>=n).length-1
+  return {score,rank}
 }
-const toolArt=new Map()
-function sprite(key,i,size){
-  const id=key+i
-  if(!toolArt.has(id)){
-    const m=['#98a0a9','#df8255','#bdcfe0','#76aace','#65e8c1','#b69efa','#ff576b','#ffc84b'][i]
-    toolArt.set(id,compileTile(silhouettes[key].replaceAll('/','\n'),{m,d:'#504861',w:'#fff9da',g:i===7?'#68ffdb':'#efa651',h:'#914831',s:'#74def8'}))
-  }
-  return `<svg width="${size}" height="${size}" ${toolArt.get(id)}</svg>`
+function investigate(s,d,key,index){
+  const p=d.provinces[key]
+  if(!p||s.secrets.includes(key)||standing(s,d,key).rank<1||index!==p.answer)return false
+  s.secrets.push(key)
+  return true
 }
-function benefit(s,d,key,i){
-  const step=toolInterval(s,key,i)
-  if(!step)return 'Standard speed'
-  const bonus=key==='fishing'?i+'% Lanternfin chance':d.tools[key].effect+' every '+step
-  return '−'+d.tools[key].tiers[i].speed+'% time · '+bonus
-}
-function toolShortcut(s,d,key){
-  const i=toolRank(s,key),tool=d.tools[key]
-  return `<button data-page="workshop" data-prof="${key}"><span>${tool.tiers[i].name} ${tool.type}</span><small>${benefit(s,d,key,i)}</small>${sprite(key,i,28)}</button>`
-}
-function drawTools(s,d,key){
-  const scroll=el('toolRack')?.scrollLeft||0
-  const {type,tiers,trials}=d.tools[key],i=toolRank(s,key),offer=toolOffer(s,d,key)
-  const menu=Object.entries(d.tools).map(([k,t])=>{
-    const rank=toolRank(s,k)
-    return `<button data-page="workshop" data-prof="${k}" aria-pressed="${key===k}">${sprite(k,rank,34)}<span>${d.skills[k].name}<small>${t.tiers[rank].name} ${t.type}</small></span><b>${rank+1}/8</b></button>`
-  }).join('')
-  let deal='<h2>Legendary tool complete</h2>'
-  if(offer){
-    const {next,inputs,ready,trial,stage}=offer
-    const row=(name,n,need,art)=>`<div class="between"><span>${art} ${name}</span><strong class="${n>=need?'plus':'minus'}">${n} / ${need}</strong></div>`
-    deal=`<h2>${trial?trial.name:next.name+' '+type}</h2><p>${benefit(s,d,key,i+1)}</p>
-      ${row(d.skills[key].name,level(s.xp[key]),next.level,icon(d.skills[key].icon,24))}
-      ${trial?row(d.dungeons[trial.zone].name+' marks',dungeonMarks(s,trial.zone),trial.marks,icon('seal',24)):''}
-      ${Object.entries(inputs).map(([id,n])=>row(d.items[id].name,s.items[id],n,icon(d.items[id].icon,24))).join('')}
-      <button class="wide primary" data-improve="${key}" data-rank="${i}" data-stage="${stage}" ${ready?'':'disabled'}>${trial?'Turn in · '+(stage+1)+' / 3':next.price?'Buy · '+coins(next.price,false):'Craft & equip'}</button>
-      <small>${trial?'Each stage spends the listed marks and materials. Complete all three to equip the legendary tool.':next.price?'Sold by the Highmere toolwright.':'Crafting consumes the materials shown.'}</small>`
-  }
-  const ladder=tiers.map((t,r)=>`<div class="between" ${r===i?'aria-current="true"':''}><span>${sprite(key,r,26)} ${t.name}</span><small>Lv. ${t.level} · −${t.speed}% ${r<=i?'✓':''}</small></div>`).join('')
-  el('workshop').innerHTML=`<div class="skillHead"><h1>Profession tools</h1></div>
-    <div class="toolGrid"><div class="toolRack" id="toolRack">${menu}</div>
-    <section class="frame toolBench"><div class="toolHero">${sprite(key,i,66)}<div><small>Highmere · Equipped</small><h2>${tiers[i].name} ${type}</h2>${benefit(s,d,key,i)}</div></div>
-    ${deal}<button data-page="${key}">Open ${d.skills[key].name}</button></section>
-    <section class="frame toolPath"><h2>${type} progression</h2>${ladder}
-    <small>Shared by all heroes. Tools switch automatically, including offline. Times round to 0.1s. Milestones count separately for each recipe or resource.</small>
-    <h3>Legendary trials</h3>${trials.map((t,j)=>`<small>${i===7||j<(s.trials[key]||0)?'✓ ':''}${t.name} · ${t.marks} ${d.dungeons[t.zone].name} marks</small>`).join('')}</section></div>`
-  el('toolRack').scrollLeft=scroll
-}
-
-
-// ui/finder.js
-
-
-
-
-// A destination only opens a preview. Starting an action always takes another click.
-const destinations=[
-  ['workshop','Profession tools','anvil'],
-  ['hunts','Combat','ui-adventuring'],['inventory','Inventory','ui-inventory'],
-  ['equipment','Equipment','ui-equipment'],['classes','Hero roster','helm'],
-  ['dungeons','Dungeons','ui-dungeons'],['home','Adventuring','compass'],
-  ['city','Trading Post','ui-city','goods'],['city','Quests','ui-quest','quests'],
-  ['city','Training Quarter','ui-adventuring','training'],['city','Ember & Anvil','anvil','forge'],
-  ['mastery','Mastery & talents','ui-gem'],['journal','Journal','ui-book'],['settings','Settings','ui-settings']
-]
-function finderResults(s,d,query){
-  const words=query.trim().toLowerCase().split(/\s+/)
-  const rows=[]
-  function add(name,detail,art,attr,more=''){
-    const text=[name,detail,more].join(' ').toLowerCase()
-    if(!words.every(w=>text.includes(w)))return
-    rows.push({name,detail,art,attr,priority:name.toLowerCase().startsWith(words[0])?0:1})
-  }
-  for(const [page,name,art,stall] of destinations)add(name,stall?'Highmere':'Open page',art,'data-page="'+page+'"'+(stall?' data-stall="'+stall+'"':''))
-  for(const [key,skill] of Object.entries(d.skills)){
-    if(skill.cap)add(skill.name,'Level '+level(s.xp[key])+' / '+skill.cap,skill.icon,'data-page="'+key+'"')
-  }
-  for(const [key,z] of Object.entries(d.zones))add(z.name,'World Zones · Lv. '+z.range.join('–'),'ui-world','data-area-key="'+key+'"',d.provinces[key]?.town)
-  for(const [id,a] of Object.entries(d.actions)){
-    if(a.foe){
-      const label=a.rooms?a.name:a.foe.name
-      add(label,(a.rooms?'Dungeon':d.zones[a.zone].name)+' · Lv. '+a.foe.level,a.foe.art+'.png',a.rooms?'data-page="dungeons"':'data-hunts-key="'+a.zone+'"',a.foe.name)
-    }else if(d.skills[a.skill].cap){
-      const info=a.inputs?' · '+craftLimit(s,a,id)+' ready':''
-      add(a.label||a.name,d.skills[a.skill].name+' · Lv. '+a.level+info,a.icon,'data-resource="'+id+'"',a.name+' '+Object.keys(a.inputs||{}).map(k=>d.items[k].name).join(' '))
+// One saved sighting per province. Idle batches stop rolling at the first success.
+function gatherRegion(s,d,key,count,pay){
+  const p=d.provinces[key],start=s.counts[p.gather]
+  const score=standing(s,d,key).score
+  const toHonour=score>=150?0:Math.min(60,start)+150-score>60?Infinity:150-score
+  if(count>toHonour)pay.items[p.mat]+=Math.floor((start+count)/5)-Math.floor((start+toHonour)/5)
+  let missed=s.tracks[key]||0
+  if(missed===-1)return
+  for(let n=0;n<count;n++){
+    s.trackSeed=(Math.imul(s.trackSeed,1664525)+1013904223)>>>0
+    if(++missed>=d.tracking.limit||s.trackSeed/4294967296<d.tracking.chance){
+      missed=-1
+      pay.sighting=p.rare[0]
+      break
     }
   }
-  const results=(query.trim()?rows:rows.slice(0,22)).sort((a,b)=>a.priority-b.priority)
-  el('findList').innerHTML=results.map(r=>`<button ${r.attr}>${icon(r.art,28)}<span>${r.name}<small>${r.detail}</small></span>${icon('right',14)}</button>`).join('')||'<p>No results. Try a skill, ingredient or region.</p>'
-  el('findList').scrollTop=0
+  s.tracks[key]=missed
 }
-function openFinder(s,d){
-  modal('Quick find','<input id="findGame" type="search" aria-label="Search Ithra" placeholder="Skill, recipe, ingredient, enemy or zone…" autocomplete="off"><div id="findList"></div>')
-  finderResults(s,d,'')
-  el('findGame').focus()
+
+
+// systems/quests.js
+
+// Lifetime action counts include offline batches. Take a baseline only on acceptance.
+function questCount(s,q){
+  return q.actions.reduce((total,id)=>total+s.counts[id],0)
 }
-function professionHeading(s,d,skill){
-  const rank=level(s.xp[skill]),info=d.skills[skill]
-  const next=Object.values(d.actions).filter(a=>a.skill===skill&&a.level>rank).sort((a,b)=>a.level-b.level)[0]
-  const target=next?.level||info.cap
-  const gap=skillCurve(skill)[target]-s.xp[skill]
-  return `<div class="workHeading"><h1>${icon(info.icon,32)}${info.name}</h1>${toolShortcut(s,d,skill)}
-   <button data-command="unlocks"><span>${next?'Next · '+(next.label||next.name):gap?'Next · Max level':'Max level reached'}</span>
-   <small>Lv. ${target}${gap>0?' · '+fmt(gap,false)+' XP left':''}</small>${icon('right',14)}</button></div>`
+function questStatus(s,id,q){
+  if(q.requires&&!q.requires.some(key=>s.quests[key]==='done'))return {stage:'locked',count:0}
+  const start=s.quests[id]
+  if(start===undefined)return {stage:'offer',count:0}
+  if(start==='done')return {stage:'done',count:q.goal}
+  const count=Math.min(q.goal,Math.max(0,questCount(s,q)-start))
+  return {stage:count===q.goal?'ready':'active',count}
+}
+function questAction(s,data,id,verb){
+  const q=data.quests[id]
+  if(!Object.hasOwn(data.quests,id))return false
+  const {stage}=questStatus(s,id,q)
+  if(verb==='accept'&&stage==='offer'){
+    s.quests[id]=questCount(s,q)
+  }else if(verb==='claim'&&stage==='ready'){
+    s.quests[id]='done'
+    s.copper+=q.copper
+    storeItem(s,data,q.item,q.quantity)
+  }else return false
+  return true
+}
+
+// A region seal uses lifetime hunts, while each story objective starts on acceptance.
+function regionProgress(s,d,key){
+  const area=d.zones[key],chapter=d.campaign[key]
+  const goals=area.hunts.map(monster=>{
+    const f=d.monsters[monster],id=f.huntId||monster,goal=f.boss?1:chapter.kills
+    return {id,goal,count:Math.min(goal,s.counts[id])}
+  })
+  const next=chapter.steps.find(id=>s.quests[id]!=='done')
+  const story=next?chapter.steps.indexOf(next):chapter.steps.length
+  const total=goals.length+chapter.steps.length
+  const done=story+goals.filter(g=>g.count===g.goal).length
+  return {next,story,goals,done,total,complete:done===total,claimed:s.seals.includes(key)}
+}
+function claimRegion(s,d,key){
+  if(!Object.hasOwn(d.campaign,key))return false
+  const progress=regionProgress(s,d,key)
+  if(!progress.complete||progress.claimed)return false
+  s.seals.push(key)
+  s.copper+=d.campaign[key].purse
+  return true
+}
+
+function newlyReady(s,d,result){
+  for(const [id,q] of Object.entries(d.quests)){
+    if(q.actions.includes(result.id)&&questStatus(s,id,q).stage==='ready'&&
+      questCount(s,q)-result.count<s.quests[id]+q.goal)return q.title
+  }
+}
+
+
+// ui/admin.js
+
+
+
+
+
+
+const adminTabs=['Items','Resources','Levels','Heroes','Tools','World','Quests','Activity']
+let adminTab='Items',adminPage=0,adminQuery='',adminAmount=1
+const editButton=(op,id,text,field='',extra='')=>`<button data-edit="${op}" data-key="${id}" data-field="${field}" ${extra}>${text}</button>`
+const editNumber=(id,value,min=0,max=1e15)=>`<input type="number" aria-label="${id}" id="ed-${id}" min="${min}" max="${max}" value="${value}">`
+const editRow=(art,name,detail,controls)=>`<div class="edRow">${icon(art,30)}<div><b>${name}</b><small>${detail}</small></div><div class="edControls">${controls}</div></div>`
+const editValue=(op,id,value,max,label='Set',min=1)=>editNumber(op+'-'+id,value,min,max)+editButton(op,id,label,op+'-'+id)
+function adminSearch(s,d,query){
+  adminQuery=query
+  adminPage=0
+  el('edList').innerHTML=adminList(s,d)
+  el('edScroll').scrollTop=0
+}
+function adminNavigate(b){
+  const amount=el('ed-amount')?.value
+  if(amount&&Number.isSafeInteger(Number(amount)))adminAmount=Number(amount)
+  if(b.adminTab){adminTab=b.adminTab;adminQuery='';adminPage=0}
+  if(b.turn)adminPage=Math.max(0,adminPage+Number(b.turn))
+  if(b.qty){adminAmount=Number(b.qty);el('ed-amount').value=adminAmount;return true}
+  return false
+}
+function adminList(s,d){
+  const words=adminQuery.trim().toLowerCase().split(/\s+/)
+  const rows=[]
+  function add(text,draw){if(words.every(w=>text.toLowerCase().includes(w)))rows.push(draw)}
+  if(adminTab==='Items'){
+    for(const [id,t] of Object.entries(d.items)){
+      if(t.starter)continue
+      const info=[d.rarities[t.rarity],t.slot,t.role||t.weaponRole,t.potion?'potion':'',t.recipe?'plan':''].filter(Boolean).join(' · ')
+      add([id,t.name,info,t.description].join(' '),()=>editRow(t.icon,`<span class="tier${t.rarity}">${t.name}</span>`,info+' · Owned '+(s.items[id]+(s.overflow[id]||0)),editButton('give',id,'+1')+editButton('give',id,'Give','amount','class="primary"')+editButton('set',id,'Set','amount')))
+    }
+  }else if(adminTab==='Quests'){
+    for(const [id,q] of Object.entries(d.quests)){
+      const {stage,count}=questStatus(s,id,q)
+      add([id,q.title,q.objective,stage].join(' '),()=>editRow(q.icon,q.title,stage+' · '+count+'/'+q.goal,stage==='done'?'✓':editButton('quest',id,'Complete')))
+    }
+  }else{
+    for(const [id,a] of Object.entries(d.actions)){
+      const skill=d.skills[a.skill].name
+      if(adminTab==='Resources'&&!a.inputs)continue
+      add([id,a.name,skill].join(' '),()=>editRow(a.icon||'compass',a.name,skill+' · '+s.counts[id]+' completed',adminTab==='Resources'?editButton('materials',id,'Give inputs','amount'):editValue('count',id,s.counts[id],1e15,'Set',0)))
+    }
+  }
+  const pages=Math.max(1,Math.ceil(rows.length/10))
+  adminPage=Math.min(adminPage,pages-1)
+  return `<div class="between"><small>${rows.length} results</small><div class="edControls"><button data-turn="-1" ${adminPage?'':'disabled'}>Prev</button> ${adminPage+1} / ${pages} <button data-turn="1" ${adminPage+1<pages?'':'disabled'}>Next</button></div></div>`+(rows.slice(adminPage*10,adminPage*10+10).map(draw=>draw()).join('')||'<p>No matches. Try a shorter search.</p>')
+}
+function adminBody(s,d){
+  if(adminTab==='Levels')return '<small>Sets XP to the start of the level. Lowering levels can remove tools, unequip gear or stop locked actions.</small>'+Object.entries(d.skills).map(([id,t])=>editRow('ui-'+id,t.name,s.xp[id]+' XP · Max '+(t.cap||120),editValue('skill',id,level(s.xp[id],true,id),t.cap||120)+editButton('skill',id,'Max','',`data-n="${t.cap||120}"`))).join('')
+  if(adminTab==='Tools')return editButton('maxTools','','Equip all legendary tools')+'<p>Raises skill levels if needed. Replaces unfinished tool trials.</p>'+Object.entries(d.tools).map(([id,t])=>editRow('ui-'+id,d.skills[id].name,t.type,`<select id="ed-tier-${id}" aria-label="${t.type}">${t.tiers.map((v,i)=>`<option value="${i}" ${i===toolRank(s,id)?'selected':''}>${v.name} · ${v.level}</option>`).join('')}</select>`+editButton('tool',id,'Equip','tier-'+id))).join('')
+  if(adminTab==='Heroes')return '<small>Recruiting selects the hero and ends a fight. Class levels include lessons and refund invalid builds. Setting mastery unlocks the path and raises class level to 10 if needed.</small>'+Object.entries(d.classes).map(([role,c])=>{
+    const r=s.training[role]
+    if(!r)return editRow(c.icon,c.name,'Unrecruited',editButton('recruit',role,'Recruit'))
+    const active=role===s.role,xp=active?s.xp.adventuring:s.reserves[role].xp
+    return editRow(c.icon,c.name,active?'Active':'Reserve',editValue('class',role,level(r.xp,false,'class'),60,'Set class'))+
+      editRow('helm',c.name+' combat',xp+' XP',editValue('combat',role,level(xp,true,'adventuring'),120))+
+      Object.entries(c.jobs).map(([k,j])=>editRow('ui-gem',j.name,r.known.includes(k)?'Mastery':'Locked',editValue('mastery',role+'.'+k,masteryLevel(s.mastery[k]),100,'Set mastery')+(s.builds[k]?editButton('refund',role+'.'+k,'Refund'):'') )).join('')
+  }).join('')
+  if(adminTab==='World')return '<small>Complete grants the regional seal, story prerequisites, hunt goals, discovery and standing. Dungeon marks also increase clears.</small>'+Object.entries(d.dungeons).map(([k,a])=>editRow('ui-dungeons',a.name,dungeonMarks(s,k)+' marks',editValue('marks',k,10,999999,'Add marks'))).join('')+Object.keys(d.provinces).map(k=>editRow('ui-world',d.zones[k].name,standing(s,d,k).score+' reputation'+(s.seals.includes(k)?' · Sealed':''),editButton('rare',k,'Reveal rare')+editButton('region',k,'Complete'))).join('')
+  const top={
+    Items:'Give adds the quantity. Set replaces the stored stack. Use 0 to clear it. Equipped items stay equipped.',
+    Resources:'Grant all ingredients and any required plan for a recipe. Quantity is the number of crafts.',
+    Quests:'Complete includes prerequisites and skips rewards.',
+    Activity:'Set lifetime counts for kills, clears or profession mastery. Advancing time runs the actual queue, including deaths and consumables.'
+  }
+  const amount=['Items','Resources'].includes(adminTab)
+  return (adminTab==='Resources'?editRow('shop','Wallet',coins(s.copper,false,true),editValue('gold','',10,1e9,'Add gold')+editValue('wallet','',s.copper,1e15,'Set copper',0))+
+    editRow('bag','Inventory',stackCount(s)+' / '+capacity(s,d),editButton('bags','','Expand to all items')):'')+
+    (adminTab==='Activity'?editRow('clock',d.actions[s.active]?.name||'Idle',s.running?'Running':'Paused',editValue('time','',60,720,'Advance min')):'')+
+    `<p>${top[adminTab]}</p><div class="edSearch"><input type="search" aria-label="Search" id="edSearch" placeholder="${adminTab==='Items'?'Name, rarity, slot, ID…':'Search '+adminTab.toLowerCase()+'…'}">${amount?'<label>Qty '+editNumber('amount',adminAmount)+'</label>'+[1,10,100,1000].map(n=>'<button data-qty="'+n+'">'+n+'</button>').join(''):''}</div><div id="edList">${adminList(s,d)}</div>`
+}
+function adminPanel(s,d,testing,undo,backup,message='',confirm=false){
+  const top=el('edScroll')?.scrollTop||0
+  modal('Admin panel',`<section class="edPanel"><div class="between"><strong>${testing?'Test copy':'Main save'} · Local edits</strong>${coins(s.copper,false,true)}
+    <div class="edControls">${editButton('heal','','Heal all')}${editButton('undo','','Undo','',undo?'':'disabled')}${editButton('backup','','Restore backup','',backup?'':'disabled')}</div></div>
+    <div class="edTabs">${adminTabs.map(t=>`<button data-admin-tab="${t}" aria-pressed="${t===adminTab}">${t}</button>`).join('')}</div>
+    <div id="edMessage" role="status"></div>
+    ${confirm?'<div class="edControls">Restore the entire save to before the last edit? <button data-admin-tab="'+adminTab+'">Cancel</button>'+editButton('restore','','Restore now')+'</div>':''}
+    <div id="edScroll">${adminBody(s,d)}</div></section>`)
+  el('edMessage').textContent=message||'Edits save immediately. Undo rolls back all progress since that edit.'
+  if(el('edSearch'))el('edSearch').value=adminQuery
+  el('edScroll').scrollTop=top
+}
+function adminNumber(b){
+  if(!b.field)return Number(b.n||1)
+  const raw=el('ed-'+b.field).value
+  if(raw==='')throw Error('Enter a quantity first.')
+  const n=Number(raw)
+  if(b.field==='amount'&&Number.isSafeInteger(n)&&n>=0)adminAmount=n
+  return n
 }
 
 
@@ -1321,253 +1394,114 @@ function planBatch(s,d,recipe,amount){
 }
 
 
-// systems/world.js
-// Reputation is derived from lifetime progress. Old hunts count, but never replace local stories.
-function standing(s,d,key){
-  const p=d.provinces[key]
-  const hunts=d.zones[key].hunts.reduce((n,id)=>n+s.counts[d.monsters[id].huntId||id],0)
-  const score=Math.min(30,hunts)+Math.min(60,s.counts[p.gather])+p.steps.filter(k=>s.quests[k]==='done').length*20+
-    Math.min(30,10*s.counts[p.rareId])+(s.secrets.includes(key)?20:0)
-  const rank=d.standing.filter(([,n])=>score>=n).length-1
-  return {score,rank}
-}
-function investigate(s,d,key,index){
-  const p=d.provinces[key]
-  if(!p||s.secrets.includes(key)||standing(s,d,key).rank<1||index!==p.answer)return false
-  s.secrets.push(key)
-  return true
-}
-// One saved sighting per province. Idle batches stop rolling at the first success.
-function gatherRegion(s,d,key,count,pay){
-  const p=d.provinces[key],start=s.counts[p.gather]
-  const score=standing(s,d,key).score
-  const toHonour=score>=150?0:Math.min(60,start)+150-score>60?Infinity:150-score
-  if(count>toHonour)pay.items[p.mat]+=Math.floor((start+count)/5)-Math.floor((start+toHonour)/5)
-  let missed=s.tracks[key]||0
-  if(missed===-1)return
-  for(let n=0;n<count;n++){
-    s.trackSeed=(Math.imul(s.trackSeed,1664525)+1013904223)>>>0
-    if(++missed>=d.tracking.limit||s.trackSeed/4294967296<d.tracking.chance){
-      missed=-1
-      pay.sighting=p.rare[0]
-      break
-    }
+// systems/collections.js
+// Reconstruct only rewards the old save can prove.
+function recoverLedger(s,d){
+  const found={}
+  for(const id of [...Object.keys(s.items).filter(k=>s.items[k]),...Object.keys(s.overflow),...Object.values(s.equipped),...s.finds])if(id)found[id]=true
+  for(const [id,a] of Object.entries(d.actions)){
+    if(!s.counts[id])continue
+    for(const key of Object.keys(a.items))found[key]=true
+    if(a.outputs?.length===1)found[a.outputs[0]]=true
   }
-  s.tracks[key]=missed
+  for(const [id,q] of Object.entries(d.quests||{}))if(s.quests[id]==='done'&&q.item)found[q.item]=true
+  return found
 }
 
-
-// ui/organizer.js
-
-
-
-
-
-
-const tabText=name=>name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
-let tabIndex=-1,offer,queueSkill='mining',queueChoice
-function clearTools(){
-  tabIndex=-1
-  offer=null
-  queueChoice=null
-}
-function inTab(s,id){
-  return tabIndex===-1||s.tabs[tabIndex]?.items.includes(id)
-}
-function bankStrip(s){
-  const button=(i,name)=>`<button data-bank="${i}" aria-pressed="${tabIndex===i}">${name}</button>`
-  return button(-1,'All items')+s.tabs.map((t,i)=>button(i,tabText(t.name))).join('')+
-    (s.tabs.length<12?'<button data-tab-edit="-1">+ New tab</button>':'')+
-    (tabIndex>=0?'<button data-tab-edit="'+tabIndex+'">Edit tab</button>':'')
-}
-function bankItem(s,id){
-  const locked=s.locked.includes(id)
-  const current=s.tabs.findIndex(t=>t.items.includes(id))
-  return `<div class="bankItem"><button data-lock="${id}" aria-pressed="${locked}">${icon('lock',16)} ${locked?'Unlock item':'Lock item'}</button>
-    <button data-file-item="${id}">${current<0?'Move to tab':tabText(s.tabs[current].name)+' · Move'}</button></div>
-    ${protectedItem(s,id)?'<small>Protected from sale · '+(locked?'Locked':'Class loadout')+'</small>':''}`
-}
-function tabEditor(s,i,filing=''){
-  modal(i<0?'Create bank tab':'Edit bank tab',`<p>Tabs organize the same inventory. New copies follow the item.</p>
-    <input id="tabTitle" placeholder="Tab name" aria-label="Tab name" maxlength="24" value="${i<0?'':tabText(s.tabs[i].name)}">
-    <div class="buttons"><button data-tab-save="${i}" data-filing="${filing}" class="primary">Save tab</button>
-    ${i<0?'':'<button data-drop-tab="'+i+'">Remove tab · Keep items</button>'}</div><p id="tabError"></p>`)
-  el('tabTitle').focus()
-}
-function bulkMenu(s,d,tier=1,kind='gear'){
-  offer=saleOffer(s,d,tier,kind)
-  const tabs=(list,action,current)=>list.map(([id,label])=>`<button data-${action}="${id}" aria-pressed="${id===current}">${label}</button>`).join('')
-  modal('Sell by rarity',`<div class="folioTabs">${tabs([['gear','Equipment'],['goods','Materials & food'],['all','Both']],'sell-kind',kind)}</div>
-    <div class="folioTabs">${tabs(d.rarities.map((r,i)=>[i,r]),'sell-tier',tier)}</div>
-    <p>Only ${d.rarities[tier]} items in your bag. Excludes locked, equipped, bound, starter and saved loadout items. Materials may be needed for your queue.</p>
-    <div class="saleRows">${offer.rows.map(({id,n,price})=>`<div class="between tier${tier}"><span>${icon(d.items[id].icon,24)} ${d.items[id].name} × ${fmt(n,false)}</span>${coins(price*n,false)}</div>`).join('')||'<p>No eligible items.</p>'}</div>
-    <div class="between"><b>${offer.rows.length} stacks</b>${coins(offer.total,false,true)}</div>
-    <div class="buttons"><button data-close>Cancel</button><button class="danger" data-sell-now="yes" ${offer.total?'':'disabled'}>Confirm sale</button></div>`)
-}
-function wardrobe(s,d){
-  modal('Class loadouts',`<p>Each hero keeps their equipment. To share a piece, unequip it first or return the entire inactive outfit to your bag.</p>
-    ${Object.entries(d.classes).map(([id,c])=>{
-      const active=id===s.role,set=active?s.equipped:s.loadouts[id]
-      return `<section class="awayStep"><b>${c.name} · ${active?'Current':set?'Saved':'No outfit yet'}</b>
-      <div class="folioTabs">${set?Object.values(set).filter(Boolean).map(k=>'<span class="tile" title="'+d.items[k].name+'">'+icon(d.items[k].icon,30)+'</span>').join(''):''}</div>
-      ${set&&!active&&Object.values(set).some(Boolean)?'<button data-forget-outfit="'+id+'">Return gear to bag</button>':''}</section>`
-    }).join('')}<small>Saved outfits protect their items from sale. Extra gear goes to overflow if your bag is full.</small>`)
-}
-function blockReason(s,d,id){
-  const a=d.actions[id]
-  if(a.foe&&!s.role)return 'Choose a class'
-  if(missingClear(s,a))return 'Clear '+d.dungeons[missingClear(s,a)].name
-  if(a.foe?.rare&&s.tracks[a.zone]!==-1)return 'Find rare tracks'
-  if(a.province&&standing(s,d,a.province).rank<2)return 'Requires Trusted standing'
-  const skill=a.gate||a.skill,required=a.required||a.foe?.level||a.level||1
-  if(level(s.xp[skill],false,skill)<required)return d.skills[skill].name+' Lv. '+required+' required'
-  if(a.inputs&&!craftLimit(s,a)){
-    const missing=Object.entries(a.inputs).filter(([id,n])=>s.items[id]<n)
-    return missing.length?'Need '+missing.map(([id,n])=>(n-s.items[id])+' × '+d.items[id].name).join(', '):'Recipe locked'
+function fieldRecords(s,d){
+  const beasts=[],sources={}
+  function source(id,name){
+    if(id)(sources[id]??=new Set()).add(name)
   }
-  return ''
-}
-function queueWindow(s,d,refresh=false){
-  const options=Object.entries(d.actions).filter(([,a])=>a.skill===queueSkill)
-  if(!options.some(([k])=>k===queueChoice))queueChoice=options[0][0]
-  const order=s.queue[0],running=s.scheduled&&s.running
-  const rows=s.queue.map(({id,left},i)=>{
-    const a=d.actions[id],reason=i?'':blockReason(s,d,id)
-    const inputs=Object.entries(a.inputs||{}).map(([k,n])=>fmt(n*(1+paidCrafts(s,a,id,left-1)),false)+' × '+d.items[k].name).join(' · ')
-    return `<div class="orderRow"><span>${i+1}</span><div><b>${a.name}</b><small>${fmt(left,false)} ${a.rooms?'clears':a.foe?'kills':'actions'} left${!i&&running?' · Running':''}</small>
-      ${inputs?'<small>'+inputs+'</small>':''}${reason?'<small class="minus">'+reason+'</small>':''}</div>
-      ${i&&(!running||i>1)?'<button data-earlier="'+i+'" aria-label="Move earlier">↑</button>':''}
-      ${i||!running?'<button data-unqueue="'+i+'" aria-label="Remove step">×</button>':''}</div>`
-  }).join('')
-  const controls=order?`<button class="primary" data-run-orders="yes">${running?'Pause queue':s.running?'Switch to queue':'Start queue'}</button>`:''
-  if(refresh){
-    el('orderList').innerHTML=rows||'<p>Queue complete.</p>'
-    el('orderControls').innerHTML=controls
-    return
-  }
-  modal('Action queue',`<p>Steps run in order, even offline. Count actions, kills or dungeon clears. A pack hit can defeat extra enemies. Requirements are checked when each step starts. Missing supplies or defeat stops the queue.</p>
-    <div class="queueForm"><select id="queueSkill" aria-label="Skill">${Object.entries(d.skills).map(([k,v])=>'<option value="'+k+'" '+(queueSkill===k?'selected':'')+'>'+v.name+'</option>').join('')}</select>
-    <select id="queueAction" aria-label="Activity">${options.map(([k,a])=>'<option value="'+k+'" '+(queueChoice===k?'selected':'')+'>'+a.name+'</option>').join('')}</select>
-    <label for="queueCount">Count</label><input type="number" id="queueCount" aria-label="Action count" min="1" max="999999" step="1" value="1">
-    <button data-enqueue="yes" ${s.queue.length>=30?'disabled':''}>+ Add</button></div><small id="queueError"></small>
-    <div class="orderList" id="orderList">${rows||'<p>No steps yet. Add a gathering action, then a recipe.</p>'}</div>
-    <div class="buttons"><span id="orderControls">${controls}</span>
-    <button data-close>Close</button></div>`)
-}
-function updateOrders(s,d){
-  if(el('dialog').open&&el('dialog').querySelector?.('#orderList'))queueWindow(s,d,true)
-}
-function orderSelect(field,s,d){
-  if(field.id==='queueSkill'){queueSkill=field.value;queueWindow(s,d)}
-  if(field.id==='queueAction')queueChoice=field.value
-}
-function toolClick(b,s,d,game,commit){
-  const x=b.dataset
-  const close=()=>el('dialog').close()
-  const changed=()=>{commit();return true}
-  if(x.planBatch||x.appendBatch){
-    batchPreview(s,d,x.planBatch||x.appendBatch,Number(x.amount||1),!!x.appendBatch,commit)
-  }else if(x.orders){
-    if(s.active){queueSkill=d.actions[s.active].skill;queueChoice=s.active}
-    queueWindow(s,d)
-  }else if(x.enqueue||x.earlier||x.unqueue||x.runOrders){
-    const i=Number(x.earlier||x.unqueue)
-    if(x.enqueue){
-      const id=el('queueAction').value,left=Number(el('queueCount').value)
-      if(!validOrder(d,id,left)||s.queue.length>=30){
-        el('queueError').textContent='Enter 1–999,999 whole actions. Maximum 30 steps.'
-        return true
+  for(const [id,a] of Object.entries(d.actions)){
+    if(a.foe){
+      for(const [i,f] of (a.rooms||[a.foe]).entries()){
+        const kills=a.rooms&&!f.boss?s.roomKills[id+'-'+i]||0:s.counts[id]
+        beasts.push({id,f,kills,group:a.rooms?a.name:d.zones[a.zone].name,done:kills>0})
       }
-      s.queue.push({id,left})
-    }else if(x.runOrders){
-      if(s.scheduled&&s.running)game.pause()
-      else if(game.runQueue()){close();toast('Queue started');return true}
-      else {el('queueError').textContent=blockReason(s,d,s.queue[0].id)||'Check current requirements.';return true}
-    }else if(s.queue[i]&&(!(s.scheduled&&s.running)||i>(x.earlier?1:0))){
-      if(!i||x.earlier&&i===1)s.scheduled=false
-      if(x.earlier)s.queue.splice(i-1,0,s.queue.splice(i,1)[0])
-      else s.queue.splice(i,1)
+      for(const key of Object.keys(a.foe.loot))source(key,a.foe.name)
+      source(a.foe.plan?.id,a.foe.name)
     }
-    commit();queueWindow(s,d)
-  }else if(x.wardrobe)wardrobe(s,d)
-  else if(x.forgetOutfit){
-    returnGear(s,d,x.forgetOutfit);commit();wardrobe(s,d)
-  }else if(x.bulk)bulkMenu(s,d)
-  else if(x.sellTier||x.sellKind)bulkMenu(s,d,Number(x.sellTier??offer.rarity),x.sellKind||offer.kind)
-  else if(x.sellNow){
-    close()
-    toast(game.bulk(offer)?'Sold '+offer.rows.length+' stacks':'Inventory changed. Review the sale again.')
-    offer=null
-  }else if(x.bank){tabIndex=Number(x.bank);return changed()}
-  else if(x.tabEdit)tabEditor(s,Number(x.tabEdit),x.filing)
-  else if(x.tabSave){
-    const name=el('tabTitle').value.trim().slice(0,24),i=Number(x.tabSave)
-    if(!name||s.tabs.some((t,k)=>k!==i&&t.name.toLowerCase()===name.toLowerCase())){
-      el('tabError').textContent='Choose a unique, non-empty name.'
-      return true
-    }
-    if(i===-1){
-      if(x.filing)for(const t of s.tabs)t.items=t.items.filter(k=>k!==x.filing)
-      s.tabs.push({name,items:x.filing?[x.filing]:[]})
-    }
-    else s.tabs[i].name=name
-    close();return changed()
-  }else if(x.dropTab){
-    s.tabs.splice(Number(x.dropTab),1);tabIndex=-1;close();return changed()
-  }else if(x.fileItem){
-    const id=x.fileItem
-    modal('Move '+d.items[id].name,`<div class="folioTabs">${s.tabs.map((t,i)=>'<button data-move="'+id+'" data-to="'+i+'">'+tabText(t.name)+'</button>').join('')}
-      <button data-move="${id}" data-to="-1">Unfiled</button>${s.tabs.length<12?'<button data-tab-edit="-1" data-filing="${id}">+ New tab</button>':''}</div>`)
-  }else if(x.move){
-    for(const t of s.tabs)t.items=t.items.filter(k=>k!==x.move)
-    s.tabs[Number(x.to)]?.items.push(x.move)
-    close();return changed()
-  }else if(x.lock){
-    s.locked=s.locked.includes(x.lock)?s.locked.filter(id=>id!==x.lock):[...s.locked,x.lock]
-    return changed()
-  }else return false
-  return true
+    for(const key of Object.keys(a.items))source(key,a.foe?.name||a.name)
+    for(const key of a.outputs||[])source(key,d.skills[a.skill].name+' Lv. '+a.level)
+  }
+  for(const v of Object.values(d.city.vendors))for(const id in v.stock)source(id,v.name)
+  for(const id in d.mining.finds)source(id,'Mining')
+  source('riverPearl','Fishing')
+  source('lanternfin','Fishing · Copper rod or better')
+  for(const q of Object.values(d.quests))source(q.item,q.title)
+  const items=[]
+  for(const [id,item] of Object.entries(d.items)){
+    if(item.markSource)source(id,item.description)
+    if(item.starter||item.starting)source(id,'Starting supplies')
+    if(sources[id])items.push({id,item,from:[...sources[id]].join(' · '),done:!!s.found[id]})
+  }
+  const quests=Object.entries(d.quests).map(([id,q])=>({name:q.title,icon:q.icon,detail:(q.local?d.provinces[q.local].town+' · ':'')+q.objective,done:s.quests[id]==='done'}))
+  const seals=Object.entries(d.zones).map(([id,z])=>({name:z.name,icon:'seal',detail:'Claim the region seal in World Zones',done:s.seals.includes(id)}))
+  const secrets=Object.entries(d.provinces||{}).map(([id,p])=>({name:s.secrets.includes(id)?p.sites[p.answer]:d.zones[id].name,icon:'compass',detail:s.secrets.includes(id)?p.secret:'Earn Known standing in '+p.town+' to reveal a clue.',done:s.secrets.includes(id)}))
+  return {beasts,items,quests,seals,secrets}
 }
 
-function batchPreview(s,d,id,n,append,commit){
-  const plan=planBatch(s,d,id,n)
-  if(!plan)return
-  const {steps,missing}=plan
-  const issues=Object.entries(missing).map(([k,count])=>{
-    const hint=d.mining.finds[k]?'Mining':k==='riverPearl'?'Fishing':Object.values(d.actions).find(a=>a.foe&&a.items[k])?.foe.name
-    return 'Need '+count+' × '+d.items[k].name+(hint?' · '+hint:'')
+
+// systems/training.js
+
+
+function newRecord(){
+  return {xp:0,rank:0,known:[],trial:null,progress:0,selected:null}
+}
+function veteran(old,data){
+  if(!old.role)return {}
+  if(!Object.hasOwn(data.classes,old.role)||!Object.hasOwn(data.classes[old.role].jobs,old.job))throw Error('Invalid class')
+  const xp=Math.min(curve[data.training.cap],Math.max(curve[data.training.trialLevel],Math.floor(old.xp.adventuring*.75)))
+  return {[old.role]:{...newRecord(),xp,rank:1,known:[old.job],selected:old.job}}
+}
+function validTraining(s,d){
+  const t=s.training,rules=d.training
+  if(!t||typeof t!=='object'||Array.isArray(t))return false
+  if(s.role===null?Object.keys(t).length:t[s.role]?.selected!==s.job)return false
+  return Object.entries(t).every(([key,r])=>{
+    if(!Object.hasOwn(d.classes,key)||!r)return false
+    const jobs=d.classes[key].jobs,lv=level(r.xp,false,'class')
+    const valid=id=>typeof id==='string'&&Object.hasOwn(jobs,id)
+    return Number.isSafeInteger(r.xp)&&r.xp>=0&&r.xp<=classCurve[rules.cap]&&
+      Number.isInteger(r.rank)&&r.rank>=0&&r.rank<=rules.lessons.filter(([req])=>lv>=req).length&&
+      Array.isArray(r.known)&&new Set(r.known).size===r.known.length&&r.known.every(valid)&&
+      (r.known.length?r.known.includes(r.selected):r.selected===null)&&
+      (!(r.trial||r.known.length)||(r.rank>0&&lv>=rules.trialLevel))&&
+      (r.trial===null?r.progress===0:valid(r.trial)&&!r.known.includes(r.trial)&&Number.isInteger(r.progress)&&r.progress>=0&&r.progress<=rules.trials[jobs[r.trial].targets].total)
   })
-  for(const step of steps){
-    const a=d.actions[step.id]
-    if(!validOrder(d,step.id,step.left))issues.push('Choose a smaller batch.')
-    if(level(s.xp[a.skill])<a.level)issues.push(d.skills[a.skill].name+' '+a.level+' required')
-    if(a.plan&&!s.items[a.plan])issues.push('Need '+d.items[a.plan].name)
-    if(a.quest&&s.quests[a.quest]!=='done')issues.push(a.source)
-    if(a.province&&standing(s,d,a.province).rank<2)issues.push('Trusted standing required')
+}
+function trainingAction(s,d,key,verb,id){
+  if(!Object.hasOwn(d.classes,key)||s.running&&d.actions[s.active]?.foe)return false
+  const rules=d.training,r=s.training[key],jobs=d.classes[key].jobs
+  if(verb==='learn'){
+    const price=s.role?rules.fee:0
+    if(r||s.copper<price)return false
+    s.copper-=price
+    s.training[key]=newRecord()
+    return true
   }
-  if(steps.length+s.queue.length>30)issues.push('Queue full · 30 steps maximum')
-  if(append&&!issues.length){
-    s.queue.push(...steps)
-    queueSkill=d.actions[id].skill
-    queueChoice=id
-    commit()
-    return queueWindow(s,d)
+  if(!r)return false
+  if(verb==='use')return key!==s.role
+  if(key!==s.role)return false
+  if(verb==='lesson'){
+    const next=rules.lessons[r.rank]
+    if(!next||level(r.xp,false,'class')<next[0]||s.copper<next[1])return false
+    s.copper-=next[1]
+    r.rank++
+    return true
   }
-  const total=steps.reduce((ms,{id,left})=>{
-    const a=d.actions[id]
-    return ms+left*(workPeriod(a,s,d))
-  },0)
-  const choices=[1,5,10,50,100].map(count=>`<button data-plan-batch="${id}" data-amount="${count}" aria-pressed="${n===count}">×${count}</button>`).join('')
-  const rows=steps.map(({id,left},i)=>{
-    const a=d.actions[id]
-    return `<div class="orderRow"><span>${i+1}</span><div><b>${a.name}</b><small>${d.skills[a.skill].name}</small></div><b>×${left}</b></div>`
-  }).join('')
-  modal('Plan batch',`<p>${d.actions[id].name} · Choose how many times to craft.</p>
-    <div class="folioTabs">${choices}</div><div class="orderList">${rows}</div>
-    <b>Estimated time · ${timeText(Math.ceil(total/1000)*1000)}</b>
-    <p>Uses your current bag. Bonus yields are extra. Leave room for intermediate materials.${s.queue.length?' Earlier queue steps may change your supplies.':''}</p>
-    ${[...new Set(issues)].map(issue=>'<p class="minus">'+issue+'</p>').join('')}
-    <button class="primary wide" data-append-batch="${id}" data-amount="${n}" ${issues.length?'disabled':''}>Add ${steps.length} ${steps.length===1?'step':'steps'} to queue</button>`)
+  if(!Object.hasOwn(jobs,id)||!r.rank||level(r.xp,false,'class')<rules.trialLevel)return false
+  if(verb==='switch'&&r.known.includes(id)&&id!==r.selected){r.selected=id;return true}
+  if(verb==='start'&&!r.trial&&!r.known.includes(id)){r.trial=id;return true}
+  if(r.trial!==id)return false
+  if(verb==='finish'&&r.progress===rules.trials[jobs[id].targets].total){
+    r.known.push(id)
+    r.selected=id
+  }else if(verb!=='abandon')return false
+  r.trial=null
+  r.progress=0
+  return true
 }
 
 
@@ -1790,109 +1724,400 @@ function recoverAtRest(h,ms,health){
 }
 
 
-// ui/pace.js
+// core/save.js
 
 
 
 
 
-// Retain the last five active minutes per activity, excluding pauses and catch-up.
-function paceTracker(){
-  const samples=new Map(),session=new Map()
-  function scoped(id,skill,role){
-    return skill==='adventuring'?role+'/'+id:id
-  }
-  function record({id,ms,xp},d,role){
-    const skillId=d.actions[id].skill,key=scoped(skillId,skillId,role)
-    id=scoped(id,skillId,role)
-    if(!session.has(key))session.set(key,{time:0,total:0})
-    const skill=session.get(key)
-    skill.time+=ms
-    skill.total+=xp
-    if(!samples.has(id))samples.set(id,{time:0,total:0,events:[]})
-    const t=samples.get(id)
-    t.time+=ms
-    t.total+=xp
-    if(xp)t.events.push({time:t.time,xp})
-    while(t.events.length&&t.events[0].time<=t.time-300000)t.total-=t.events.shift().xp
-  }
-  function draw(s,d){
-    const a=d.actions[s.active],node=el('livePace')
-    node.hidden=!a||!s.running
-    if(node.hidden)return
-    const key=a.skill,xp=s.xp[key],{rank,goal}=xpProgress(xp,s.options.virtual,key)
-    const cap=!goal||rank>=d.skills[key].cap
-    const t=samples.get(scoped(s.active,key,s.role)),points=a.foe?combatGain(a,xp):rewards(a).xp
-    const ms=a.foe?killPeriod(a,s.xp[key],attributes(s.equipped,d,s),s.size):workPeriod(a,s,d)
-    const live=t?.total>0&&t.time>0
-    const rate=cap?0:live?t.total*3600000/Math.min(300000,t.time):points*3600000/ms
-    const need=Math.ceil((goal-xp)/points)
-    const eta=a.foe?(goal-xp)*3600000/rate:ms*need-s.elapsed-s.remainder
-    const short=a.inputs&&craftLimit(s,a)<need||a.foe?.rare&&need>1||s.scheduled&&s.queue[0].left<need
-    const label=cap?'Max level':'Lv. '+(rank+1)+' in '+timeText(Math.max(1000,Math.ceil(eta/1000)*1000))+(short?' *':'')
-    node.innerHTML='<b>'+(live||cap?'':'~')+fmt(Math.round(rate),s.options.compact)+' XP/h</b><small>'+label+'</small>'
-    node.title=d.skills[key].name+' · '+(live?'Measured over '+timeText(Math.min(300000,t.time))+' of active play':'Projected until first reward')+' · '+fmt(Math.round(rate),false)+' XP/h · '+(short?'* Requires more actions or supplies at this pace':label)
-  }
-  function report(s,d){
-    const rows=Object.entries(d.skills).map(([key,skill])=>{
-      const t=session.get(scoped(key,key,s.role)),xp=s.xp[key],{rank,goal}=xpProgress(xp,s.options.virtual,key)
-      const rate=t?.time?t.total*3600000/t.time:0
-      const next=!goal||rank>=skill.cap?'Max level':rate?'Lv. '+(rank+1)+' in '+timeText(Math.ceil((goal-xp)*3600/rate)*1000):'Waiting for XP'
-      return `<div class="awayStep"><div class="between"><b>${icon(skill.icon,21)} ${skill.name} · ${rank}</b><b>${fmt(Math.round(rate),false)} XP/h</b></div>
-        <small>+${fmt(t?.total||0,false)} XP · ${timeText(t?.time||0)} active · ${next}</small></div>`
-    }).join('')
-    modal('Session rates','<p>Combat rates follow the active hero. Profession and Adventuring rates are shared. Pauses and offline time are excluded.</p>'+rows+'<p>The activity bar uses the last five active minutes of that action. ~ marks an estimate. * means the current supplies or step may run out before the next level.</p>')
-  }
-  return {record,draw,report,reset:()=>{samples.clear();session.clear()}}
+
+
+
+const SAVE_KEY='ithra.wayfinding'
+const VERSION=29
+function emptyTable(source) {
+  return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
-
-
-// systems/collections.js
-// Reconstruct only rewards the old save can prove.
-function recoverLedger(s,d){
-  const found={}
-  for(const id of [...Object.keys(s.items).filter(k=>s.items[k]),...Object.keys(s.overflow),...Object.values(s.equipped),...s.finds])if(id)found[id]=true
-  for(const [id,a] of Object.entries(d.actions)){
-    if(!s.counts[id])continue
-    for(const key of Object.keys(a.items))found[key]=true
-    if(a.outputs?.length===1)found[a.outputs[0]]=true
-  }
-  for(const [id,q] of Object.entries(d.quests||{}))if(s.quests[id]==='done'&&q.item)found[q.item]=true
-  return found
+function emptySlots(data){
+  return Object.fromEntries(Object.keys(data.slots).map(k=>[k,null]))
 }
-
-function fieldRecords(s,d){
-  const beasts=[],sources={}
-  function source(id,name){
-    if(id)(sources[id]??=new Set()).add(name)
+function startingItems(data){
+  const items=emptyTable(data.items)
+  for(const [id,item] of Object.entries(data.items)){
+    if(item.starter)items[id]=1
+    if(item.starting)items[id]=item.starting
   }
-  for(const [id,a] of Object.entries(d.actions)){
-    if(a.foe){
-      for(const [i,f] of (a.rooms||[a.foe]).entries()){
-        const kills=a.rooms&&!f.boss?s.roomKills[id+'-'+i]||0:s.counts[id]
-        beasts.push({id,f,kills,group:a.rooms?a.name:d.zones[a.zone].name,done:kills>0})
-      }
-      for(const key of Object.keys(a.foe.loot))source(key,a.foe.name)
-      source(a.foe.plan?.id,a.foe.name)
+  return items
+}
+function fresh(data,now=Date.now()) {
+  return {version:VERSION,tools:{},trials:{},flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
+    xp:emptyTable(data.skills),items:startingItems(data),equipped:emptySlots(data),counts:emptyTable(data.actions),copper:0,
+    options:{theme:'midnight',compact:true,autosave:balance.autosave,cap:balance.defaultCap,
+      virtual:false,confirmSell:true}}
+}
+// v1 was the prototype save schema with a wallet rather than a copper field.
+function rebaseXP(value,skill){
+  number(value)
+  const rank=level(value,true),next=skillCurve(skill)
+  if(rank===120)return Math.min(balance.xpLimit,next[120]+value-curve[120])
+  const fraction=(value-curve[rank])/(curve[rank+1]-curve[rank])
+  return next[rank]+Math.floor(fraction*(next[rank+1]-next[rank]))
+}
+const migrations={
+  1: old=>({...old,version:2,copper:old.wallet,remainder:0}),
+  2: old=>({...old,version:3,zone:null,xp:{adventuring:0,...old.xp}}),
+  3: (old,data)=>({...old,version:4,equipped:emptySlots(data),items:{...startingItems(data),...old.items}}),
+  4: (old,data)=>{
+    const hunt=newHunt(),a=data.actions[old.active]
+    let elapsed=old.elapsed
+    if(a?.foe){
+      const gear=attributes(old.equipped,data)
+      const power=Math.min(12,6+Math.floor((level(old.xp.adventuring)-1)/2))+gear.agility
+      guard(number(elapsed)<Math.ceil(a.foe.health/power)*1600 && elapsed%balance.tick===0)
+      hunt.wounds=power*Math.floor(elapsed/1600)
+      hunt.enemyClock=elapsed%a.foe.swing
+      elapsed=Math.floor((elapsed%1600)*gear.weapon.swing/1600/balance.tick)*balance.tick
     }
-    for(const key of Object.keys(a.items))source(key,a.foe?.name||a.name)
-    for(const key of a.outputs||[])source(key,d.skills[a.skill].name+' Lv. '+a.level)
+    return {...old,version:5,hunt,elapsed,roll:old.savedAt>>>0}
+  },
+  5: old=>({...old,version:6,role:null,job:null,size:1,
+    hunt:{...old.hunt,others:[],cooldown:0,log:(old.hunt?.log||[]).map(e=>({...e,kills:+e.kill,targets:1,special:false}))}}),
+  6: old=>({...old,version:7,target:old.zone}),
+  7: old=>({...old,version:8,lootRoll:(old.savedAt^0xa5bc9387)>>>0,finds:[]}),
+  8: old=>({...old,version:9,pick:0,mineRoll:old.savedAt>>>0}),
+  9: (old,data)=>{
+    const next={...old,version:10}
+    const boss=data.actions[old.target]?.foe
+    if(boss?.boss && boss.level===6 && level(old.xp.adventuring)<6){
+      if(old.active===old.target)Object.assign(next,{active:null,running:false,hunt:newHunt(),elapsed:0,remainder:0})
+      next.zone=next.target=null
+    }
+    return next
+  },
+  10: old=>({...old,version:11,hunt:{...old.hunt,room:0}}),
+  11: (old,data)=>{
+    const hunt={...old.hunt}
+    const room=data.dungeons[old.active]?.rooms?.[hunt.room]
+    // Keep progress on the original enemy and honour already cleared rooms.
+    if(room && !room.boss)hunt.others=Array(2).fill(hunt.respawn?room.health:0)
+    return {...old,version:12,hunt}
+  },
+  12: old=>({...old,version:13,deaths:old.deaths??0,defeat:old.defeat??null,autoEat:old.autoEat??50,
+    hunt:{foodClock:0,...old.hunt}}),
+  13: old=>({...old,version:14,quests:{}}),
+  14: old=>({...old,version:15,fishRoll:(old.savedAt^0xc342ad51)>>>0}),
+  15: old=>({...old,version:16,food:"ration",fed:0,power:0,cookRoll:old.savedAt>>>0}),
+  16: (old,d)=>({...old,version:17,training:veteran(old,d)}),
+  17: (old,d)=>({...old,version:18,mastery:{},builds:{},bagTier:0,overflow:{},
+    bagBase:Math.max(d.bags.base,Object.values(old.items).filter(Boolean).length)}),
+  18: old=>({...old,version:19,seals:[]}),
+  19: old=>({...old,version:20,found:null,roomKills:null}),
+  20: old=>({...old,version:21,tracks:{},secrets:[],trackSeed:old.savedAt>>>0}),
+  21: old=>({...old,version:22,...newOrganizer()}),
+  22: old=>{
+    for(const id of ['adventuring','wayfinding'])old.xp[id]=rebaseXP(Object.hasOwn(old.xp,id)?old.xp[id]:0,id)
+    for(const record of Object.values(old.training))record.xp=rebaseXP(record.xp,'class')
+    return {...old,version:23}
+  },
+  23: (old,d)=>{
+    const reserves={},loadouts={}
+    for(const [role,r] of Object.entries(old.training)){
+      if(role===old.role)continue
+      guard(Object.hasOwn(d.classes,role))
+      // Pre-24 saves tracked class XP separately, but only one Combat XP total.
+      const rank=level(number(r.xp),false,'class')
+      const from=skillCurve('class'),to=skillCurve('adventuring')
+      const part=(r.xp-from[rank])/(from[rank+1]-from[rank])
+      const xp=Math.min(old.xp.adventuring,to[rank]+Math.floor(part*(to[rank+1]-to[rank])))
+      reserves[role]={xp,injury:0,foodClock:0,fed:0,power:0,size:d.classes[role].jobs[r.selected]?.targets||1}
+      const gear=loadouts[role]=emptySlots(d)
+      // Old loadouts were wish lists. Reserve only real, unequipped copies.
+      for(const slot of Object.keys(gear)){
+        const id=old.loadouts?.[role]?.[slot]
+        if(!id)continue
+        guard(Object.hasOwn(d.items,id)&&fits(d,id,slot))
+        if(old.items[id]>0)old.items[id]--
+        else if(old.overflow[id]>0){
+          old.overflow[id]--
+          if(!old.overflow[id])delete old.overflow[id]
+        }else continue
+        gear[slot]=id
+      }
+    }
+    return {...old,version:24,reserves,loadouts}
+  },
+  24: old=>({...old,version:25}),
+  25: old=>({...old,version:26,spentMarks:{}}),
+  26: old=>({...old,version:27,xp:{jewels:0,...old.xp}}),
+  27: old=>({...old,version:28,flasks:{}}),
+  28: old=>({...old,version:29,tools:{},trials:{}})
+}
+function guard(ok) {
+  if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
+}
+function number(n,max=balance.xpLimit) {
+  guard(Number.isSafeInteger(n) && n>=0 && n<=max)
+  return n
+}
+function restore(raw,data) {
+  let v=JSON.parse(raw)
+  guard(v && Number.isInteger(v.version) && v.version>=1 && v.version<=VERSION)
+  while(v.version<VERSION) v=migrations[v.version](v,data)
+  const clean=fresh(data,number(v.savedAt,Number.MAX_SAFE_INTEGER))
+  guard(v.active===null || (typeof v.active==='string' && Object.hasOwn(data.actions,v.active)))
+  guard(typeof v.running==='boolean' && (!v.running || v.active!==null))
+  guard(v.size===1||v.size===3)
+  if(v.role===null)guard(v.job===null && v.size===1)
+  else guard(typeof v.role==='string' && Object.hasOwn(data.classes,v.role))
+  guard(validTraining(v,data))
+  clean.training=v.training
+  clean.bagTier=number(v.bagTier,data.bags.tiers.length)
+  clean.bagBase=number(v.bagBase,Object.keys(data.items).length)
+  guard(clean.bagBase>=data.bags.base)
+  for(const field of ['builds','mastery','overflow'])guard(v[field]&&typeof v[field]==='object'&&!Array.isArray(v[field]))
+  for(const id of new Set([...Object.keys(v.builds),...Object.keys(v.mastery)])){
+    const record=Object.values(v.training).find(r=>r.known.includes(id))
+    guard(record)
+    if(Object.hasOwn(v.mastery,id))clean.mastery[id]=number(v.mastery[id],masteryGoal(100))
+    if(Object.hasOwn(v.builds,id)){
+      guard(validBuild(v.builds[id],pointBudget(record.xp)))
+      clean.builds[id]=v.builds[id]
+    }
   }
-  for(const v of Object.values(d.city.vendors))for(const id in v.stock)source(id,v.name)
-  for(const id in d.mining.finds)source(id,'Mining')
-  source('riverPearl','Fishing')
-  source('lanternfin','Fishing · Copper rod or better')
-  for(const q of Object.values(d.quests))source(q.item,q.title)
-  const items=[]
-  for(const [id,item] of Object.entries(d.items)){
-    if(item.markSource)source(id,item.description)
-    if(item.starter||item.starting)source(id,'Starting supplies')
-    if(sources[id])items.push({id,item,from:[...sources[id]].join(' · '),done:!!s.found[id]})
+  for(const [id,n] of Object.entries(v.overflow)){
+    guard(Object.hasOwn(data.items,id)&&n>0)
+    clean.overflow[id]=number(n,data.items[id].bound||data.items[id].recipe?1:balance.xpLimit)
   }
-  const quests=Object.entries(d.quests).map(([id,q])=>({name:q.title,icon:q.icon,detail:(q.local?d.provinces[q.local].town+' · ':'')+q.objective,done:s.quests[id]==='done'}))
-  const seals=Object.entries(d.zones).map(([id,z])=>({name:z.name,icon:'seal',detail:'Claim the region seal in World Zones',done:s.seals.includes(id)}))
-  const secrets=Object.entries(d.provinces||{}).map(([id,p])=>({name:s.secrets.includes(id)?p.sites[p.answer]:d.zones[id].name,icon:'compass',detail:s.secrets.includes(id)?p.secret:'Earn Known standing in '+p.town+' to reveal a clue.',done:s.secrets.includes(id)}))
-  return {beasts,items,quests,seals,secrets}
+  Object.assign(clean,{role:v.role,job:v.job,size:v.size,hunt:newHunt(v.size)})
+  clean.deaths=number(v.deaths)
+  guard(balance.eatAt.includes(v.autoEat))
+  clean.autoEat=v.autoEat
+  if(v.defeat!==null){
+    const a=data.actions[v.active]
+    guard(!v.running && a?.foe && v.defeat.id===v.active)
+    clean.defeat={id:v.active,room:number(v.defeat.room,(a.rooms?.length||1)-1)}
+  }
+  clean.active=v.active
+  clean.running=v.running
+  guard(v.zone===null || (typeof v.zone==='string' && (Object.hasOwn(data.zones,v.zone)||Object.hasOwn(data.dungeons,v.zone))))
+  clean.zone=v.zone
+  guard(v.zone===null ? v.target===null : typeof v.target==='string' && data.actions[v.target]?.zone===v.zone)
+  clean.target=v.target
+  guard(v.equipped && typeof v.equipped==='object' && !Array.isArray(v.equipped))
+  const worn=new Set()
+  for(const [slot,id] of Object.entries(v.equipped)){
+    guard(Object.hasOwn(data.slots,slot))
+    if(id===null)continue
+    guard(typeof id==='string' && fits(data,id,slot))
+    if(data.items[id]?.role)guard(data.items[id].role===v.role)
+    clean.equipped[slot]=id
+    worn.add(id)
+  }
+  const action=data.actions[v.active]
+  guard(!action?.zone || v.active===v.target)
+  clean.pick=number(v.pick,data.mining.picks.length-1)
+  for(const field of ['tools','trials']){
+    guard(v[field]&&typeof v[field]==='object'&&!Array.isArray(v[field]))
+    for(const [key,n] of Object.entries(v[field])){
+      guard(Object.hasOwn(data.tools,key)&&!(field==='tools'&&key==='mining'))
+      clean[field][key]=number(n,field==='tools'?data.tools[key].tiers.length-1:data.tools[key].trials.length-1)
+    }
+  }
+  for(const key in clean.trials)guard((key==='mining'?clean.pick:clean.tools[key])===data.tools[key].tiers.length-2)
+  guard(v.food==='ration'||(typeof v.food==='string'&&data.items[v.food]?.heal))
+  clean.food=v.food
+  guard(v.flasks&&typeof v.flasks==='object'&&!Array.isArray(v.flasks))
+  for(const [role,slot] of Object.entries(v.flasks)){
+    guard(Object.hasOwn(v.training,role)&&slot)
+    const {selected,active,remaining}=slot
+    for(const id of [selected,active])guard(id===null||typeof id==='string'&&data.items[id]?.potion)
+    guard(number(remaining,data.alchemy.duration)%balance.tick===0&&!!active===!!remaining)
+    clean.flasks[role]={selected,active,remaining}
+  }
+  clean.cookRoll=number(v.cookRoll,4294967295)
+  clean.fed=number(v.fed,data.cooking?.duration||0)
+  clean.power=number(v.power,5)
+  clean.fishRoll=number(v.fishRoll,4294967295)
+  clean.mineRoll=number(v.mineRoll,4294967295)
+  clean.roll=number(v.roll,4294967295)
+  clean.lootRoll=number(v.lootRoll,4294967295)
+  guard(Array.isArray(v.finds)&&v.finds.length<=12)
+  clean.finds=v.finds.map(id=>{
+    guard(typeof id==='string' && Object.hasOwn(data.items,id) && data.items[id].rarity>=3)
+    return id
+  })
+  const stats=fightStats(action?.foe,number(v.xp?.adventuring??0),attributes(clean.equipped,data,clean))
+  clean.elapsed=number(v.elapsed,action?.foe?stats.swing-1:(action?workPeriod(action,clean,data):1)-1)
+  if(action?.foe){
+    const room=number(v.hunt?.room,action.rooms? action.rooms.length-1 : 0)
+    clean.hunt=restoreHunt(v.hunt,action.rooms?.[room]||action.foe,stats,encounterSize(action,clean.size,room),technique(data,clean))
+    clean.hunt.room=room
+  }else if(v.hunt?.injury||v.hunt?.foodClock){
+    clean.hunt.injury=number(v.hunt.injury,stats.health-1)
+    clean.hunt.foodClock=number(v.hunt.foodClock,balance.foodDelay)
+    clean.hunt.time=number(v.hunt.time,balance.regenPeriod-1)
+    guard(clean.hunt.foodClock%balance.tick===0 && clean.hunt.time%balance.tick===0)
+  }
+  guard(clean.elapsed%balance.tick===0)
+  clean.remainder=number(v.remainder,v.active ? balance.tick-1 : 0)
+  clean.copper=number(v.copper)
+  for(const field of ['xp','items','counts']) {
+    guard(v[field] && typeof v[field]==='object' && !Array.isArray(v[field]))
+    for(const k of Object.keys(v[field])) {
+      guard(Object.hasOwn(clean[field],k))
+      clean[field][k]=number(v[field][k])
+    }
+  }
+  guard(v.spentMarks && typeof v.spentMarks==='object' && !Array.isArray(v.spentMarks))
+  for(const [id,n] of Object.entries(v.spentMarks)){
+    guard(Object.hasOwn(data.dungeons,id))
+    clean.spentMarks[id]=number(n,clean.counts[id])
+  }
+  for(const id of Object.keys(clean.overflow))guard(!clean.items[id])
+  guard(v.quests && typeof v.quests==='object' && !Array.isArray(v.quests))
+  for(const [id,start] of Object.entries(v.quests)){
+    guard(Object.hasOwn(data.quests||{},id))
+    const total=data.quests[id].actions.reduce((sum,key)=>sum+clean.counts[key],0)
+    clean.quests[id]=start==='done'?start:number(start,total)
+  }
+  for(const id of Object.keys(clean.quests)){
+    const q=data.quests[id]
+    if(q.requires)guard(q.requires.some(key=>clean.quests[key]==='done'))
+  }
+  guard(Array.isArray(v.seals))
+  for(const key of v.seals){
+    guard(typeof key==='string'&&Object.hasOwn(data.campaign||{},key)&&!clean.seals.includes(key)&&regionProgress(clean,data,key).complete)
+    clean.seals.push(key)
+  }
+  for(const [id,item] of Object.entries(data.items)){
+    if(item.recipe)guard(clean.items[id]<=1)
+    if(item.starter)guard(clean.items[id]+(clean.overflow[id]||0)+Number(worn.has(id))<=1)
+  }
+  if(data.skills.fishing)guard(clean.xp.fishing<=curve[data.skills.fishing.cap])
+  if(data.cooking)guard(clean.xp.cooking<=curve[data.skills.cooking.cap])
+  for(const skill of ['herbalism','alchemy'])guard(clean.xp[skill]<=curve[data.skills[skill].cap])
+  guard(clean.xp.jewels<=curve[data.skills.jewels.cap])
+  guard(clean.xp.smithing<=curve[data.skills.smithing.cap])
+  guard(clean.xp.mining<=curve[data.skills.mining.cap] && clean.items.pebble<=1)
+  for(const [key,n] of Object.entries(clean.tools))guard(level(clean.xp[key])>=data.tools[key].tiers[n].level)
+  guard(level(clean.xp.mining)>=data.mining.picks[clean.pick].level)
+  if(action?.level)guard(level(clean.xp[action.skill],false,action.skill)>=action.level)
+  if(clean.target){
+    const target=data.actions[clean.target]
+    if(target.rooms)guard(!missingClear(clean,target)&&clean.active===clean.target && level(clean.xp[target.gate],false,target.gate)>=target.required)
+    else guard(level(clean.xp.adventuring,false,'adventuring')>=target.foe.level)
+  }
+  const opts=v.options
+  guard(opts && ['midnight','parchment'].includes(opts.theme) && balance.saveChoices.includes(opts.autosave))
+  number(opts.cap,balance.capLimit)
+  for(const k of ['compact','virtual','confirmSell']) guard(typeof opts[k]==='boolean')
+  for(const k of Object.keys(clean.options)) clean.options[k]=opts[k]
+  if(v.found===null)clean.found=recoverLedger(clean,data)
+  else {
+    guard(v.found&&typeof v.found==='object'&&!Array.isArray(v.found))
+    clean.found={}
+    for(const [key,value] of Object.entries(v.found)){
+      guard(Object.hasOwn(data.items,key)&&value===true)
+      clean.found[key]=true
+    }
+  }
+  for(const [id,a] of Object.entries(data.dungeons||{})){
+    a.rooms.forEach((f,i)=>{
+      if(f.boss)return
+      const k=id+'-'+i
+      const n=v.roomKills===null?clean.counts[id]*3:number(v.roomKills?.[k]??0)
+      if(n)clean.roomKills[k]=n
+    })
+  }
+  clean.trackSeed=number(v.trackSeed,4294967295)
+  guard(Array.isArray(v.secrets)&&v.tracks&&typeof v.tracks==='object'&&!Array.isArray(v.tracks))
+  for(const key of v.secrets){
+    guard(typeof key==='string'&&Object.hasOwn(data.provinces||{},key)&&!clean.secrets.includes(key))
+    clean.secrets.push(key)
+  }
+  for(const [key,n] of Object.entries(v.tracks)){
+    guard(Object.hasOwn(data.provinces||{},key))
+    clean.tracks[key]=n===-1?-1:number(n,data.tracking.limit-1)
+  }
+  if(action?.foe?.rare&&clean.running)guard(clean.tracks[action.zone]===-1)
+  readOrganizer(clean,v,data,guard)
+  guard(v.reserves&&typeof v.reserves==='object'&&!Array.isArray(v.reserves))
+  const inactive=Object.keys(v.training).filter(role=>role!==v.role)
+  guard(Object.keys(v.reserves).length===inactive.length&&Object.keys(clean.loadouts).length===inactive.length)
+  for(const role of inactive){
+    const hero=v.reserves[role],set=clean.loadouts[role]
+    guard(hero&&set&&(hero.size===1||hero.size===3))
+    const xp=number(hero.xp)
+    const view={...clean,role,job:clean.training[role].selected}
+    const {health}=fightStats(null,xp,attributes(set,data,view))
+    clean.reserves[role]={xp,size:hero.size,injury:number(hero.injury,health-1),
+      foodClock:number(hero.foodClock,balance.foodDelay),fed:number(hero.fed,data.cooking?.duration||0),power:number(hero.power,5)}
+    guard(hero.foodClock%balance.tick===0)
+    for(const id of Object.values(set)){
+      if(!id)continue
+      if(data.items[id].starter)guard(!clean.items[id]&&!clean.overflow[id]&&!worn.has(id))
+      worn.add(id)
+    }
+  }
+  // Validate ownership first, then move ineligible pieces once, even with full bags.
+  function checkOutfit(role,set,hero,xp){
+    let changed=false
+    for(const [slot,id] of Object.entries(set)){
+      if(!gearLock({role,xp:{adventuring:xp}},data,id))continue
+      set[slot]=null
+      storeItem(clean,data,id,1)
+      changed=true
+      if(hero===clean.hunt&&action?.foe&&data.items[id].weapon)clean.elapsed=0
+    }
+    if(!changed)return
+    const view={...clean,role,job:clean.training[role]?.selected}
+    hero.injury=Math.min(hero.injury,fightStats(null,xp,attributes(set,data,view)).health-1)
+  }
+  checkOutfit(clean.role,clean.equipped,clean.hunt,clean.xp.adventuring)
+  for(const role of inactive)checkOutfit(role,clean.loadouts[role],clean.reserves[role],clean.reserves[role].xp)
+  return clean
+}
+function restoreHunt(value,foe,stats,size,job){
+  guard(value && Array.isArray(value.log) && value.log.length<=6)
+  const h=newHunt()
+  for(const k of ['time','dealt','taken'])h[k]=number(value[k])
+  h.enemyClock=number(value.enemyClock,foe.swing-1)
+  h.injury=number(value.injury,stats.health-1)
+  h.wounds=number(value.wounds,foe.health)
+  h.respawn=number(value.respawn,balance.respawn)
+  guard(Array.isArray(value.others) && value.others.length===size-1)
+  h.others=value.others.map(n=>number(n,foe.health))
+  h.foodClock=number(value.foodClock,balance.foodDelay)
+  guard(h.foodClock%balance.tick===0)
+  h.cooldown=number(value.cooldown,job?.cooldown||0)
+  guard(h.cooldown%balance.tick===0)
+  guard((h.wounds===foe.health && h.others.every(n=>n===foe.health))===(h.respawn>0))
+  guard(h.enemyClock%balance.tick===0 && h.respawn%balance.tick===0)
+  h.log=value.log.map(({at,outgoing,kind,amount,actual,kill,kills,targets,special,variant,extra})=>{
+    guard(typeof outgoing==='boolean' && typeof kill==='boolean')
+    guard(['Hit','Critical','Miss','Dodge'].includes(kind))
+    guard(typeof special==='boolean' && (!special || (job && outgoing)) && targets>=1)
+    guard(variant===undefined||special&&job?.moves&&[1,2].includes(variant))
+    if(extra!==undefined)guard(outgoing&&number(extra,amount)>0)
+    return {...(extra?{extra}:{}),...(variant?{variant}:{}),kills:number(kills,size),targets:number(targets,size),special,at:number(at,h.time),outgoing,kind,amount:number(amount),actual:number(actual,amount),kill}
+  })
+  return h
+}
+function encodeSave(state) {
+  const bytes=new TextEncoder().encode(JSON.stringify(state))
+  let text=''
+  for(const byte of bytes) text+=String.fromCharCode(byte)
+  return btoa(text)
+}
+function decodeSave(code,data) {
+  try {
+    guard(code.length<2000000)
+    const text=atob(code.trim())
+    const bytes=Uint8Array.from(text,c=>c.charCodeAt(0))
+    return restore(new TextDecoder().decode(bytes),data)
+  } catch {
+    throw Error('This save code is invalid or from a different version.')
+  }
 }
 
 
@@ -1991,6 +2216,886 @@ function redeemGear(s,d,id){
   s.spentMarks[key]=(s.spentMarks[key]||0)+item.cost
   storeItem(s,d,id,1)
   return true
+}
+
+
+// core/tick.js
+
+
+// Integer elapsed milliseconds are retained even between saves. For deterministic
+// activities, consume a whole batch of fixed ticks without running a loop per tick.
+function consumeTicks(state,ms) {
+  const elapsed=state.remainder+Math.max(0,Math.floor(ms))
+  const ticks=Math.floor(elapsed/balance.tick)
+  state.remainder=elapsed%balance.tick
+  return ticks
+}
+
+
+// core/game.js
+
+
+
+
+
+
+
+
+
+function createGame(state,data,bus) {
+  let gear=attributes(state.equipped,data,state)
+  function equip(slot,id){
+    if(!swapGear(state,data,slot,id))return false
+    gear=attributes(state.equipped,data,state)
+    bus.emit('change',state.active)
+    return true
+  }
+  function eat(){
+    const a=data.actions[state.active]
+    if(!a?.foe||!eatRation(state,fightStats(a.foe,state.xp.adventuring,gear).health,data))return false
+    bus.emit('change',state.active)
+    return true
+  }
+  function choose(id,internal=false) {
+    if(id!==null && !Object.hasOwn(data.actions,id)) throw Error('Unknown activity.')
+    const hunt=data.actions[id]
+    if(hunt?.foe?.rare&&state.tracks[hunt.zone]!==-1)return false
+    if(hunt?.province&&standing(state,data,hunt.province).rank<2)return false
+    if(hunt?.inputs&&!craftLimit(state,hunt))return false
+    if(hunt?.level && level(state.xp[hunt.skill],false,hunt.skill)<hunt.level)return false
+    if(hunt?.foe){
+      if(missingClear(state,hunt))return false
+      if(hunt.rooms ? level(state.xp[hunt.gate],false,hunt.gate)<hunt.required : level(state.xp[hunt.skill],false,hunt.skill)<hunt.foe.level)return false
+      state.zone=hunt.zone
+      state.target=id
+    }else if(data.dungeons[state.zone]){
+      state.zone=state.target=null
+    }
+    if(id!==state.active) {
+      const previous=state.hunt
+      state.hunt=newHunt(encounterSize(hunt,state.size))
+      if(previous.injury||previous.foodClock){
+        state.hunt.injury=previous.injury
+        state.hunt.foodClock=previous.foodClock
+      }
+      state.active=id
+      state.elapsed=state.remainder=0
+    }
+    state.scheduled=internal||state.scheduled&&state.queue[0]?.id===id
+    state.defeat=null
+    state.running=id!==null
+    if(!internal)bus.emit('change',id)
+  }
+  function train(role,verb,id){
+    if(!trainingAction(state,data,role,verb,id))return false
+    const job=state.training[role].selected
+    if(verb==='start'||verb==='abandon'){
+      bus.emit('change',state.active)
+      return true
+    }
+    return applyStyle(role,job,data.classes[role].jobs[job]?.targets||1)
+  }
+  // Pack size can change during combat, but only the trainer can change a build.
+  function specialize(role,job,size){
+    if(!role||role!==state.role||job!==state.job||![1,3].includes(size))return false
+    return size===state.size||applyStyle(role,job,size)
+  }
+  function applyStyle(role,job,size){
+    size=changeLoadout(state,data,role,size)
+    for(const [slot,id] of Object.entries(state.equipped)){
+      const owner=data.items[id]?.weaponRole||data.items[id]?.role
+      if(owner&&owner!==role){
+        state.equipped[slot]=null
+        storeItem(state,data,id,1)
+      }
+    }
+    Object.assign(state,{role,job,size})
+    gear=attributes(state.equipped,data,state)
+    const {room,injury,foodClock}=state.hunt
+    state.hunt=newHunt(encounterSize(data.actions[state.active],size,room))
+    Object.assign(state.hunt,{room,injury:Math.min(injury,fightStats(null,state.xp.adventuring,gear).health-1),foodClock})
+    if(data.actions[state.active]?.foe)state.elapsed=state.remainder=0
+    bus.emit('change',state.active)
+    return true
+  }
+  function pause() {
+    state.running=false
+    bus.emit('change',state.active)
+  }
+  function runQueue(){
+    const id=state.queue[0]?.id
+    if(!id||data.actions[id].foe&&!state.role||choose(id,true)===false)return false
+    bus.emit('change',id)
+    return true
+  }
+  function advance(ms,report){
+    if(!state.running)return null
+    let time=Math.max(0,Math.floor(ms)),last=null
+    while(time>0&&state.running){
+      const id=state.active,a=data.actions[id],order=state.scheduled&&state.queue[0]
+      let slice=time
+      if(!a.foe&&(order||a.inputs)){
+        const period=workPeriod(a,state,data)
+        const n=Math.min(order?order.left:Infinity,a.inputs?craftLimit(state,a):Infinity)
+        if(!n){state.running=false;bus.emit('queue',id);break}
+        slice=Math.min(time,n*period-state.elapsed-state.remainder)
+      }
+      const h=state.hunt,start=h.time,rem=state.remainder
+      const food={}
+      if(report&&a.foe)for(const k of new Set(['ration',state.food,state.flasks[state.role]?.selected].filter(Boolean)))food[k]=state.items[k]
+      const result=batch(slice,order?order.left:Infinity)
+      if(report){
+        for(const k in food){
+          food[k]-=state.items[k]-(result?.items[k]||0)
+          if(!food[k])delete food[k]
+        }
+        report(result,a.inputs,food)
+      }
+      const done=order&&result&&result.count>=order.left
+      // A combat batch can finish its target with ticks to spare, even on a pack hit.
+      if(a.foe&&done){
+        slice=Math.min(slice,h.time-start-rem)
+        state.remainder=0
+      }
+      time-=slice
+      bus.emit('sample',{id,ms:slice,xp:result?.xp||0})
+      if(result){
+        last=result
+      }
+      if(!order||!result)break
+      order.left-=result.count
+      if(!done){
+        if(!state.running&&!state.defeat)bus.emit('queue',id)
+        break
+      }
+      state.queue.shift()
+      state.running=state.scheduled=false
+      const next=state.queue[0]?.id
+      if(next&&!state.defeat&&(!data.actions[next].foe||state.role))choose(next,true)
+      bus.emit('queue',next)
+    }
+    return last
+  }
+  function batch(ms,limit) {
+    if(!state.running) return null
+    const action=data.actions[state.active]
+    const key=action.skill
+    const msFixed=consumeTicks(state,ms)*balance.tick
+    if(!msFixed)return null
+    const startMastery=state.mastery[state.job]||0
+    let count
+    if(action.foe){
+      const room=state.hunt.room,food=state.items.ration+(state.food==="ration"?0:state.items[state.food])
+      count=advanceHunt(state,action,msFixed,gear,false,data,limit)
+      const used=food-state.items.ration-(state.food==='ration'?0:state.items[state.food])
+      if(used)bus.emit('food',used)
+      if(room!==state.hunt.room)bus.emit('room',state.hunt.room)
+    }
+    else {
+      if(state.hunt.injury||state.hunt.foodClock)recoverAtRest(state.hunt,msFixed,fightStats(null,state.xp.adventuring,gear).health)
+      const period=workPeriod(action,state,data)
+      state.elapsed+=msFixed
+      count=Math.floor(state.elapsed/period)
+      state.elapsed%=period
+    }
+    if(action.inputs){
+      const available=craftLimit(state,action)
+      count=Math.min(count,available)
+      if(count===available){
+        state.elapsed=state.remainder=0
+        state.running=false
+        if(!count)bus.emit('change',state.active)
+      }
+    }
+    if(!count){
+      if(state.defeat)bus.emit('defeat',state.defeat)
+      return null
+    }
+    const pay=rewards(action,count)
+    if(action.foe)pay.xp=combatGain(action,state.xp[key],count)
+    if(action.foe&&state.role)Object.assign(pay,trainKills(state,data,action,count))
+    if(action.foe&&state.job){
+      const end=state.mastery[state.job]||0
+      pay.masteryXP=end-startMastery
+      pay.path=data.classes[state.role].jobs[state.job].name
+      if(masteryLevel(end)>masteryLevel(startMastery))pay.masteryLevel=masteryLevel(end)
+    }
+    // A material stack can empty only on the last craft. Resolve earlier
+    // qualities before releasing that slot, just as individual ticks do.
+    const split=action.outputs?.length>1&&count>1&&Object.entries(action.inputs).some(([id,n])=>state.items[id]===n*paidCrafts(state,action,state.active,count))
+    if(split){
+      pay.items=craftBatch(state,action,count-1,data)
+      for(const [id,n] of Object.entries(pay.items))storeItem(state,data,id,n)
+      const final=craftBatch(state,action,1,data,count-1)
+      for(const [id,n] of Object.entries(final)){
+        storeItem(state,data,id,n)
+        pay.items[id]=(pay.items[id]||0)+n
+      }
+    }else if(action.inputs)pay.items=craftBatch(state,action,count,data)
+    const before=level(state.xp[key],state.options.virtual,key)
+    const cap=curve[data.skills[key].cap]??balance.xpLimit
+    pay.xp=Math.min(pay.xp,cap-state.xp[key])
+    if(key==='herbalism')pay.items[state.active]=apothecaryYield(data,state.counts[state.active],count)
+    if(key==='fishing')fishingDrops(state,data,count,pay.items)
+    if(key==='mining')miningDrops(state,data,count,pay.items)
+    if(['mining','herbalism','alchemy','cooking'].includes(key)){
+      const output=action.outputs?.[0]||state.active
+      pay.items[output]+=toolExtras(state,key,state.counts[state.active],count)
+    }
+    if(action.inputs)pay.consumed=paidCrafts(state,action,state.active,count)
+    state.xp[key]+=pay.xp
+    state.copper+=pay.copper
+    if(action.region)gatherRegion(state,data,action.region,count,pay)
+    if(action.foe?.rare)state.tracks[action.zone]=0
+    state.counts[state.active]+=count
+    if(action.foe)rollLoot(state,action.foe,count,pay.items,data)
+    for(const [id,n] of Object.entries(pay.items)){
+      if(!split)storeItem(state,data,id,n)
+      if(n&&state.overflow[id])pay.overflow=true
+    }
+    const after=level(state.xp[key],state.options.virtual,key)
+    const result={...pay,count,id:state.active,before,after}
+    bus.emit('reward',result)
+    if(after>before) bus.emit('level',{skill:key,rank:after})
+    if(state.defeat)bus.emit('defeat',state.defeat)
+    return result
+  }
+  function trade(vendor,id,side,n){
+    if(side==='sell'&&protectedItem(state,id))return false
+    const price=tradePrice(data,vendor,id,side)
+    if(!price || !Number.isSafeInteger(n) || n<1 || n>tradeLimit(state,price,id,side))return false
+    if(data.items[id].recipe&&(state.items[id]||n!==1))return false
+    if(side==='buy'&&(!roomFor(state,data,id)||state.overflow[id]))return false
+    const delta=side==='buy'?n:-n
+    if(side==='buy')storeItem(state,data,id,n)
+    else state.items[id]+=delta
+    const active=data.actions[state.active]
+    if(active?.inputs&&!craftLimit(state,active))state.running=false
+    state.copper-=price*delta
+    bus.emit('change',state.active)
+    return true
+  }
+  function upgradeTool(key,rank,stage){
+    const deal=toolOffer(state,data,key)
+    if(!deal?.ready||deal.rank!==rank||deal.stage!==stage)return false
+    const {trial,inputs,next}=deal
+    const a=data.actions[state.active]
+    const fraction=a?.skill===key?state.elapsed/workPeriod(a,state,data):0
+    for(const [id,n] of Object.entries(inputs))state.items[id]-=n
+    state.copper-=next.price
+    if(trial)state.spentMarks[trial.zone]=(state.spentMarks[trial.zone]||0)+trial.marks
+    if(trial&&stage+1<data.tools[key].trials.length)state.trials[key]=stage+1
+    else{
+      delete state.trials[key]
+      if(key==='mining')state.pick++
+      else state.tools[key]=rank+1
+      if(fraction)state.elapsed=Math.floor(fraction*workPeriod(a,state,data)/balance.tick)*balance.tick
+    }
+    if(a?.inputs&&!craftLimit(state,a))state.running=false
+    bus.emit('change',state.active)
+    return true
+  }
+  function upgradePick(index){
+    return index<=3&&upgradeTool('mining',index-1,0)
+  }
+  function bulk(offer){
+    if(!sellOffer(state,data,offer))return false
+    const a=data.actions[state.active]
+    if(a?.inputs&&!craftLimit(state,a))state.running=false
+    bus.emit('change',state.active)
+    return true
+  }
+  function manage(kind,index,expected){
+    const edit={redeem:redeemGear,outfit:outfitChange,talent:invest,bag:purchaseBag,collect:collectStack}
+    if(!Object.hasOwn(edit,kind)||!edit[kind](state,data,index,expected))return false
+    gear=attributes(state.equipped,data,state)
+    bus.emit('change',state.active)
+    return true
+  }
+  return {runQueue,bulk,manage,eat,choose,pause,advance,equip,train,specialize,trade,upgradePick,upgradeTool}
+}
+
+
+// core/events.js
+function createBus() {
+  const handlers=new Map()
+  return {
+    on(event,fn) {
+      if(!handlers.has(event)) handlers.set(event,new Set())
+      const set=handlers.get(event)
+      set.add(fn)
+      return ()=>set.delete(fn)
+    },
+    emit(event,detail) {
+      for(const fn of handlers.get(event) || []) fn(detail)
+    }
+  }
+}
+
+
+// systems/admin.js
+
+
+
+
+
+
+
+
+function integer(n,min=0,max=balance.xpLimit){
+  if(!Number.isSafeInteger(n)||n<min||n>max)throw Error('Use a whole number from '+min+' to '+max+'.')
+  return n
+}
+function entry(table,key){
+  if(!Object.hasOwn(table,key))throw Error('Choose a valid entry.')
+  return table[key]
+}
+function grant(s,d,id,n,set=false){
+  const item=entry(d.items,id)
+  const old=s.items[id]+(s.overflow[id]||0)
+  const total=integer(set?n:n+old,0,item.bound||item.recipe?1:balance.xpLimit)
+  if(item.starter)throw Error('Starter gear is reserved for its hero.')
+  if(total<old&&s.locked.includes(id))throw Error('Unlock this item in Inventory first.')
+  if(total>old)storeItem(s,d,id,total-old)
+  if(total<old){
+    if(s.overflow[id]){
+      if(total)s.overflow[id]=total
+      else delete s.overflow[id]
+    }else s.items[id]=total
+  }
+  return item.name+' · '+total+' in storage'+(s.overflow[id]?' (overflow)':'')
+}
+function clearFight(s){
+  s.active=s.target=s.zone=s.defeat=null
+  s.running=s.scheduled=false
+  s.elapsed=s.remainder=0
+  s.hunt=newHunt()
+}
+function setSkill(s,d,key,n){
+  const skill=entry(d.skills,key)
+  s.xp[key]=skillCurve(key)[integer(n,1,skill.cap||balance.virtualMax)]
+  const a=d.actions[s.active]
+  if(key==='adventuring'){
+    s.hunt.injury=0
+    if(s.target&&!a?.rooms&&d.actions[s.target].foe.level>n)s.zone=s.target=null
+  }
+  if(a?.rooms?key===a.gate&&a.required>n:a?.skill===key&&(a.foe?.level||a.level||1)>n)clearFight(s)
+  if(key==='mining'&&d.mining.picks[s.pick].level>n){s.pick=0;delete s.trials.mining}
+  if(s.tools[key]&&d.tools[key].tiers[s.tools[key]].level>n){delete s.tools[key];delete s.trials[key]}
+  return skill.name+' · Level '+n
+}
+function setTool(s,d,key,n){
+  const tool=entry(d.tools,key),tier=tool.tiers[integer(n,0,tool.tiers.length-1)]
+  const a=d.actions[s.active],fraction=a?.skill===key?s.elapsed/workPeriod(a,s,d):0
+  if(level(s.xp[key])<tier.level)setSkill(s,d,key,tier.level)
+  if(key==='mining')s.pick=n
+  else s.tools[key]=n
+  delete s.trials[key]
+  if(fraction)s.elapsed=Math.floor(fraction*workPeriod(a,s,d)/balance.tick)*balance.tick
+  return tier.name+' '+tool.type+' equipped'
+}
+function heroEdit(s,d,op,id,n){
+  const [role,job]=id.split('.'),hero=entry(d.classes,role)
+  if(op==='recruit'){
+    if(s.training[role])throw Error('Already recruited.')
+    if(d.actions[s.active]?.foe)clearFight(s)
+    const wallet=s.copper
+    s.copper+=d.training.fee
+    if(!createGame(s,d,createBus()).train(role,'learn'))throw Error('Recruitment unavailable.')
+    s.copper=wallet
+    return hero.name+' recruited and selected'
+  }
+  const r=entry(s.training,role)
+  if(op==='combat'){
+    if(role===s.role)return setSkill(s,d,'adventuring',n)
+    s.reserves[role].xp=skillCurve('adventuring')[integer(n,1,120)]
+    s.reserves[role].injury=0
+  }else if(op==='class'){
+    r.xp=classCurve[integer(n,1,d.training.cap)]
+    if((r.trial||r.known.length)&&n<d.training.trialLevel)throw Error('Known paths require class level '+d.training.trialLevel+'.')
+    r.rank=d.training.lessons.filter(([lv])=>n>=lv).length
+    for(const k of r.known)if(s.builds[k]&&!validBuild(s.builds[k],pointBudget(r.xp)))delete s.builds[k]
+    if(role===s.role)s.hunt.cooldown=0
+  }else{
+    const path=entry(hero.jobs,job)
+    if(op==='refund'){
+      delete s.builds[job]
+      return path.name+' talents refunded'
+    }
+    r.xp=Math.max(r.xp,classCurve[d.training.trialLevel])
+    r.rank=Math.max(r.rank,1)
+    if(!r.known.includes(job))r.known.push(job)
+    if(r.trial===job){r.trial=null;r.progress=0}
+    if(!r.selected){
+      r.selected=job
+      if(role===s.role){s.job=job;s.hunt.cooldown=0}
+    }
+    s.mastery[job]=masteryGoal(integer(n,1,100))
+    return path.name+' · Mastery '+n
+  }
+  return hero.name+' · '+op+' level '+n
+}
+function completeStory(s,d,id){
+  const q=entry(d.quests,id)
+  if(q.requires&&!q.requires.some(k=>s.quests[k]==='done'))completeStory(s,d,q.requires[0])
+  s.quests[id]='done'
+}
+function applyAdmin(s,d,op,id,n){
+  switch(op){
+    case 'give':return grant(s,d,id,integer(n,1))
+    case 'set':return grant(s,d,id,integer(n),true)
+    case 'wallet':s.copper=integer(n);return 'Wallet updated'
+    case 'gold':s.copper=integer(s.copper+integer(n,1)*balance.gold);return 'Added '+n+' gold'
+    case 'bags':
+      s.bagTier=d.bags.tiers.length
+      s.bagBase=Object.keys(d.items).length
+      for(const k in s.overflow)collectStack(s,d,k)
+      return 'All bags and a slot for every item'
+    case 'heal':
+      s.hunt.injury=s.hunt.foodClock=0
+      for(const r of Object.values(s.reserves))r.injury=r.foodClock=0
+      s.defeat=null
+      return 'Roster fully healed'
+    case 'skill':return setSkill(s,d,id,n)
+    case 'tool':return setTool(s,d,id,n)
+    case 'maxTools':
+      for(const k in d.tools)setTool(s,d,k,d.tools[k].tiers.length-1)
+      return 'All legendary tools equipped'
+    case 'recruit':case 'class':case 'combat':case 'mastery':case 'refund':return heroEdit(s,d,op,id,n)
+    case 'materials':{
+      const a=entry(d.actions,id)
+      if(!a.inputs)throw Error('Choose a recipe.')
+      for(const [k,v] of Object.entries(a.inputs))grant(s,d,k,v*integer(n,1,999999))
+      if(a.plan&&!s.items[a.plan]&&!s.overflow[a.plan])grant(s,d,a.plan,1)
+      return 'Supplies for '+n+' × '+a.label+' · Check overflow if bags are full'
+    }
+    case 'quest':completeStory(s,d,id);return 'Story and prerequisites completed without rewards'
+    case 'rare':entry(d.provinces,id);s.tracks[id]=-1;return 'Rare encounter revealed'
+    case 'region':{
+      const p=entry(d.provinces,id)
+      for(const k of [...p.steps,...d.campaign[id].steps])completeStory(s,d,k)
+      for(const g of regionProgress(s,d,id).goals)s.counts[g.id]=Math.max(s.counts[g.id],g.goal)
+      s.counts[p.gather]=Math.max(s.counts[p.gather],60)
+      s.counts[p.rareId]=Math.max(s.counts[p.rareId],3)
+      if(!s.secrets.includes(id))s.secrets.push(id)
+      if(!s.seals.includes(id))s.seals.push(id)
+      return d.zones[id].name+' · Story, standing, discovery and seal updated'
+    }
+    case 'count':
+      entry(d.actions,id)
+      s.counts[id]=integer(n)
+      return 'Lifetime count set to '+n
+    case 'marks':
+      entry(d.dungeons,id)
+      s.counts[id]+=integer(n,1)
+      return 'Added '+n+' clears and marks'
+    case 'time':{
+      if(!s.running)throw Error('Start an activity first.')
+      let xp=0,count=0
+      createGame(s,d,createBus()).advance(integer(n,1,720)*60000,r=>{if(r){xp+=r.xp;count+=r.count}})
+      return (s.defeat?'Defeated':s.running?'Advanced '+n+' min':'Activity stopped')+' · '+count+' completions · +'+xp+' XP'
+    }
+    default:throw Error('Unknown edit.')
+  }
+}
+// No edits reach the active game until both schema validation and storage succeed.
+function adminDraft(state,d,op,id,n){
+  const s=restore(JSON.stringify(state),d)
+  const message=applyAdmin(s,d,op,id,n)
+  const a=d.actions[s.active]
+  if(a?.inputs&&!craftLimit(s,a))s.running=false
+  return {next:restore(JSON.stringify(s),d),message}
+}
+
+
+// ui/tools.js
+
+
+
+
+const silhouettes={
+  mining:'..wwmm/....mmmd/......dmmd/......ghmmd/.....gh..dm/....gh....d/...gh/..gh/.gh/gg',
+  fishing:'.......wmmm/......wm..s/.....wm...s/....wm....s/...wm.....s/...gh.....s/..gmmd....g/.ghwmd...gd/gh.dd.....g/g',
+  smithing:'....wwm/....wmmm/...dmggmm/....dmggmw/....ghdmmw/...gh..dm/..gh/.gh/gd',
+  cooking:'.....wwmm/....wmddmm/...wmddggdm/...mddgwgdm/...mdddgddm/...dmddddm/..ghdmmmd/.gh/gh/g',
+  herbalism:'...wwmm/......mmm/.......dmm/........wm/.......wmm/......wmm/....gmmmd/...ghdd/..gh/.gh/gd',
+  alchemy:'...gggg/...dmm/....wm/....wm/...wmmmss/..wmddmm.s/.wmgwwgmm.s/.wmggggdm.g/.dmgggddm/..dddddd',
+  jewels:'....wgggg/...gwmmssg/..gwmwsdmsg/..gmswdmmsg/..gsdmmmsg/...gsmmmg/..ghdggg/.gh/gh/g'
+}
+const toolArt=new Map()
+function sprite(key,i,size){
+  const id=key+i
+  if(!toolArt.has(id)){
+    const m=['#98a0a9','#df8255','#bdcfe0','#76aace','#65e8c1','#b69efa','#ff576b','#ffc84b'][i]
+    toolArt.set(id,compileTile(silhouettes[key].replaceAll('/','\n'),{m,d:'#504861',w:'#fff9da',g:i===7?'#68ffdb':'#efa651',h:'#914831',s:'#74def8'}))
+  }
+  return `<svg width="${size}" height="${size}" ${toolArt.get(id)}</svg>`
+}
+function benefit(s,d,key,i){
+  const step=toolInterval(s,key,i)
+  if(!step)return 'Standard speed'
+  const bonus=key==='fishing'?i+'% Lanternfin chance':d.tools[key].effect+' every '+step
+  return '−'+d.tools[key].tiers[i].speed+'% time · '+bonus
+}
+function toolShortcut(s,d,key){
+  const i=toolRank(s,key),tool=d.tools[key]
+  return `<button data-page="workshop" data-prof="${key}"><span>${tool.tiers[i].name} ${tool.type}</span><small>${benefit(s,d,key,i)}</small>${sprite(key,i,28)}</button>`
+}
+function drawTools(s,d,key){
+  const scroll=el('toolRack')?.scrollLeft||0
+  const {type,tiers,trials}=d.tools[key],i=toolRank(s,key),offer=toolOffer(s,d,key)
+  const menu=Object.entries(d.tools).map(([k,t])=>{
+    const rank=toolRank(s,k)
+    return `<button data-page="workshop" data-prof="${k}" aria-pressed="${key===k}">${sprite(k,rank,34)}<span>${d.skills[k].name}<small>${t.tiers[rank].name} ${t.type}</small></span><b>${rank+1}/8</b></button>`
+  }).join('')
+  let deal='<h2>Legendary tool complete</h2>'
+  if(offer){
+    const {next,inputs,ready,trial,stage}=offer
+    const row=(name,n,need,art)=>`<div class="between"><span>${art} ${name}</span><strong class="${n>=need?'plus':'minus'}">${n} / ${need}</strong></div>`
+    deal=`<h2>${trial?trial.name:next.name+' '+type}</h2><p>${benefit(s,d,key,i+1)}</p>
+      ${row(d.skills[key].name,level(s.xp[key]),next.level,icon(d.skills[key].icon,24))}
+      ${trial?row(d.dungeons[trial.zone].name+' marks',dungeonMarks(s,trial.zone),trial.marks,icon('seal',24)):''}
+      ${Object.entries(inputs).map(([id,n])=>row(d.items[id].name,s.items[id],n,icon(d.items[id].icon,24))).join('')}
+      <button class="wide primary" data-improve="${key}" data-rank="${i}" data-stage="${stage}" ${ready?'':'disabled'}>${trial?'Turn in · '+(stage+1)+' / 3':next.price?'Buy · '+coins(next.price,false):'Craft & equip'}</button>
+      <small>${trial?'Each stage spends the listed marks and materials. Complete all three to equip the legendary tool.':next.price?'Sold by the Highmere toolwright.':'Crafting consumes the materials shown.'}</small>`
+  }
+  const ladder=tiers.map((t,r)=>`<div class="between" ${r===i?'aria-current="true"':''}><span>${sprite(key,r,26)} ${t.name}</span><small>Lv. ${t.level} · −${t.speed}% ${r<=i?'✓':''}</small></div>`).join('')
+  el('workshop').innerHTML=`<div class="skillHead"><h1>Profession tools</h1></div>
+    <div class="toolGrid"><div class="toolRack" id="toolRack">${menu}</div>
+    <section class="frame toolBench"><div class="toolHero">${sprite(key,i,66)}<div><small>Highmere · Equipped</small><h2>${tiers[i].name} ${type}</h2>${benefit(s,d,key,i)}</div></div>
+    ${deal}<button data-page="${key}">Open ${d.skills[key].name}</button></section>
+    <section class="frame toolPath"><h2>${type} progression</h2>${ladder}
+    <small>Shared by all heroes. Tools switch automatically, including offline. Times round to 0.1s. Milestones count separately for each recipe or resource.</small>
+    <h3>Legendary trials</h3>${trials.map((t,j)=>`<small>${i===7||j<(s.trials[key]||0)?'✓ ':''}${t.name} · ${t.marks} ${d.dungeons[t.zone].name} marks</small>`).join('')}</section></div>`
+  el('toolRack').scrollLeft=scroll
+}
+
+
+// ui/finder.js
+
+
+
+
+// A destination only opens a preview. Starting an action always takes another click.
+const destinations=[
+  ['workshop','Profession tools','anvil'],
+  ['hunts','Combat','ui-adventuring'],['inventory','Inventory','ui-inventory'],
+  ['equipment','Equipment','ui-equipment'],['classes','Hero roster','helm'],
+  ['dungeons','Dungeons','ui-dungeons'],['home','Adventuring','compass'],
+  ['city','Trading Post','ui-city','goods'],['city','Quests','ui-quest','quests'],
+  ['city','Training Quarter','ui-adventuring','training'],['city','Ember & Anvil','anvil','forge'],
+  ['mastery','Mastery & talents','ui-gem'],['journal','Journal','ui-book'],['settings','Settings','ui-settings']
+]
+function finderResults(s,d,query){
+  const words=query.trim().toLowerCase().split(/\s+/)
+  const rows=[]
+  function add(name,detail,art,attr,more=''){
+    const text=[name,detail,more].join(' ').toLowerCase()
+    if(!words.every(w=>text.includes(w)))return
+    rows.push({name,detail,art,attr,priority:name.toLowerCase().startsWith(words[0])?0:1})
+  }
+  for(const [page,name,art,stall] of destinations)add(name,stall?'Highmere':'Open page',art,'data-page="'+page+'"'+(stall?' data-stall="'+stall+'"':''))
+  for(const [key,skill] of Object.entries(d.skills)){
+    if(skill.cap)add(skill.name,'Level '+level(s.xp[key])+' / '+skill.cap,skill.icon,'data-page="'+key+'"')
+  }
+  for(const [key,z] of Object.entries(d.zones))add(z.name,'World Zones · Lv. '+z.range.join('–'),'ui-world','data-area-key="'+key+'"',d.provinces[key]?.town)
+  for(const [id,a] of Object.entries(d.actions)){
+    if(a.foe){
+      const label=a.rooms?a.name:a.foe.name
+      add(label,(a.rooms?'Dungeon':d.zones[a.zone].name)+' · Lv. '+a.foe.level,a.foe.art+'.png',a.rooms?'data-page="dungeons"':'data-hunts-key="'+a.zone+'"',a.foe.name)
+    }else if(d.skills[a.skill].cap){
+      const info=a.inputs?' · '+craftLimit(s,a,id)+' ready':''
+      add(a.label||a.name,d.skills[a.skill].name+' · Lv. '+a.level+info,a.icon,'data-resource="'+id+'"',a.name+' '+Object.keys(a.inputs||{}).map(k=>d.items[k].name).join(' '))
+    }
+  }
+  const results=(query.trim()?rows:rows.slice(0,22)).sort((a,b)=>a.priority-b.priority)
+  el('findList').innerHTML=results.map(r=>`<button ${r.attr}>${icon(r.art,28)}<span>${r.name}<small>${r.detail}</small></span>${icon('right',14)}</button>`).join('')||'<p>No results. Try a skill, ingredient or region.</p>'
+  el('findList').scrollTop=0
+}
+function openFinder(s,d){
+  modal('Quick find','<input id="findGame" type="search" aria-label="Search Ithra" placeholder="Skill, recipe, ingredient, enemy or zone…" autocomplete="off"><div id="findList"></div>')
+  finderResults(s,d,'')
+  el('findGame').focus()
+}
+function professionHeading(s,d,skill){
+  const rank=level(s.xp[skill]),info=d.skills[skill]
+  const next=Object.values(d.actions).filter(a=>a.skill===skill&&a.level>rank).sort((a,b)=>a.level-b.level)[0]
+  const target=next?.level||info.cap
+  const gap=skillCurve(skill)[target]-s.xp[skill]
+  return `<div class="workHeading"><h1>${icon(info.icon,32)}${info.name}</h1>${toolShortcut(s,d,skill)}
+   <button data-command="unlocks"><span>${next?'Next · '+(next.label||next.name):gap?'Next · Max level':'Max level reached'}</span>
+   <small>Lv. ${target}${gap>0?' · '+fmt(gap,false)+' XP left':''}</small>${icon('right',14)}</button></div>`
+}
+
+
+// ui/organizer.js
+
+
+
+
+
+
+const tabText=name=>name.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
+let tabIndex=-1,offer,queueSkill='mining',queueChoice
+function clearTools(){
+  tabIndex=-1
+  offer=null
+  queueChoice=null
+}
+function inTab(s,id){
+  return tabIndex===-1||s.tabs[tabIndex]?.items.includes(id)
+}
+function bankStrip(s){
+  const button=(i,name)=>`<button data-bank="${i}" aria-pressed="${tabIndex===i}">${name}</button>`
+  return button(-1,'All items')+s.tabs.map((t,i)=>button(i,tabText(t.name))).join('')+
+    (s.tabs.length<12?'<button data-tab-edit="-1">+ New tab</button>':'')+
+    (tabIndex>=0?'<button data-tab-edit="'+tabIndex+'">Edit tab</button>':'')
+}
+function bankItem(s,id){
+  const locked=s.locked.includes(id)
+  const current=s.tabs.findIndex(t=>t.items.includes(id))
+  return `<div class="bankItem"><button data-lock="${id}" aria-pressed="${locked}">${icon('lock',16)} ${locked?'Unlock item':'Lock item'}</button>
+    <button data-file-item="${id}">${current<0?'Move to tab':tabText(s.tabs[current].name)+' · Move'}</button></div>
+    ${protectedItem(s,id)?'<small>Protected from sale · '+(locked?'Locked':'Class loadout')+'</small>':''}`
+}
+function tabEditor(s,i,filing=''){
+  modal(i<0?'Create bank tab':'Edit bank tab',`<p>Tabs organize the same inventory. New copies follow the item.</p>
+    <input id="tabTitle" placeholder="Tab name" aria-label="Tab name" maxlength="24" value="${i<0?'':tabText(s.tabs[i].name)}">
+    <div class="buttons"><button data-tab-save="${i}" data-filing="${filing}" class="primary">Save tab</button>
+    ${i<0?'':'<button data-drop-tab="'+i+'">Remove tab · Keep items</button>'}</div><p id="tabError"></p>`)
+  el('tabTitle').focus()
+}
+function bulkMenu(s,d,tier=1,kind='gear'){
+  offer=saleOffer(s,d,tier,kind)
+  const tabs=(list,action,current)=>list.map(([id,label])=>`<button data-${action}="${id}" aria-pressed="${id===current}">${label}</button>`).join('')
+  modal('Sell by rarity',`<div class="folioTabs">${tabs([['gear','Equipment'],['goods','Materials & food'],['all','Both']],'sell-kind',kind)}</div>
+    <div class="folioTabs">${tabs(d.rarities.map((r,i)=>[i,r]),'sell-tier',tier)}</div>
+    <p>Only ${d.rarities[tier]} items in your bag. Excludes locked, equipped, bound, starter and saved loadout items. Materials may be needed for your queue.</p>
+    <div class="saleRows">${offer.rows.map(({id,n,price})=>`<div class="between tier${tier}"><span>${icon(d.items[id].icon,24)} ${d.items[id].name} × ${fmt(n,false)}</span>${coins(price*n,false)}</div>`).join('')||'<p>No eligible items.</p>'}</div>
+    <div class="between"><b>${offer.rows.length} stacks</b>${coins(offer.total,false,true)}</div>
+    <div class="buttons"><button data-close>Cancel</button><button class="danger" data-sell-now="yes" ${offer.total?'':'disabled'}>Confirm sale</button></div>`)
+}
+function wardrobe(s,d){
+  modal('Class loadouts',`<p>Each hero keeps their equipment. To share a piece, unequip it first or return the entire inactive outfit to your bag.</p>
+    ${Object.entries(d.classes).map(([id,c])=>{
+      const active=id===s.role,set=active?s.equipped:s.loadouts[id]
+      return `<section class="awayStep"><b>${c.name} · ${active?'Current':set?'Saved':'No outfit yet'}</b>
+      <div class="folioTabs">${set?Object.values(set).filter(Boolean).map(k=>'<span class="tile" title="'+d.items[k].name+'">'+icon(d.items[k].icon,30)+'</span>').join(''):''}</div>
+      ${set&&!active&&Object.values(set).some(Boolean)?'<button data-forget-outfit="'+id+'">Return gear to bag</button>':''}</section>`
+    }).join('')}<small>Saved outfits protect their items from sale. Extra gear goes to overflow if your bag is full.</small>`)
+}
+function blockReason(s,d,id){
+  const a=d.actions[id]
+  if(a.foe&&!s.role)return 'Choose a class'
+  if(missingClear(s,a))return 'Clear '+d.dungeons[missingClear(s,a)].name
+  if(a.foe?.rare&&s.tracks[a.zone]!==-1)return 'Find rare tracks'
+  if(a.province&&standing(s,d,a.province).rank<2)return 'Requires Trusted standing'
+  const skill=a.gate||a.skill,required=a.required||a.foe?.level||a.level||1
+  if(level(s.xp[skill],false,skill)<required)return d.skills[skill].name+' Lv. '+required+' required'
+  if(a.inputs&&!craftLimit(s,a)){
+    const missing=Object.entries(a.inputs).filter(([id,n])=>s.items[id]<n)
+    return missing.length?'Need '+missing.map(([id,n])=>(n-s.items[id])+' × '+d.items[id].name).join(', '):'Recipe locked'
+  }
+  return ''
+}
+function queueWindow(s,d,refresh=false){
+  const options=Object.entries(d.actions).filter(([,a])=>a.skill===queueSkill)
+  if(!options.some(([k])=>k===queueChoice))queueChoice=options[0][0]
+  const order=s.queue[0],running=s.scheduled&&s.running
+  const rows=s.queue.map(({id,left},i)=>{
+    const a=d.actions[id],reason=i?'':blockReason(s,d,id)
+    const inputs=Object.entries(a.inputs||{}).map(([k,n])=>fmt(n*(1+paidCrafts(s,a,id,left-1)),false)+' × '+d.items[k].name).join(' · ')
+    return `<div class="orderRow"><span>${i+1}</span><div><b>${a.name}</b><small>${fmt(left,false)} ${a.rooms?'clears':a.foe?'kills':'actions'} left${!i&&running?' · Running':''}</small>
+      ${inputs?'<small>'+inputs+'</small>':''}${reason?'<small class="minus">'+reason+'</small>':''}</div>
+      ${i&&(!running||i>1)?'<button data-earlier="'+i+'" aria-label="Move earlier">↑</button>':''}
+      ${i||!running?'<button data-unqueue="'+i+'" aria-label="Remove step">×</button>':''}</div>`
+  }).join('')
+  const controls=order?`<button class="primary" data-run-orders="yes">${running?'Pause queue':s.running?'Switch to queue':'Start queue'}</button>`:''
+  if(refresh){
+    el('orderList').innerHTML=rows||'<p>Queue complete.</p>'
+    el('orderControls').innerHTML=controls
+    return
+  }
+  modal('Action queue',`<p>Steps run in order, even offline. Count actions, kills or dungeon clears. A pack hit can defeat extra enemies. Requirements are checked when each step starts. Missing supplies or defeat stops the queue.</p>
+    <div class="queueForm"><select id="queueSkill" aria-label="Skill">${Object.entries(d.skills).map(([k,v])=>'<option value="'+k+'" '+(queueSkill===k?'selected':'')+'>'+v.name+'</option>').join('')}</select>
+    <select id="queueAction" aria-label="Activity">${options.map(([k,a])=>'<option value="'+k+'" '+(queueChoice===k?'selected':'')+'>'+a.name+'</option>').join('')}</select>
+    <label for="queueCount">Count</label><input type="number" id="queueCount" aria-label="Action count" min="1" max="999999" step="1" value="1">
+    <button data-enqueue="yes" ${s.queue.length>=30?'disabled':''}>+ Add</button></div><small id="queueError"></small>
+    <div class="orderList" id="orderList">${rows||'<p>No steps yet. Add a gathering action, then a recipe.</p>'}</div>
+    <div class="buttons"><span id="orderControls">${controls}</span>
+    <button data-close>Close</button></div>`)
+}
+function updateOrders(s,d){
+  if(el('dialog').open&&el('dialog').querySelector?.('#orderList'))queueWindow(s,d,true)
+}
+function orderSelect(field,s,d){
+  if(field.id==='queueSkill'){queueSkill=field.value;queueWindow(s,d)}
+  if(field.id==='queueAction')queueChoice=field.value
+}
+function toolClick(b,s,d,game,commit){
+  const x=b.dataset
+  const close=()=>el('dialog').close()
+  const changed=()=>{commit();return true}
+  if(x.planBatch||x.appendBatch){
+    batchPreview(s,d,x.planBatch||x.appendBatch,Number(x.amount||1),!!x.appendBatch,commit)
+  }else if(x.orders){
+    if(s.active){queueSkill=d.actions[s.active].skill;queueChoice=s.active}
+    queueWindow(s,d)
+  }else if(x.enqueue||x.earlier||x.unqueue||x.runOrders){
+    const i=Number(x.earlier||x.unqueue)
+    if(x.enqueue){
+      const id=el('queueAction').value,left=Number(el('queueCount').value)
+      if(!validOrder(d,id,left)||s.queue.length>=30){
+        el('queueError').textContent='Enter 1–999,999 whole actions. Maximum 30 steps.'
+        return true
+      }
+      s.queue.push({id,left})
+    }else if(x.runOrders){
+      if(s.scheduled&&s.running)game.pause()
+      else if(game.runQueue()){close();toast('Queue started');return true}
+      else {el('queueError').textContent=blockReason(s,d,s.queue[0].id)||'Check current requirements.';return true}
+    }else if(s.queue[i]&&(!(s.scheduled&&s.running)||i>(x.earlier?1:0))){
+      if(!i||x.earlier&&i===1)s.scheduled=false
+      if(x.earlier)s.queue.splice(i-1,0,s.queue.splice(i,1)[0])
+      else s.queue.splice(i,1)
+    }
+    commit();queueWindow(s,d)
+  }else if(x.wardrobe)wardrobe(s,d)
+  else if(x.forgetOutfit){
+    returnGear(s,d,x.forgetOutfit);commit();wardrobe(s,d)
+  }else if(x.bulk)bulkMenu(s,d)
+  else if(x.sellTier||x.sellKind)bulkMenu(s,d,Number(x.sellTier??offer.rarity),x.sellKind||offer.kind)
+  else if(x.sellNow){
+    close()
+    toast(game.bulk(offer)?'Sold '+offer.rows.length+' stacks':'Inventory changed. Review the sale again.')
+    offer=null
+  }else if(x.bank){tabIndex=Number(x.bank);return changed()}
+  else if(x.tabEdit)tabEditor(s,Number(x.tabEdit),x.filing)
+  else if(x.tabSave){
+    const name=el('tabTitle').value.trim().slice(0,24),i=Number(x.tabSave)
+    if(!name||s.tabs.some((t,k)=>k!==i&&t.name.toLowerCase()===name.toLowerCase())){
+      el('tabError').textContent='Choose a unique, non-empty name.'
+      return true
+    }
+    if(i===-1){
+      if(x.filing)for(const t of s.tabs)t.items=t.items.filter(k=>k!==x.filing)
+      s.tabs.push({name,items:x.filing?[x.filing]:[]})
+    }
+    else s.tabs[i].name=name
+    close();return changed()
+  }else if(x.dropTab){
+    s.tabs.splice(Number(x.dropTab),1);tabIndex=-1;close();return changed()
+  }else if(x.fileItem){
+    const id=x.fileItem
+    modal('Move '+d.items[id].name,`<div class="folioTabs">${s.tabs.map((t,i)=>'<button data-move="'+id+'" data-to="'+i+'">'+tabText(t.name)+'</button>').join('')}
+      <button data-move="${id}" data-to="-1">Unfiled</button>${s.tabs.length<12?'<button data-tab-edit="-1" data-filing="${id}">+ New tab</button>':''}</div>`)
+  }else if(x.move){
+    for(const t of s.tabs)t.items=t.items.filter(k=>k!==x.move)
+    s.tabs[Number(x.to)]?.items.push(x.move)
+    close();return changed()
+  }else if(x.lock){
+    s.locked=s.locked.includes(x.lock)?s.locked.filter(id=>id!==x.lock):[...s.locked,x.lock]
+    return changed()
+  }else return false
+  return true
+}
+
+function batchPreview(s,d,id,n,append,commit){
+  const plan=planBatch(s,d,id,n)
+  if(!plan)return
+  const {steps,missing}=plan
+  const issues=Object.entries(missing).map(([k,count])=>{
+    const hint=d.mining.finds[k]?'Mining':k==='riverPearl'?'Fishing':Object.values(d.actions).find(a=>a.foe&&a.items[k])?.foe.name
+    return 'Need '+count+' × '+d.items[k].name+(hint?' · '+hint:'')
+  })
+  for(const step of steps){
+    const a=d.actions[step.id]
+    if(!validOrder(d,step.id,step.left))issues.push('Choose a smaller batch.')
+    if(level(s.xp[a.skill])<a.level)issues.push(d.skills[a.skill].name+' '+a.level+' required')
+    if(a.plan&&!s.items[a.plan])issues.push('Need '+d.items[a.plan].name)
+    if(a.quest&&s.quests[a.quest]!=='done')issues.push(a.source)
+    if(a.province&&standing(s,d,a.province).rank<2)issues.push('Trusted standing required')
+  }
+  if(steps.length+s.queue.length>30)issues.push('Queue full · 30 steps maximum')
+  if(append&&!issues.length){
+    s.queue.push(...steps)
+    queueSkill=d.actions[id].skill
+    queueChoice=id
+    commit()
+    return queueWindow(s,d)
+  }
+  const total=steps.reduce((ms,{id,left})=>{
+    const a=d.actions[id]
+    return ms+left*(workPeriod(a,s,d))
+  },0)
+  const choices=[1,5,10,50,100].map(count=>`<button data-plan-batch="${id}" data-amount="${count}" aria-pressed="${n===count}">×${count}</button>`).join('')
+  const rows=steps.map(({id,left},i)=>{
+    const a=d.actions[id]
+    return `<div class="orderRow"><span>${i+1}</span><div><b>${a.name}</b><small>${d.skills[a.skill].name}</small></div><b>×${left}</b></div>`
+  }).join('')
+  modal('Plan batch',`<p>${d.actions[id].name} · Choose how many times to craft.</p>
+    <div class="folioTabs">${choices}</div><div class="orderList">${rows}</div>
+    <b>Estimated time · ${timeText(Math.ceil(total/1000)*1000)}</b>
+    <p>Uses your current bag. Bonus yields are extra. Leave room for intermediate materials.${s.queue.length?' Earlier queue steps may change your supplies.':''}</p>
+    ${[...new Set(issues)].map(issue=>'<p class="minus">'+issue+'</p>').join('')}
+    <button class="primary wide" data-append-batch="${id}" data-amount="${n}" ${issues.length?'disabled':''}>Add ${steps.length} ${steps.length===1?'step':'steps'} to queue</button>`)
+}
+
+
+// ui/pace.js
+
+
+
+
+
+// Retain the last five active minutes per activity, excluding pauses and catch-up.
+function paceTracker(){
+  const samples=new Map(),session=new Map()
+  function scoped(id,skill,role){
+    return skill==='adventuring'?role+'/'+id:id
+  }
+  function record({id,ms,xp},d,role){
+    const skillId=d.actions[id].skill,key=scoped(skillId,skillId,role)
+    id=scoped(id,skillId,role)
+    if(!session.has(key))session.set(key,{time:0,total:0})
+    const skill=session.get(key)
+    skill.time+=ms
+    skill.total+=xp
+    if(!samples.has(id))samples.set(id,{time:0,total:0,events:[]})
+    const t=samples.get(id)
+    t.time+=ms
+    t.total+=xp
+    if(xp)t.events.push({time:t.time,xp})
+    while(t.events.length&&t.events[0].time<=t.time-300000)t.total-=t.events.shift().xp
+  }
+  function draw(s,d){
+    const a=d.actions[s.active],node=el('livePace')
+    node.hidden=!a||!s.running
+    if(node.hidden)return
+    const key=a.skill,xp=s.xp[key],{rank,goal}=xpProgress(xp,s.options.virtual,key)
+    const cap=!goal||rank>=d.skills[key].cap
+    const t=samples.get(scoped(s.active,key,s.role)),points=a.foe?combatGain(a,xp):rewards(a).xp
+    const ms=a.foe?killPeriod(a,s.xp[key],attributes(s.equipped,d,s),s.size):workPeriod(a,s,d)
+    const live=t?.total>0&&t.time>0
+    const rate=cap?0:live?t.total*3600000/Math.min(300000,t.time):points*3600000/ms
+    const need=Math.ceil((goal-xp)/points)
+    const eta=a.foe?(goal-xp)*3600000/rate:ms*need-s.elapsed-s.remainder
+    const short=a.inputs&&craftLimit(s,a)<need||a.foe?.rare&&need>1||s.scheduled&&s.queue[0].left<need
+    const label=cap?'Max level':'Lv. '+(rank+1)+' in '+timeText(Math.max(1000,Math.ceil(eta/1000)*1000))+(short?' *':'')
+    node.innerHTML='<b>'+(live||cap?'':'~')+fmt(Math.round(rate),s.options.compact)+' XP/h</b><small>'+label+'</small>'
+    node.title=d.skills[key].name+' · '+(live?'Measured over '+timeText(Math.min(300000,t.time))+' of active play':'Projected until first reward')+' · '+fmt(Math.round(rate),false)+' XP/h · '+(short?'* Requires more actions or supplies at this pace':label)
+  }
+  function report(s,d){
+    const rows=Object.entries(d.skills).map(([key,skill])=>{
+      const t=session.get(scoped(key,key,s.role)),xp=s.xp[key],{rank,goal}=xpProgress(xp,s.options.virtual,key)
+      const rate=t?.time?t.total*3600000/t.time:0
+      const next=!goal||rank>=skill.cap?'Max level':rate?'Lv. '+(rank+1)+' in '+timeText(Math.ceil((goal-xp)*3600/rate)*1000):'Waiting for XP'
+      return `<div class="awayStep"><div class="between"><b>${icon(skill.icon,21)} ${skill.name} · ${rank}</b><b>${fmt(Math.round(rate),false)} XP/h</b></div>
+        <small>+${fmt(t?.total||0,false)} XP · ${timeText(t?.time||0)} active · ${next}</small></div>`
+    }).join('')
+    modal('Session rates','<p>Combat rates follow the active hero. Profession and Adventuring rates are shared. Pauses and offline time are excluded.</p>'+rows+'<p>The activity bar uses the last five active minutes of that action. ~ marks an estimate. * means the current supplies or step may run out before the next level.</p>')
+  }
+  return {record,draw,report,reset:()=>{samples.clear();session.clear()}}
 }
 
 
@@ -2479,837 +3584,6 @@ function cutNote(s,d,id){
   return `<div class="cutMaster"><div class="between"><b>${n>=expert?'Expert':'Apprentice'} · ${n} cuts</b><small>Bonus stone in ${period-n%period}</small></div>
     <progress max="${period}" value="${n%period}" aria-label="Bonus stone progress"></progress>
     <small>+1 stone every ${period} cuts${n<expert?' · Every '+expertStep+' after '+expert:''}</small></div>`
-}
-
-
-// systems/quests.js
-
-// Lifetime action counts include offline batches. Take a baseline only on acceptance.
-function questCount(s,q){
-  return q.actions.reduce((total,id)=>total+s.counts[id],0)
-}
-function questStatus(s,id,q){
-  if(q.requires&&!q.requires.some(key=>s.quests[key]==='done'))return {stage:'locked',count:0}
-  const start=s.quests[id]
-  if(start===undefined)return {stage:'offer',count:0}
-  if(start==='done')return {stage:'done',count:q.goal}
-  const count=Math.min(q.goal,Math.max(0,questCount(s,q)-start))
-  return {stage:count===q.goal?'ready':'active',count}
-}
-function questAction(s,data,id,verb){
-  const q=data.quests[id]
-  if(!Object.hasOwn(data.quests,id))return false
-  const {stage}=questStatus(s,id,q)
-  if(verb==='accept'&&stage==='offer'){
-    s.quests[id]=questCount(s,q)
-  }else if(verb==='claim'&&stage==='ready'){
-    s.quests[id]='done'
-    s.copper+=q.copper
-    storeItem(s,data,q.item,q.quantity)
-  }else return false
-  return true
-}
-
-// A region seal uses lifetime hunts, while each story objective starts on acceptance.
-function regionProgress(s,d,key){
-  const area=d.zones[key],chapter=d.campaign[key]
-  const goals=area.hunts.map(monster=>{
-    const f=d.monsters[monster],id=f.huntId||monster,goal=f.boss?1:chapter.kills
-    return {id,goal,count:Math.min(goal,s.counts[id])}
-  })
-  const next=chapter.steps.find(id=>s.quests[id]!=='done')
-  const story=next?chapter.steps.indexOf(next):chapter.steps.length
-  const total=goals.length+chapter.steps.length
-  const done=story+goals.filter(g=>g.count===g.goal).length
-  return {next,story,goals,done,total,complete:done===total,claimed:s.seals.includes(key)}
-}
-function claimRegion(s,d,key){
-  if(!Object.hasOwn(d.campaign,key))return false
-  const progress=regionProgress(s,d,key)
-  if(!progress.complete||progress.claimed)return false
-  s.seals.push(key)
-  s.copper+=d.campaign[key].purse
-  return true
-}
-
-function newlyReady(s,d,result){
-  for(const [id,q] of Object.entries(d.quests)){
-    if(q.actions.includes(result.id)&&questStatus(s,id,q).stage==='ready'&&
-      questCount(s,q)-result.count<s.quests[id]+q.goal)return q.title
-  }
-}
-
-
-// systems/training.js
-
-
-function newRecord(){
-  return {xp:0,rank:0,known:[],trial:null,progress:0,selected:null}
-}
-function veteran(old,data){
-  if(!old.role)return {}
-  if(!Object.hasOwn(data.classes,old.role)||!Object.hasOwn(data.classes[old.role].jobs,old.job))throw Error('Invalid class')
-  const xp=Math.min(curve[data.training.cap],Math.max(curve[data.training.trialLevel],Math.floor(old.xp.adventuring*.75)))
-  return {[old.role]:{...newRecord(),xp,rank:1,known:[old.job],selected:old.job}}
-}
-function validTraining(s,d){
-  const t=s.training,rules=d.training
-  if(!t||typeof t!=='object'||Array.isArray(t))return false
-  if(s.role===null?Object.keys(t).length:t[s.role]?.selected!==s.job)return false
-  return Object.entries(t).every(([key,r])=>{
-    if(!Object.hasOwn(d.classes,key)||!r)return false
-    const jobs=d.classes[key].jobs,lv=level(r.xp,false,'class')
-    const valid=id=>typeof id==='string'&&Object.hasOwn(jobs,id)
-    return Number.isSafeInteger(r.xp)&&r.xp>=0&&r.xp<=classCurve[rules.cap]&&
-      Number.isInteger(r.rank)&&r.rank>=0&&r.rank<=rules.lessons.filter(([req])=>lv>=req).length&&
-      Array.isArray(r.known)&&new Set(r.known).size===r.known.length&&r.known.every(valid)&&
-      (r.known.length?r.known.includes(r.selected):r.selected===null)&&
-      (!(r.trial||r.known.length)||(r.rank>0&&lv>=rules.trialLevel))&&
-      (r.trial===null?r.progress===0:valid(r.trial)&&!r.known.includes(r.trial)&&Number.isInteger(r.progress)&&r.progress>=0&&r.progress<=rules.trials[jobs[r.trial].targets].total)
-  })
-}
-function trainingAction(s,d,key,verb,id){
-  if(!Object.hasOwn(d.classes,key)||s.running&&d.actions[s.active]?.foe)return false
-  const rules=d.training,r=s.training[key],jobs=d.classes[key].jobs
-  if(verb==='learn'){
-    const price=s.role?rules.fee:0
-    if(r||s.copper<price)return false
-    s.copper-=price
-    s.training[key]=newRecord()
-    return true
-  }
-  if(!r)return false
-  if(verb==='use')return key!==s.role
-  if(key!==s.role)return false
-  if(verb==='lesson'){
-    const next=rules.lessons[r.rank]
-    if(!next||level(r.xp,false,'class')<next[0]||s.copper<next[1])return false
-    s.copper-=next[1]
-    r.rank++
-    return true
-  }
-  if(!Object.hasOwn(jobs,id)||!r.rank||level(r.xp,false,'class')<rules.trialLevel)return false
-  if(verb==='switch'&&r.known.includes(id)&&id!==r.selected){r.selected=id;return true}
-  if(verb==='start'&&!r.trial&&!r.known.includes(id)){r.trial=id;return true}
-  if(r.trial!==id)return false
-  if(verb==='finish'&&r.progress===rules.trials[jobs[id].targets].total){
-    r.known.push(id)
-    r.selected=id
-  }else if(verb!=='abandon')return false
-  r.trial=null
-  r.progress=0
-  return true
-}
-
-
-// core/save.js
-
-
-
-
-
-
-
-
-const SAVE_KEY='ithra.wayfinding'
-const VERSION=29
-function emptyTable(source) {
-  return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
-}
-function emptySlots(data){
-  return Object.fromEntries(Object.keys(data.slots).map(k=>[k,null]))
-}
-function startingItems(data){
-  const items=emptyTable(data.items)
-  for(const [id,item] of Object.entries(data.items)){
-    if(item.starter)items[id]=1
-    if(item.starting)items[id]=item.starting
-  }
-  return items
-}
-function fresh(data,now=Date.now()) {
-  return {version:VERSION,tools:{},trials:{},flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
-    xp:emptyTable(data.skills),items:startingItems(data),equipped:emptySlots(data),counts:emptyTable(data.actions),copper:0,
-    options:{theme:'midnight',compact:true,autosave:balance.autosave,cap:balance.defaultCap,
-      virtual:false,confirmSell:true}}
-}
-// v1 was the prototype save schema with a wallet rather than a copper field.
-function rebaseXP(value,skill){
-  number(value)
-  const rank=level(value,true),next=skillCurve(skill)
-  if(rank===120)return Math.min(balance.xpLimit,next[120]+value-curve[120])
-  const fraction=(value-curve[rank])/(curve[rank+1]-curve[rank])
-  return next[rank]+Math.floor(fraction*(next[rank+1]-next[rank]))
-}
-const migrations={
-  1: old=>({...old,version:2,copper:old.wallet,remainder:0}),
-  2: old=>({...old,version:3,zone:null,xp:{adventuring:0,...old.xp}}),
-  3: (old,data)=>({...old,version:4,equipped:emptySlots(data),items:{...startingItems(data),...old.items}}),
-  4: (old,data)=>{
-    const hunt=newHunt(),a=data.actions[old.active]
-    let elapsed=old.elapsed
-    if(a?.foe){
-      const gear=attributes(old.equipped,data)
-      const power=Math.min(12,6+Math.floor((level(old.xp.adventuring)-1)/2))+gear.agility
-      guard(number(elapsed)<Math.ceil(a.foe.health/power)*1600 && elapsed%balance.tick===0)
-      hunt.wounds=power*Math.floor(elapsed/1600)
-      hunt.enemyClock=elapsed%a.foe.swing
-      elapsed=Math.floor((elapsed%1600)*gear.weapon.swing/1600/balance.tick)*balance.tick
-    }
-    return {...old,version:5,hunt,elapsed,roll:old.savedAt>>>0}
-  },
-  5: old=>({...old,version:6,role:null,job:null,size:1,
-    hunt:{...old.hunt,others:[],cooldown:0,log:(old.hunt?.log||[]).map(e=>({...e,kills:+e.kill,targets:1,special:false}))}}),
-  6: old=>({...old,version:7,target:old.zone}),
-  7: old=>({...old,version:8,lootRoll:(old.savedAt^0xa5bc9387)>>>0,finds:[]}),
-  8: old=>({...old,version:9,pick:0,mineRoll:old.savedAt>>>0}),
-  9: (old,data)=>{
-    const next={...old,version:10}
-    const boss=data.actions[old.target]?.foe
-    if(boss?.boss && boss.level===6 && level(old.xp.adventuring)<6){
-      if(old.active===old.target)Object.assign(next,{active:null,running:false,hunt:newHunt(),elapsed:0,remainder:0})
-      next.zone=next.target=null
-    }
-    return next
-  },
-  10: old=>({...old,version:11,hunt:{...old.hunt,room:0}}),
-  11: (old,data)=>{
-    const hunt={...old.hunt}
-    const room=data.dungeons[old.active]?.rooms?.[hunt.room]
-    // Keep progress on the original enemy and honour already cleared rooms.
-    if(room && !room.boss)hunt.others=Array(2).fill(hunt.respawn?room.health:0)
-    return {...old,version:12,hunt}
-  },
-  12: old=>({...old,version:13,deaths:old.deaths??0,defeat:old.defeat??null,autoEat:old.autoEat??50,
-    hunt:{foodClock:0,...old.hunt}}),
-  13: old=>({...old,version:14,quests:{}}),
-  14: old=>({...old,version:15,fishRoll:(old.savedAt^0xc342ad51)>>>0}),
-  15: old=>({...old,version:16,food:"ration",fed:0,power:0,cookRoll:old.savedAt>>>0}),
-  16: (old,d)=>({...old,version:17,training:veteran(old,d)}),
-  17: (old,d)=>({...old,version:18,mastery:{},builds:{},bagTier:0,overflow:{},
-    bagBase:Math.max(d.bags.base,Object.values(old.items).filter(Boolean).length)}),
-  18: old=>({...old,version:19,seals:[]}),
-  19: old=>({...old,version:20,found:null,roomKills:null}),
-  20: old=>({...old,version:21,tracks:{},secrets:[],trackSeed:old.savedAt>>>0}),
-  21: old=>({...old,version:22,...newOrganizer()}),
-  22: old=>{
-    for(const id of ['adventuring','wayfinding'])old.xp[id]=rebaseXP(Object.hasOwn(old.xp,id)?old.xp[id]:0,id)
-    for(const record of Object.values(old.training))record.xp=rebaseXP(record.xp,'class')
-    return {...old,version:23}
-  },
-  23: (old,d)=>{
-    const reserves={},loadouts={}
-    for(const [role,r] of Object.entries(old.training)){
-      if(role===old.role)continue
-      guard(Object.hasOwn(d.classes,role))
-      // Pre-24 saves tracked class XP separately, but only one Combat XP total.
-      const rank=level(number(r.xp),false,'class')
-      const from=skillCurve('class'),to=skillCurve('adventuring')
-      const part=(r.xp-from[rank])/(from[rank+1]-from[rank])
-      const xp=Math.min(old.xp.adventuring,to[rank]+Math.floor(part*(to[rank+1]-to[rank])))
-      reserves[role]={xp,injury:0,foodClock:0,fed:0,power:0,size:d.classes[role].jobs[r.selected]?.targets||1}
-      const gear=loadouts[role]=emptySlots(d)
-      // Old loadouts were wish lists. Reserve only real, unequipped copies.
-      for(const slot of Object.keys(gear)){
-        const id=old.loadouts?.[role]?.[slot]
-        if(!id)continue
-        guard(Object.hasOwn(d.items,id)&&fits(d,id,slot))
-        if(old.items[id]>0)old.items[id]--
-        else if(old.overflow[id]>0){
-          old.overflow[id]--
-          if(!old.overflow[id])delete old.overflow[id]
-        }else continue
-        gear[slot]=id
-      }
-    }
-    return {...old,version:24,reserves,loadouts}
-  },
-  24: old=>({...old,version:25}),
-  25: old=>({...old,version:26,spentMarks:{}}),
-  26: old=>({...old,version:27,xp:{jewels:0,...old.xp}}),
-  27: old=>({...old,version:28,flasks:{}}),
-  28: old=>({...old,version:29,tools:{},trials:{}})
-}
-function guard(ok) {
-  if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
-}
-function number(n,max=balance.xpLimit) {
-  guard(Number.isSafeInteger(n) && n>=0 && n<=max)
-  return n
-}
-function restore(raw,data) {
-  let v=JSON.parse(raw)
-  guard(v && Number.isInteger(v.version) && v.version>=1 && v.version<=VERSION)
-  while(v.version<VERSION) v=migrations[v.version](v,data)
-  const clean=fresh(data,number(v.savedAt,Number.MAX_SAFE_INTEGER))
-  guard(v.active===null || (typeof v.active==='string' && Object.hasOwn(data.actions,v.active)))
-  guard(typeof v.running==='boolean' && (!v.running || v.active!==null))
-  guard(v.size===1||v.size===3)
-  if(v.role===null)guard(v.job===null && v.size===1)
-  else guard(typeof v.role==='string' && Object.hasOwn(data.classes,v.role))
-  guard(validTraining(v,data))
-  clean.training=v.training
-  clean.bagTier=number(v.bagTier,data.bags.tiers.length)
-  clean.bagBase=number(v.bagBase,Object.keys(data.items).length)
-  guard(clean.bagBase>=data.bags.base)
-  for(const field of ['builds','mastery','overflow'])guard(v[field]&&typeof v[field]==='object'&&!Array.isArray(v[field]))
-  for(const id of new Set([...Object.keys(v.builds),...Object.keys(v.mastery)])){
-    const record=Object.values(v.training).find(r=>r.known.includes(id))
-    guard(record)
-    if(Object.hasOwn(v.mastery,id))clean.mastery[id]=number(v.mastery[id],masteryGoal(100))
-    if(Object.hasOwn(v.builds,id)){
-      guard(validBuild(v.builds[id],pointBudget(record.xp)))
-      clean.builds[id]=v.builds[id]
-    }
-  }
-  for(const [id,n] of Object.entries(v.overflow)){
-    guard(Object.hasOwn(data.items,id)&&n>0)
-    clean.overflow[id]=number(n,data.items[id].bound||data.items[id].recipe?1:balance.xpLimit)
-  }
-  Object.assign(clean,{role:v.role,job:v.job,size:v.size,hunt:newHunt(v.size)})
-  clean.deaths=number(v.deaths)
-  guard(balance.eatAt.includes(v.autoEat))
-  clean.autoEat=v.autoEat
-  if(v.defeat!==null){
-    const a=data.actions[v.active]
-    guard(!v.running && a?.foe && v.defeat.id===v.active)
-    clean.defeat={id:v.active,room:number(v.defeat.room,(a.rooms?.length||1)-1)}
-  }
-  clean.active=v.active
-  clean.running=v.running
-  guard(v.zone===null || (typeof v.zone==='string' && (Object.hasOwn(data.zones,v.zone)||Object.hasOwn(data.dungeons,v.zone))))
-  clean.zone=v.zone
-  guard(v.zone===null ? v.target===null : typeof v.target==='string' && data.actions[v.target]?.zone===v.zone)
-  clean.target=v.target
-  guard(v.equipped && typeof v.equipped==='object' && !Array.isArray(v.equipped))
-  const worn=new Set()
-  for(const [slot,id] of Object.entries(v.equipped)){
-    guard(Object.hasOwn(data.slots,slot))
-    if(id===null)continue
-    guard(typeof id==='string' && fits(data,id,slot))
-    if(data.items[id]?.role)guard(data.items[id].role===v.role)
-    clean.equipped[slot]=id
-    worn.add(id)
-  }
-  const action=data.actions[v.active]
-  guard(!action?.zone || v.active===v.target)
-  clean.pick=number(v.pick,data.mining.picks.length-1)
-  for(const field of ['tools','trials']){
-    guard(v[field]&&typeof v[field]==='object'&&!Array.isArray(v[field]))
-    for(const [key,n] of Object.entries(v[field])){
-      guard(Object.hasOwn(data.tools,key)&&!(field==='tools'&&key==='mining'))
-      clean[field][key]=number(n,field==='tools'?data.tools[key].tiers.length-1:data.tools[key].trials.length-1)
-    }
-  }
-  for(const key in clean.trials)guard((key==='mining'?clean.pick:clean.tools[key])===data.tools[key].tiers.length-2)
-  guard(v.food==='ration'||(typeof v.food==='string'&&data.items[v.food]?.heal))
-  clean.food=v.food
-  guard(v.flasks&&typeof v.flasks==='object'&&!Array.isArray(v.flasks))
-  for(const [role,slot] of Object.entries(v.flasks)){
-    guard(Object.hasOwn(v.training,role)&&slot)
-    const {selected,active,remaining}=slot
-    for(const id of [selected,active])guard(id===null||typeof id==='string'&&data.items[id]?.potion)
-    guard(number(remaining,data.alchemy.duration)%balance.tick===0&&!!active===!!remaining)
-    clean.flasks[role]={selected,active,remaining}
-  }
-  clean.cookRoll=number(v.cookRoll,4294967295)
-  clean.fed=number(v.fed,data.cooking?.duration||0)
-  clean.power=number(v.power,5)
-  clean.fishRoll=number(v.fishRoll,4294967295)
-  clean.mineRoll=number(v.mineRoll,4294967295)
-  clean.roll=number(v.roll,4294967295)
-  clean.lootRoll=number(v.lootRoll,4294967295)
-  guard(Array.isArray(v.finds)&&v.finds.length<=12)
-  clean.finds=v.finds.map(id=>{
-    guard(typeof id==='string' && Object.hasOwn(data.items,id) && data.items[id].rarity>=3)
-    return id
-  })
-  const stats=fightStats(action?.foe,number(v.xp?.adventuring??0),attributes(clean.equipped,data,clean))
-  clean.elapsed=number(v.elapsed,action?.foe?stats.swing-1:(action?workPeriod(action,clean,data):1)-1)
-  if(action?.foe){
-    const room=number(v.hunt?.room,action.rooms? action.rooms.length-1 : 0)
-    clean.hunt=restoreHunt(v.hunt,action.rooms?.[room]||action.foe,stats,encounterSize(action,clean.size,room),technique(data,clean))
-    clean.hunt.room=room
-  }else if(v.hunt?.injury||v.hunt?.foodClock){
-    clean.hunt.injury=number(v.hunt.injury,stats.health-1)
-    clean.hunt.foodClock=number(v.hunt.foodClock,balance.foodDelay)
-    clean.hunt.time=number(v.hunt.time,balance.regenPeriod-1)
-    guard(clean.hunt.foodClock%balance.tick===0 && clean.hunt.time%balance.tick===0)
-  }
-  guard(clean.elapsed%balance.tick===0)
-  clean.remainder=number(v.remainder,v.active ? balance.tick-1 : 0)
-  clean.copper=number(v.copper)
-  for(const field of ['xp','items','counts']) {
-    guard(v[field] && typeof v[field]==='object' && !Array.isArray(v[field]))
-    for(const k of Object.keys(v[field])) {
-      guard(Object.hasOwn(clean[field],k))
-      clean[field][k]=number(v[field][k])
-    }
-  }
-  guard(v.spentMarks && typeof v.spentMarks==='object' && !Array.isArray(v.spentMarks))
-  for(const [id,n] of Object.entries(v.spentMarks)){
-    guard(Object.hasOwn(data.dungeons,id))
-    clean.spentMarks[id]=number(n,clean.counts[id])
-  }
-  for(const id of Object.keys(clean.overflow))guard(!clean.items[id])
-  guard(v.quests && typeof v.quests==='object' && !Array.isArray(v.quests))
-  for(const [id,start] of Object.entries(v.quests)){
-    guard(Object.hasOwn(data.quests||{},id))
-    const total=data.quests[id].actions.reduce((sum,key)=>sum+clean.counts[key],0)
-    clean.quests[id]=start==='done'?start:number(start,total)
-  }
-  for(const id of Object.keys(clean.quests)){
-    const q=data.quests[id]
-    if(q.requires)guard(q.requires.some(key=>clean.quests[key]==='done'))
-  }
-  guard(Array.isArray(v.seals))
-  for(const key of v.seals){
-    guard(typeof key==='string'&&Object.hasOwn(data.campaign||{},key)&&!clean.seals.includes(key)&&regionProgress(clean,data,key).complete)
-    clean.seals.push(key)
-  }
-  for(const [id,item] of Object.entries(data.items)){
-    if(item.recipe)guard(clean.items[id]<=1)
-    if(item.starter)guard(clean.items[id]+(clean.overflow[id]||0)+Number(worn.has(id))<=1)
-  }
-  if(data.skills.fishing)guard(clean.xp.fishing<=curve[data.skills.fishing.cap])
-  if(data.cooking)guard(clean.xp.cooking<=curve[data.skills.cooking.cap])
-  for(const skill of ['herbalism','alchemy'])guard(clean.xp[skill]<=curve[data.skills[skill].cap])
-  guard(clean.xp.jewels<=curve[data.skills.jewels.cap])
-  guard(clean.xp.smithing<=curve[data.skills.smithing.cap])
-  guard(clean.xp.mining<=curve[data.skills.mining.cap] && clean.items.pebble<=1)
-  for(const [key,n] of Object.entries(clean.tools))guard(level(clean.xp[key])>=data.tools[key].tiers[n].level)
-  guard(level(clean.xp.mining)>=data.mining.picks[clean.pick].level)
-  if(action?.level)guard(level(clean.xp[action.skill],false,action.skill)>=action.level)
-  if(clean.target){
-    const target=data.actions[clean.target]
-    if(target.rooms)guard(!missingClear(clean,target)&&clean.active===clean.target && level(clean.xp[target.gate],false,target.gate)>=target.required)
-    else guard(level(clean.xp.adventuring,false,'adventuring')>=target.foe.level)
-  }
-  const opts=v.options
-  guard(opts && ['midnight','parchment'].includes(opts.theme) && balance.saveChoices.includes(opts.autosave))
-  number(opts.cap,balance.capLimit)
-  for(const k of ['compact','virtual','confirmSell']) guard(typeof opts[k]==='boolean')
-  for(const k of Object.keys(clean.options)) clean.options[k]=opts[k]
-  if(v.found===null)clean.found=recoverLedger(clean,data)
-  else {
-    guard(v.found&&typeof v.found==='object'&&!Array.isArray(v.found))
-    clean.found={}
-    for(const [key,value] of Object.entries(v.found)){
-      guard(Object.hasOwn(data.items,key)&&value===true)
-      clean.found[key]=true
-    }
-  }
-  for(const [id,a] of Object.entries(data.dungeons||{})){
-    a.rooms.forEach((f,i)=>{
-      if(f.boss)return
-      const k=id+'-'+i
-      const n=v.roomKills===null?clean.counts[id]*3:number(v.roomKills?.[k]??0)
-      if(n)clean.roomKills[k]=n
-    })
-  }
-  clean.trackSeed=number(v.trackSeed,4294967295)
-  guard(Array.isArray(v.secrets)&&v.tracks&&typeof v.tracks==='object'&&!Array.isArray(v.tracks))
-  for(const key of v.secrets){
-    guard(typeof key==='string'&&Object.hasOwn(data.provinces||{},key)&&!clean.secrets.includes(key))
-    clean.secrets.push(key)
-  }
-  for(const [key,n] of Object.entries(v.tracks)){
-    guard(Object.hasOwn(data.provinces||{},key))
-    clean.tracks[key]=n===-1?-1:number(n,data.tracking.limit-1)
-  }
-  if(action?.foe?.rare&&clean.running)guard(clean.tracks[action.zone]===-1)
-  readOrganizer(clean,v,data,guard)
-  guard(v.reserves&&typeof v.reserves==='object'&&!Array.isArray(v.reserves))
-  const inactive=Object.keys(v.training).filter(role=>role!==v.role)
-  guard(Object.keys(v.reserves).length===inactive.length&&Object.keys(clean.loadouts).length===inactive.length)
-  for(const role of inactive){
-    const hero=v.reserves[role],set=clean.loadouts[role]
-    guard(hero&&set&&(hero.size===1||hero.size===3))
-    const xp=number(hero.xp)
-    const view={...clean,role,job:clean.training[role].selected}
-    const {health}=fightStats(null,xp,attributes(set,data,view))
-    clean.reserves[role]={xp,size:hero.size,injury:number(hero.injury,health-1),
-      foodClock:number(hero.foodClock,balance.foodDelay),fed:number(hero.fed,data.cooking?.duration||0),power:number(hero.power,5)}
-    guard(hero.foodClock%balance.tick===0)
-    for(const id of Object.values(set)){
-      if(!id)continue
-      if(data.items[id].starter)guard(!clean.items[id]&&!clean.overflow[id]&&!worn.has(id))
-      worn.add(id)
-    }
-  }
-  // Validate ownership first, then move ineligible pieces once, even with full bags.
-  function checkOutfit(role,set,hero,xp){
-    let changed=false
-    for(const [slot,id] of Object.entries(set)){
-      if(!gearLock({role,xp:{adventuring:xp}},data,id))continue
-      set[slot]=null
-      storeItem(clean,data,id,1)
-      changed=true
-      if(hero===clean.hunt&&action?.foe&&data.items[id].weapon)clean.elapsed=0
-    }
-    if(!changed)return
-    const view={...clean,role,job:clean.training[role]?.selected}
-    hero.injury=Math.min(hero.injury,fightStats(null,xp,attributes(set,data,view)).health-1)
-  }
-  checkOutfit(clean.role,clean.equipped,clean.hunt,clean.xp.adventuring)
-  for(const role of inactive)checkOutfit(role,clean.loadouts[role],clean.reserves[role],clean.reserves[role].xp)
-  return clean
-}
-function restoreHunt(value,foe,stats,size,job){
-  guard(value && Array.isArray(value.log) && value.log.length<=6)
-  const h=newHunt()
-  for(const k of ['time','dealt','taken'])h[k]=number(value[k])
-  h.enemyClock=number(value.enemyClock,foe.swing-1)
-  h.injury=number(value.injury,stats.health-1)
-  h.wounds=number(value.wounds,foe.health)
-  h.respawn=number(value.respawn,balance.respawn)
-  guard(Array.isArray(value.others) && value.others.length===size-1)
-  h.others=value.others.map(n=>number(n,foe.health))
-  h.foodClock=number(value.foodClock,balance.foodDelay)
-  guard(h.foodClock%balance.tick===0)
-  h.cooldown=number(value.cooldown,job?.cooldown||0)
-  guard(h.cooldown%balance.tick===0)
-  guard((h.wounds===foe.health && h.others.every(n=>n===foe.health))===(h.respawn>0))
-  guard(h.enemyClock%balance.tick===0 && h.respawn%balance.tick===0)
-  h.log=value.log.map(({at,outgoing,kind,amount,actual,kill,kills,targets,special,variant,extra})=>{
-    guard(typeof outgoing==='boolean' && typeof kill==='boolean')
-    guard(['Hit','Critical','Miss','Dodge'].includes(kind))
-    guard(typeof special==='boolean' && (!special || (job && outgoing)) && targets>=1)
-    guard(variant===undefined||special&&job?.moves&&[1,2].includes(variant))
-    if(extra!==undefined)guard(outgoing&&number(extra,amount)>0)
-    return {...(extra?{extra}:{}),...(variant?{variant}:{}),kills:number(kills,size),targets:number(targets,size),special,at:number(at,h.time),outgoing,kind,amount:number(amount),actual:number(actual,amount),kill}
-  })
-  return h
-}
-function encodeSave(state) {
-  const bytes=new TextEncoder().encode(JSON.stringify(state))
-  let text=''
-  for(const byte of bytes) text+=String.fromCharCode(byte)
-  return btoa(text)
-}
-function decodeSave(code,data) {
-  try {
-    guard(code.length<2000000)
-    const text=atob(code.trim())
-    const bytes=Uint8Array.from(text,c=>c.charCodeAt(0))
-    return restore(new TextDecoder().decode(bytes),data)
-  } catch {
-    throw Error('This save code is invalid or from a different version.')
-  }
-}
-
-
-// core/tick.js
-
-
-// Integer elapsed milliseconds are retained even between saves. For deterministic
-// activities, consume a whole batch of fixed ticks without running a loop per tick.
-function consumeTicks(state,ms) {
-  const elapsed=state.remainder+Math.max(0,Math.floor(ms))
-  const ticks=Math.floor(elapsed/balance.tick)
-  state.remainder=elapsed%balance.tick
-  return ticks
-}
-
-
-// core/game.js
-
-
-
-
-
-
-
-
-
-function createGame(state,data,bus) {
-  let gear=attributes(state.equipped,data,state)
-  function equip(slot,id){
-    if(!swapGear(state,data,slot,id))return false
-    gear=attributes(state.equipped,data,state)
-    bus.emit('change',state.active)
-    return true
-  }
-  function eat(){
-    const a=data.actions[state.active]
-    if(!a?.foe||!eatRation(state,fightStats(a.foe,state.xp.adventuring,gear).health,data))return false
-    bus.emit('change',state.active)
-    return true
-  }
-  function choose(id,internal=false) {
-    if(id!==null && !Object.hasOwn(data.actions,id)) throw Error('Unknown activity.')
-    const hunt=data.actions[id]
-    if(hunt?.foe?.rare&&state.tracks[hunt.zone]!==-1)return false
-    if(hunt?.province&&standing(state,data,hunt.province).rank<2)return false
-    if(hunt?.inputs&&!craftLimit(state,hunt))return false
-    if(hunt?.level && level(state.xp[hunt.skill],false,hunt.skill)<hunt.level)return false
-    if(hunt?.foe){
-      if(missingClear(state,hunt))return false
-      if(hunt.rooms ? level(state.xp[hunt.gate],false,hunt.gate)<hunt.required : level(state.xp[hunt.skill],false,hunt.skill)<hunt.foe.level)return false
-      state.zone=hunt.zone
-      state.target=id
-    }else if(data.dungeons[state.zone]){
-      state.zone=state.target=null
-    }
-    if(id!==state.active) {
-      const previous=state.hunt
-      state.hunt=newHunt(encounterSize(hunt,state.size))
-      if(previous.injury||previous.foodClock){
-        state.hunt.injury=previous.injury
-        state.hunt.foodClock=previous.foodClock
-      }
-      state.active=id
-      state.elapsed=state.remainder=0
-    }
-    state.scheduled=internal||state.scheduled&&state.queue[0]?.id===id
-    state.defeat=null
-    state.running=id!==null
-    if(!internal)bus.emit('change',id)
-  }
-  function train(role,verb,id){
-    if(!trainingAction(state,data,role,verb,id))return false
-    const job=state.training[role].selected
-    if(verb==='start'||verb==='abandon'){
-      bus.emit('change',state.active)
-      return true
-    }
-    return applyStyle(role,job,data.classes[role].jobs[job]?.targets||1)
-  }
-  // Pack size can change during combat, but only the trainer can change a build.
-  function specialize(role,job,size){
-    if(!role||role!==state.role||job!==state.job||![1,3].includes(size))return false
-    return size===state.size||applyStyle(role,job,size)
-  }
-  function applyStyle(role,job,size){
-    size=changeLoadout(state,data,role,size)
-    for(const [slot,id] of Object.entries(state.equipped)){
-      const owner=data.items[id]?.weaponRole||data.items[id]?.role
-      if(owner&&owner!==role){
-        state.equipped[slot]=null
-        storeItem(state,data,id,1)
-      }
-    }
-    Object.assign(state,{role,job,size})
-    gear=attributes(state.equipped,data,state)
-    const {room,injury,foodClock}=state.hunt
-    state.hunt=newHunt(encounterSize(data.actions[state.active],size,room))
-    Object.assign(state.hunt,{room,injury:Math.min(injury,fightStats(null,state.xp.adventuring,gear).health-1),foodClock})
-    if(data.actions[state.active]?.foe)state.elapsed=state.remainder=0
-    bus.emit('change',state.active)
-    return true
-  }
-  function pause() {
-    state.running=false
-    bus.emit('change',state.active)
-  }
-  function runQueue(){
-    const id=state.queue[0]?.id
-    if(!id||data.actions[id].foe&&!state.role||choose(id,true)===false)return false
-    bus.emit('change',id)
-    return true
-  }
-  function advance(ms,report){
-    if(!state.running)return null
-    let time=Math.max(0,Math.floor(ms)),last=null
-    while(time>0&&state.running){
-      const id=state.active,a=data.actions[id],order=state.scheduled&&state.queue[0]
-      let slice=time
-      if(!a.foe&&(order||a.inputs)){
-        const period=workPeriod(a,state,data)
-        const n=Math.min(order?order.left:Infinity,a.inputs?craftLimit(state,a):Infinity)
-        if(!n){state.running=false;bus.emit('queue',id);break}
-        slice=Math.min(time,n*period-state.elapsed-state.remainder)
-      }
-      const h=state.hunt,start=h.time,rem=state.remainder
-      const food={}
-      if(report&&a.foe)for(const k of new Set(['ration',state.food,state.flasks[state.role]?.selected].filter(Boolean)))food[k]=state.items[k]
-      const result=batch(slice,order?order.left:Infinity)
-      if(report){
-        for(const k in food){
-          food[k]-=state.items[k]-(result?.items[k]||0)
-          if(!food[k])delete food[k]
-        }
-        report(result,a.inputs,food)
-      }
-      const done=order&&result&&result.count>=order.left
-      // A combat batch can finish its target with ticks to spare, even on a pack hit.
-      if(a.foe&&done){
-        slice=Math.min(slice,h.time-start-rem)
-        state.remainder=0
-      }
-      time-=slice
-      bus.emit('sample',{id,ms:slice,xp:result?.xp||0})
-      if(result){
-        last=result
-      }
-      if(!order||!result)break
-      order.left-=result.count
-      if(!done){
-        if(!state.running&&!state.defeat)bus.emit('queue',id)
-        break
-      }
-      state.queue.shift()
-      state.running=state.scheduled=false
-      const next=state.queue[0]?.id
-      if(next&&!state.defeat&&(!data.actions[next].foe||state.role))choose(next,true)
-      bus.emit('queue',next)
-    }
-    return last
-  }
-  function batch(ms,limit) {
-    if(!state.running) return null
-    const action=data.actions[state.active]
-    const key=action.skill
-    const msFixed=consumeTicks(state,ms)*balance.tick
-    if(!msFixed)return null
-    const startMastery=state.mastery[state.job]||0
-    let count
-    if(action.foe){
-      const room=state.hunt.room,food=state.items.ration+(state.food==="ration"?0:state.items[state.food])
-      count=advanceHunt(state,action,msFixed,gear,false,data,limit)
-      const used=food-state.items.ration-(state.food==='ration'?0:state.items[state.food])
-      if(used)bus.emit('food',used)
-      if(room!==state.hunt.room)bus.emit('room',state.hunt.room)
-    }
-    else {
-      if(state.hunt.injury||state.hunt.foodClock)recoverAtRest(state.hunt,msFixed,fightStats(null,state.xp.adventuring,gear).health)
-      const period=workPeriod(action,state,data)
-      state.elapsed+=msFixed
-      count=Math.floor(state.elapsed/period)
-      state.elapsed%=period
-    }
-    if(action.inputs){
-      const available=craftLimit(state,action)
-      count=Math.min(count,available)
-      if(count===available){
-        state.elapsed=state.remainder=0
-        state.running=false
-        if(!count)bus.emit('change',state.active)
-      }
-    }
-    if(!count){
-      if(state.defeat)bus.emit('defeat',state.defeat)
-      return null
-    }
-    const pay=rewards(action,count)
-    if(action.foe)pay.xp=combatGain(action,state.xp[key],count)
-    if(action.foe&&state.role)Object.assign(pay,trainKills(state,data,action,count))
-    if(action.foe&&state.job){
-      const end=state.mastery[state.job]||0
-      pay.masteryXP=end-startMastery
-      pay.path=data.classes[state.role].jobs[state.job].name
-      if(masteryLevel(end)>masteryLevel(startMastery))pay.masteryLevel=masteryLevel(end)
-    }
-    // A material stack can empty only on the last craft. Resolve earlier
-    // qualities before releasing that slot, just as individual ticks do.
-    const split=action.outputs?.length>1&&count>1&&Object.entries(action.inputs).some(([id,n])=>state.items[id]===n*paidCrafts(state,action,state.active,count))
-    if(split){
-      pay.items=craftBatch(state,action,count-1,data)
-      for(const [id,n] of Object.entries(pay.items))storeItem(state,data,id,n)
-      const final=craftBatch(state,action,1,data,count-1)
-      for(const [id,n] of Object.entries(final)){
-        storeItem(state,data,id,n)
-        pay.items[id]=(pay.items[id]||0)+n
-      }
-    }else if(action.inputs)pay.items=craftBatch(state,action,count,data)
-    const before=level(state.xp[key],state.options.virtual,key)
-    const cap=curve[data.skills[key].cap]??balance.xpLimit
-    pay.xp=Math.min(pay.xp,cap-state.xp[key])
-    if(key==='herbalism')pay.items[state.active]=apothecaryYield(data,state.counts[state.active],count)
-    if(key==='fishing')fishingDrops(state,data,count,pay.items)
-    if(key==='mining')miningDrops(state,data,count,pay.items)
-    if(['mining','herbalism','alchemy','cooking'].includes(key)){
-      const output=action.outputs?.[0]||state.active
-      pay.items[output]+=toolExtras(state,key,state.counts[state.active],count)
-    }
-    if(action.inputs)pay.consumed=paidCrafts(state,action,state.active,count)
-    state.xp[key]+=pay.xp
-    state.copper+=pay.copper
-    if(action.region)gatherRegion(state,data,action.region,count,pay)
-    if(action.foe?.rare)state.tracks[action.zone]=0
-    state.counts[state.active]+=count
-    if(action.foe)rollLoot(state,action.foe,count,pay.items,data)
-    for(const [id,n] of Object.entries(pay.items)){
-      if(!split)storeItem(state,data,id,n)
-      if(n&&state.overflow[id])pay.overflow=true
-    }
-    const after=level(state.xp[key],state.options.virtual,key)
-    const result={...pay,count,id:state.active,before,after}
-    bus.emit('reward',result)
-    if(after>before) bus.emit('level',{skill:key,rank:after})
-    if(state.defeat)bus.emit('defeat',state.defeat)
-    return result
-  }
-  function trade(vendor,id,side,n){
-    if(side==='sell'&&protectedItem(state,id))return false
-    const price=tradePrice(data,vendor,id,side)
-    if(!price || !Number.isSafeInteger(n) || n<1 || n>tradeLimit(state,price,id,side))return false
-    if(data.items[id].recipe&&(state.items[id]||n!==1))return false
-    if(side==='buy'&&(!roomFor(state,data,id)||state.overflow[id]))return false
-    const delta=side==='buy'?n:-n
-    if(side==='buy')storeItem(state,data,id,n)
-    else state.items[id]+=delta
-    const active=data.actions[state.active]
-    if(active?.inputs&&!craftLimit(state,active))state.running=false
-    state.copper-=price*delta
-    bus.emit('change',state.active)
-    return true
-  }
-  function upgradeTool(key,rank,stage){
-    const deal=toolOffer(state,data,key)
-    if(!deal?.ready||deal.rank!==rank||deal.stage!==stage)return false
-    const {trial,inputs,next}=deal
-    const a=data.actions[state.active]
-    const fraction=a?.skill===key?state.elapsed/workPeriod(a,state,data):0
-    for(const [id,n] of Object.entries(inputs))state.items[id]-=n
-    state.copper-=next.price
-    if(trial)state.spentMarks[trial.zone]=(state.spentMarks[trial.zone]||0)+trial.marks
-    if(trial&&stage+1<data.tools[key].trials.length)state.trials[key]=stage+1
-    else{
-      delete state.trials[key]
-      if(key==='mining')state.pick++
-      else state.tools[key]=rank+1
-      if(fraction)state.elapsed=Math.floor(fraction*workPeriod(a,state,data)/balance.tick)*balance.tick
-    }
-    if(a?.inputs&&!craftLimit(state,a))state.running=false
-    bus.emit('change',state.active)
-    return true
-  }
-  function upgradePick(index){
-    return index<=3&&upgradeTool('mining',index-1,0)
-  }
-  function bulk(offer){
-    if(!sellOffer(state,data,offer))return false
-    const a=data.actions[state.active]
-    if(a?.inputs&&!craftLimit(state,a))state.running=false
-    bus.emit('change',state.active)
-    return true
-  }
-  function manage(kind,index,expected){
-    const edit={redeem:redeemGear,outfit:outfitChange,talent:invest,bag:purchaseBag,collect:collectStack}
-    if(!Object.hasOwn(edit,kind)||!edit[kind](state,data,index,expected))return false
-    gear=attributes(state.equipped,data,state)
-    bus.emit('change',state.active)
-    return true
-  }
-  return {runQueue,bulk,manage,eat,choose,pause,advance,equip,train,specialize,trade,upgradePick,upgradeTool}
-}
-
-
-// core/events.js
-function createBus() {
-  const handlers=new Map()
-  return {
-    on(event,fn) {
-      if(!handlers.has(event)) handlers.set(event,new Set())
-      const set=handlers.get(event)
-      set.add(fn)
-      return ()=>set.delete(fn)
-    },
-    emit(event,detail) {
-      for(const fn of handlers.get(event) || []) fn(detail)
-    }
-  }
 }
 
 
@@ -4150,6 +4424,7 @@ function navigation(data){
     <div class="more"><button data-command="unlocks">${icon('star')} Unlocks</button><button data-command="stats">${icon('book')} Statistics</button><button id="saveMobile">${icon('save')} Save game</button>
     <button data-command="guide">${icon('book')} Guide</button>
     <button data-command="patches">${icon('scroll')} Patch Notes</button>
+    <button data-command="admin" title="Admin panel · F8">${icon("seal")} Admin panel</button>
     <button data-page="settings">${icon('gear')} Settings</button></div>`
 }
 function updateSidebar(s,d){
@@ -4226,7 +4501,7 @@ function settings(s) {
    ${select('autosave','Autosave interval',balance.saveChoices.map(n=>[n,n+' seconds']))}
    ${select('cap','Offline cap',Array.from({length:balance.capLimit+1},(_,n)=>[n,n?n+(n===1?' hour':' hours'):'Off']))}
    </div>
-   <div class="buttons"><button data-command="debug">Debug console</button></div>
+   <div class="buttons"><button class="primary" data-command="admin">Admin panel · F8</button><button data-command="debug">Debug console</button></div>
    </section><section><div class="sectionTitle"><h2>Save management</h2><i></i></div>
    <div class="panel preferences"><p>Progress stays in this browser. Export a save before moving the folder, changing browsers or switching to a hosted copy.</p>
    <div class="buttons"><button data-command="export">Export save</button><button data-command="import">Import save</button>
@@ -4728,6 +5003,8 @@ function drawKitchen(s,d,visible){
 
 
 
+
+
 let pendingOutfit
 
 
@@ -4876,6 +5153,7 @@ function resume(now) {
   if(report && report.away>=1000 && !blocked) welcome(report,data)
 }
 function load(next) {
+  adminUndo.length=0
   resetInventory()
   clearTools();pace.reset()
   state=next
@@ -5004,7 +5282,56 @@ function debugCommand(name){
     else modal('Debug console','<p>Unable to load the test save. Check browser storage or replace the test copy.</p>')
   }
 }
+const adminUndo=[]
+function adminCommand(b={}){
+  const key=saveKey+'.beforeEdit'
+  try{
+    let backup=localStorage.getItem(key)
+    const panel=(message,confirm=false)=>adminPanel(state,data,saveKey===testKey,adminUndo.length,!!backup,message,confirm)
+    if(!b.edit){
+      if(adminNavigate(b))return
+      panel()
+      if(b.adminTab||b.turn)el('edScroll').scrollTop=0
+      return
+    }
+    if(b.edit==='backup')return panel('Backup · '+new Date(JSON.parse(backup).savedAt).toLocaleString(),true)
+    const undo=b.edit==='undo'
+    const {next,message}=undo||b.edit==='restore'
+      ?{next:restore(undo?adminUndo.at(-1):backup,data),message:'Restored previous save'}
+      :adminDraft(state,data,b.edit,b.key,adminNumber(b))
+    const before=state,snapshot=JSON.stringify(before)
+    // Keep an independent recovery point even if this tab is closed.
+    if(localStorage.getItem(saveKey)!==rawSave){save();return}
+    localStorage.setItem(key,snapshot)
+    backup=snapshot
+    next.savedAt=Date.now()
+    state=next
+    if(!save()){
+      state=before
+      if(!blocked)el('edMessage').textContent='Storage unavailable. Edit cancelled.'
+      return
+    }
+    if(undo)adminUndo.pop()
+    else{
+      adminUndo.push(snapshot)
+      if(adminUndo.length>10)adminUndo.shift()
+    }
+    undoEdit=null
+    game=createGame(state,data,bus)
+    lastFrame=next.savedAt
+    historyRows=[]
+    pendingGain=null
+    pace.reset()
+    go(page)
+    panel(message)
+  }catch(err){
+    const status=el('edMessage')
+    if(status)status.textContent=err.message
+    else toast('Admin unavailable · '+err.message)
+  }
+}
 async function command(name) {
+  if(name==='admin')return adminCommand()
   if(name==='stats'||name==='unlocks')return skillReport(state,data,hudSkillKey(),name)
   if(name==='provisions')return go('city','goods')
   if(name.startsWith('debug'))return debugCommand(name)
@@ -5106,6 +5433,7 @@ document.addEventListener('click',event=>{
   }
   step()
   if(blocked && b.dataset.command!=='reload' && b.dataset.command!=='export') return
+  if(b.dataset.edit||b.dataset.adminTab||b.dataset.turn||b.dataset.qty)return adminCommand(b.dataset)
   if(b.dataset.improve&&page==='workshop'){
     const k=b.dataset.improve
     if(game.upgradeTool(k,Number(b.dataset.rank),Number(b.dataset.stage)))toast(state.trials[k]?'Trial complete':data.tools[k].type+' equipped')
@@ -5301,6 +5629,11 @@ document.addEventListener('keydown',e=>{
     }
     return
   }
+  if(e.key==='F8'&&!e.repeat){
+    e.preventDefault();step()
+    if(!blocked){menu(false);adminCommand()}
+    return
+  }
   if((e.key==='/'||(e.ctrlKey||e.metaKey)&&e.key?.toLowerCase()==='k')&&!e.repeat&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)){
     e.preventDefault();menu(false);return openFinder(state,data)
   }
@@ -5316,6 +5649,7 @@ document.addEventListener('keydown',e=>{
   }
 })
 document.addEventListener('input',e=>{
+  if(e.target.id==='edSearch')return adminSearch(state,data,e.target.value)
   if(e.target.id==='findGame')return finderResults(state,data,e.target.value)
   if(e.target.id==='dbg-search')return debugFilter(state,data,e.target.value)
   if(e.target.id==='searchBag'||e.target.id==='orderBag'){

@@ -1135,3 +1135,44 @@ for(const width of [375,1440])test('tool rack previews every profession during w
   assert.equal(read().active,'copperOre')
   assert.equal(read().running,true)
 })
+
+for(const width of [375,1440])test('local admin tabs, main-save grants, undo and persistent backup at '+width,()=>{
+  const {mock,element,click,read,handlers}=page()
+  mock.window.innerWidth=width
+  const run=()=>vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext({...mock}))
+  run()
+  handlers.keydown({key:'F8',preventDefault(){}})
+  assert.match(element('dialog').innerHTML,/Main save/)
+  for(const adminTab of ['Resources','Levels','Heroes','Tools','World','Quests','Activity','Items']){
+    click({adminTab})
+    assert.match(element('dialog').innerHTML,new RegExp('data-admin-tab="'+adminTab+'" aria-pressed="true"'))
+  }
+  handlers.input({target:{id:'edSearch',value:'copper ore'}})
+  assert.match(element('edList').innerHTML,/copperOre/)
+  click({qty:'100'})
+  click({edit:'give',key:'copperOre',field:'amount'})
+  assert.equal(read().items.copperOre,100)
+  click({edit:'undo'})
+  assert.equal(read().items.copperOre,0)
+  click({edit:'give',key:'copperOre',field:'amount'})
+  run()
+  click({command:'admin'})
+  click({edit:'backup'})
+  assert.match(element('dialog').innerHTML,/Restore now/)
+  click({edit:'restore'})
+  assert.equal(read().items.copperOre,0)
+})
+test('admin refuses stale tabs and unavailable backup storage',()=>{
+  const {mock,click,read}=page()
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({command:'admin'})
+  const store=mock.localStorage,write=store.setItem
+  store.setItem=()=>{throw Error('Storage unavailable')}
+  click({edit:'give',key:'copperOre'})
+  assert.equal(read().items.copperOre,0)
+  store.setItem=write
+  write(SAVE_KEY,JSON.stringify({...read(),copper:123}))
+  click({edit:'give',key:'copperOre'})
+  assert.equal(read().copper,123)
+  assert.equal(read().items.copperOre,0)
+})

@@ -1,3 +1,5 @@
+import { adminPanel,adminNavigate,adminNumber,adminSearch } from './ui/admin.js'
+import { adminDraft } from './systems/admin.js'
 import { drawTools } from './ui/tools.js'
 import { openFinder,finderResults } from './ui/finder.js'
 import { toolClick,orderSelect,clearTools,updateOrders } from './ui/organizer.js'
@@ -152,6 +154,7 @@ function resume(now) {
   if(report && report.away>=1000 && !blocked) welcome(report,data)
 }
 function load(next) {
+  adminUndo.length=0
   resetInventory()
   clearTools();pace.reset()
   state=next
@@ -280,7 +283,56 @@ function debugCommand(name){
     else modal('Debug console','<p>Unable to load the test save. Check browser storage or replace the test copy.</p>')
   }
 }
+const adminUndo=[]
+function adminCommand(b={}){
+  const key=saveKey+'.beforeEdit'
+  try{
+    let backup=localStorage.getItem(key)
+    const panel=(message,confirm=false)=>adminPanel(state,data,saveKey===testKey,adminUndo.length,!!backup,message,confirm)
+    if(!b.edit){
+      if(adminNavigate(b))return
+      panel()
+      if(b.adminTab||b.turn)el('edScroll').scrollTop=0
+      return
+    }
+    if(b.edit==='backup')return panel('Backup · '+new Date(JSON.parse(backup).savedAt).toLocaleString(),true)
+    const undo=b.edit==='undo'
+    const {next,message}=undo||b.edit==='restore'
+      ?{next:restore(undo?adminUndo.at(-1):backup,data),message:'Restored previous save'}
+      :adminDraft(state,data,b.edit,b.key,adminNumber(b))
+    const before=state,snapshot=JSON.stringify(before)
+    // Keep an independent recovery point even if this tab is closed.
+    if(localStorage.getItem(saveKey)!==rawSave){save();return}
+    localStorage.setItem(key,snapshot)
+    backup=snapshot
+    next.savedAt=Date.now()
+    state=next
+    if(!save()){
+      state=before
+      if(!blocked)el('edMessage').textContent='Storage unavailable. Edit cancelled.'
+      return
+    }
+    if(undo)adminUndo.pop()
+    else{
+      adminUndo.push(snapshot)
+      if(adminUndo.length>10)adminUndo.shift()
+    }
+    undoEdit=null
+    game=createGame(state,data,bus)
+    lastFrame=next.savedAt
+    historyRows=[]
+    pendingGain=null
+    pace.reset()
+    go(page)
+    panel(message)
+  }catch(err){
+    const status=el('edMessage')
+    if(status)status.textContent=err.message
+    else toast('Admin unavailable · '+err.message)
+  }
+}
 async function command(name) {
+  if(name==='admin')return adminCommand()
   if(name==='stats'||name==='unlocks')return skillReport(state,data,hudSkillKey(),name)
   if(name==='provisions')return go('city','goods')
   if(name.startsWith('debug'))return debugCommand(name)
@@ -382,6 +434,7 @@ document.addEventListener('click',event=>{
   }
   step()
   if(blocked && b.dataset.command!=='reload' && b.dataset.command!=='export') return
+  if(b.dataset.edit||b.dataset.adminTab||b.dataset.turn||b.dataset.qty)return adminCommand(b.dataset)
   if(b.dataset.improve&&page==='workshop'){
     const k=b.dataset.improve
     if(game.upgradeTool(k,Number(b.dataset.rank),Number(b.dataset.stage)))toast(state.trials[k]?'Trial complete':data.tools[k].type+' equipped')
@@ -577,6 +630,11 @@ document.addEventListener('keydown',e=>{
     }
     return
   }
+  if(e.key==='F8'&&!e.repeat){
+    e.preventDefault();step()
+    if(!blocked){menu(false);adminCommand()}
+    return
+  }
   if((e.key==='/'||(e.ctrlKey||e.metaKey)&&e.key?.toLowerCase()==='k')&&!e.repeat&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName)){
     e.preventDefault();menu(false);return openFinder(state,data)
   }
@@ -592,6 +650,7 @@ document.addEventListener('keydown',e=>{
   }
 })
 document.addEventListener('input',e=>{
+  if(e.target.id==='edSearch')return adminSearch(state,data,e.target.value)
   if(e.target.id==='findGame')return finderResults(state,data,e.target.value)
   if(e.target.id==='dbg-search')return debugFilter(state,data,e.target.value)
   if(e.target.id==='searchBag'||e.target.id==='orderBag'){

@@ -48,3 +48,7 @@ ui/finder.js builds destinations from registered skills, actions, ingredients an
 ## Profession equipment
 
 Tool definitions and trial costs live in dist/data/mining.js. Save v29 preserves pick indices, initializes tools and trials for older saves and spends the existing dungeon marks. workPeriod rounds to the fixed tick. paidCrafts tracks net ingredient use while craftLimit requires ingredients on hand even on a free craft. Rod drops use the opposite end of the existing pearl roll to preserve saved random streams.
+
+## Local admin panel
+
+F8 and Settings open the active browser save editor. This static game has no server identities. Any player can edit their own local save. The game validates drafts with restore before committing through the existing save guard. Each save slot has a separate .beforeEdit snapshot. Undo history is in memory and cleared when loading a different save. Restoring a snapshot also restores the queue and rolls back any later gains.

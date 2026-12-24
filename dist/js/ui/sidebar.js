@@ -37,6 +37,7 @@ export function navigation(data){
     <div class="more"><button data-command="unlocks">${icon('star')} Unlocks</button><button data-command="stats">${icon('book')} Statistics</button><button id="saveMobile">${icon('save')} Save game</button>
     <button data-command="guide">${icon('book')} Guide</button>
     <button data-command="patches">${icon('scroll')} Patch Notes</button>
+    <button data-command="admin" title="Admin panel · F8">${icon("seal")} Admin panel</button>
     <button data-page="settings">${icon('gear')} Settings</button></div>`
 }
 export function updateSidebar(s,d){
