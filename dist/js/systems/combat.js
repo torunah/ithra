@@ -1,4 +1,4 @@
-import { combatGain, masteryGoal,masteryLevel,technique,readyFood,foodHealing,balance, fightStats, rollHit, rewards, duration } from '../core/formulas.js'
+import { potionHit,potionRegen,combatGain, masteryGoal,masteryLevel,technique,readyFood,foodHealing,balance, fightStats, rollHit, rewards, duration } from '../core/formulas.js'
 
 // A boss is always alone. Preserve the player's pack preference for the next hunt.
 export function encounterSize(action,preferred,room=0){
@@ -10,7 +10,7 @@ export function newHunt(size=1){
   return {foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,log:[]}
 }
 // A pack attacks together. Each living creature rolls its own hit and takes damage separately.
-function strike(s,foe,stats,outgoing,ability){
+function strike(s,foe,stats,outgoing,ability,potion){
   const h=s.hunt
   let variant=0,extra=0
   if(ability){
@@ -27,6 +27,7 @@ function strike(s,foe,stats,outgoing,ability){
     const hit=rollHit(s,stats,outgoing,ability?ability.damage+[0,15,30][variant]:100)
     extra+=hit.extra||0
     if(outgoing&&s.fed&&hit.amount)hit.amount+=s.power
+    hit.amount=potionHit(hit.amount,outgoing,potion)
     if(kind!=='Critical'&&(hit.amount||!amount))kind=hit.kind
     amount+=hit.amount
     if(outgoing){
@@ -63,9 +64,23 @@ export function eatRation(s,health,data){
 function autoEat(s,health,data){
   if(s.autoEat && (health-s.hunt.injury)*100<=health*s.autoEat)eatRation(s,health,data)
 }
-function passTime(h,ms,health){
+// The dose covers the final tick of its duration. Rest and previews never use stock.
+function dose(s,d,slot){
+  if(!slot)return
+  if(!slot.remaining&&slot.selected&&s.items[slot.selected]&&!s.hunt.respawn){
+    s.items[slot.selected]--
+    slot.active=slot.selected
+    slot.remaining=d.alchemy.duration
+  }
+  return d.items[slot.active]?.potion
+}
+function passTime(h,ms,health,slot,potion){
+  if(slot?.remaining){
+    slot.remaining-=ms
+    if(!slot.remaining)slot.active=null
+  }
   if(h.time%balance.regenPeriod+ms>=balance.regenPeriod)
-    h.injury=Math.max(0,h.injury-Math.ceil(health*balance.regen))
+    h.injury=Math.max(0,h.injury-Math.ceil(health*balance.regen)-potionRegen(health,potion))
   h.foodClock=Math.max(0,h.foodClock-ms)
   h.time+=ms
   h.cooldown=Math.max(0,h.cooldown-ms)
@@ -76,13 +91,15 @@ export function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
   const h=s.hunt,xp=rewards(action).xp
   let foe=action.rooms?.[h.room]||action.foe
   let earned=0,count=0,stats=fightStats(foe,s.xp[action.skill],gear)
+  const slot=!preview&&data?s.flasks?.[s.role]:null
   while(ms>0&&count<limit){
+    const potion=dose(s,data,slot)
     autoEat(s,stats.health,data)
-    const next=Math.min(ms,balance.regenPeriod-h.time%balance.regenPeriod,h.foodClock||Infinity)
+    const next=Math.min(ms,slot?.remaining||Infinity,balance.regenPeriod-h.time%balance.regenPeriod,h.foodClock||Infinity)
     if(h.respawn){
       const step=Math.min(next,h.respawn)
       if(s.fed)s.fed=Math.max(0,s.fed-step)
-      ms-=step;passTime(h,step,stats.health);h.respawn-=step
+      ms-=step;passTime(h,step,stats.health,slot,potion);h.respawn-=step
       if(!h.respawn){
         h.injury=Math.max(0,h.injury-Math.ceil(stats.health*(balance.victoryHeal+(gear.recovery||0))))
         h.wounds=0
@@ -100,11 +117,11 @@ export function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
     }
     const step=Math.min(next,stats.swing-s.elapsed,foe.swing-h.enemyClock)
     if(s.fed)s.fed=Math.max(0,s.fed-step)
-    ms-=step;passTime(h,step,stats.health);s.elapsed+=step;h.enemyClock+=step
+    ms-=step;passTime(h,step,stats.health,slot,potion);s.elapsed+=step;h.enemyClock+=step
     if(s.elapsed===stats.swing){
       s.elapsed=0
       const cast=h.cooldown===0?gear.job:null
-      const kills=strike(s,foe,stats,true,cast)
+      const kills=strike(s,foe,stats,true,cast,potion)
       if(cast)h.cooldown=cast.cooldown
       if(kills){
         if(s.roomKills&&action.rooms&&!foe.boss&&!preview){
@@ -138,10 +155,11 @@ export function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
     }
     if(h.enemyClock===foe.swing){
       h.enemyClock=0
-      strike(s,foe,stats,false,null)
+      strike(s,foe,stats,false,null,potion)
       if(!preview && h.injury>=stats.health){
         s.defeat={id:s.active,room:h.room}
         s.fed=s.power=0
+        if(slot){slot.active=null;slot.remaining=0}
         s.deaths++
         s.running=false
         s.elapsed=s.remainder=0

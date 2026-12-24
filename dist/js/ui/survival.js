@@ -1,10 +1,11 @@
+import { potionLabel } from './apothecary.js'
 import { readyFood,foodHealing,balance,attributes } from '../core/formulas.js'
 import { danger } from '../systems/combat.js'
 import { el,icon } from './common.js'
 
 export function riskLabel(s,data,a){
   const label=danger(a,s.xp.adventuring,attributes(s.equipped,data,s),s.size)
-  return `<span class="risk ${label}" title="One minute from full health without food. A sample, not a guarantee.">${label}</span>`
+  return `<span class="risk ${label}" title="One minute from full health without food or potions. A sample, not a guarantee.">${label}</span>`
 }
 export function defeatText(loss,data){
   const a=data.actions[loss.id],foe=a.rooms?.[loss.room]||a.foe
@@ -15,14 +16,16 @@ export function recoveryPanel(s,data,a){
     <div class="between"><button data-command="meals" id="rationCount"></button><button data-command="provisions">Restock</button></div>
     <div class="foodButtons"><button id="eat" title="${data.items.ration.description}"></button>
     <button id="autoEat" title="Cycle automatic eating at 35%, 50%, 70% HP or Off"></button></div>
+    <button class="wide" data-command="potions" id="potionSlot">Potions</button>
     <small id="fed">+3% HP every 5s · +12% after victory</small>
-    <div class="between"><span>1 min without food</span>${riskLabel(s,data,a)}</div>
+    <div class="between"><span>1 min · no supplies</span>${riskLabel(s,data,a)}</div>
   </section>`
 }
 export function refreshFood(s,active,health,data){
   const h=s.hunt
   const id=readyFood(s,data)
   el('rationCount').textContent=data.items[id].name+' ×'+s.items[id]+' ▾'
+  el('potionSlot').textContent=potionLabel(s,data)+' ▾'
   el('eat').title=data.items[id].description
   el('fed').textContent=s.fed?'Well Fed · +'+s.power+' damage · '+Math.ceil(s.fed/1000)+'s':'+3% HP every 5s · +12% after victory'
   el('eat').disabled=!active||!h.injury||!s.items[id]||!!h.foodClock

@@ -27,6 +27,7 @@ export function drawHud(s,data,skill){
     el('rates').textContent=n(Math.floor(3600000/a.durationMs))+(a.skill==='cooking'?' batches/h · ':' crafts/h · ')+n(s.counts[s.active])+' completed'
     return
   }
+  if(a.skill==='herbalism'){el('rates').textContent=n(Math.floor(3600000/duration(a)))+' gathers/h';return}
   if(a.skill==='fishing'){
     const casts=Math.floor(3600000/duration(a))
     el('rates').textContent=n(casts)+' casts/h'

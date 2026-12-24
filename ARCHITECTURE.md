@@ -11,7 +11,7 @@ The runtime is entirely in dist. index.html loads data scripts in order into glo
 
 ## Persistence
 
-js/core/save.js stores version 27 at ithra.wayfinding. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
+js/core/save.js stores version 28 at ithra.wayfinding. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
 
 ## Assets and validation
 
@@ -36,3 +36,7 @@ The balance is lifetime dungeon clears minus spentMarks for that dungeon. Existi
 Load data/jewels.js before equipment.js. The v26 migration initializes the jewels XP key. Existing item and action defaults fill missing keys. Mastery derives from counts, with cutExtras calculating the difference in cumulative bonus yields. Jewelcrafting and Blacksmithing share the recipe browser.
 
 planBatch reserves current bag quantities recursively using single-output recipes and guaranteed mining or fishing. Keep dependencies acyclic. The plan excludes random drops, hunt steps, bonus yields, overflow and future changes by existing orders. Confirmation appends ordinary queue entries. The simulation owns all costs, rewards and progression.
+
+## Herbalism and Alchemy (v28)
+
+data/alchemy.js defines plant locations and recipes. counts drives apothecaryYield for both skills. The planner uses base yields. Per-hero flasks store selected and active item IDs plus remaining combat milliseconds. Migration from v27 starts empty. The simulation includes expiry in event boundaries and resolves hits on the last tick with the outgoing dose. Item use is included in offline consumable totals. Previews never spend stock.

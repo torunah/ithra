@@ -31,6 +31,7 @@ import { questAction,claimRegion,newlyReady } from './systems/quests.js'
 import { questBadge } from './ui/quests.js'
 import { openFishing,drawFishing } from './ui/fishing.js'
 import { packFish } from './core/formulas.js'
+import { openBench,drawBench,potionPicker } from './ui/apothecary.js'
 import { openKitchen,drawKitchen,mealPicker } from './ui/cooking.js'
 const data=globalThis.IthraData
 const bus=createBus()
@@ -46,7 +47,7 @@ let hourly=false,rawSave=null,historyRows=[],page='home',dirty=true
 let lastSkill='hunts'
 function hudSkillKey(){
   if(page==='dungeons'||page==='hunts'&&data.actions[state.active]?.region&&state.running)return 'wayfinding'
-  return {jewels:'jewels',cooking:'cooking',fishing:'fishing',smithing:'smithing',mining:'mining',hunts:'adventuring',home:'wayfinding'}[lastSkill]
+  return {alchemy:'alchemy',herbalism:'herbalism',jewels:'jewels',cooking:'cooking',fishing:'fishing',smithing:'smithing',mining:'mining',hunts:'adventuring',home:'wayfinding'}[lastSkill]
 }
 let pendingGain=null
 // Level changes rebuild the scene. Show the reward only after the new nodes exist.
@@ -67,6 +68,7 @@ function render() {
   questBadge(state,data)
   if(page==='dungeons')el('dungeons').innerHTML='<div class="skillHead"><h1>Dungeons</h1></div>'+dungeonCards(state,data)
   drawKitchen(state,data,page==='cooking')
+  drawBench(state,data,page)
   drawForge(state,data,page)
   drawFishing(state,data,page==='fishing')
   drawMine(state,data,page==='mining')
@@ -92,17 +94,18 @@ function menu(open) {
   el('shade').hidden=!open
   el('menu').setAttribute('aria-expanded',String(open))
 }
-function go(next,stall) {
+function go(next,stall,selection) {
   if(next==='back') next=lastSkill
+  if(next==='alchemy'||next==='herbalism')openBench(state,data,next,selection)
   if(next==='cooking')openKitchen(state,data)
   if(next==='smithing'||next==='jewels')openForge(state,data,next)
   if(next==='fishing')openFishing(state,data)
   if(next==='mining')openMine(state,data)
-  if(next==='jewels'||next==='cooking'||next==='fishing'||next==='smithing'||next==='mining'||next==='home'||next==='hunts') lastSkill=next
+  if(next==='alchemy'||next==='herbalism'||next==='jewels'||next==='cooking'||next==='fishing'||next==='smithing'||next==='mining'||next==='home'||next==='hunts') lastSkill=next
   page=next
   document.body.dataset.page=page
   menu(false)
-  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city','cooking','fishing','mining','smithing','jewels','dungeons']) el(key).hidden=key!==page
+  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city','cooking','fishing','mining','smithing','jewels','alchemy','herbalism','dungeons']) el(key).hidden=key!==page
   for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page)
   if(page==='city')openCity(data,stall)
   if(page==='settings') settings(state)
@@ -152,7 +155,7 @@ function load(next) {
   game=createGame(state,data,bus)
   selectMap(false)
   if(data.actions[state.active]?.region){selectMap(true,data.actions[state.active].region,'work');go('hunts')}
-  else go(data.actions[state.active]?.skill==='fishing'?'fishing':data.actions[state.active]?.inputs?data.actions[state.active].skill:data.actions[state.active]?.skill==='mining'?'mining':state.active&&!data.actions[state.active].foe&&state.zone?'home':'hunts')
+  else go(data.actions[state.active]?.skill==='herbalism'?'herbalism':data.actions[state.active]?.skill==='fishing'?'fishing':data.actions[state.active]?.inputs?data.actions[state.active].skill:data.actions[state.active]?.skill==='mining'?'mining':state.active&&!data.actions[state.active].foe&&state.zone?'home':'hunts')
   if(!state.role)go('classes')
   resume(Date.now())
 }
@@ -279,6 +282,8 @@ async function command(name) {
   if(name.startsWith('debug'))return debugCommand(name)
   if(name==="patches")return patchNotes(data)
   if(name==='guide'&&page==='dungeons')return modal('Dungeons','<p>Train Adventuring to unlock dungeons. Combat XP per clear scales with the level gap to the final boss. Your Combat level and equipment determine your strength inside. Each regular room has three enemies. The final boss fights alone.</p><p>Clear both early dungeons and reach Adventuring 30 to enter Moonfall Observatory. Every clear gives a chest and one shared mark for that dungeon. Spend marks at the quartermaster for class armour, including on behalf of resting heroes. Pausing keeps your place, while defeat or switching activities resets the run.</p>')
+  if(name==='potions')return potionPicker(state,data)
+  if(name==='guide'&&['alchemy','herbalism'].includes(page))return modal('Herbalism & Alchemy','<p>Gather herbs at regional sites. Select a herb to see its brews or use Plan batch in Alchemy to gather and brew in one queue.</p><p>Choose an auto-use potion per hero. Fury increases damage, Guard reduces damage and Renewal adds healing every five seconds. One potion lasts three combat minutes and stacks with Well Fed. During that time the potion slot is on cooldown. Defeat ends the effect.</p>')
   if(name==='meals')return mealPicker(state,data)
   if(name==='guide'&&page==='cooking')return modal('Cooking guide','<p>Catch fish or hunt wolves, boars, bears and lizards. Each recipe repeats until supplies run out. Mastery adds a chance for a second serving.</p><p>Equip a dish for manual and automatic eating. Trail rations take over when meals run out. Well Fed adds damage to successful hits for two minutes of combat. Another buff meal replaces the bonus and refreshes the timer. Defeat clears it.</p><p>Check Specials for recipes from Mira, the Trading Post and Red Jack.</p>')
   if(name==='guide'&&page==='fishing')return modal('Fishing guide','<p>Pick a species and cast your line. Each cast catches one fish, even offline. Master each species at 25, 100, 250, 500 and 1,000 casts for a better chance at a second fish.</p><p>Pack fish into trail rations for combat or sell them and any moon pearls at Highmere’s Trading Post. Previewing a different fish leaves your current activity running.</p>')
@@ -343,7 +348,7 @@ document.addEventListener('click',event=>{
   }
   if(b.id==='follow'){
     selectMap(false)
-    return go(data.actions[state.active]?.skill==='fishing'?'fishing':data.actions[state.active]?.inputs?data.actions[state.active].skill:data.actions[state.active]?.skill==='mining'?'mining':state.active&&!data.actions[state.active].foe?'home':'hunts')
+    return go(data.actions[state.active]?.skill==='herbalism'?'herbalism':data.actions[state.active]?.skill==='fishing'?'fishing':data.actions[state.active]?.inputs?data.actions[state.active].skill:data.actions[state.active]?.skill==='mining'?'mining':state.active&&!data.actions[state.active].foe?'home':'hunts')
   }
   if(b.dataset.pane){document.body.dataset.battlePane=b.dataset.pane;return}
   if(b.id==='zones'||b.id==='quickMap'){selectMap(true,data.actions[state.active]?.region);return go('hunts')}
@@ -366,13 +371,27 @@ document.addEventListener('click',event=>{
   if(b.dataset.pace){menu(false);return pace.report(state,data)}
   if(b.dataset.orders)menu(false)
   if(toolClick(b,state,data,game,()=>{save();render()}))return
+  if(b.dataset.bench){
+    if(el('dialog').open)el('dialog').close()
+    const id=b.dataset.bench
+    return data.actions[id]?go(data.actions[id].skill,undefined,id):go(id)
+  }
+  if(b.dataset.flask&&state.role){
+    const id=b.dataset.flask
+    if(id!=='off'&&(!data.items[id]?.potion||!state.items[id]))return
+    const slot=state.flasks[state.role]??={selected:null,active:null,remaining:0}
+    slot.selected=id==='off'?null:id
+    el('dialog').close()
+    save();render();toast(slot.selected?'Auto-use · '+data.items[id].name:'Potion auto-use off')
+    return
+  }
   if(b.dataset.regionTab){
     selectMap(true,b.dataset.area,b.dataset.regionTab)
     return render()
   }
   if(b.dataset.resource){
     const id=b.dataset.resource,skill=data.actions[id].skill
-    go(skill)
+    go(skill,undefined,id)
     if(skill==='mining')selectVein(id)
     if(skill==='fishing')openFishing(state,data,id)
     if(skill==='smithing'||skill==='jewels')selectPattern(id)

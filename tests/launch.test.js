@@ -16,6 +16,7 @@ import '../dist/data/fishing.js'
 import '../dist/data/quests.js'
 import '../dist/data/cooking.js'
 import '../dist/data/world.js'
+import '../dist/data/alchemy.js'
 import '../dist/data/jewels.js'
 import '../dist/data/equipment.js'
 import '../dist/data/patches.js'
@@ -51,7 +52,7 @@ for(const mode of ['file','modules']){
     const {mock,element,click,run,handlers,read}=page()
     if(mode==='file'){
       const context=vm.createContext(mock)
-      for(const src of ['data/skills.js','data/classes.js','data/items.js','data/monsters.js','data/zones.js','data/actions.js','data/mining.js','data/recipes.js','data/dungeons.js','data/fishing.js','data/quests.js','data/cooking.js','data/world.js','data/jewels.js','data/equipment.js','data/patches.js','js/local.js']){
+      for(const src of ['data/skills.js','data/classes.js','data/items.js','data/monsters.js','data/zones.js','data/actions.js','data/mining.js','data/recipes.js','data/dungeons.js','data/fishing.js','data/quests.js','data/cooking.js','data/world.js','data/alchemy.js','data/jewels.js','data/equipment.js','data/patches.js','js/local.js']){
         vm.runInContext(fs.readFileSync('dist/'+src,'utf8'),context)
       }
     }else{
@@ -1059,4 +1060,28 @@ for(const width of [375,1440])test('Jewelcrafting preview and queued Dawn Band f
   handlers.pagehide()
   assert.equal(read().items.set_copper,1)
   assert.equal(read().queue.length,0)
+})
+
+for(const width of [375,1440])test('gather, brew, select and consume an elixir at '+width,()=>{
+  const {mock,element,click,run,read,handlers}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'herbalism'})
+  assert.match(element('herbalism').innerHTML,/Hearthbell/)
+  click({bench:'flask_valeFury'})
+  assert.match(element('alchemy').innerHTML,/Hearth Fury/)
+  click({planBatch:'flask_valeFury'})
+  assert.match(element('dialog').innerHTML,/Gather Hearthbell/)
+  click({appendBatch:'flask_valeFury',amount:'1'})
+  click({runOrders:'yes'})
+  run(15000)
+  click({command:'potions'})
+  assert.match(element('dialog').innerHTML,/Hearth Fury/)
+  click({flask:'flask_valeFury'})
+  assert.equal(read().flasks.ranger.selected,'flask_valeFury')
+  click({hunt:'vale'})
+  run(1000)
+  handlers.pagehide()
+  assert.equal(read().items.flask_valeFury,0)
+  assert.equal(read().flasks.ranger.remaining,179000)
 })

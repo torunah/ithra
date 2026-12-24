@@ -97,12 +97,23 @@ const jewelShapes={
   neck:['kgk..........kgk','.kgk........kgk.','.krk........krk.','..kgk......kgk..','...kgk....kgk...','....krkkkkrk....','.....kgwwgk.....','....kgwbbagk....','...kgwbbbaagk...','...kgbbbaadgk...','....kgbaadgk....','.....kgadgk.....','......kggk......','.......kk.......'],
   trinket:['.......kk.......','......kggk......','..kk..kgwk..kk..','..kgkkgbbgkkgk..','...kgbbwwbbgk...','..kgabbwbbaagk..','kkgbbbwwwbbbggkk','kggabbwwbbbaaggk','.kkgaabbbaadgkk.','...kgaaaaadgk...','..kgkkgddgkkgk..','..kk..kggk..kk..','......kgrk......','.......kk.......']
 }
+const apothecaryShapes={
+  bloom:['......kkk.......','...kkkwwbkkk....','..kwbbwbabbwk...','..kbbbagabbak...','...kbagwgabk....','..kwbbgggbbak...','..kbbabbabbbk...','...kkkaabkkk....','.kkk..kak...kkk.','.kwggkkrk.kkgwk.','..kaggrrkkggak..','...kkarrgakk....','.....krgkk......','.....krk........','.....kk.........'],
+  fern:['...........kkk..','..........kbwk..','......kk.kbbak..','......kbkabkk...','.....kabkgkkkk..','...kkkabgkbbwk..','...kbkaggbakk...','..kabbggkkk.....','..kkkgakgggak...','.kkkagkkkakk....','.kgggkagk.......','..kkgkggak......','...kgkkakk......','..krk...........','.kkk............'],
+  cap:['......kkk.......','....kkbwbkk.....','...kwwbbbwbk....','..kbbbbabbabk...','.kabbwbbbaabak..','kbaaaaaaaaadddk.','kgggggggggggggk.','.kkkkrwwrkkkk...','.....kwwrk..kk..','....kwwgrkkgbbk.','....kwgrkbggaak.','..kkkwgrkkggrk..','.kggkrrrkkrrkk..','..kkggggggkk....'],
+  spire:['......kk........','.....kwbk.......','....kwbbak......','.....kabkbk.....','...kwbbkbwak....','...kaabkabk.....','..kwbbkbwbak....','...kbbkabak.....','....kkgkk..kkk..','..kk.krk.kkgwk..','.kwgkkrkkggak...','..kaggrgakk.....','...kkkrkk.......','.....kgk........','.....kk.........'],
+  bell:['....kkkkk.......','...kgggagkk.....','..kgrkkkrggkk...','..krkkbbkkrgak..','..krkbbwbkkakk..','..krkbbbaak.....','..krkbbbaak.....','..kkbwbabaak....','..kbbbaaaaak....','...kkkgkgkk.....','..kk..kgk.......','.kwgkkkrk..kkk..','..kaggkrkkggwk..','...kkgrgggakk...','.....krkkk......'],
+  fury:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','.....kwddak.....','....kwddddak....','...kwddabbaak...','..kwdbbbbaaaak..','..kwbbbbbbaaak..','..kbbwbbbbaaak..','..kbbbbbbbaaak..','..kabbbbbaaaak..','...kaaaaaaaak...','....kkkkkkkk....'],
+  guard:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','...kkwwddakkk...','..kwddddddddak..','..kwbbbbbbbaak..','..kwbbgggbbaak..','..kbbbgwgbbaak..','..kggggwgggggk..','..kabbgggbbaak..','..kabbbaaaaadk..','..kggggggggggk..','...kkkkkkkkkk...'],
+  renew:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','.....kwddak.....','.....kwddak.....','....kwbbbaak....','....kwbbbaak....','...kwbbgbaaak...','...kbbgwgbaak...','..kbbggwggbaak..','..kabbgwgbaadk..','.kaabbbgbaaaadk.','.kggggggggggggk.','..kkkkkkkkkkkk..']
+}
 export function armoryGlyph(id,size){
   const item=globalThis.IthraData.items[id]
-  const grid=item?.tint?jewelShapes[item.slot||'stone']:armoryGlyphs[id]
+  const grid=item?.sprite?apothecaryShapes[item.sprite]:item?.tint?jewelShapes[item.slot||'stone']:armoryGlyphs[id]
   if(!grid)return ''
   const colors={k:'#100e18',g:'#f8c667',r:'#ae6035',d:'#713128',w:'#fffded',a:'#436fbc',b:'#89e4ff'}
   if(item?.tint)Object.assign(colors,{b:item.tint,a:item.tint.replace(/[0-9a-f]{2}/gi,v=>Math.round(parseInt(v,16)*.59).toString(16).padStart(2,'0')),d:'#36244a'})
+  if(item?.sprite&&!item.potion)Object.assign(colors,{r:'#568e47',g:'#bbdb58'})
   if(id.startsWith('vanguard_'))Object.assign(colors,{a:'#576681',b:'#b1c6da',r:'#bd3331'})
   if(id.startsWith('arcanist_'))Object.assign(colors,{a:'#6942a1',b:'#bd8fee',g:'#60ebfe'})
   if(id.startsWith('ranger_'))Object.assign(colors,{a:'#235e4b',b:'#68be76',g:'#efb669'})

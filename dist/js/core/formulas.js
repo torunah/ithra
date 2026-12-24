@@ -284,6 +284,7 @@ export function craftBatch(s,a,count,d,offset=0){
     }
     return {[a.outputs[0]]:servings}
   }
+  if(a.skill==='alchemy')return {[a.outputs[0]]:apothecaryYield(d,s.counts[s.active]+offset,count)}
   if(a.cutting)return {[a.outputs[0]]:count+cutExtras(s.counts[s.active]+offset,count,d)}
   if(a.outputs.length===1)return {[a.outputs[0]]:count}
   for(let i=0;i<count;i++){
@@ -399,4 +400,20 @@ export function cutExtras(done,count,d){
   const {expert,step,expertStep}=d.jewels
   const total=n=>Math.floor(Math.min(expert,n)/step)+Math.floor(Math.max(0,n-expert)/expertStep)
   return total(done+count)-total(done)
+}
+
+// Herbalism and Alchemy track each plant and recipe separately.
+export function apothecaryYield(d,done,count){
+  const {mastery,extra,expertExtra}=d.alchemy
+  const bonus=n=>Math.floor(Math.min(mastery,n)/extra)+Math.floor(Math.max(0,n-mastery)/expertExtra)
+  return count+bonus(done+count)-bonus(done)
+}
+export function potionHit(amount,outgoing,potion){
+  if(!amount||!potion)return amount
+  if(outgoing&&potion.effect==='attack')return amount+potion.power
+  if(!outgoing&&potion.effect==='guard')return Math.max(1,Math.round(amount*(1-potion.power/100)))
+  return amount
+}
+export function potionRegen(health,potion){
+  return potion?.effect==='regen'?Math.ceil(health*potion.power/100):0
 }

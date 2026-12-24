@@ -110,7 +110,7 @@ export function planBatch(s,d,recipe,amount){
   for(const [id,a] of Object.entries(d.actions)){
     if(a.province||a.region)continue
     if(a.outputs?.length===1)sources[a.outputs[0]]=id
-    if(['mining','fishing'].includes(a.skill)&&a.items[id]===1)sources[id]=id
+    if(['mining','fishing','herbalism'].includes(a.skill)&&a.items[id]===1)sources[id]=id
   }
   function produce(id,left){
     const a=d.actions[id]

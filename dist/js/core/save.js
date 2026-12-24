@@ -7,7 +7,7 @@ import { newHunt,encounterSize } from '../systems/combat.js'
 import { missingClear,gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
 
 export const SAVE_KEY='ithra.wayfinding'
-export const VERSION=27
+export const VERSION=28
 function emptyTable(source) {
   return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
@@ -23,7 +23,7 @@ function startingItems(data){
   return items
 }
 export function fresh(data,now=Date.now()) {
-  return {version:VERSION,spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
+  return {version:VERSION,flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
     xp:emptyTable(data.skills),items:startingItems(data),equipped:emptySlots(data),counts:emptyTable(data.actions),copper:0,
     options:{theme:'midnight',compact:true,autosave:balance.autosave,cap:balance.defaultCap,
       virtual:false,confirmSell:true}}
@@ -121,7 +121,8 @@ const migrations={
   },
   24: old=>({...old,version:25}),
   25: old=>({...old,version:26,spentMarks:{}}),
-  26: old=>({...old,version:27,xp:{jewels:0,...old.xp}})
+  26: old=>({...old,version:27,xp:{jewels:0,...old.xp}}),
+  27: old=>({...old,version:28,flasks:{}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -189,6 +190,14 @@ export function restore(raw,data) {
   clean.pick=number(v.pick,data.mining.picks.length-1)
   guard(v.food==='ration'||(typeof v.food==='string'&&data.items[v.food]?.heal))
   clean.food=v.food
+  guard(v.flasks&&typeof v.flasks==='object'&&!Array.isArray(v.flasks))
+  for(const [role,slot] of Object.entries(v.flasks)){
+    guard(Object.hasOwn(v.training,role)&&slot)
+    const {selected,active,remaining}=slot
+    for(const id of [selected,active])guard(id===null||typeof id==='string'&&data.items[id]?.potion)
+    guard(number(remaining,data.alchemy.duration)%balance.tick===0&&!!active===!!remaining)
+    clean.flasks[role]={selected,active,remaining}
+  }
   clean.cookRoll=number(v.cookRoll,4294967295)
   clean.fed=number(v.fed,data.cooking?.duration||0)
   clean.power=number(v.power,5)
@@ -250,6 +259,7 @@ export function restore(raw,data) {
   }
   if(data.skills.fishing)guard(clean.xp.fishing<=curve[data.skills.fishing.cap])
   if(data.cooking)guard(clean.xp.cooking<=curve[data.skills.cooking.cap])
+  for(const skill of ['herbalism','alchemy'])guard(clean.xp[skill]<=curve[data.skills[skill].cap])
   guard(clean.xp.jewels<=curve[data.skills.jewels.cap])
   guard(clean.xp.smithing<=curve[data.skills.smithing.cap])
   guard(clean.xp.mining<=curve[data.skills.mining.cap] && clean.items.pebble<=1)

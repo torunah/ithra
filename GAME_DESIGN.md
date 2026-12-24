@@ -43,3 +43,9 @@ Each hero can wear its own order’s four pieces. Hollowdeep gloves cost 8 marks
 ## Update 48 • Jewelcrafting and batch planning
 
 Each base ore gives a cut stone. Make jewellery from two matching stones and a bar. A fresh Dawn Band takes four copper ore, two cuts, one smelt and one setting. Six optional designs consume rare finds from Mining and Fishing. Each mineral awards an extra stone every ten cuts through 50, then every five. Jewellery uses the shared inventory and personal Combat requirements. The planner also prepares Blacksmithing materials and fish for meals.
+
+## Update 49 • Herbalism and Alchemy
+
+Seven regions supply two herbs each. Each pair produces a Fury potion from three of the first herb, Guard from three of the second, and Renewal from two of each. Both skills cap at 60. Each plant and recipe earns an extra unit every ten actions through 50, then every five.
+
+Potion auto-use defaults off and is independent per hero. A dose occupies the slot for 180 combat seconds, including room transitions. It stacks with food. Resting and gathering freeze the timer. Changing selection only affects the next dose. Defeat consumes any remaining duration. Inventory is shared.

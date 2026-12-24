@@ -358,6 +358,7 @@ function craftBatch(s,a,count,d,offset=0){
     }
     return {[a.outputs[0]]:servings}
   }
+  if(a.skill==='alchemy')return {[a.outputs[0]]:apothecaryYield(d,s.counts[s.active]+offset,count)}
   if(a.cutting)return {[a.outputs[0]]:count+cutExtras(s.counts[s.active]+offset,count,d)}
   if(a.outputs.length===1)return {[a.outputs[0]]:count}
   for(let i=0;i<count;i++){
@@ -475,6 +476,22 @@ function cutExtras(done,count,d){
   return total(done+count)-total(done)
 }
 
+// Herbalism and Alchemy track each plant and recipe separately.
+function apothecaryYield(d,done,count){
+  const {mastery,extra,expertExtra}=d.alchemy
+  const bonus=n=>Math.floor(Math.min(mastery,n)/extra)+Math.floor(Math.max(0,n-mastery)/expertExtra)
+  return count+bonus(done+count)-bonus(done)
+}
+function potionHit(amount,outgoing,potion){
+  if(!amount||!potion)return amount
+  if(outgoing&&potion.effect==='attack')return amount+potion.power
+  if(!outgoing&&potion.effect==='guard')return Math.max(1,Math.round(amount*(1-potion.power/100)))
+  return amount
+}
+function potionRegen(health,potion){
+  return potion?.effect==='regen'?Math.ceil(health*potion.power/100):0
+}
+
 
 // systems/organizer.js
 
@@ -589,7 +606,7 @@ function planBatch(s,d,recipe,amount){
   for(const [id,a] of Object.entries(d.actions)){
     if(a.province||a.region)continue
     if(a.outputs?.length===1)sources[a.outputs[0]]=id
-    if(['mining','fishing'].includes(a.skill)&&a.items[id]===1)sources[id]=id
+    if(['mining','fishing','herbalism'].includes(a.skill)&&a.items[id]===1)sources[id]=id
   }
   function produce(id,left){
     const a=d.actions[id]
@@ -747,12 +764,23 @@ const jewelShapes={
   neck:['kgk..........kgk','.kgk........kgk.','.krk........krk.','..kgk......kgk..','...kgk....kgk...','....krkkkkrk....','.....kgwwgk.....','....kgwbbagk....','...kgwbbbaagk...','...kgbbbaadgk...','....kgbaadgk....','.....kgadgk.....','......kggk......','.......kk.......'],
   trinket:['.......kk.......','......kggk......','..kk..kgwk..kk..','..kgkkgbbgkkgk..','...kgbbwwbbgk...','..kgabbwbbaagk..','kkgbbbwwwbbbggkk','kggabbwwbbbaaggk','.kkgaabbbaadgkk.','...kgaaaaadgk...','..kgkkgddgkkgk..','..kk..kggk..kk..','......kgrk......','.......kk.......']
 }
+const apothecaryShapes={
+  bloom:['......kkk.......','...kkkwwbkkk....','..kwbbwbabbwk...','..kbbbagabbak...','...kbagwgabk....','..kwbbgggbbak...','..kbbabbabbbk...','...kkkaabkkk....','.kkk..kak...kkk.','.kwggkkrk.kkgwk.','..kaggrrkkggak..','...kkarrgakk....','.....krgkk......','.....krk........','.....kk.........'],
+  fern:['...........kkk..','..........kbwk..','......kk.kbbak..','......kbkabkk...','.....kabkgkkkk..','...kkkabgkbbwk..','...kbkaggbakk...','..kabbggkkk.....','..kkkgakgggak...','.kkkagkkkakk....','.kgggkagk.......','..kkgkggak......','...kgkkakk......','..krk...........','.kkk............'],
+  cap:['......kkk.......','....kkbwbkk.....','...kwwbbbwbk....','..kbbbbabbabk...','.kabbwbbbaabak..','kbaaaaaaaaadddk.','kgggggggggggggk.','.kkkkrwwrkkkk...','.....kwwrk..kk..','....kwwgrkkgbbk.','....kwgrkbggaak.','..kkkwgrkkggrk..','.kggkrrrkkrrkk..','..kkggggggkk....'],
+  spire:['......kk........','.....kwbk.......','....kwbbak......','.....kabkbk.....','...kwbbkbwak....','...kaabkabk.....','..kwbbkbwbak....','...kbbkabak.....','....kkgkk..kkk..','..kk.krk.kkgwk..','.kwgkkrkkggak...','..kaggrgakk.....','...kkkrkk.......','.....kgk........','.....kk.........'],
+  bell:['....kkkkk.......','...kgggagkk.....','..kgrkkkrggkk...','..krkkbbkkrgak..','..krkbbwbkkakk..','..krkbbbaak.....','..krkbbbaak.....','..kkbwbabaak....','..kbbbaaaaak....','...kkkgkgkk.....','..kk..kgk.......','.kwgkkkrk..kkk..','..kaggkrkkggwk..','...kkgrgggakk...','.....krkkk......'],
+  fury:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','.....kwddak.....','....kwddddak....','...kwddabbaak...','..kwdbbbbaaaak..','..kwbbbbbbaaak..','..kbbwbbbbaaak..','..kbbbbbbbaaak..','..kabbbbbaaaak..','...kaaaaaaaak...','....kkkkkkkk....'],
+  guard:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','...kkwwddakkk...','..kwddddddddak..','..kwbbbbbbbaak..','..kwbbgggbbaak..','..kbbbgwgbbaak..','..kggggwgggggk..','..kabbgggbbaak..','..kabbbaaaaadk..','..kggggggggggk..','...kkkkkkkkkk...'],
+  renew:['.....kkkkkk.....','.....kgrrrk.....','....kwwgggwk....','.....kwddak.....','.....kwddak.....','.....kwddak.....','....kwbbbaak....','....kwbbbaak....','...kwbbgbaaak...','...kbbgwgbaak...','..kbbggwggbaak..','..kabbgwgbaadk..','.kaabbbgbaaaadk.','.kggggggggggggk.','..kkkkkkkkkkkk..']
+}
 function armoryGlyph(id,size){
   const item=globalThis.IthraData.items[id]
-  const grid=item?.tint?jewelShapes[item.slot||'stone']:armoryGlyphs[id]
+  const grid=item?.sprite?apothecaryShapes[item.sprite]:item?.tint?jewelShapes[item.slot||'stone']:armoryGlyphs[id]
   if(!grid)return ''
   const colors={k:'#100e18',g:'#f8c667',r:'#ae6035',d:'#713128',w:'#fffded',a:'#436fbc',b:'#89e4ff'}
   if(item?.tint)Object.assign(colors,{b:item.tint,a:item.tint.replace(/[0-9a-f]{2}/gi,v=>Math.round(parseInt(v,16)*.59).toString(16).padStart(2,'0')),d:'#36244a'})
+  if(item?.sprite&&!item.potion)Object.assign(colors,{r:'#568e47',g:'#bbdb58'})
   if(id.startsWith('vanguard_'))Object.assign(colors,{a:'#576681',b:'#b1c6da',r:'#bd3331'})
   if(id.startsWith('arcanist_'))Object.assign(colors,{a:'#6942a1',b:'#bd8fee',g:'#60ebfe'})
   if(id.startsWith('ranger_'))Object.assign(colors,{a:'#235e4b',b:'#68be76',g:'#efb669'})
@@ -1091,6 +1119,7 @@ const shapes={
 
 const emblems = ['adventuring','world','dungeons','wayfinding','mining','fishing','cooking','smithing','inventory','equipment','city','quest','trophy','book','gem','settings']
 function icon(name,size=20) {
+  if(name==='ui-herbalism'||name==='ui-alchemy')return icon(globalThis.IthraData.skills[name.slice(3)].icon,size)
   if(name==='ui-jewels')return icon('gear-cut_copper',size)
   const pos = name?.startsWith('ui-') ? emblems.indexOf(name.slice(3)) : -1
   if(pos>=0) return `<span aria-hidden="true" class="emblem38" style="width:${size}px;height:${size}px;background-position:${pos%4*100/3}% ${Math.floor(pos/4)*100/3}%"></span>`
@@ -1369,7 +1398,7 @@ function newHunt(size=1){
   return {foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,log:[]}
 }
 // A pack attacks together. Each living creature rolls its own hit and takes damage separately.
-function strike(s,foe,stats,outgoing,ability){
+function strike(s,foe,stats,outgoing,ability,potion){
   const h=s.hunt
   let variant=0,extra=0
   if(ability){
@@ -1386,6 +1415,7 @@ function strike(s,foe,stats,outgoing,ability){
     const hit=rollHit(s,stats,outgoing,ability?ability.damage+[0,15,30][variant]:100)
     extra+=hit.extra||0
     if(outgoing&&s.fed&&hit.amount)hit.amount+=s.power
+    hit.amount=potionHit(hit.amount,outgoing,potion)
     if(kind!=='Critical'&&(hit.amount||!amount))kind=hit.kind
     amount+=hit.amount
     if(outgoing){
@@ -1422,9 +1452,23 @@ function eatRation(s,health,data){
 function autoEat(s,health,data){
   if(s.autoEat && (health-s.hunt.injury)*100<=health*s.autoEat)eatRation(s,health,data)
 }
-function passTime(h,ms,health){
+// The dose covers the final tick of its duration. Rest and previews never use stock.
+function dose(s,d,slot){
+  if(!slot)return
+  if(!slot.remaining&&slot.selected&&s.items[slot.selected]&&!s.hunt.respawn){
+    s.items[slot.selected]--
+    slot.active=slot.selected
+    slot.remaining=d.alchemy.duration
+  }
+  return d.items[slot.active]?.potion
+}
+function passTime(h,ms,health,slot,potion){
+  if(slot?.remaining){
+    slot.remaining-=ms
+    if(!slot.remaining)slot.active=null
+  }
   if(h.time%balance.regenPeriod+ms>=balance.regenPeriod)
-    h.injury=Math.max(0,h.injury-Math.ceil(health*balance.regen))
+    h.injury=Math.max(0,h.injury-Math.ceil(health*balance.regen)-potionRegen(health,potion))
   h.foodClock=Math.max(0,h.foodClock-ms)
   h.time+=ms
   h.cooldown=Math.max(0,h.cooldown-ms)
@@ -1435,13 +1479,15 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
   const h=s.hunt,xp=rewards(action).xp
   let foe=action.rooms?.[h.room]||action.foe
   let earned=0,count=0,stats=fightStats(foe,s.xp[action.skill],gear)
+  const slot=!preview&&data?s.flasks?.[s.role]:null
   while(ms>0&&count<limit){
+    const potion=dose(s,data,slot)
     autoEat(s,stats.health,data)
-    const next=Math.min(ms,balance.regenPeriod-h.time%balance.regenPeriod,h.foodClock||Infinity)
+    const next=Math.min(ms,slot?.remaining||Infinity,balance.regenPeriod-h.time%balance.regenPeriod,h.foodClock||Infinity)
     if(h.respawn){
       const step=Math.min(next,h.respawn)
       if(s.fed)s.fed=Math.max(0,s.fed-step)
-      ms-=step;passTime(h,step,stats.health);h.respawn-=step
+      ms-=step;passTime(h,step,stats.health,slot,potion);h.respawn-=step
       if(!h.respawn){
         h.injury=Math.max(0,h.injury-Math.ceil(stats.health*(balance.victoryHeal+(gear.recovery||0))))
         h.wounds=0
@@ -1459,11 +1505,11 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
     }
     const step=Math.min(next,stats.swing-s.elapsed,foe.swing-h.enemyClock)
     if(s.fed)s.fed=Math.max(0,s.fed-step)
-    ms-=step;passTime(h,step,stats.health);s.elapsed+=step;h.enemyClock+=step
+    ms-=step;passTime(h,step,stats.health,slot,potion);s.elapsed+=step;h.enemyClock+=step
     if(s.elapsed===stats.swing){
       s.elapsed=0
       const cast=h.cooldown===0?gear.job:null
-      const kills=strike(s,foe,stats,true,cast)
+      const kills=strike(s,foe,stats,true,cast,potion)
       if(cast)h.cooldown=cast.cooldown
       if(kills){
         if(s.roomKills&&action.rooms&&!foe.boss&&!preview){
@@ -1497,10 +1543,11 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
     }
     if(h.enemyClock===foe.swing){
       h.enemyClock=0
-      strike(s,foe,stats,false,null)
+      strike(s,foe,stats,false,null,potion)
       if(!preview && h.injury>=stats.health){
         s.defeat={id:s.active,room:h.room}
         s.fed=s.power=0
+        if(slot){slot.active=null;slot.remaining=0}
         s.deaths++
         s.running=false
         s.elapsed=s.remainder=0
@@ -2075,7 +2122,7 @@ function tooltip(s,data,id){
 }
 function itemHeading(data,item){
   return `<div class="itemHeader tier${item.rarity}"><div class="tile">${icon(item.icon,48)}</div>
-    <div><h3>${item.name}</h3><small>${data.rarities[item.rarity]} · ${item.slot?data.slots[item.slot]||item.slot:item.heal?'Meal':item.recipe?(data.actions[item.recipe]?.skill==='cooking'?'Cookbook':'Smithing plans'):item.bound?'Companion':'Material'}</small></div></div>`
+    <div><h3>${item.name}</h3><small>${data.rarities[item.rarity]} · ${item.slot?data.slots[item.slot]||item.slot:item.potion?'Potion':item.heal?'Meal':item.recipe?(data.actions[item.recipe]?.skill==='cooking'?'Cookbook':'Smithing plans'):item.bound?'Companion':'Material'}</small></div></div>`
 }
 function compareGear(s,data,id,key){
   const lock=gearLock(s,data,id)
@@ -2368,7 +2415,7 @@ function trainingAction(s,d,key,verb,id){
 
 
 const SAVE_KEY='ithra.wayfinding'
-const VERSION=27
+const VERSION=28
 function emptyTable(source) {
   return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
@@ -2384,7 +2431,7 @@ function startingItems(data){
   return items
 }
 function fresh(data,now=Date.now()) {
-  return {version:VERSION,spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
+  return {version:VERSION,flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
     xp:emptyTable(data.skills),items:startingItems(data),equipped:emptySlots(data),counts:emptyTable(data.actions),copper:0,
     options:{theme:'midnight',compact:true,autosave:balance.autosave,cap:balance.defaultCap,
       virtual:false,confirmSell:true}}
@@ -2482,7 +2529,8 @@ const migrations={
   },
   24: old=>({...old,version:25}),
   25: old=>({...old,version:26,spentMarks:{}}),
-  26: old=>({...old,version:27,xp:{jewels:0,...old.xp}})
+  26: old=>({...old,version:27,xp:{jewels:0,...old.xp}}),
+  27: old=>({...old,version:28,flasks:{}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -2550,6 +2598,14 @@ function restore(raw,data) {
   clean.pick=number(v.pick,data.mining.picks.length-1)
   guard(v.food==='ration'||(typeof v.food==='string'&&data.items[v.food]?.heal))
   clean.food=v.food
+  guard(v.flasks&&typeof v.flasks==='object'&&!Array.isArray(v.flasks))
+  for(const [role,slot] of Object.entries(v.flasks)){
+    guard(Object.hasOwn(v.training,role)&&slot)
+    const {selected,active,remaining}=slot
+    for(const id of [selected,active])guard(id===null||typeof id==='string'&&data.items[id]?.potion)
+    guard(number(remaining,data.alchemy.duration)%balance.tick===0&&!!active===!!remaining)
+    clean.flasks[role]={selected,active,remaining}
+  }
   clean.cookRoll=number(v.cookRoll,4294967295)
   clean.fed=number(v.fed,data.cooking?.duration||0)
   clean.power=number(v.power,5)
@@ -2611,6 +2667,7 @@ function restore(raw,data) {
   }
   if(data.skills.fishing)guard(clean.xp.fishing<=curve[data.skills.fishing.cap])
   if(data.cooking)guard(clean.xp.cooking<=curve[data.skills.cooking.cap])
+  for(const skill of ['herbalism','alchemy'])guard(clean.xp[skill]<=curve[data.skills[skill].cap])
   guard(clean.xp.jewels<=curve[data.skills.jewels.cap])
   guard(clean.xp.smithing<=curve[data.skills.smithing.cap])
   guard(clean.xp.mining<=curve[data.skills.mining.cap] && clean.items.pebble<=1)
@@ -2858,7 +2915,7 @@ function createGame(state,data,bus) {
       }
       const h=state.hunt,start=h.time,rem=state.remainder
       const food={}
-      if(report&&a.foe)for(const k of new Set(['ration',state.food]))food[k]=state.items[k]
+      if(report&&a.foe)for(const k of new Set(['ration',state.food,state.flasks[state.role]?.selected].filter(Boolean)))food[k]=state.items[k]
       const result=batch(slice,order?order.left:Infinity)
       if(report){
         for(const k in food){
@@ -2951,6 +3008,7 @@ function createGame(state,data,bus) {
     const before=level(state.xp[key],state.options.virtual,key)
     const cap=curve[data.skills[key].cap]??balance.xpLimit
     pay.xp=Math.min(pay.xp,cap-state.xp[key])
+    if(key==='herbalism')pay.items[state.active]=apothecaryYield(data,state.counts[state.active],count)
     if(key==='fishing')fishingDrops(state,data,count,pay.items)
     if(key==='mining')miningDrops(state,data,count,pay.items)
     state.xp[key]+=pay.xp
@@ -3500,6 +3558,7 @@ function drawHud(s,data,skill){
     el('rates').textContent=n(Math.floor(3600000/a.durationMs))+(a.skill==='cooking'?' batches/h · ':' crafts/h · ')+n(s.counts[s.active])+' completed'
     return
   }
+  if(a.skill==='herbalism'){el('rates').textContent=n(Math.floor(3600000/duration(a)))+' gathers/h';return}
   if(a.skill==='fishing'){
     const casts=Math.floor(3600000/duration(a))
     el('rates').textContent=n(casts)+' casts/h'
@@ -3552,14 +3611,77 @@ function catchUp(state,now,advance) {
 }
 
 
+// ui/apothecary.js
+
+
+
+const bench={}
+function openBench(s,d,skill,id){
+  bench[skill]=id||(d.actions[s.active]?.skill===skill?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill===skill))
+}
+function potionLabel(s,d){
+  const slot=s.flasks[s.role]
+  if(slot?.active)return d.items[slot.active].name+' · '+Math.ceil(slot.remaining/1000)+'s'
+  return slot?.selected?d.items[slot.selected].name+' ×'+s.items[slot.selected]:'Potions · Off'
+}
+function potionPicker(s,d){
+  if(!s.role)return modal('Potions','<p>Recruit a hero to choose their potion.</p>')
+  const slot=s.flasks[s.role]
+  const choices=Object.entries(d.items).filter(([id,item])=>item.potion&&(s.items[id]||id===slot?.selected))
+  modal(d.classes[s.role].name+' · Potions',`<p>Choose the next potion. Auto-use drinks one at the start of combat and renews it when it expires. Turning it off keeps the current effect. Defeat removes it.</p>
+    <p>${potionLabel(s,d)}</p><div class="mealChoices">
+    <button data-flask="off" aria-pressed="${!slot?.selected}">Auto-use off</button>
+    ${choices.map(([id,item])=>`<button data-flask="${id}" aria-pressed="${id===slot?.selected}">${icon(item.icon,30)}<span>${item.name} ×${s.items[id]}<small>${item.description}</small></span>${id===slot?.selected?'✓':''}</button>`).join('')}
+    </div><button class="wide" data-bench="alchemy">Open Alchemy</button>`)
+}
+function drawBench(s,d,skill){
+  for(const key of ['herbalism','alchemy'])el(key+'Nav').textContent=level(s.xp[key])+' / '+d.skills[key].cap
+  if(!['herbalism','alchemy'].includes(skill))return
+  const brew=skill==='alchemy',id=bench[skill],a=d.actions[id],item=d.items[id]
+  const rank=level(s.xp[skill]),{name,cap}=d.skills[skill],running=s.running&&s.active===id
+  const listId=skill+'List',old=el(listId),top=old?.scrollTop||0,left=old?.scrollLeft||0
+  const recipes=Object.entries(d.actions).filter(([,r])=>r.skill===skill)
+  const groups=[...new Set(recipes.map(([,r])=>r.category||r.place))]
+  const list=groups.map(group=>{
+    const rows=recipes.filter(([,r])=>(r.category||r.place)===group)
+    return '<h3>'+group+'</h3>'+rows.map(([key,r])=>`<button data-bench="${key}" aria-pressed="${id===key}">
+      ${icon(r.icon,35)}<span>${r.label}<small>Lv. ${r.level} · ×${fmt(s.items[key],true)}</small></span>
+      <small>${rank<r.level?icon('lock',15):s.active===key&&s.running?icon('play',15):''}</small></button>`).join('')
+  }).join('')
+  const n=s.counts[id],{mastery,expertExtra,extra}=d.alchemy
+  const interval=n>=mastery?expertExtra:extra
+  const region=d.actions[brew?Object.keys(a.inputs)[0]:id].bed
+  const need=rank<a.level?'Requires '+name+' '+a.level:brew&&!craftLimit(s,a)?'Missing herbs':''
+  const materials=brew?Object.entries(a.inputs).map(([k,q])=>`<button class="wide between" data-bench="${k}">${icon(d.items[k].icon,28)}${d.items[k].name} · ${s.items[k]} / ${q} ›</button>`).join(''):
+    Object.entries(d.actions).filter(([,r])=>r.skill==='alchemy'&&r.inputs[id]).map(([k,r])=>`<button class="wide between" data-bench="${k}">${icon(r.icon,28)}${r.label} · ${r.inputs[id]} needed ›</button>`).join('')
+  el(skill).innerHTML=`<div class="skillHead"><h1>${name}</h1></div><div class="mineLayout">
+    <section class="frame"><div class="between mineTitle"><h2>${brew?'Potion recipes':'Gathering sites'}</h2><b>Level ${rank} / ${cap}</b></div>
+    <div class="veins botanical" id="${listId}">${list}</div></section>
+    <section class="frame"><div class="botanicalScene" style="background-image:linear-gradient(#121a23a3,#07121ce6),url(art/${d.zones[region].art}.png)">
+    <small>${d.zones[region].name}</small>${icon(item.icon,90)}<h2>${a.label}</h2>
+    <span>Lv. ${a.level} · +${rank===cap?0:a.xp} XP · ${duration(a)/1000}s · ${s.items[id]} in bag</span></div>
+    <div class="mineInfo"><b>${brew?item.description:'Gather one '+a.label+' per action.'}</b>
+    <div class="track" role="progressbar" aria-label="${name} progress"><i id="${skill}Fill" data-recipe="${id}"></i></div>
+    <button class="wide ${running?'stop':'primary'}" data-route="${id}" ${need&&!running?'disabled':''}>${running?'Pause':need||a.name}</button>
+    ${brew?`<button class="wide" data-plan-batch="${id}">Plan batch · ${craftLimit(s,a)} ready</button>
+    <button class="wide" data-command="potions">${potionLabel(s,d)} ▾</button>`:''}
+    <div class="cutMaster"><div class="between"><b>${n>=mastery?'Expert':'Apprentice'} · ${n} ${brew?'brews':'gathers'}</b><small>Bonus in ${interval-n%interval}</small></div>
+    <progress max="${interval}" value="${n%interval}"></progress><small>+1 every ${interval} actions${n<mastery?' · Every '+expertExtra+' after '+mastery:''}</small></div>
+    <h2>${brew?'Ingredients':'Used in Alchemy'}</h2>${materials}</div></section></div>`
+  el(listId).scrollTop=top
+  el(listId).scrollLeft=left
+}
+
+
 // ui/survival.js
+
 
 
 
 
 function riskLabel(s,data,a){
   const label=danger(a,s.xp.adventuring,attributes(s.equipped,data,s),s.size)
-  return `<span class="risk ${label}" title="One minute from full health without food. A sample, not a guarantee.">${label}</span>`
+  return `<span class="risk ${label}" title="One minute from full health without food or potions. A sample, not a guarantee.">${label}</span>`
 }
 function defeatText(loss,data){
   const a=data.actions[loss.id],foe=a.rooms?.[loss.room]||a.foe
@@ -3570,14 +3692,16 @@ function recoveryPanel(s,data,a){
     <div class="between"><button data-command="meals" id="rationCount"></button><button data-command="provisions">Restock</button></div>
     <div class="foodButtons"><button id="eat" title="${data.items.ration.description}"></button>
     <button id="autoEat" title="Cycle automatic eating at 35%, 50%, 70% HP or Off"></button></div>
+    <button class="wide" data-command="potions" id="potionSlot">Potions</button>
     <small id="fed">+3% HP every 5s · +12% after victory</small>
-    <div class="between"><span>1 min without food</span>${riskLabel(s,data,a)}</div>
+    <div class="between"><span>1 min · no supplies</span>${riskLabel(s,data,a)}</div>
   </section>`
 }
 function refreshFood(s,active,health,data){
   const h=s.hunt
   const id=readyFood(s,data)
   el('rationCount').textContent=data.items[id].name+' ×'+s.items[id]+' ▾'
+  el('potionSlot').textContent=potionLabel(s,data)+' ▾'
   el('eat').title=data.items[id].description
   el('fed').textContent=s.fed?'Well Fed · +'+s.power+' damage · '+Math.ceil(s.fed/1000)+'s':'+3% HP every 5s · +12% after victory'
   el('eat').disabled=!active||!h.injury||!s.items[id]||!!h.foodClock
@@ -3675,6 +3799,10 @@ function updateTimer(s,data) {
   }
   const period=a?.skill==='mining'?miningPeriod(a,s,data):a?duration(a):1
   if(a?.skill==='cooking'&&!el('cooking').hidden&&el('cookFill')?.dataset.recipe===s.active)timerFill(el('cookFill'),s.elapsed,period,true)
+  if((a?.skill==='herbalism'||a?.skill==='alchemy')&&!el(a.skill).hidden){
+    const fill=el(a.skill+'Fill')
+    if(fill?.dataset.recipe===s.active)timerFill(fill,s.elapsed,period,true)
+  }
   if(a?.skill==='jewels' && !el('jewels').hidden && el('jewelFill')?.dataset.recipe===s.active)timerFill(el('jewelFill'),s.elapsed,period,true)
   if(a?.skill==='smithing' && !el('smithing').hidden && el('smithFill')?.dataset.recipe===s.active)timerFill(el('smithFill'),s.elapsed,period,true)
   if(a?.skill==='fishing'&&!el('fishing').hidden&&el('fishFill')?.dataset.shoal===s.active)timerFill(el('fishFill'),s.elapsed,period,true)
@@ -3771,6 +3899,7 @@ function navigation(data){
     ${skill('wayfinding','home','levelNav')}
     <h3>Professions</h3>
     ${skill('mining','mining','mineNav')}${skill('fishing','fishing','fishNav')}${skill('cooking','cooking','cookNav')}${skill('smithing','smithing','smithNav')}${skill('jewels','jewels','jewelNav')}
+    ${skill('herbalism','herbalism','herbalismNav')}${skill('alchemy','alchemy','alchemyNav')}
     <h3>Highmere</h3>
     <button data-page="city" data-stall="training">${icon('ui-adventuring',27)} Training Quarter</button>
     <button data-page="city" data-stall="quests">${icon('ui-quest',27)} Quests <small id="questBadge"></small></button>
@@ -3932,7 +4061,7 @@ function regionalWork(s,d,key,p){
     <small>Adventuring Lv. ${a.level} · +${a.xp} XP · ${duration(a)/1000}s</small></div></div>
     <button class="wide ${running?'stop':'primary'}" data-route="${p.gather}" ${locked?'disabled':''}>${running?'Pause gathering':locked?'Requires Adventuring '+a.level:a.name}</button>
     <small>${s.counts[p.gather]} trips · ${s.tracks[key]===-1?'Rare tracks found! Open Explore.':'Each trip can uncover rare tracks.'}</small>
-    <div class="regionalLinks">${[p.mine,p.fish].map(id=>`<button data-resource="${id}">${icon(d.actions[id].icon,24)} ${d.actions[id].name} · Lv. ${d.actions[id].level}</button>`).join('')}</div>
+    <div class="regionalLinks">${[p.mine,p.fish,...d.alchemy.herbs[key]].map(id=>`<button data-resource="${id}">${icon(d.actions[id].icon,24)} ${d.actions[id].name} · Lv. ${d.actions[id].level}</button>`).join('')}</div>
     <h3>Local smithing</h3><div class="localTalk">${icon(r.icon,38)}<div><b class="tier3">${p.ring}</b><small>12 × ${p.material} · 2 × ${d.items[p.metal].name}</small></div></div>
     <button class="wide" data-resource="${p.ringId}">View recipe · Blacksmithing ${r.level}</button></div>`
 }
@@ -4390,6 +4519,7 @@ let pendingOutfit
 
 
 
+
 const data=globalThis.IthraData
 const bus=createBus()
 const pace=paceTracker()
@@ -4404,7 +4534,7 @@ let hourly=false,rawSave=null,historyRows=[],page='home',dirty=true
 let lastSkill='hunts'
 function hudSkillKey(){
   if(page==='dungeons'||page==='hunts'&&data.actions[state.active]?.region&&state.running)return 'wayfinding'
-  return {jewels:'jewels',cooking:'cooking',fishing:'fishing',smithing:'smithing',mining:'mining',hunts:'adventuring',home:'wayfinding'}[lastSkill]
+  return {alchemy:'alchemy',herbalism:'herbalism',jewels:'jewels',cooking:'cooking',fishing:'fishing',smithing:'smithing',mining:'mining',hunts:'adventuring',home:'wayfinding'}[lastSkill]
 }
 let pendingGain=null
 // Level changes rebuild the scene. Show the reward only after the new nodes exist.
@@ -4425,6 +4555,7 @@ function render() {
   questBadge(state,data)
   if(page==='dungeons')el('dungeons').innerHTML='<div class="skillHead"><h1>Dungeons</h1></div>'+dungeonCards(state,data)
   drawKitchen(state,data,page==='cooking')
+  drawBench(state,data,page)
   drawForge(state,data,page)
   drawFishing(state,data,page==='fishing')
   drawMine(state,data,page==='mining')
@@ -4450,17 +4581,18 @@ function menu(open) {
   el('shade').hidden=!open
   el('menu').setAttribute('aria-expanded',String(open))
 }
-function go(next,stall) {
+function go(next,stall,selection) {
   if(next==='back') next=lastSkill
+  if(next==='alchemy'||next==='herbalism')openBench(state,data,next,selection)
   if(next==='cooking')openKitchen(state,data)
   if(next==='smithing'||next==='jewels')openForge(state,data,next)
   if(next==='fishing')openFishing(state,data)
   if(next==='mining')openMine(state,data)
-  if(next==='jewels'||next==='cooking'||next==='fishing'||next==='smithing'||next==='mining'||next==='home'||next==='hunts') lastSkill=next
+  if(next==='alchemy'||next==='herbalism'||next==='jewels'||next==='cooking'||next==='fishing'||next==='smithing'||next==='mining'||next==='home'||next==='hunts') lastSkill=next
   page=next
   document.body.dataset.page=page
   menu(false)
-  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city','cooking','fishing','mining','smithing','jewels','dungeons']) el(key).hidden=key!==page
+  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city','cooking','fishing','mining','smithing','jewels','alchemy','herbalism','dungeons']) el(key).hidden=key!==page
   for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page)
   if(page==='city')openCity(data,stall)
   if(page==='settings') settings(state)
@@ -4510,7 +4642,7 @@ function load(next) {
   game=createGame(state,data,bus)
   selectMap(false)
   if(data.actions[state.active]?.region){selectMap(true,data.actions[state.active].region,'work');go('hunts')}
-  else go(data.actions[state.active]?.skill==='fishing'?'fishing':data.actions[state.active]?.inputs?data.actions[state.active].skill:data.actions[state.active]?.skill==='mining'?'mining':state.active&&!data.actions[state.active].foe&&state.zone?'home':'hunts')
+  else go(data.actions[state.active]?.skill==='herbalism'?'herbalism':data.actions[state.active]?.skill==='fishing'?'fishing':data.actions[state.active]?.inputs?data.actions[state.active].skill:data.actions[state.active]?.skill==='mining'?'mining':state.active&&!data.actions[state.active].foe&&state.zone?'home':'hunts')
   if(!state.role)go('classes')
   resume(Date.now())
 }
@@ -4637,6 +4769,8 @@ async function command(name) {
   if(name.startsWith('debug'))return debugCommand(name)
   if(name==="patches")return patchNotes(data)
   if(name==='guide'&&page==='dungeons')return modal('Dungeons','<p>Train Adventuring to unlock dungeons. Combat XP per clear scales with the level gap to the final boss. Your Combat level and equipment determine your strength inside. Each regular room has three enemies. The final boss fights alone.</p><p>Clear both early dungeons and reach Adventuring 30 to enter Moonfall Observatory. Every clear gives a chest and one shared mark for that dungeon. Spend marks at the quartermaster for class armour, including on behalf of resting heroes. Pausing keeps your place, while defeat or switching activities resets the run.</p>')
+  if(name==='potions')return potionPicker(state,data)
+  if(name==='guide'&&['alchemy','herbalism'].includes(page))return modal('Herbalism & Alchemy','<p>Gather herbs at regional sites. Select a herb to see its brews or use Plan batch in Alchemy to gather and brew in one queue.</p><p>Choose an auto-use potion per hero. Fury increases damage, Guard reduces damage and Renewal adds healing every five seconds. One potion lasts three combat minutes and stacks with Well Fed. During that time the potion slot is on cooldown. Defeat ends the effect.</p>')
   if(name==='meals')return mealPicker(state,data)
   if(name==='guide'&&page==='cooking')return modal('Cooking guide','<p>Catch fish or hunt wolves, boars, bears and lizards. Each recipe repeats until supplies run out. Mastery adds a chance for a second serving.</p><p>Equip a dish for manual and automatic eating. Trail rations take over when meals run out. Well Fed adds damage to successful hits for two minutes of combat. Another buff meal replaces the bonus and refreshes the timer. Defeat clears it.</p><p>Check Specials for recipes from Mira, the Trading Post and Red Jack.</p>')
   if(name==='guide'&&page==='fishing')return modal('Fishing guide','<p>Pick a species and cast your line. Each cast catches one fish, even offline. Master each species at 25, 100, 250, 500 and 1,000 casts for a better chance at a second fish.</p><p>Pack fish into trail rations for combat or sell them and any moon pearls at Highmere’s Trading Post. Previewing a different fish leaves your current activity running.</p>')
@@ -4701,7 +4835,7 @@ document.addEventListener('click',event=>{
   }
   if(b.id==='follow'){
     selectMap(false)
-    return go(data.actions[state.active]?.skill==='fishing'?'fishing':data.actions[state.active]?.inputs?data.actions[state.active].skill:data.actions[state.active]?.skill==='mining'?'mining':state.active&&!data.actions[state.active].foe?'home':'hunts')
+    return go(data.actions[state.active]?.skill==='herbalism'?'herbalism':data.actions[state.active]?.skill==='fishing'?'fishing':data.actions[state.active]?.inputs?data.actions[state.active].skill:data.actions[state.active]?.skill==='mining'?'mining':state.active&&!data.actions[state.active].foe?'home':'hunts')
   }
   if(b.dataset.pane){document.body.dataset.battlePane=b.dataset.pane;return}
   if(b.id==='zones'||b.id==='quickMap'){selectMap(true,data.actions[state.active]?.region);return go('hunts')}
@@ -4724,13 +4858,27 @@ document.addEventListener('click',event=>{
   if(b.dataset.pace){menu(false);return pace.report(state,data)}
   if(b.dataset.orders)menu(false)
   if(toolClick(b,state,data,game,()=>{save();render()}))return
+  if(b.dataset.bench){
+    if(el('dialog').open)el('dialog').close()
+    const id=b.dataset.bench
+    return data.actions[id]?go(data.actions[id].skill,undefined,id):go(id)
+  }
+  if(b.dataset.flask&&state.role){
+    const id=b.dataset.flask
+    if(id!=='off'&&(!data.items[id]?.potion||!state.items[id]))return
+    const slot=state.flasks[state.role]??={selected:null,active:null,remaining:0}
+    slot.selected=id==='off'?null:id
+    el('dialog').close()
+    save();render();toast(slot.selected?'Auto-use · '+data.items[id].name:'Potion auto-use off')
+    return
+  }
   if(b.dataset.regionTab){
     selectMap(true,b.dataset.area,b.dataset.regionTab)
     return render()
   }
   if(b.dataset.resource){
     const id=b.dataset.resource,skill=data.actions[id].skill
-    go(skill)
+    go(skill,undefined,id)
     if(skill==='mining')selectVein(id)
     if(skill==='fishing')openFishing(state,data,id)
     if(skill==='smithing'||skill==='jewels')selectPattern(id)

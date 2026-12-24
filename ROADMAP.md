@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 49 • Herbalism and Alchemy
+
+Regional gathering now supplies three potion lines for combat. Consider profession tools and equipment next.
+
 ## Update 48 • Jewelcrafting and batch planning
 
 Prioritize the profession loop. Explore crafting orders and more uses for gathered materials before revisiting raid preparation.

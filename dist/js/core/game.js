@@ -4,7 +4,7 @@ import { storeItem,roomFor,purchaseBag,collectStack } from '../systems/bags.js'
 import { trainingAction } from '../systems/training.js'
 import { recoverAtRest,eatRation,newHunt,advanceHunt,encounterSize } from '../systems/combat.js'
 import { redeemGear,swapGear,outfitChange } from '../systems/equipment.js'
-import { missingClear,combatGain, invest,masteryLevel,trainKills,fishingDrops,fightStats,craftLimit,craftBatch,curve, miningPeriod, miningDrops, attributes, tradePrice, tradeLimit, rollLoot, balance, duration, level, rewards } from './formulas.js'
+import { apothecaryYield,missingClear,combatGain, invest,masteryLevel,trainKills,fishingDrops,fightStats,craftLimit,craftBatch,curve, miningPeriod, miningDrops, attributes, tradePrice, tradeLimit, rollLoot, balance, duration, level, rewards } from './formulas.js'
 import { consumeTicks } from './tick.js'
 
 export function createGame(state,data,bus) {
@@ -107,7 +107,7 @@ export function createGame(state,data,bus) {
       }
       const h=state.hunt,start=h.time,rem=state.remainder
       const food={}
-      if(report&&a.foe)for(const k of new Set(['ration',state.food]))food[k]=state.items[k]
+      if(report&&a.foe)for(const k of new Set(['ration',state.food,state.flasks[state.role]?.selected].filter(Boolean)))food[k]=state.items[k]
       const result=batch(slice,order?order.left:Infinity)
       if(report){
         for(const k in food){
@@ -200,6 +200,7 @@ export function createGame(state,data,bus) {
     const before=level(state.xp[key],state.options.virtual,key)
     const cap=curve[data.skills[key].cap]??balance.xpLimit
     pay.xp=Math.min(pay.xp,cap-state.xp[key])
+    if(key==='herbalism')pay.items[state.active]=apothecaryYield(data,state.counts[state.active],count)
     if(key==='fishing')fishingDrops(state,data,count,pay.items)
     if(key==='mining')miningDrops(state,data,count,pay.items)
     state.xp[key]+=pay.xp
