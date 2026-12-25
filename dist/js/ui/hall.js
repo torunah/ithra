@@ -64,9 +64,9 @@ function petGallery(s,d){
     ${Object.entries(habitats).map(([key,p])=>{
       const owned=pets.includes(key),active=follower===key,regional=key==='wayfinding'
       return `<article class="hallRow"><div class="hallItem">${icon('pet-'+key,68)}
-        <div><small>${regional?'Regional gathering':d.skills[key].name} · ${visits[key]||0} encounter${visits[key]===1?'':'s'}</small>
-        <b>${p.name} · ${p.species}</b><small>${visits[key]?p.story:p.event}</small></div></div>
-        <div class="hallOps"><button ${regional?'data-area-key="vale" data-gather-site="yes"':'data-page="'+key+'"'}>${regional?'World Zones':'Gather'}</button>
+        <div><small>${regional?'Regional gathering':p.source||d.skills[key].name} · ${visits[key]||0} encounter${visits[key]===1?'':'s'}</small>
+        <b>${p.name} · ${p.species}</b><small>${p.source?'1 in '+p.odds+' per clear · '+p.story:visits[key]?p.story:p.event}</small></div></div>
+        <div class="hallOps"><button ${p.source?'data-page="dungeons"':regional?'data-area-key="vale" data-gather-site="yes"':'data-page="'+key+'"'}>${p.source?'Dungeon':regional?'World Zones':'Gather'}</button>
         <button data-follow-pet="${active?'none':key}" aria-pressed="${active}" ${owned?'':'disabled'}>${active?'Rest':owned?'Follow':'Undiscovered'}</button></div></article>`
     }).join('')}
     <button class="wide" data-folio="pets">Collections · Companions</button></section>`

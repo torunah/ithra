@@ -545,17 +545,17 @@ function charterBonus(s,d,key){
 // One independent draw per completion. Nested thresholds share that draw,
 // so adoption, pet selection and batch size never affect future rolls.
 export function wildlifeReward(s,d,a,count){
-  const key=a.region?'wayfinding':a.skill
+  const key=a.companion||(a.region?'wayfinding':a.skill)
   const w=d.wildlife
   if(!w.habitats[key]||(key==='wayfinding'&&!a.region))return null
-  const limit=4294967296/w.encounter
+  const limit=4294967296/(w.habitats[key].odds||w.encounter)
   const book=s.town
   let hits=0,joined=false,seed=book.wildSeed
   for(let i=0;i<count;i++){
     seed=(Math.imul(seed,1664525)+1013904223)>>>0
     if(seed>=limit)continue
     hits++
-    if(seed<limit/w.befriend&&!book.pets.includes(key)){
+    if((a.companion||seed<limit/w.befriend)&&!book.pets.includes(key)){
       book.pets.push(key)
       joined=true
     }
@@ -563,6 +563,6 @@ export function wildlifeReward(s,d,a,count){
   book.wildSeed=seed
   if(!hits)return null
   book.visits[key]=Math.min(balance.xpLimit,(book.visits[key]||0)+hits)
-  const copper=Math.min(balance.xpLimit-s.copper,hits*(w.baseCoin+w.perLevel*a.level))
+  const copper=a.companion?0:Math.min(balance.xpLimit-s.copper,hits*(w.baseCoin+w.perLevel*a.level))
   return {key,hits,joined,copper}
 }

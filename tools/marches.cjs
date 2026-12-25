@@ -126,3 +126,27 @@ function atlas(){
  write('eastAtlas',360,240,grid)
 }
 atlas()
+
+// Bellvault
+sprite('wickGuard','pearl','gold','......z/.....zy/.....yz/....cccc/....bbcb/....*ao*/...zbbbby...z/..zyyzzzyy..z/..yabbcbaayzy/..a.bccbb...x/...cbbabba..x/..cbaabaabc.x/.bba.acbbabb')
+sprite('keyMatron','plum','gold','...z...z....zzz/...yyzyy...zy.yz/..ccbbbba..zy.yz/..bo**oob...yyy/.cbbzyzbbc...z./.bbyyyzybb...y/cbazbybbabyzzy/ba.bcycba....y/...bbzybb....yy/..cbboobbc...y/.cbbayzabbc..yy/abbaaayaaaba')
+sprite('choirBat','night','plum','c.............c/bbc..z...z..cbb/babb.ycccy.bbab/bzybcb*o*bcbyzb/.byybbbbbbbyyb/.aaaybzzzbyaaa/..a..baaab..a/.....a...a')
+sprite('sluiceBug','gold','ice','...c.c...c.c/..cb.bcccb.bc/.cbbayzzzyabbc/.abbaayzyaabba/..a.cbbbbbca./..cbbaazaabbc/.baaayzyzyaaab/..cbbaazaabbc/.baa.bbbbb.aab/a...aa...aa...a')
+sprite('unmaker','iron','coral','..cc........cc/..bba.cccc.abb/...abbbbbbbba/zz..aa****aa..zz/yyzccabyybacczyy/bbbbaaccccaabbbb/bcba.bbyybb.abcb/aba..byzzyb..aba/zzya.abyyaa.ayzz/byyb.bbaabb.byyb/....bba..abb/...cbaa..aabc')
+sprite('othren','gold','jade','........z/.....z.zyz.z/.....bycccyb/......bbybb/...c.cbbabbc.c/..cbcb*aoa*bcbc/..abbbaoooabbba/...aabyzzzybaa/..z.cabyzybac.z/.zy.cbbbybbbc.yz/.y.cbbyyyyybbc.y/z.cbbyaaaaaybbc.z/ycbbaazyyyz aabby/.cbbayyyyyyyabbc/ccbbbbbbabbbbbbcc/aaabbbbbybbbbbaaa/.......zyz/........y'.replace(' ',''))
+sprite('pell','jade','gold','...z..z.....c/..cyccy....cb/.cbbbbb..ccbb/cbWobbbcbyyab/bbbbybbcbya...c/.aayyybbba...bc/...zyybbbbaabb/...abbaaabbaa/..zz....zz')
+function vault(){
+ const grid=[]
+ for(let y=0;y<176;y++)for(let x=0;x<480;x++){
+   const h=Math.abs(x%96-48),r=Math.hypot(h,Math.min(0,y-74))
+   let c=y>141?(y%9===0?'101726':random()<.02?'427276':'1c3641'):
+    r>40?'141329':r>32?'695040':r>28?'342238':h%11<2?'172030':y<86?'386e80':'50afa0'
+   if(y<141&&y>62&&h>34)c=h>42?'19182d':'47354a'
+   if(h===40&&y<98)c='c29255'
+   if(h<4&&y>95&&y<121)c='fff2b0'
+   if(y>=132&&y<142)c=y%5?'292031':'8e6849'
+   grid.push(c)
+ }
+ write('vaultHall',480,176,grid)
+}
+vault()

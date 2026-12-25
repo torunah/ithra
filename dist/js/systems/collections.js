@@ -19,7 +19,7 @@ export function fieldRecords(s,d){
   for(const [id,a] of Object.entries(d.actions)){
     if(a.foe){
       for(const [i,f] of (a.rooms||[a.foe]).entries()){
-        const kills=a.rooms&&!f.boss?s.roomKills[id+'-'+i]||0:s.counts[id]
+        const kills=a.rooms&&(!f.boss||f.mini)?s.roomKills[id+'-'+i]||0:s.counts[id]
         beasts.push({id,f,kills,group:a.rooms?a.name:d.zones[a.zone].name,done:kills>0})
       }
       for(const key of Object.keys(a.foe.loot))source(key,a.foe.name)
@@ -44,7 +44,7 @@ export function fieldRecords(s,d){
   const seals=Object.entries(d.zones).map(([id,z])=>({name:z.name,icon:'seal',detail:'Claim the region seal in World Zones',done:s.seals.includes(id)}))
   const secrets=Object.entries(d.provinces||{}).map(([id,p])=>({name:s.secrets.includes(id)?p.sites[p.answer]:d.zones[id].name,icon:'compass',detail:s.secrets.includes(id)?p.secret:'Earn Known standing in '+p.town+' to reveal a clue.',done:s.secrets.includes(id)}))
   const pets=Object.entries(d.wildlife.habitats).map(([key,p])=>({
-    name:p.name+' · '+p.species,icon:'pet-'+key,detail:(key==='wayfinding'?'Regional gathering':d.skills[key].name)+' · '+(s.town.visits[key]||0)+' encounters',done:s.town.pets.includes(key)
+    name:p.name+' · '+p.species,icon:'pet-'+key,detail:(key==='wayfinding'?'Regional gathering':p.source||d.skills[key].name)+' · '+(s.town.visits[key]||0)+' encounters',done:s.town.pets.includes(key)
   }))
   return {beasts,items,quests,seals,secrets,pets}
 }

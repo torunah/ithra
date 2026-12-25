@@ -1,9 +1,9 @@
-# Ithra • Update 57.1 — The Eastern Marches
+# Ithra • Update 58 — The Bellvault
 
 A single-player idle RPG set in Aelvar. Play directly from **dist/index.html**, or run **npm run dev** and open http://localhost:5173/. The checked-in game is ready to play. No account, external assets or package installation needed.
 ## Exploring the Eastern Marches
 
-Open World Zones → Eastern Marches or take the ferry from the Heartlands. Choose Vendor in any eastern settlement to trade. Combat 26 starts the hunts. Adventuring 26 starts the regional gathering trips. Talk to Mira at the Trading Post for Claws on the Line. The three settlements also have independent local stories. The Bellvault is a story hook for a later dungeon.
+Open World Zones → Eastern Marches or take the ferry from the Heartlands. Choose Vendor in any eastern settlement to trade. Combat 26 starts the hunts. Adventuring 26 starts the regional gathering trips. Talk to Mira at the Trading Post for Claws on the Line. The three settlements also have independent local stories. Finish Let It Rest and reach Adventuring 40 to enter The Bellvault from Dungeons.
 
 
 ## Switching editors

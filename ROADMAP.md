@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 58 • The Bellvault
+
+Six rooms, a campaign gate, marks, three class sets, three clear achievements, chest and kill records, and Pell.
+
 ## Update 57.1 • The Rushlight Ferry
 
 Highmere remains on the Heartlands map. A free ferry links Rushlight and Keelwick. All three Marches settlements now trade local materials, supplies and exclusive equipment.

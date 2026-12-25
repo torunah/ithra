@@ -314,7 +314,7 @@ export function restore(raw,data) {
   if(action?.level)guard(level(clean.xp[action.skill],false,action.skill)>=action.level)
   if(clean.target){
     const target=data.actions[clean.target]
-    if(target.rooms)guard(!missingClear(clean,target)&&clean.active===clean.target && level(clean.xp[target.gate],false,target.gate)>=target.required)
+    if(target.rooms)guard((!target.story||clean.quests[target.story]==='done')&&!missingClear(clean,target)&&clean.active===clean.target && level(clean.xp[target.gate],false,target.gate)>=target.required)
     else guard(level(clean.xp.adventuring,false,'adventuring')>=target.foe.level)
   }
   const opts=v.options
@@ -333,7 +333,7 @@ export function restore(raw,data) {
   }
   for(const [id,a] of Object.entries(data.dungeons||{})){
     a.rooms.forEach((f,i)=>{
-      if(f.boss)return
+      if(f.boss&&!f.mini)return
       const k=id+'-'+i
       const n=v.roomKills===null?clean.counts[id]*3:number(v.roomKills?.[k]??0)
       if(n)clean.roomKills[k]=n

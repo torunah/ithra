@@ -56,6 +56,7 @@ function wardrobe(s,d){
 function blockReason(s,d,id){
   const a=d.actions[id]
   if(a.foe&&!s.role)return 'Choose a class'
+  if(a.story&&s.quests[a.story]!=='done')return 'Finish '+d.quests[a.story].title
   if(missingClear(s,a))return 'Clear '+d.dungeons[missingClear(s,a)].name
   if(a.foe?.rare&&s.tracks[a.zone]!==-1)return 'Find rare tracks'
   if(a.province&&standing(s,d,a.province).rank<2)return 'Requires Trusted standing'

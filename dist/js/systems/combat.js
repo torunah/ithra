@@ -124,7 +124,7 @@ export function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
       const kills=strike(s,foe,stats,true,cast,potion)
       if(cast)h.cooldown=cast.cooldown
       if(kills){
-        if(s.roomKills&&action.rooms&&!foe.boss&&!preview){
+        if(s.roomKills&&action.rooms&&(!foe.boss||foe.mini)&&!preview){
           const key=s.active+'-'+h.room
           s.roomKills[key]=(s.roomKills[key]||0)+kills
         }

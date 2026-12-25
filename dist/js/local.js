@@ -1151,17 +1151,17 @@ function charterBonus(s,d,key){
 // One independent draw per completion. Nested thresholds share that draw,
 // so adoption, pet selection and batch size never affect future rolls.
 function wildlifeReward(s,d,a,count){
-  const key=a.region?'wayfinding':a.skill
+  const key=a.companion||(a.region?'wayfinding':a.skill)
   const w=d.wildlife
   if(!w.habitats[key]||(key==='wayfinding'&&!a.region))return null
-  const limit=4294967296/w.encounter
+  const limit=4294967296/(w.habitats[key].odds||w.encounter)
   const book=s.town
   let hits=0,joined=false,seed=book.wildSeed
   for(let i=0;i<count;i++){
     seed=(Math.imul(seed,1664525)+1013904223)>>>0
     if(seed>=limit)continue
     hits++
-    if(seed<limit/w.befriend&&!book.pets.includes(key)){
+    if((a.companion||seed<limit/w.befriend)&&!book.pets.includes(key)){
       book.pets.push(key)
       joined=true
     }
@@ -1169,7 +1169,7 @@ function wildlifeReward(s,d,a,count){
   book.wildSeed=seed
   if(!hits)return null
   book.visits[key]=Math.min(balance.xpLimit,(book.visits[key]||0)+hits)
-  const copper=Math.min(balance.xpLimit-s.copper,hits*(w.baseCoin+w.perLevel*a.level))
+  const copper=a.companion?0:Math.min(balance.xpLimit-s.copper,hits*(w.baseCoin+w.perLevel*a.level))
   return {key,hits,joined,copper}
 }
 
@@ -1243,6 +1243,7 @@ const shapes={
 
 const emblems = ['adventuring','world','dungeons','wayfinding','mining','fishing','cooking','smithing','inventory','equipment','city','quest','trophy','book','gem','settings']
 function icon(name,size=20) {
+  if(name==='pet-bellvault')return icon('pell.png',size)
   if(name?.startsWith('pet-'))return petSprite(name.slice(4),size)
   if(name?.startsWith('wood-'))return timberSprite(name.slice(5),size)
   if(name==='ui-woodcutting'||name==='ui-carpentry')return icon(globalThis.IthraData.skills[name.slice(3)].icon,size)
@@ -1671,7 +1672,7 @@ function fieldRecords(s,d){
   for(const [id,a] of Object.entries(d.actions)){
     if(a.foe){
       for(const [i,f] of (a.rooms||[a.foe]).entries()){
-        const kills=a.rooms&&!f.boss?s.roomKills[id+'-'+i]||0:s.counts[id]
+        const kills=a.rooms&&(!f.boss||f.mini)?s.roomKills[id+'-'+i]||0:s.counts[id]
         beasts.push({id,f,kills,group:a.rooms?a.name:d.zones[a.zone].name,done:kills>0})
       }
       for(const key of Object.keys(a.foe.loot))source(key,a.foe.name)
@@ -1696,7 +1697,7 @@ function fieldRecords(s,d){
   const seals=Object.entries(d.zones).map(([id,z])=>({name:z.name,icon:'seal',detail:'Claim the region seal in World Zones',done:s.seals.includes(id)}))
   const secrets=Object.entries(d.provinces||{}).map(([id,p])=>({name:s.secrets.includes(id)?p.sites[p.answer]:d.zones[id].name,icon:'compass',detail:s.secrets.includes(id)?p.secret:'Earn Known standing in '+p.town+' to reveal a clue.',done:s.secrets.includes(id)}))
   const pets=Object.entries(d.wildlife.habitats).map(([key,p])=>({
-    name:p.name+' · '+p.species,icon:'pet-'+key,detail:(key==='wayfinding'?'Regional gathering':d.skills[key].name)+' · '+(s.town.visits[key]||0)+' encounters',done:s.town.pets.includes(key)
+    name:p.name+' · '+p.species,icon:'pet-'+key,detail:(key==='wayfinding'?'Regional gathering':p.source||d.skills[key].name)+' · '+(s.town.visits[key]||0)+' encounters',done:s.town.pets.includes(key)
   }))
   return {beasts,items,quests,seals,secrets,pets}
 }
@@ -1891,7 +1892,7 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
       const kills=strike(s,foe,stats,true,cast,potion)
       if(cast)h.cooldown=cast.cooldown
       if(kills){
-        if(s.roomKills&&action.rooms&&!foe.boss&&!preview){
+        if(s.roomKills&&action.rooms&&(!foe.boss||foe.mini)&&!preview){
           const key=s.active+'-'+h.room
           s.roomKills[key]=(s.roomKills[key]||0)+kills
         }
@@ -2300,7 +2301,7 @@ function restore(raw,data) {
   if(action?.level)guard(level(clean.xp[action.skill],false,action.skill)>=action.level)
   if(clean.target){
     const target=data.actions[clean.target]
-    if(target.rooms)guard(!missingClear(clean,target)&&clean.active===clean.target && level(clean.xp[target.gate],false,target.gate)>=target.required)
+    if(target.rooms)guard((!target.story||clean.quests[target.story]==='done')&&!missingClear(clean,target)&&clean.active===clean.target && level(clean.xp[target.gate],false,target.gate)>=target.required)
     else guard(level(clean.xp.adventuring,false,'adventuring')>=target.foe.level)
   }
   const opts=v.options
@@ -2319,7 +2320,7 @@ function restore(raw,data) {
   }
   for(const [id,a] of Object.entries(data.dungeons||{})){
     a.rooms.forEach((f,i)=>{
-      if(f.boss)return
+      if(f.boss&&!f.mini)return
       const k=id+'-'+i
       const n=v.roomKills===null?clean.counts[id]*3:number(v.roomKills?.[k]??0)
       if(n)clean.roomKills[k]=n
@@ -2560,7 +2561,7 @@ function createGame(state,data,bus) {
     if(hunt?.inputs&&!craftLimit(state,hunt))return false
     if(hunt?.level && level(state.xp[hunt.skill],false,hunt.skill)<hunt.level)return false
     if(hunt?.foe){
-      if(missingClear(state,hunt))return false
+      if(missingClear(state,hunt)||hunt.story&&state.quests[hunt.story]!=="done")return false
       if(hunt.rooms ? level(state.xp[hunt.gate],false,hunt.gate)<hunt.required : level(state.xp[hunt.skill],false,hunt.skill)<hunt.foe.level)return false
       state.zone=hunt.zone
       state.target=id
@@ -3272,6 +3273,7 @@ function wardrobe(s,d){
 function blockReason(s,d,id){
   const a=d.actions[id]
   if(a.foe&&!s.role)return 'Choose a class'
+  if(a.story&&s.quests[a.story]!=='done')return 'Finish '+d.quests[a.story].title
   if(missingClear(s,a))return 'Clear '+d.dungeons[missingClear(s,a)].name
   if(a.foe?.rare&&s.tracks[a.zone]!==-1)return 'Find rare tracks'
   if(a.province&&standing(s,d,a.province).rank<2)return 'Requires Trusted standing'
@@ -3811,9 +3813,9 @@ function petGallery(s,d){
     ${Object.entries(habitats).map(([key,p])=>{
       const owned=pets.includes(key),active=follower===key,regional=key==='wayfinding'
       return `<article class="hallRow"><div class="hallItem">${icon('pet-'+key,68)}
-        <div><small>${regional?'Regional gathering':d.skills[key].name} · ${visits[key]||0} encounter${visits[key]===1?'':'s'}</small>
-        <b>${p.name} · ${p.species}</b><small>${visits[key]?p.story:p.event}</small></div></div>
-        <div class="hallOps"><button ${regional?'data-area-key="vale" data-gather-site="yes"':'data-page="'+key+'"'}>${regional?'World Zones':'Gather'}</button>
+        <div><small>${regional?'Regional gathering':p.source||d.skills[key].name} · ${visits[key]||0} encounter${visits[key]===1?'':'s'}</small>
+        <b>${p.name} · ${p.species}</b><small>${p.source?'1 in '+p.odds+' per clear · '+p.story:visits[key]?p.story:p.event}</small></div></div>
+        <div class="hallOps"><button ${p.source?'data-page="dungeons"':regional?'data-area-key="vale" data-gather-site="yes"':'data-page="'+key+'"'}>${p.source?'Dungeon':regional?'World Zones':'Gather'}</button>
         <button data-follow-pet="${active?'none':key}" aria-pressed="${active}" ${owned?'':'disabled'}>${active?'Rest':owned?'Follow':'Undiscovered'}</button></div></article>`
     }).join('')}
     <button class="wide" data-folio="pets">Collections · Companions</button></section>`
@@ -4810,15 +4812,20 @@ function refreshFood(s,active,health,data){
 function dungeonCards(s,data){
   return Object.entries(data.dungeons).map(([id,a])=>{
     const prior=missingClear(s,a)
-    const locked=prior||level(s.xp[a.gate],false,a.gate)<a.required,active=s.active===id
+    const story=a.story&&s.quests[a.story]!=='done'
+    const locked=story||prior||level(s.xp[a.gate],false,a.gate)<a.required,active=s.active===id
     const gate=data.skills[a.gate].name+' '+a.required
-    const label=prior?'Clear '+data.dungeons[prior].name:locked?'Requires '+gate:active&&s.defeat?'Retry dungeon':active?(s.running?'Return to run':'Resume run'):'Enter dungeon'
+    const label=story?'Finish '+data.quests[a.story].title:prior?'Clear '+data.dungeons[prior].name:locked?'Requires '+gate:active&&s.defeat?'Retry dungeon':active?(s.running?'Return to run':'Resume run'):'Enter dungeon'
     return `<article class="frame dungeonCard">
       <div class="dungeonBanner" style="background-image:linear-gradient(90deg,#14100eee,#14100e55),url(art/${a.art}.png)">
         <span>Dungeon · ${gate}</span><h2>${a.name}</h2>
         ${a.lore?`<p>${a.lore}</p>`:''}<small>${fmt(s.counts[id],false)} clears · Auto-repeat</small>
       </div>
       ${roomStrip(a,active?s.hunt.room:-1)}
+      ${a.badges?`<details class="vaultRecord"><summary>Vault records · ${a.badges.filter(([,n])=>s.counts[id]>=n).length} / ${a.badges.length} achievements · Pell ${s.town.pets.includes(id)?'found':'1 in '+data.wildlife.habitats[id].odds}</summary>
+        <p>${a.badges.map(([title,n])=>(s.counts[id]>=n?'✓ ':'◇ ')+title+' · '+n+' clears').join('　')}</p>
+        <p>${a.rooms.map((f,i)=>f.name+' × '+(f.boss&&!f.mini?s.counts[id]:s.roomKills[id+'-'+i]||0)).join(' · ')}</p>
+        <p>${Object.keys(a.foe.loot).filter(k=>s.found[k]).length} / ${Object.keys(a.foe.loot).length} chest items collected · ${s.spentMarks[id]||0} marks spent</p></details>`:''}
       <div class="dungeonPay">+${combatGain(a,s.xp[a.skill])} ${data.skills[a.skill].name} XP ${coins(a.copper)} <span>1 item + 1 mark per clear</span>${locked?'':'1 min without food · '+riskLabel(s,data,a)}</div>
       <div class="dungeonActions"><button data-loot="${id}">${icon('bag')} Chest odds</button>
       <button data-quarter="${s.role||'vanguard'}">${icon('seal')} Quartermaster · ${fmt(dungeonMarks(s,id),false)} marks</button>
@@ -4828,7 +4835,7 @@ function dungeonCards(s,data){
 }
 function roomStrip(a,current){
   return `<div class="roomStrip">${a.rooms.map((f,i)=>`<div class="${current===i?'currentRoom':''}" title="${f.name} · ${f.health} HP" ${current===i?'aria-current="step"':''}>
-    <img class="pixel" alt="" src="art/${f.art}.png"><span><small>${i<current?'Cleared':f.boss?'Boss':'Room '+(i+1)+' · ×3'}</small>${f.title}</span></div>`).join('')}</div>`
+    <img class="pixel" alt="" src="art/${f.art}.png"><span><small>${i<current?'Cleared':f.mini?'Miniboss':f.boss?'Boss':'Room '+(i+1)+' · ×3'}</small>${f.title}</span></div>`).join('')}</div>`
 }
 
 function quartermaster(s,d,role,review){
@@ -4837,7 +4844,8 @@ function quartermaster(s,d,role,review){
   const outfit=role===s.role?s.equipped:s.loadouts[role]||{}
   const tabs=Object.entries(d.classes).map(([key,c])=>
     `<button data-quarter="${key}" aria-pressed="${key===role}">${c.name}</button>`).join('')
-  const rows=set.ids.filter(id=>!review||id===review).map(id=>{
+  const sets=Object.values(d.gearSets).filter(v=>v.role===role&&v.ids.every(k=>d.items[k].markSource))
+  const rows=sets.flatMap(v=>v.ids).filter(id=>!review||id===review).map(id=>{
     const item=d.items[id],key=item.markSource,marks=dungeonMarks(s,key)
     const owned=Object.values(outfit).includes(id)?'Equipped':s.items[id]?'In bag':s.overflow[id]?'In overflow':''
     const stats=Object.entries(item.stats).map(([stat,n])=>'+'+n+' '+d.attributes[stat]).join(' · ')
@@ -4853,7 +4861,7 @@ function quartermaster(s,d,role,review){
   }).join('')
   modal('Dungeon quartermaster',`<div class="switch bookTabs">${tabs}</div>
     <p>${review?'Spend marks for one copy? It goes to your shared bag or overflow.':'Earn one mark per clear, including previous and offline runs. Marks are shared across heroes and specific to each dungeon.'}</p>
-    ${setView({...s,equipped:outfit},d,set)}${rows}
+    ${sets.map(v=>setView({...s,equipped:outfit},d,v)).join('')}${rows}
     ${review?'<button class="wide" data-quarter="'+role+'">Cancel</button>':''}`)
 }
 
