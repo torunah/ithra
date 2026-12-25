@@ -57,6 +57,7 @@ let discipline='mining'
 let toolKey='mining'
 let lastSkill='hunts'
 function hudSkillKey(){
+  if(page==='hall'&&hallWing==='orders')return hallSkill
   if(page==='guild')return discipline
   if(page==='dungeons'||page==='hunts'&&data.actions[state.active]?.region&&state.running)return 'wayfinding'
   return {hunts:'adventuring',home:'wayfinding'}[lastSkill]||lastSkill

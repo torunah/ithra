@@ -3160,6 +3160,7 @@ function finderResults(s,d,query){
     if(!words.every(w=>text.includes(w)))return
     rows.push({name,detail,art,attr,priority:name.toLowerCase().startsWith(words[0])?0:1})
   }
+  add('Market charters','Highmere','shop','data-page="hall" data-wing="charters"')
   add('Profession pets · Companions','Highmere','pet-fishing','data-page="hall" data-wing="pets"')
   add('My home · Lantern Cottage','Highmere','ui-city','data-page="hall" data-wing="house"')
   for(const [page,name,art,stall] of destinations)add(name,stall?'Highmere':'Open page',art,'data-page="'+page+'"'+(stall?' data-stall="'+stall+'"':''))
@@ -3712,9 +3713,9 @@ ggbbbbdtwdbbbbbbbbbbgg
   t:'#a36745',g:'#458576',d:'#724246'
 })
 function buildingCost(s,d,p,plan){
-  return `<div class="supplies">${Object.entries(p.materials).map(([id,n])=>{
+  return `<div class="buildCosts">${Object.entries(p.materials).map(([id,n])=>{
     const issue=materialIssue(s,d,id,n),missing=n-s.items[id]
-    const body=`${icon(d.items[id].icon,26)}<span>${d.items[id].name} · ${s.items[id]} / ${n}
+    const body=`${icon(d.items[id].icon,26)}<span><b>${d.items[id].name} · ${s.items[id]} / ${n}</b>
       <small>${missing>0&&plan?'Plan '+missing:issue||'Ready'}</small></span>`
     return plan&&missing>0?`<button data-plan-batch="${id}" data-amount="${missing}">${body}</button>`:`<div>${body}</div>`
   }).join('')}</div>`
@@ -3723,14 +3724,14 @@ function cottageView(s,d){
   const built=s.town.built,ids=Object.keys(d.hall.buildings)
   return `<div class="guildHero"><svg width="104" height="90" ${cottageArt}</svg>
     <div><small>Millstream Lane · Highmere</small><h2>Lantern Cottage</h2>
-    ${built.length} / ${ids.length} built · ${coins(s.copper,false,true)}</div></div>
-    <p>Buy the cottage first, then improve each workshop in any order. Both stages stack with mastery, including offline. Select missing supplies to plan a batch.</p>
+    ${built.length} / ${ids.length} built · ${coins(s.copper,false)}</div></div>
+    <p>${built.length?'Choose a workshop to improve.':'Build the cottage to unlock three workshops.'} Each stage adds 5% XP, including offline. Select missing supplies to plan a batch.</p>
     <div class="homePlans">${ids.map(id=>{
       const p=projectOffer(s,d,id),done=built.includes(id)
       return `<section class="frame guildBook"><div class="hallItem">${icon(p.icon,36)}
         <div><h2>${p.name}</h2><small>${p.detail}</small></div></div>
         ${done?'<strong>Built · Active</strong>':buildingCost(s,d,p,true)+
-          `<div class="between">${coins(p.price,false,true)}<button data-review="${id}" ${p.issue?'disabled':''}>${p.issue||'Review'}</button></div>`}
+          `<div class="between">${coins(p.price,false)}<button data-review="${id}" ${p.issue?'disabled':''}>${p.issue||'Review'}</button></div>`}
       </section>`
     }).join('')}</div>`
 }
@@ -3748,10 +3749,10 @@ function contractRow(s,d,id){
   return `<article class="hallRow">
     <div class="hallItem">${icon(item.icon,40)}<div><small>${tier} · Lv. ${d.actions[id].level}</small>
     <b>${amount} × ${item.name}</b><small>${fmt(have,false)} in bag</small></div></div>
-    <div><strong>+${rep} rep</strong> ${coins(pay,false,true)}</div>
+    <div class="hallPayout"><strong>+${rep} rep</strong> ${coins(pay,false)}</div>
     <div class="hallOps"><button data-resource="${id}">Source</button>
     ${have<amount?`<button data-plan-batch="${id}" data-amount="${amount-have}">Plan ${amount-have}</button>`:''}
-    <button class="primary" data-deliver="${id}" data-serial="${serial}" ${issue?'disabled':''}>${issue||'Deliver'}</button></div></article>`
+    <button class="primary" aria-label="Deliver ${amount} × ${item.name}${issue?' · '+issue:''}" data-deliver="${id}" data-serial="${serial}" ${issue?'disabled':''}>${issue.startsWith('Need ')?'Deliver':issue||'Deliver'}</button></div></article>`
 }
 function contractBook(s,d,key){
   const [name,...ids]=d.hall.guilds[key]
@@ -3775,18 +3776,18 @@ function drawHall(s,d,key,wing){
 
 function marketCharters(s,d){
   return `<section class="frame guildBook"><div class="guildHero">${icon('shop',48)}
-    <div><small>Permanent purchases · ${s.town.charters.length} / 3</small><h2>Highmere Exchange</h2>Balance ${coins(s.copper,false,true)}</div></div>
+    <div><small>Permanent purchases · ${s.town.charters.length} / 3</small><h2>Highmere Exchange</h2>Balance ${coins(s.copper,false)}</div></div>
     ${Object.keys(d.hall.charters).map(id=>{
       const p=projectOffer(s,d,id)
       return `<article class="hallRow"><div class="hallItem">${icon(p.icon,40)}<div><b>${p.name} · ${p.bonus}%</b><small>${p.detail}</small></div></div>
-        ${coins(p.price,false,true)}<button data-review="${id}" ${p.issue?'disabled':''}>${p.issue||'Review'}</button></article>`
+        <div class="charterPrice">${coins(p.price,false)}<button data-review="${id}" ${p.issue?'disabled':''}>${p.issue||'Review'}</button></div></article>`
     }).join('')}
     <button class="wide" data-page="city" data-stall="goods">Trading Post</button></section>`
 }
 function reviewProject(s,d,id){
   const p=projectOffer(s,d,id)
   if(!p||p.issue)return
-  modal(p.name,`<p>${p.bonus?p.bonus+'% · ':''}${p.detail}</p>${p.materials?buildingCost(s,d,p,false):''}<p>Permanent purchase · ${coins(p.price,false,true)}</p>
+  modal(p.name,`<p>${p.bonus?p.bonus+'% · ':''}${p.detail}</p>${p.materials?buildingCost(s,d,p,false):''}<p>Permanent purchase · ${coins(p.price,false)}</p>
     <p>Remaining balance ${coins(s.copper-p.price,false,true)}</p>
     <div class="buttons"><button data-close>Cancel</button><button class="primary" data-purchase-project="${id}">Confirm purchase</button></div>`)
 }
@@ -3796,14 +3797,14 @@ function petGallery(s,d){
   const {habitats,encounter,befriend,baseCoin,perLevel}=d.wildlife
   return `<section class="frame guildBook"><div class="guildHero">${icon('pet-'+(follower||'wayfinding'),70)}
     <div><small>${pets.length} / ${Object.keys(habitats).length} companions · ${follower?habitats[follower].name+' following':'Travelling alone'}</small>
-    <h2>Highmere field journal</h2>Choose a friend to appear on your profession pages.</div></div>
+    <h2>Highmere field journal</h2>Choose a companion to join you on profession pages.</div></div>
     <p>Each completed gathering action has a 1 in ${encounter} chance of an encounter, including offline.
     Each encounter pays ${baseCoin} copper plus ${perLevel} per activity level, with a 1 in ${befriend} chance to befriend the animal
     (1 in ${fmt(encounter*befriend,false)} per action). Companions are cosmetic. You keep earning coin after they join.</p>
     ${Object.entries(habitats).map(([key,p])=>{
       const owned=pets.includes(key),active=follower===key,regional=key==='wayfinding'
       return `<article class="hallRow"><div class="hallItem">${icon('pet-'+key,68)}
-        <div><small>${regional?'Regional gathering':d.skills[key].name} · ${visits[key]||0} encounters</small>
+        <div><small>${regional?'Regional gathering':d.skills[key].name} · ${visits[key]||0} encounter${visits[key]===1?'':'s'}</small>
         <b>${p.name} · ${p.species}</b><small>${visits[key]?p.story:p.event}</small></div></div>
         <div class="hallOps"><button ${regional?'data-area-key="vale" data-gather-site="yes"':'data-page="'+key+'"'}>${regional?'World Zones':'Gather'}</button>
         <button data-follow-pet="${active?'none':key}" aria-pressed="${active}" ${owned?'':'disabled'}>${active?'Rest':owned?'Follow':'Undiscovered'}</button></div></article>`
@@ -5715,6 +5716,7 @@ let discipline='mining'
 let toolKey='mining'
 let lastSkill='hunts'
 function hudSkillKey(){
+  if(page==='hall'&&hallWing==='orders')return hallSkill
   if(page==='guild')return discipline
   if(page==='dungeons'||page==='hunts'&&data.actions[state.active]?.region&&state.running)return 'wayfinding'
   return {hunts:'adventuring',home:'wayfinding'}[lastSkill]||lastSkill

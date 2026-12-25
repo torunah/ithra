@@ -315,7 +315,11 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
 }
 
 /* Profession mastery */
-#guild{max-width:1180px;margin:auto}
+/* Center in the playable area, excluding the fixed navigation rail. */
+#hall,#guild,#workshop{
+  margin-inline-start:max(var(--rail),calc((100% + var(--rail) - 1220px)/2));
+  max-width:1220px;padding:14px clamp(10px,1.6vw,20px) 28px;
+}
 .guildTabs,.guildHero,.guildTabs button{display:flex;align-items:center;gap:8px}
 .guildTabs{flex-wrap:wrap;margin:10px 0 14px}
 .guildTabs button{flex:auto;justify-content:center;padding:9px;font-size:14px}
@@ -346,12 +350,12 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
  .starStrip{letter-spacing:0;font-size:13px}
 }
 
-#hall{max-width:1180px;margin:auto}
+
 #hall .guildTabs [aria-pressed=true]{color:var(--teal);border-color:var(--teal)!important;box-shadow:inset 0 -3px var(--teal)!important}
 .hallRow{border-top:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 0}
 .hallItem,.hallOps{display:flex;align-items:center;gap:8px}
-.hallItem{flex:1 1 173px}
-.hallOps{flex-wrap:wrap;gap:5px}
+.hallRow>.hallItem{flex:1 1 215px}
+.hallOps{flex-wrap:wrap;gap:6px}
 .hallOps button{padding:9px;font-size:14px}
 .hallRow strong{color:var(--teal)}
 #hall .guildBook,#hall .guildRanks{min-width:0}
@@ -359,7 +363,7 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
  #hall .guildTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
  #hall .guildTabs button{flex-direction:column;font-size:12px;padding:7px 1px}
  #hall .guildLayout{grid-template-columns:minmax(0,1fr)}
- #hall .guildBook{grid-row:1}
+ #hall .guildLayout>.guildBook{grid-row:1}
  #hall .hallOps{width:100%}
  #hall .hallOps button{flex:auto}
 }
@@ -367,9 +371,50 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
 .homePlans .guildBook{display:flex;flex-direction:column;gap:12px}
 .homePlans .between{margin-top:auto;flex-wrap:wrap;gap:6px}
 .homePlans strong{color:var(--teal)}
-.supplies{display:grid;gap:6px}
-.supplies>*{display:flex;align-items:center;text-align:left;gap:8px;padding:7px;font-size:14px}
-.supplies small{display:block;color:var(--dim)}
+.buildCosts{display:grid;gap:6px}
+.buildCosts>*{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:8px;padding:7px;font-size:14px}
+.buildCosts span{flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.buildCosts small{white-space:nowrap}
+#hall .buildCosts button small{color:var(--teal);font-weight:700}
+#hall .homePlans .hallItem{min-height:60px}
+#hall .guildBook small,#hall>p,#hall .guildBook p{display:block;color:var(--dim);font-size:14px;line-height:1.45}
+#hall p{margin:12px 0}
+#hall .guildHero small{color:#abe5da}
+#hall .guildHero .coins,#hall .hallRow .coins{display:inline-flex;flex-wrap:wrap;align-items:center}
+#hall .guildHero{gap:16px;padding:14px 18px}
+#hall .guildHero h2{margin:2px 0 4px;color:var(--sun)}
+#hall .guildHero>div{min-width:0}
+#hall .guildHero .coins{vertical-align:middle}
+#hall .hallItem>span,#hall .hallItem>img{flex-shrink:0}
+#hall .hallRow .hallPayout{display:grid;gap:4px;justify-items:end}
+#hall .hallRow .hallPayout strong{font-size:14px}
+#hall .guildTabs:not(.hallWings){display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+#hall .guildTabs:not(.hallWings) button{flex-direction:column;gap:4px;font-size:13px}
+#hall .hallWings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#hall .hallWings button{min-width:0}
+#hall .charterPrice{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#hall .charterPrice button{min-width:150px}
+@media(max-width:1220px){
+ #hall .guildTabs:not(.hallWings){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #hall .guildTabs:not(.hallWings) button{flex-direction:row;gap:8px}
+}
+@media(max-width:680px){
+ #hall .charterPrice{width:100%}
+ #hall .guildTabs:not(.hallWings) button{flex-direction:column;gap:4px;font-size:12px}
+}
+#hall .guildTabs:not(.hallWings) button{padding:8px 2px;min-width:0}
+@media(min-width:901px) and (max-width:1210px){
+ #hall .guildLayout{grid-template-columns:245px minmax(0,1fr)}
+ #hall .guildRanks{padding:10px}
+ #hall .guildHero{padding:10px;gap:8px}
+}
+@media(max-width:680px){
+ #hall .guildTabs:not(.hallWings) button{padding:6px 1px;overflow-wrap:anywhere}
+ #hall .hallRow>.hallItem{flex-basis:160px}
+ #hall .guildHero{padding:12px;gap:10px}
+ #hall .guildHero>div{flex:1 1 155px}
+}
+.buildCosts small{display:block;color:var(--dim)}
 #hall .hallItem>svg,#hall .guildHero>svg{flex-shrink:0}
 #hall .hallItem>div{min-width:0;overflow-wrap:anywhere}
 #hall .hallRow .coins{white-space:nowrap}

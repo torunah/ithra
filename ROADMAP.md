@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 56.1 • Highmere interface fixes
+
+Guild Hall, mastery and tools clear the sidebar. Workshop projects stack on small screens. Order selection changes the XP header and Quick Find now includes charters. No save or balance changes.
+
 ## Update 56 • Rare Gathering Encounters & Profession Pets
 
 Five habitats add an encounter every 512 completions on average and a 1 in 16 friendship chance per encounter. Save v34 tracks a dedicated random stream and a cosmetic follower. Encounters run during live, queued and offline work.

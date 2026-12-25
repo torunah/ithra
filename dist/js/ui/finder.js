@@ -23,6 +23,7 @@ export function finderResults(s,d,query){
     if(!words.every(w=>text.includes(w)))return
     rows.push({name,detail,art,attr,priority:name.toLowerCase().startsWith(words[0])?0:1})
   }
+  add('Market charters','Highmere','shop','data-page="hall" data-wing="charters"')
   add('Profession pets · Companions','Highmere','pet-fishing','data-page="hall" data-wing="pets"')
   add('My home · Lantern Cottage','Highmere','ui-city','data-page="hall" data-wing="house"')
   for(const [page,name,art,stall] of destinations)add(name,stall?'Highmere':'Open page',art,'data-page="'+page+'"'+(stall?' data-stall="'+stall+'"':''))
