@@ -30,8 +30,8 @@ function contractBook(s,d,key){
 }
 export function drawHall(s,d,key,wing){
   el('hall').innerHTML=`<div class="skillHead"><h1>Highmere · Guild Hall</h1></div>
-    <div class="guildTabs">${Object.entries({orders:'Crafting orders',charters:'Charters',house:'My home'}).map(([id,name])=>`<button data-page="hall" data-wing="${id}" aria-pressed="${wing===id}">${name}</button>`).join('')}</div>
-    ${wing==='house'?cottageView(s,d):wing==='charters'?marketCharters(s,d):contractBook(s,d,key)}`
+    <div class="guildTabs hallWings">${Object.entries({orders:'Crafting orders',charters:'Charters',house:'My home',pets:'Companions'}).map(([id,name])=>`<button data-page="hall" data-wing="${id}" aria-pressed="${wing===id}">${name}</button>`).join('')}</div>
+    ${wing==='pets'?petGallery(s,d):wing==='house'?cottageView(s,d):wing==='charters'?marketCharters(s,d):contractBook(s,d,key)}`
 }
 
 function marketCharters(s,d){
@@ -50,4 +50,24 @@ export function reviewProject(s,d,id){
   modal(p.name,`<p>${p.bonus?p.bonus+'% · ':''}${p.detail}</p>${p.materials?buildingCost(s,d,p,false):''}<p>Permanent purchase · ${coins(p.price,false,true)}</p>
     <p>Remaining balance ${coins(s.copper-p.price,false,true)}</p>
     <div class="buttons"><button data-close>Cancel</button><button class="primary" data-purchase-project="${id}">Confirm purchase</button></div>`)
+}
+
+function petGallery(s,d){
+  const {pets,visits,follower}=s.town
+  const {habitats,encounter,befriend,baseCoin,perLevel}=d.wildlife
+  return `<section class="frame guildBook"><div class="guildHero">${icon('pet-'+(follower||'wayfinding'),70)}
+    <div><small>${pets.length} / ${Object.keys(habitats).length} companions · ${follower?habitats[follower].name+' following':'Travelling alone'}</small>
+    <h2>Highmere field journal</h2>Choose a friend to appear on your profession pages.</div></div>
+    <p>Each completed gathering action has a 1 in ${encounter} chance of an encounter, including offline.
+    Each encounter pays ${baseCoin} copper plus ${perLevel} per activity level, with a 1 in ${befriend} chance to befriend the animal
+    (1 in ${fmt(encounter*befriend,false)} per action). Companions are cosmetic. You keep earning coin after they join.</p>
+    ${Object.entries(habitats).map(([key,p])=>{
+      const owned=pets.includes(key),active=follower===key,regional=key==='wayfinding'
+      return `<article class="hallRow"><div class="hallItem">${icon('pet-'+key,68)}
+        <div><small>${regional?'Regional gathering':d.skills[key].name} · ${visits[key]||0} encounters</small>
+        <b>${p.name} · ${p.species}</b><small>${visits[key]?p.story:p.event}</small></div></div>
+        <div class="hallOps"><button ${regional?'data-area-key="vale" data-gather-site="yes"':'data-page="'+key+'"'}>${regional?'World Zones':'Gather'}</button>
+        <button data-follow-pet="${active?'none':key}" aria-pressed="${active}" ${owned?'':'disabled'}>${active?'Rest':owned?'Follow':'Undiscovered'}</button></div></article>`
+    }).join('')}
+    <button class="wide" data-folio="pets">Collections · Companions</button></section>`
 }

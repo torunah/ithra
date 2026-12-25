@@ -370,3 +370,13 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
 .supplies{display:grid;gap:6px}
 .supplies>*{display:flex;align-items:center;text-align:left;gap:8px;padding:7px;font-size:14px}
 .supplies small{display:block;color:var(--dim)}
+#hall .hallItem>svg,#hall .guildHero>svg{flex-shrink:0}
+#hall .hallItem>div{min-width:0;overflow-wrap:anywhere}
+#hall .hallRow .coins{white-space:nowrap}
+#hall .hallOps [aria-pressed=true]{color:var(--teal)}
+@media(max-width:680px){
+ #hall .hallWings{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #hall .guildTabs button,#hall .hallOps button{min-height:42px}
+ #hall .guildHero>svg{max-width:64px}
+ #hall .guildHero{flex-wrap:wrap}
+}

@@ -7,8 +7,9 @@ import { newHunt,encounterSize } from '../systems/combat.js'
 import { workPeriod,missingClear,gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
 
 export const SAVE_KEY='ithra.wayfinding'
-export const VERSION=33
-const newTown=()=>({built:[],charters:[],rep:{},deliveries:{}})
+export const VERSION=34
+const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
+const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
   return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
@@ -24,7 +25,7 @@ function startingItems(data){
   return items
 }
 export function fresh(data,now=Date.now()) {
-  return {version:VERSION,town:newTown(),tools:{},trials:{},flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
+  return {version:VERSION,town:newTown(now),tools:{},trials:{},flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
     xp:emptyTable(data.skills),items:startingItems(data),equipped:emptySlots(data),counts:emptyTable(data.actions),copper:0,
     options:{theme:'midnight',compact:true,autosave:balance.autosave,cap:balance.defaultCap,
       virtual:false,confirmSell:true}}
@@ -128,7 +129,8 @@ const migrations={
   29: (old,d)=>({...old,version:30,xp:{...Object.fromEntries(Object.keys(d.skills).map(k=>[k,0])),...old.xp}}),
   30: old=>({...old,version:31,town:newTown()}),
   31: old=>({...old,version:32,town:{...old.town,charters:[]}}),
-  32: old=>({...old,version:33,town:{...old.town,built:[]}})
+  32: old=>({...old,version:33,town:{...old.town,built:[]}}),
+  33: old=>({...old,version:34,town:{...old.town,...wildlifeBook(old.savedAt)}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -163,6 +165,20 @@ export function restore(raw,data) {
     guard(!requires||clean.town.built.includes(requires))
     clean.town.built.push(id)
   }
+  const {visits,pets,follower,wildSeed}=v.town
+  clean.town.wildSeed=number(wildSeed,4294967295)
+  guard(visits&&typeof visits==='object'&&!Array.isArray(visits))
+  for(const [key,n] of Object.entries(visits)){
+    guard(Object.hasOwn(data.wildlife.habitats,key))
+    clean.town.visits[key]=number(n)
+  }
+  guard(Array.isArray(pets)&&new Set(pets).size===pets.length)
+  for(const key of pets){
+    guard(typeof key==='string'&&Object.hasOwn(data.wildlife.habitats,key)&&clean.town.visits[key]>0)
+    clean.town.pets.push(key)
+  }
+  guard(follower===null||pets.includes(follower))
+  clean.town.follower=follower
   guard(v.active===null || (typeof v.active==='string' && Object.hasOwn(data.actions,v.active)))
   guard(typeof v.running==='boolean' && (!v.running || v.active!==null))
   guard(v.size===1||v.size===3)

@@ -13,13 +13,13 @@ const cottageArt=compileTile(`................s....
 ..rwgggggggggrrrprrrr
 .rrrrrrrrrrrrrppppppp
 ..bwbwwwwwbwbddwddwb.
-..bwbwbbbw bwbfffffwb.
+..bwbwbbbwwbwbfffffwb.
 ..bwbwdtdwbwbdfdfdwb.
 .gbwbwdtdwbwbfffffwb.
 ggbwbwdtfwbwbdwdwdwb.
-ggbbbbdt dbbbbbbbbbbgg
+ggbbbbdtwdbbbbbbbbbbgg
 .ggssstttssssssssgggg
-...ggtttttgggggggg...`.replaceAll(' ','w'),{
+...ggtttttgggggggg...`,{
   s:'#96abae',b:'#59363e',r:'#bd5135',p:'#843445',w:'#f4cc84',f:'#ffed85',
   t:'#a36745',g:'#458576',d:'#724246'
 })

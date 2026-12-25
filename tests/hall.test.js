@@ -173,3 +173,103 @@ test('workshop preview matches live and offline XP across mastery thresholds',()
   s.savedAt=1500000
   assert.deepEqual(s,offline)
 })
+
+import { fieldRecords } from '../dist/js/systems/collections.js'
+import { petSprite } from '../dist/js/ui/petArt.js'
+import { wildlifeReward } from '../dist/js/core/formulas.js'
+
+test('v33 has no retroactive pets, bad visits and unearned followers are rejected',()=>{
+  const prior=fresh(d,500)
+  prior.version=33
+  for(const key of ['wildSeed','visits','pets','follower'])delete prior.town[key]
+  prior.counts.minnow=50000
+  const s=load(prior)
+  assert.deepEqual(s.town,fresh(d,500).town)
+  for(const patch of [{wildSeed:2**32},{follower:'mining'},{pets:['mining']},{visits:{mining:-2}},{visits:{bad:1}}]){
+    assert.throws(()=>load({...s,town:{...s.town,...patch}}))
+  }
+})
+test('all habitats give a unique pet, repeat encounters still pay and full bags are safe',()=>{
+  const s=fresh(d,0)
+  s.bagBase=24
+  for(const id of Object.keys(d.items).filter(k=>!d.items[k].starter&&!d.items[k].recipe).slice(0,30))s.items[id]=1
+  const g=game(s),sprites=new Set()
+  for(const id of ['copperOre','minnow','herb_vale0','log_ash','gather_vale']){
+    const a=d.actions[id],k=a.skill
+    g.choose(id)
+    for(const first of [true,false]){
+      s.town.wildSeed=7132 // next draw 394635, below both thresholds
+      const coins=s.copper
+      const {wildlife:w}=g.advance(workPeriod(a,s,d))
+      assert.equal(w.joined,first)
+      assert.equal(w.key,k)
+      assert.equal(s.copper,coins+30)
+      assert.equal(s.running,true)
+    }
+    sprites.add(petSprite(k,48))
+    assert.equal(s.town.visits[k],2)
+  }
+  assert.equal(sprites.size,5)
+  assert.equal(s.town.pets.length,5)
+  s.town.follower='woodcutting'
+  assert.deepEqual(load(s).town,s.town)
+  assert.equal(fieldRecords(s,d).pets.filter(x=>x.done).length,5)
+})
+test('queued gathering, reload and offline reports match live 100ms steps, including seeds',()=>{
+  const s=fresh(d,0)
+  s.town.wildSeed=7132
+  s.queue=['copperOre','minnow','herb_vale0','log_ash','gather_vale'].map(id=>({id,left:700}))
+  const g=game(s)
+  assert.ok(g.runQueue())
+  const bulk=load(s)
+  for(let n=0;n<100;n++)g.advance(100)
+  const continued=load(s),live=game(continued)
+  for(let n=100;n<120000;n++)live.advance(100)
+  continued.savedAt=12000000
+  const report=catchUp(bulk,12000000,game(bulk).advance)
+  assert.equal(report.remaining,0)
+  assert.equal(report.log[0].wildlife.joined,true)
+  assert.equal(report.log.reduce((n,r)=>n+(r.wildlife?.copper||0),0),bulk.copper)
+  assert.deepEqual(continued,bulk)
+  assert.deepEqual(load(bulk),bulk)
+})
+test('other work consumes no encounter rolls and encounter draws leave regular RNG alone',()=>{
+  const s=fresh(d,1),before=structuredClone(s)
+  for(const id of ['scout','copperBar','meal_crisp'])assert.equal(wildlifeReward(s,d,d.actions[id],2000),null)
+  assert.deepEqual(s,before)
+  wildlifeReward(s,d,d.actions.minnow,20000)
+  assert.deepEqual({...s,town:before.town},before)
+})
+
+test('all guild plans can actually run from starter bags at the required levels',()=>{
+  for(const [, ...ids] of Object.values(d.hall.guilds))for(const id of ids){
+    const s=fresh(d,42),g=game(s)
+    const {amount}=guildOrder(s,d,id)
+    s.queue=planBatch(s,d,id,amount).steps
+    for(const step of s.queue){
+      const a=d.actions[step.id]
+      s.xp[a.skill]=Math.max(s.xp[a.skill],curve[a.level])
+    }
+    assert.ok(g.runQueue(),id)
+    const report=catchUp(s,43200000,g.advance)
+    assert.equal(report.remaining,0,id)
+    assert.ok(deliverOrder(s,d,id,0),id)
+    assert.deepEqual(load(s).town,s.town)
+  }
+})
+test('pet thresholds, wallet cap, and stale workshop quotes',()=>{
+  const s=fresh(d,1)
+  s.copper=balance.xpLimit-2
+  s.town.wildSeed=7132
+  const g=game(s)
+  g.choose('copperOre')
+  assert.equal(g.advance(2400).wildlife.copper,2)
+  assert.equal(load(s).copper,balance.xpLimit)
+  s.items.board_ash=20
+  s.items.copperBar=12
+  assert.equal(projectOffer(s,d,'house').issue,'')
+  s.queue=[{id:'bow_ash',left:1}]
+  const before=structuredClone(s)
+  assert.equal(purchaseProject(s,d,'house'),false)
+  assert.deepEqual(s,before)
+})

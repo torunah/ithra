@@ -1257,3 +1257,33 @@ for(const width of [375,1440])test('view charters and cottage plans at '+width,(
   click({page:'city',stall:'goods'})
   assert.match(element('city').innerHTML,/Market charters/)
 })
+
+for(const width of [375,1440])test('companions, building confirmation and report at '+width,()=>{
+  const {mock,element,click,run,read,handlers}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  const seed=fresh(mock.IthraData,mock.Date.now())
+  seed.town.wildSeed=7132
+  seed.copper=10000
+  seed.items.board_ash=20
+  seed.items.copperBar=12
+  mock.localStorage.setItem(SAVE_KEY,JSON.stringify(seed))
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'hall',wing:'house'})
+  click({review:'house'})
+  assert.match(element('dialog').innerHTML,/Confirm purchase/)
+  click({purchaseProject:'house'})
+  assert.deepEqual(read().town.built,['house'])
+  click({page:'mining'})
+  click({route:'copperOre'})
+  handlers.pagehide();run(6000);handlers.pageshow()
+  assert.match(element('dialog').innerHTML,/Chime joined you/)
+  click({page:'hall',wing:'pets'})
+  assert.match(element('hall').innerHTML,/1 in 512/)
+  click({followPet:'mining'})
+  assert.equal(read().town.follower,'mining')
+  click({folio:'pets'})
+  assert.match(element('dialog').innerHTML,/Amber bat/)
+  click({page:'mining'})
+  assert.match(element('mining').innerHTML,/Chime/)
+  assert.equal(read().running,true)
+})

@@ -56,3 +56,14 @@ globalThis.IthraData.hall.buildings={
   stove:{name:'Kitchen garden',icon:'ui-cooking',requires:'house',price:20000,materials:{board_juniper:12,herb_reach0:24,meal_perchPan:8},skills:['cooking','alchemy'],xp:5},
   kiln:{name:'Copper still',icon:'ui-alchemy',requires:'stove',price:85000,materials:{copperBar:48,flask_passFury:12,meal_pikeChowder:12},skills:['cooking','alchemy'],xp:5}
 }
+
+globalThis.IthraData.wildlife={
+  encounter:512,befriend:16,baseCoin:25,perLevel:5,
+  habitats:{
+    mining:{event:'A singing geode',name:'Chime',species:'Amber bat',story:'A pair of amber ears twitches inside the hollow stone.'},
+    fishing:{event:'Ripples at the weir',name:'Pip',species:'Glass newt',story:'A tiny newt swims upstream to nose a lost coin purse onto the bank.'},
+    herbalism:{event:'A moving thicket',name:'Sorrel',species:'Sprout hare',story:'Two long leaves stand upright. A moment later, the whole bush hops away.'},
+    woodcutting:{event:'Knock at the hollow',name:'Burr',species:'Pine owl',story:'An owl knocks back from a knothole, matching every stroke of the axe.'},
+    wayfinding:{event:'The old survey trail',name:'Cinder',species:'Wayfox',story:'White-tipped ears mark the path to a buried surveyor’s cache.'}
+  }
+}

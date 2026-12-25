@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 56 • Rare Gathering Encounters & Profession Pets
+
+Five habitats add an encounter every 512 completions on average and a 1 in 16 friendship chance per encounter. Save v34 tracks a dedicated random stream and a cosmetic follower. Encounters run during live, queued and offline work.
+
 ## Update 55 • Player Housing & Workshop Upgrades
 
 Save v33 adds Lantern Cottage. The deed costs 1 gold plus materials for eight slots. Each workshop costs 2 then 8.5 gold plus materials. Its two +5% XP stages stack additively with mastery before rounding.

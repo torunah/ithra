@@ -40,7 +40,9 @@ test('v29 saves retain active work and initialize timber progress',()=>{
     delete old.items[k]
     delete old.counts[k]
   }
-  assert.deepEqual(load(old),s)
+  // The encounter stream starts on migration. Old actions do not roll retroactively.
+  delete old.town
+  assert.deepEqual(load(old),{...s,town:fresh(d,old.savedAt).town})
   assert.throws(()=>load({...s,xp:{...s.xp,woodcutting:curve[60]+1}}))
 })
 

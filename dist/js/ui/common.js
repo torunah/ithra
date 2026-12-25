@@ -1,3 +1,4 @@
+import { petSprite } from './petArt.js'
 import { timberSprite } from './timberArt.js'
 import { gearIcon,armoryGlyph } from './gearIcons.js'
 import { splitCoins } from '../core/formulas.js'
@@ -27,6 +28,7 @@ import { fishSprite } from './fishSprite.js'
 import { dishSprite } from './dishes.js'
 const emblems = ['adventuring','world','dungeons','wayfinding','mining','fishing','cooking','smithing','inventory','equipment','city','quest','trophy','book','gem','settings']
 export function icon(name,size=20) {
+  if(name?.startsWith('pet-'))return petSprite(name.slice(4),size)
   if(name?.startsWith('wood-'))return timberSprite(name.slice(5),size)
   if(name==='ui-woodcutting'||name==='ui-carpentry')return icon(globalThis.IthraData.skills[name.slice(3)].icon,size)
   if(name==='ui-herbalism'||name==='ui-alchemy')return icon(globalThis.IthraData.skills[name.slice(3)].icon,size)

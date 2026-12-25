@@ -272,6 +272,96 @@ function fishSprite(id,size){
 }
 
 
+// ui/petArt.js
+
+
+// Small silhouettes on a transparent grid. compileTile adds the outline once.
+const petTiles={
+mining:`......b.....b......
+.....bob...bob.....
+.b...bypbbbbpyb...b.
+.bb..bybbbbbbyb..bb.
+.boobbbbbbbbbbbboob.
+.byoobbwkbbkwbbooyb.
+byyopbbkkppkkbbpoyyb
+byoppbbbwkkwbbbppoyb
+boppppbbwbbwbbppppob
+bp..ppgbddddbgpp..pb
+b....p.bgyygb.p....b
+.......bgyygb.......
+........boob........
+........o..o........`,
+fishing:`...p........p.....
+p..pp......pp..p..
+.pp.rrttttrr.pp...
+..rrtaaaaaarrr....
+ppptawaaaawatppp..
+..rtakkaaakkat....
+prrtaakaaakatrrp..
+..papwwkkwwpap..t.
+....twttttwt...ta.
+.....taaaat...taat
+...ptawwwwatttaat.
+..pp.twaaawaaatt..
+.....ttttttttt....
+....pp....pp......`,
+herbalism:`...........g...gg.
+...gg.....glg.glg.
+..glg.....glgglg..
+..glg......gggg...
+...glg...g.g......
+...glg..glg.......
+...gfg..gfg.......
+...gffggffg.......
+..gffwwwwffg......
+.gffwkwwkwffg.....
+.gfwwkwwkwwfg..ww.
+.gwwppkkppwwg.www.
+..ggwwwwwwggggww..
+..gllgllgllgfg....
+...ggwwwwggfg.....
+...wwg..gwwg......`,
+woodcutting:`..d..........d..
+..bdd......ddb..
+..bodddbbdddob..
+..byyoddddoyyb..
+..dowwwddwwwod..
+.bowykwwwwkywob.
+.bowkkwyywkkwob.
+.bowwwyooywwwob.
+.bdooyyyyyyoodb.
+.bbdofwffwfodbb.
+.dbddffffffddbd.
+..dbdfwoffwdbd..
+...ddffffffdd...
+.....oo..oo.....`,
+wayfinding:`.o........o.......
+.oy......yo.......
+.oyyooooyyo.......
+.owoooooowo.......
+.owoyyyyowo...www.
+.oyyoyyoyyo..wwww.
+oywkoyyokwyo.wwfo.
+.wwkwwwwkww..ffoo.
+..wwwwkwww..ffooo.
+...oowwwooo.oooo..
+...orrrroooooop...
+...oygywoooopp....
+...owwwoooooo.....
+...pwp..pwp.......
+...ww...ww........`
+}
+const petPaths=new Map()
+function petSprite(id,size){
+  if(!Object.hasOwn(petTiles,id))return ''
+  if(!petPaths.has(id))petPaths.set(id,compileTile(petTiles[id],{
+    b:'#554272',o:'#ef753e',y:'#ffbe4a',w:'#fff4d5',p:'#fa88a0',r:'#bd4059',
+    d:'#452b3c',a:'#72ecde',t:'#3180a5',g:'#458762',l:'#a8d85a',f:'#dbac70',v:'#fff'
+  }))
+  return '<svg width="'+size+'" height="'+size+'" '+petPaths.get(id)+'</svg>'
+}
+
+
 // ui/timberArt.js
 
 
@@ -1052,6 +1142,31 @@ function charterBonus(s,d,key){
   return s?.town?.charters?.includes(key)?d.hall.charters[key].bonus:0
 }
 
+// One independent draw per completion. Nested thresholds share that draw,
+// so adoption, pet selection and batch size never affect future rolls.
+function wildlifeReward(s,d,a,count){
+  const key=a.region?'wayfinding':a.skill
+  const w=d.wildlife
+  if(!w.habitats[key]||(key==='wayfinding'&&!a.region))return null
+  const limit=4294967296/w.encounter
+  const book=s.town
+  let hits=0,joined=false,seed=book.wildSeed
+  for(let i=0;i<count;i++){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0
+    if(seed>=limit)continue
+    hits++
+    if(seed<limit/w.befriend&&!book.pets.includes(key)){
+      book.pets.push(key)
+      joined=true
+    }
+  }
+  book.wildSeed=seed
+  if(!hits)return null
+  book.visits[key]=Math.min(balance.xpLimit,(book.visits[key]||0)+hits)
+  const copper=Math.min(balance.xpLimit-s.copper,hits*(w.baseCoin+w.perLevel*a.level))
+  return {key,hits,joined,copper}
+}
+
 
 // ui/dishes.js
 
@@ -1096,6 +1211,7 @@ function dishSprite(key,size){
 
 
 
+
 const el=id=>document.getElementById(id)
 const shapes={
   compass:'M12 3a9 9 0 1 1-.01 0M16 8l-2.8 5.2L8 16l2.8-5.2Z',
@@ -1121,6 +1237,7 @@ const shapes={
 
 const emblems = ['adventuring','world','dungeons','wayfinding','mining','fishing','cooking','smithing','inventory','equipment','city','quest','trophy','book','gem','settings']
 function icon(name,size=20) {
+  if(name?.startsWith('pet-'))return petSprite(name.slice(4),size)
   if(name?.startsWith('wood-'))return timberSprite(name.slice(5),size)
   if(name==='ui-woodcutting'||name==='ui-carpentry')return icon(globalThis.IthraData.skills[name.slice(3)].icon,size)
   if(name==='ui-herbalism'||name==='ui-alchemy')return icon(globalThis.IthraData.skills[name.slice(3)].icon,size)
@@ -1571,7 +1688,10 @@ function fieldRecords(s,d){
   const quests=Object.entries(d.quests).map(([id,q])=>({name:q.title,icon:q.icon,detail:(q.local?d.provinces[q.local].town+' · ':'')+q.objective,done:s.quests[id]==='done'}))
   const seals=Object.entries(d.zones).map(([id,z])=>({name:z.name,icon:'seal',detail:'Claim the region seal in World Zones',done:s.seals.includes(id)}))
   const secrets=Object.entries(d.provinces||{}).map(([id,p])=>({name:s.secrets.includes(id)?p.sites[p.answer]:d.zones[id].name,icon:'compass',detail:s.secrets.includes(id)?p.secret:'Earn Known standing in '+p.town+' to reveal a clue.',done:s.secrets.includes(id)}))
-  return {beasts,items,quests,seals,secrets}
+  const pets=Object.entries(d.wildlife.habitats).map(([key,p])=>({
+    name:p.name+' · '+p.species,icon:'pet-'+key,detail:(key==='wayfinding'?'Regional gathering':d.skills[key].name)+' · '+(s.town.visits[key]||0)+' encounters',done:s.town.pets.includes(key)
+  }))
+  return {beasts,items,quests,seals,secrets,pets}
 }
 
 
@@ -1866,8 +1986,9 @@ function recoverAtRest(h,ms,health){
 
 
 const SAVE_KEY='ithra.wayfinding'
-const VERSION=33
-const newTown=()=>({built:[],charters:[],rep:{},deliveries:{}})
+const VERSION=34
+const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
+const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
   return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
@@ -1883,7 +2004,7 @@ function startingItems(data){
   return items
 }
 function fresh(data,now=Date.now()) {
-  return {version:VERSION,town:newTown(),tools:{},trials:{},flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
+  return {version:VERSION,town:newTown(now),tools:{},trials:{},flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
     xp:emptyTable(data.skills),items:startingItems(data),equipped:emptySlots(data),counts:emptyTable(data.actions),copper:0,
     options:{theme:'midnight',compact:true,autosave:balance.autosave,cap:balance.defaultCap,
       virtual:false,confirmSell:true}}
@@ -1987,7 +2108,8 @@ const migrations={
   29: (old,d)=>({...old,version:30,xp:{...Object.fromEntries(Object.keys(d.skills).map(k=>[k,0])),...old.xp}}),
   30: old=>({...old,version:31,town:newTown()}),
   31: old=>({...old,version:32,town:{...old.town,charters:[]}}),
-  32: old=>({...old,version:33,town:{...old.town,built:[]}})
+  32: old=>({...old,version:33,town:{...old.town,built:[]}}),
+  33: old=>({...old,version:34,town:{...old.town,...wildlifeBook(old.savedAt)}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -2022,6 +2144,20 @@ function restore(raw,data) {
     guard(!requires||clean.town.built.includes(requires))
     clean.town.built.push(id)
   }
+  const {visits,pets,follower,wildSeed}=v.town
+  clean.town.wildSeed=number(wildSeed,4294967295)
+  guard(visits&&typeof visits==='object'&&!Array.isArray(visits))
+  for(const [key,n] of Object.entries(visits)){
+    guard(Object.hasOwn(data.wildlife.habitats,key))
+    clean.town.visits[key]=number(n)
+  }
+  guard(Array.isArray(pets)&&new Set(pets).size===pets.length)
+  for(const key of pets){
+    guard(typeof key==='string'&&Object.hasOwn(data.wildlife.habitats,key)&&clean.town.visits[key]>0)
+    clean.town.pets.push(key)
+  }
+  guard(follower===null||pets.includes(follower))
+  clean.town.follower=follower
   guard(v.active===null || (typeof v.active==='string' && Object.hasOwn(data.actions,v.active)))
   guard(typeof v.running==='boolean' && (!v.running || v.active!==null))
   guard(v.size===1||v.size===3)
@@ -2604,6 +2740,11 @@ function createGame(state,data,bus) {
     if(mastery?.extra)pay.items[action.outputs?.[0]||state.active]+=mastery.extra
     if(action.inputs)pay.consumed=paidCrafts(state,action,state.active,count)
     state.xp[key]+=pay.xp
+    const visit=wildlifeReward(state,data,action,count)
+    if(visit){
+      pay.wildlife=visit
+      pay.copper+=visit.copper
+    }
     state.copper+=pay.copper
     if(action.region)gatherRegion(state,data,action.region,count,pay)
     if(action.foe?.rare)state.tracks[action.zone]=0
@@ -3019,6 +3160,7 @@ function finderResults(s,d,query){
     if(!words.every(w=>text.includes(w)))return
     rows.push({name,detail,art,attr,priority:name.toLowerCase().startsWith(words[0])?0:1})
   }
+  add('Profession pets · Companions','Highmere','pet-fishing','data-page="hall" data-wing="pets"')
   add('My home · Lantern Cottage','Highmere','ui-city','data-page="hall" data-wing="house"')
   for(const [page,name,art,stall] of destinations)add(name,stall?'Highmere':'Open page',art,'data-page="'+page+'"'+(stall?' data-stall="'+stall+'"':''))
   for(const [key,skill] of Object.entries(d.skills)){
@@ -3049,8 +3191,17 @@ function professionHeading(s,d,skill){
   const target=next?.level||info.cap
   const gap=skillCurve(skill)[target]-s.xp[skill]
   return `<div class="workHeading"><h1>${icon(info.icon,32)}${info.name}</h1>${toolShortcut(s,d,skill)}${rankButton(s,d,skill)}
+   ${petShortcut(s,d,skill)}
    <button data-command="unlocks"><span>${next?'Next · '+(next.label||next.name):gap?'Next · Max level':'Max level reached'}</span>
    <small>Lv. ${target}${gap>0?' · '+fmt(gap,false)+' XP left':''}</small>${icon('right',14)}</button></div>`
+}
+
+function petShortcut(s,d,key){
+  const pet=s.town.follower,w=d.wildlife
+  if(!pet&&!w.habitats[key])return ''
+  const caption=w.habitats[key]?'Encounter · 1 / '+w.encounter:'Companion'
+  return `<button data-page="hall" data-wing="pets"><span>${pet?w.habitats[pet].name:'Companions'}</span>
+    <small>${caption}</small>${icon('pet-'+(pet||key),34)}</button>`
 }
 
 
@@ -3403,7 +3554,7 @@ function gearBook(s,d,sets=false){
 
 
 
-const folios={log:'Completion log',beasts:'Bestiary',items:'Items',quests:'Quests',seals:'Seals',secrets:'Discoveries'}
+const folios={log:'Completion log',beasts:'Bestiary',items:'Items',quests:'Quests',seals:'Seals',secrets:'Discoveries',pets:'Companions'}
 function recordBar(name,rows,key){
   const n=rows.filter(r=>r.done).length
   const tag=key?'button':'div'
@@ -3430,6 +3581,7 @@ function collectionBook(s,d,tab='log',missing=false,group='all',pageNo=0){
     const rows=lists[tab]
     content=recordBar(folios[tab],rows)+'<div class="folioTabs">'+link('All',tab,!missing,false,group)+link('Missing',tab,missing,true,group)+'</div>'
     const category=r=>r.item?.slot?'gear':r.item?.heal?'food':'goods'
+    if(tab==='pets')content+='<button class="wide" data-page="hall" data-wing="pets">View odds &amp; choose companion</button>'
     if(tab==='items')content+='<div class="folioTabs">'+Object.entries({all:'Everything',gear:'Equipment',food:'Food',goods:'Other'}).map(([key,title])=>link(title,tab,key===group,missing,key)).join('')+'</div>'
     const filtered=rows.filter(r=>(!missing||!r.done)&&(group==='all'||category(r)===group))
     if(!filtered.length)content+='<p>Nothing missing here.</p>'
@@ -3549,13 +3701,13 @@ const cottageArt=compileTile(`................s....
 ..rwgggggggggrrrprrrr
 .rrrrrrrrrrrrrppppppp
 ..bwbwwwwwbwbddwddwb.
-..bwbwbbbw bwbfffffwb.
+..bwbwbbbwwbwbfffffwb.
 ..bwbwdtdwbwbdfdfdwb.
 .gbwbwdtdwbwbfffffwb.
 ggbwbwdtfwbwbdwdwdwb.
-ggbbbbdt dbbbbbbbbbbgg
+ggbbbbdtwdbbbbbbbbbbgg
 .ggssstttssssssssgggg
-...ggtttttgggggggg...`.replaceAll(' ','w'),{
+...ggtttttgggggggg...`,{
   s:'#96abae',b:'#59363e',r:'#bd5135',p:'#843445',w:'#f4cc84',f:'#ffed85',
   t:'#a36745',g:'#458576',d:'#724246'
 })
@@ -3617,8 +3769,8 @@ function contractBook(s,d,key){
 }
 function drawHall(s,d,key,wing){
   el('hall').innerHTML=`<div class="skillHead"><h1>Highmere · Guild Hall</h1></div>
-    <div class="guildTabs">${Object.entries({orders:'Crafting orders',charters:'Charters',house:'My home'}).map(([id,name])=>`<button data-page="hall" data-wing="${id}" aria-pressed="${wing===id}">${name}</button>`).join('')}</div>
-    ${wing==='house'?cottageView(s,d):wing==='charters'?marketCharters(s,d):contractBook(s,d,key)}`
+    <div class="guildTabs hallWings">${Object.entries({orders:'Crafting orders',charters:'Charters',house:'My home',pets:'Companions'}).map(([id,name])=>`<button data-page="hall" data-wing="${id}" aria-pressed="${wing===id}">${name}</button>`).join('')}</div>
+    ${wing==='pets'?petGallery(s,d):wing==='house'?cottageView(s,d):wing==='charters'?marketCharters(s,d):contractBook(s,d,key)}`
 }
 
 function marketCharters(s,d){
@@ -3637,6 +3789,26 @@ function reviewProject(s,d,id){
   modal(p.name,`<p>${p.bonus?p.bonus+'% · ':''}${p.detail}</p>${p.materials?buildingCost(s,d,p,false):''}<p>Permanent purchase · ${coins(p.price,false,true)}</p>
     <p>Remaining balance ${coins(s.copper-p.price,false,true)}</p>
     <div class="buttons"><button data-close>Cancel</button><button class="primary" data-purchase-project="${id}">Confirm purchase</button></div>`)
+}
+
+function petGallery(s,d){
+  const {pets,visits,follower}=s.town
+  const {habitats,encounter,befriend,baseCoin,perLevel}=d.wildlife
+  return `<section class="frame guildBook"><div class="guildHero">${icon('pet-'+(follower||'wayfinding'),70)}
+    <div><small>${pets.length} / ${Object.keys(habitats).length} companions · ${follower?habitats[follower].name+' following':'Travelling alone'}</small>
+    <h2>Highmere field journal</h2>Choose a friend to appear on your profession pages.</div></div>
+    <p>Each completed gathering action has a 1 in ${encounter} chance of an encounter, including offline.
+    Each encounter pays ${baseCoin} copper plus ${perLevel} per activity level, with a 1 in ${befriend} chance to befriend the animal
+    (1 in ${fmt(encounter*befriend,false)} per action). Companions are cosmetic. You keep earning coin after they join.</p>
+    ${Object.entries(habitats).map(([key,p])=>{
+      const owned=pets.includes(key),active=follower===key,regional=key==='wayfinding'
+      return `<article class="hallRow"><div class="hallItem">${icon('pet-'+key,68)}
+        <div><small>${regional?'Regional gathering':d.skills[key].name} · ${visits[key]||0} encounters</small>
+        <b>${p.name} · ${p.species}</b><small>${visits[key]?p.story:p.event}</small></div></div>
+        <div class="hallOps"><button ${regional?'data-area-key="vale" data-gather-site="yes"':'data-page="'+key+'"'}>${regional?'World Zones':'Gather'}</button>
+        <button data-follow-pet="${active?'none':key}" aria-pressed="${active}" ${owned?'':'disabled'}>${active?'Rest':owned?'Follow':'Undiscovered'}</button></div></article>`
+    }).join('')}
+    <button class="wide" data-folio="pets">Collections · Companions</button></section>`
 }
 
 
@@ -4377,7 +4549,7 @@ function drawCity(s,data){
     <div class="cityArt" style="background-image:linear-gradient(transparent 46%,#0d0a08ed),url(art/${city.art}.png)">
       <button class="square" data-page="back" aria-label="Leave city">${icon('x')}</button>
       <h1>${city.name}</h1><span>${stall==="training"?"Training Quarter":"Market Square"}</span></div>
-    <button class="wide" data-page="hall" data-wing="charters">Market charters · ${s.town.charters.length} owned</button><div class="stalls"><button data-page="hall">${icon("ui-quest",30)}<span>Guild Hall<small>Orders</small></span></button>${vendors}<button data-page="city" data-stall="training" aria-pressed="${stall==="training"}">${icon("helm",30)}<span>Training<small>Class trainers</small></span></button><button data-page="city" data-stall="quests" aria-pressed="${board}">${icon('scroll',30)}<span>Quests<small>Market Square</small></span></button></div>
+    <button class="wide" data-page="hall" data-wing="charters">Market charters · ${s.town.charters.length} owned</button><div class="stalls"><button data-page="hall">${icon("ui-quest",30)}<span>Guild Hall<small>Orders</small></span></button><button data-page="hall" data-wing="house">${icon("ui-city",30)}<span>My home<small>Workshops</small></span></button>${vendors}<button data-page="city" data-stall="training" aria-pressed="${stall==="training"}">${icon("helm",30)}<span>Training<small>Class trainers</small></span></button><button data-page="city" data-stall="quests" aria-pressed="${board}">${icon('scroll',30)}<span>Quests<small>Market Square</small></span></button></div>
     ${stall==="training"?trainingQuarter(s,data):board?`${questPanel(s,data)}`:`
 
     ${questPanel(s,data,stall,asking)}
@@ -4759,6 +4931,11 @@ function showAdventure(s,data,history,hourly=false) {
     `<div class="empty">${icon('book',26)}<span>${s.running?'Your first results will appear here.':'Start a route to record your rewards.'}</span></div>`
   if(top)recent.scrollTop=top
 }
+function visitReport({key,hits,copper,joined},d){
+  const pet=d.wildlife.habitats[key]
+  return `<p>${pet.event} ×${hits} · ${coins(copper,false,true)}
+    ${joined?'<strong>'+pet.name+' joined you! Visit Guild Hall → Companions.</strong>':''}</p>`
+}
 function welcome(result,data) {
   const {away,applied,log,used,collected,deaths,orders,remaining,stopped}=result
   const rows=table=>Object.entries(table).filter(([,n])=>n).sort(([a],[b])=>data.items[b].rarity-data.items[a].rarity)
@@ -4773,6 +4950,7 @@ function welcome(result,data) {
       ${g.profession?.extra?'<small>Mastery · +'+g.profession.extra+' included in loot</small>':''}
       ${g.profession?.copper?'<small>Mastery commission · '+coins(g.profession.copper,false,true)+'</small>':''}
       ${g.masteryXP?'<small>'+g.path+' mastery +'+fmt(g.masteryXP,false)+' XP</small>':''}
+      ${g.wildlife?visitReport(g.wildlife,data):''}
       ${g.sighting?'<p>Rare tracks · '+g.sighting+' awaits in World Zones.</p>':''}
       ${g.readyQuest?'<p>Quest ready in '+(local?data.provinces[local].town:'Highmere')+' · '+g.readyQuest+'</p>':''}
       ${prizeSummary(g,data)}</section>`
@@ -4978,6 +5156,7 @@ function regionalWork(s,d,key,p){
     <small>Adventuring Lv. ${a.level} · +${a.xp} XP · ${duration(a)/1000}s</small></div></div>
     <button class="wide ${running?'stop':'primary'}" data-route="${p.gather}" ${locked?'disabled':''}>${running?'Pause gathering':locked?'Requires Adventuring '+a.level:a.name}</button>
     <small>${s.counts[p.gather]} trips · ${s.tracks[key]===-1?'Rare tracks found! Open Explore.':'Each trip can uncover rare tracks.'}</small>
+    <button data-page="hall" data-wing="pets">Wayfox encounter · 1 / ${d.wildlife.encounter}</button>
     <div class="regionalLinks">${[p.mine,p.fish,...d.alchemy.herbs[key],...Object.values(d.timber||{}).filter(t=>t.zone===key).map(t=>t.log)].map(id=>`<button data-resource="${id}">${icon(d.actions[id].icon,24)} ${d.actions[id].name} · Lv. ${d.actions[id].level}</button>`).join('')}</div>
     <h3>Local smithing</h3><div class="localTalk">${icon(r.icon,38)}<div><b class="tier3">${p.ring}</b><small>12 × ${p.material} · 2 × ${d.items[p.metal].name}</small></div></div>
     <button class="wide" data-resource="${p.ringId}">View recipe · Blacksmithing ${r.level}</button></div>`
@@ -5697,6 +5876,10 @@ bus.on('reward',result=>{
   if(!recovering&&page==='hunts'&&data.actions[result.id].foe)pendingGain=result
   result.readyQuest=newlyReady(state,data,result)
   if(!recovering){
+    if(result.wildlife){
+      const {key,joined,hits,copper}=result.wildlife,pet=data.wildlife.habitats[key]
+      toast(joined?pet.name+' joined you · Guild Hall → Companions':pet.event+' ×'+hits+' · +'+copper+' copper',joined?4:2)
+    }
     if(result.sighting)toast('Rare tracks · '+result.sighting+' awaits in World Zones')
     if(result.readyQuest)toast('Quest ready · '+result.readyQuest)
     if(result.overflow)toast('Bag full · Loot saved in Inventory overflow')
@@ -5837,6 +6020,7 @@ async function command(name) {
   if(name==='meals')return mealPicker(state,data)
   if(name==='guide'&&page==='cooking')return modal('Cooking guide','<p>Catch fish or hunt wolves, boars, bears and lizards. Each recipe repeats until supplies run out. Mastery adds a chance for a second serving.</p><p>Equip a dish for manual and automatic eating. Trail rations take over when meals run out. Well Fed adds damage to successful hits for two minutes of combat. Another buff meal replaces the bonus and refreshes the timer. Defeat clears it.</p><p>Check Specials for recipes from Mira, the Trading Post and Red Jack.</p>')
   if(name==='guide'&&page==='fishing')return modal('Fishing guide','<p>Pick a species and cast your line. Each cast catches one fish, even offline. Master each species at 25, 100, 250, 500 and 1,000 casts for a better chance at a second fish.</p><p>Pack fish into trail rations for combat or sell them and any moon pearls at Highmere’s Trading Post. Previewing a different fish leaves your current activity running.</p>')
+  if(name==='guide'&&page==='hall')return modal('Highmere','<p>Pick a guild. Plan the missing supplies, run the queue, then deliver from your bag. A locked item or a queued recipe using that item blocks delivery.</p><p>Charters and housing are permanent across heroes. Choose Companions to see encounter odds and take a pet along.</p>')
   if(name==='guide'&&page==='guild')return modal('Profession mastery','<p>Repeat an activity to earn up to five stars. Try different activities to raise the total for that profession. Each passive starts on the next action. Bonuses also work on queued jobs and offline.</p>')
   if(name==='guide'&&['woodcutting','carpentry'].includes(page))return modal('Woodcutting & Carpentry','<p>Chop six Ash logs in Briarwood Vale and saw them into three planks. Use those planks for a longbow, staff or bulwark. Select Plan batch on the finished item to queue the steps.</p><p>Later designs combine two woods with a metal bar or cut stone. Select any ingredient to see its source. Axes give extra logs and handsaws preserve inputs.</p>')
   if(name==='guide'&&page==='jewels')return modal('Jewelcrafting','<p>Cut ore into stones, then combine stones and smelted bars under Jewellery. Start with copper. Choose Plan batch to queue the mining, cutting and smelting for a Dawn Band.</p><p>Each vein has its own cutting mastery. Every tenth cut yields an extra stone. After 50 cuts, every fifth cut yields an extra. Mining can uncover emeralds and rubies. Fishing can yield Moon pearls. Use them in Rare gems.</p><p>Jewellery is shared. Each wearer needs the listed Combat level.</p>')
@@ -5919,7 +6103,7 @@ document.addEventListener('click',event=>{
   if(b.dataset.page||b.dataset.resource||b.dataset.areaKey||b.dataset.huntsKey){
     if(el('dialog').open)el('dialog').close()
     if(b.dataset.areaKey||b.dataset.huntsKey){
-      selectMap(true,b.dataset.areaKey||b.dataset.huntsKey,b.dataset.huntsKey?'hunts':'town')
+      selectMap(true,b.dataset.areaKey||b.dataset.huntsKey,b.dataset.huntsKey?'hunts':b.dataset.gatherSite?'work':'town')
       return go('hunts')
     }
   }
@@ -5933,6 +6117,14 @@ document.addEventListener('click',event=>{
   }
   step()
   if(blocked && b.dataset.command!=='reload' && b.dataset.command!=='export') return
+  if(page==='hall'&&b.dataset.followPet){
+    const key=b.dataset.followPet
+    if(key!=='none'&&!state.town.pets.includes(key))return
+    state.town.follower=key==='none'?null:key
+    save()
+    render()
+    return
+  }
   if(page==='hall'&&b.dataset.review)return reviewProject(state,data,b.dataset.review)
   if(page==='hall'&&b.dataset.purchaseProject){
     el('dialog').close()

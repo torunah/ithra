@@ -4,7 +4,7 @@ import { storeItem,roomFor,purchaseBag,collectStack } from '../systems/bags.js'
 import { trainingAction } from '../systems/training.js'
 import { recoverAtRest,eatRation,newHunt,advanceHunt,encounterSize } from '../systems/combat.js'
 import { redeemGear,swapGear,outfitChange } from '../systems/equipment.js'
-import { professionPay,toolExtras,toolOffer,paidCrafts,workPeriod,apothecaryYield,missingClear,combatGain, invest,masteryLevel,trainKills,fishingDrops,fightStats,craftLimit,craftBatch,curve, miningPeriod, miningDrops, attributes, tradePrice, tradeLimit, rollLoot, balance, duration, level, rewards } from './formulas.js'
+import { wildlifeReward,professionPay,toolExtras,toolOffer,paidCrafts,workPeriod,apothecaryYield,missingClear,combatGain, invest,masteryLevel,trainKills,fishingDrops,fightStats,craftLimit,craftBatch,curve, miningPeriod, miningDrops, attributes, tradePrice, tradeLimit, rollLoot, balance, duration, level, rewards } from './formulas.js'
 import { consumeTicks } from './tick.js'
 
 export function createGame(state,data,bus) {
@@ -216,6 +216,11 @@ export function createGame(state,data,bus) {
     if(mastery?.extra)pay.items[action.outputs?.[0]||state.active]+=mastery.extra
     if(action.inputs)pay.consumed=paidCrafts(state,action,state.active,count)
     state.xp[key]+=pay.xp
+    const visit=wildlifeReward(state,data,action,count)
+    if(visit){
+      pay.wildlife=visit
+      pay.copper+=visit.copper
+    }
     state.copper+=pay.copper
     if(action.region)gatherRegion(state,data,action.region,count,pay)
     if(action.foe?.rare)state.tracks[action.zone]=0

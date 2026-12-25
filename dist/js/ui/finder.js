@@ -23,6 +23,7 @@ export function finderResults(s,d,query){
     if(!words.every(w=>text.includes(w)))return
     rows.push({name,detail,art,attr,priority:name.toLowerCase().startsWith(words[0])?0:1})
   }
+  add('Profession pets · Companions','Highmere','pet-fishing','data-page="hall" data-wing="pets"')
   add('My home · Lantern Cottage','Highmere','ui-city','data-page="hall" data-wing="house"')
   for(const [page,name,art,stall] of destinations)add(name,stall?'Highmere':'Open page',art,'data-page="'+page+'"'+(stall?' data-stall="'+stall+'"':''))
   for(const [key,skill] of Object.entries(d.skills)){
@@ -53,6 +54,15 @@ export function professionHeading(s,d,skill){
   const target=next?.level||info.cap
   const gap=skillCurve(skill)[target]-s.xp[skill]
   return `<div class="workHeading"><h1>${icon(info.icon,32)}${info.name}</h1>${toolShortcut(s,d,skill)}${rankButton(s,d,skill)}
+   ${petShortcut(s,d,skill)}
    <button data-command="unlocks"><span>${next?'Next · '+(next.label||next.name):gap?'Next · Max level':'Max level reached'}</span>
    <small>Lv. ${target}${gap>0?' · '+fmt(gap,false)+' XP left':''}</small>${icon('right',14)}</button></div>`
+}
+
+function petShortcut(s,d,key){
+  const pet=s.town.follower,w=d.wildlife
+  if(!pet&&!w.habitats[key])return ''
+  const caption=w.habitats[key]?'Encounter · 1 / '+w.encounter:'Companion'
+  return `<button data-page="hall" data-wing="pets"><span>${pet?w.habitats[pet].name:'Companions'}</span>
+    <small>${caption}</small>${icon('pet-'+(pet||key),34)}</button>`
 }

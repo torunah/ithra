@@ -3,7 +3,7 @@ import { bestOutfit } from '../systems/equipment.js'
 import { armoryStatsView } from './armory.js'
 import { el,icon,modal,fmt } from './common.js'
 
-const folios={log:'Completion log',beasts:'Bestiary',items:'Items',quests:'Quests',seals:'Seals',secrets:'Discoveries'}
+const folios={log:'Completion log',beasts:'Bestiary',items:'Items',quests:'Quests',seals:'Seals',secrets:'Discoveries',pets:'Companions'}
 function recordBar(name,rows,key){
   const n=rows.filter(r=>r.done).length
   const tag=key?'button':'div'
@@ -30,6 +30,7 @@ export function collectionBook(s,d,tab='log',missing=false,group='all',pageNo=0)
     const rows=lists[tab]
     content=recordBar(folios[tab],rows)+'<div class="folioTabs">'+link('All',tab,!missing,false,group)+link('Missing',tab,missing,true,group)+'</div>'
     const category=r=>r.item?.slot?'gear':r.item?.heal?'food':'goods'
+    if(tab==='pets')content+='<button class="wide" data-page="hall" data-wing="pets">View odds &amp; choose companion</button>'
     if(tab==='items')content+='<div class="folioTabs">'+Object.entries({all:'Everything',gear:'Equipment',food:'Food',goods:'Other'}).map(([key,title])=>link(title,tab,key===group,missing,key)).join('')+'</div>'
     const filtered=rows.filter(r=>(!missing||!r.done)&&(group==='all'||category(r)===group))
     if(!filtered.length)content+='<p>Nothing missing here.</p>'

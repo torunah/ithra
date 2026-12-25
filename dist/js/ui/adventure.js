@@ -84,6 +84,11 @@ export function showAdventure(s,data,history,hourly=false) {
     `<div class="empty">${icon('book',26)}<span>${s.running?'Your first results will appear here.':'Start a route to record your rewards.'}</span></div>`
   if(top)recent.scrollTop=top
 }
+function visitReport({key,hits,copper,joined},d){
+  const pet=d.wildlife.habitats[key]
+  return `<p>${pet.event} ×${hits} · ${coins(copper,false,true)}
+    ${joined?'<strong>'+pet.name+' joined you! Visit Guild Hall → Companions.</strong>':''}</p>`
+}
 export function welcome(result,data) {
   const {away,applied,log,used,collected,deaths,orders,remaining,stopped}=result
   const rows=table=>Object.entries(table).filter(([,n])=>n).sort(([a],[b])=>data.items[b].rarity-data.items[a].rarity)
@@ -98,6 +103,7 @@ export function welcome(result,data) {
       ${g.profession?.extra?'<small>Mastery · +'+g.profession.extra+' included in loot</small>':''}
       ${g.profession?.copper?'<small>Mastery commission · '+coins(g.profession.copper,false,true)+'</small>':''}
       ${g.masteryXP?'<small>'+g.path+' mastery +'+fmt(g.masteryXP,false)+' XP</small>':''}
+      ${g.wildlife?visitReport(g.wildlife,data):''}
       ${g.sighting?'<p>Rare tracks · '+g.sighting+' awaits in World Zones.</p>':''}
       ${g.readyQuest?'<p>Quest ready in '+(local?data.provinces[local].town:'Highmere')+' · '+g.readyQuest+'</p>':''}
       ${prizeSummary(g,data)}</section>`
