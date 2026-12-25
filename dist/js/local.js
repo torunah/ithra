@@ -1361,7 +1361,7 @@ function questAction(s,data,id,verb){
 function regionProgress(s,d,key){
   const area=d.zones[key],chapter=d.campaign[key]
   const goals=area.hunts.map(monster=>{
-    const f=d.monsters[monster],id=f.huntId||monster,goal=f.boss?1:chapter.kills
+    const f=d.monsters[monster],id=f.huntId||monster,goal=f.boss?1:f.elite?2:chapter.kills
     return {id,goal,count:Math.min(goal,s.counts[id])}
   })
   const next=chapter.steps.find(id=>s.quests[id]!=='done')
@@ -1763,7 +1763,7 @@ function trainingAction(s,d,key,verb,id){
 // A boss is always alone. Preserve the player's pack preference for the next hunt.
 function encounterSize(action,preferred,room=0){
   if(action?.rooms)return action.rooms[room].boss?1:3
-  return action?.foe?.boss||action?.foe?.rare ? 1 : preferred
+  return action?.foe?.boss||action?.foe?.elite||action?.foe?.rare ? 1 : preferred
 }
 
 function newHunt(size=1){
@@ -4440,7 +4440,7 @@ function questBadge(s,data){
 }
 function chapterMap(s,d){
   return `<section class="roadMap"><div class="between"><h2>${icon('scroll',24)} The Bell Road</h2><b>${s.seals.length} / ${Object.keys(d.campaign).length} seals</b></div>
-    <p>${s.quests.road==='done'?'Finish either starting road to continue to Amber Downs. Both roads remain playable.':'Start with The Last Cart Home. Then choose Briarwood Vale or Redstone Reach.'}</p>
+    <p>${s.quests.road==='done'?'Finish either starting road to continue to Amber Downs. Both roads remain playable.':'Start with The Last Cart Home. Then choose Briarwood Vale or Redstone Reach.'} At Combat 26, start Claws on the Line in Highmere for the Eastern Marches.</p>
     <div class="roadStops">${Object.entries(d.campaign).map(([key,c])=>{
       const p=regionProgress(s,d,key)
       const status=p.next?questStatus(s,p.next,d.quests[p.next]).stage:'done'
@@ -5176,7 +5176,7 @@ function exploreScene(s,d,key,p,rank){
 function atlasScene(s,d,key,tab,hunts,banner){
   const p=d.provinces[key],z=d.zones[key],{rank,score}=standing(s,d,key)
   const next=d.standing[rank+1],combat=level(s.xp.adventuring,false,'adventuring')
-  const pins=Object.entries(d.provinces).map(([id,t])=>{
+  const pins=Object.entries(d.provinces).filter(([id])=>!!d.zones[id].march===!!z.march).map(([id,t])=>{
     const area=d.zones[id],ready=t.steps.some(q=>questStatus(s,q,d.quests[q]).stage==='ready')
     const mark=[s.tracks[id]===-1?'✦':'',ready?'!':'',s.seals.includes(id)?'◆':''].join('')
     return `<button class="mapPin" style="left:${t.pin[0]}%;top:${t.pin[1]}%" data-preview="${id}" aria-pressed="${key===id}" title="${area.name} · ${t.town}">
@@ -5184,9 +5184,9 @@ function atlasScene(s,d,key,tab,hunts,banner){
   }).join('')
   const tabs={town:'Settlement',work:'Gather',hunts:'Hunts',explore:s.tracks[key]===-1?'Explore ✦':'Explore',rep:'Standing'}
   return `<div class="worldSpread">
-    <section class="frame chart"><div class="mapArt">${pins}
+    <section class="frame chart"><div class="regionalLinks"><button data-preview="vale" aria-pressed="${!z.march}">Heartlands</button><button data-preview="shoal" aria-pressed="${!!z.march}">Eastern Marches · 26–40</button></div><div class="mapArt" ${z.march?'style="background-image:url(art/eastAtlas.png)"':''}>${pins}
       <button class="mapPin capital" style="left:50%;top:57%" data-page="city"><i></i><span>Highmere</span></button>
-      <div class="chartRose">${icon('compass',44)}<b>Aelvar</b></div></div>
+      <div class="chartRose">${icon('compass',44)}<b>${z.march?"Marches":"Aelvar"}</b></div></div>
       <div class="chartKey"><span>✦ Rare tracks</span><span>! Quest ready</span><span>◆ Sealed</span><span>Combat ${combat}</span></div>
       <div class="roadIndex">${Object.entries(d.zones).map(([id,area])=>`<button data-preview="${id}" aria-pressed="${key===id}">${area.name} <small>${area.range.join('–')}</small></button>`).join('')}</div>
     </section>
@@ -5197,7 +5197,7 @@ function atlasScene(s,d,key,tab,hunts,banner){
       <div class="placeTabs">${Object.entries(tabs).map(([id,label])=>`<button data-region-tab="${id}" data-area="${key}" aria-pressed="${tab===id}">${label}</button>`).join('')}</div>
       ${tab==='town'?townScene(s,d,key,p):tab==='work'?regionalWork(s,d,key,p):tab==='explore'?exploreScene(s,d,key,p,rank):tab==='rep'?`<div class="visit"><h3>${p.folk}</h3>
         ${d.standing.map(([name,n,reward])=>`<p class="${score>=n?'plus':''}"><b>${name} · ${n}</b> — ${reward}</p>`).join('')}
-        <small>+1 per local hunt (30 max) and gathering trip (60 max). +20 per local quest and hidden landmark. +10 per rare victory (30 max).</small><h3>The Bell Road</h3>${banner}</div>`:''}
+        <small>+1 per local hunt (30 max) and gathering trip (60 max). +20 per local quest and hidden landmark. +10 per rare victory (30 max).</small><h3>${z.march?"The Drowned Bell":"The Bell Road"}</h3>${banner}</div>`:''}
       <div class="localHunts" ${tab==='hunts'?'':'hidden'}>${hunts}${tab==='hunts'?banner:''}</div>
     </article></div>`
 }
@@ -5253,7 +5253,7 @@ function zonePicker(s,data){
       <span>Loot table</span>${f.boss?bossRewards(f,data):icon(drop.icon,21)+drop.name+' · '+lootChance(weight)}</button>`
     return `<div class="quarry${f.boss?' bossRow':''}">
       <img class="pixel" alt="" src="art/${f.art}.png">
-      <div><b>${f.boss?'<span class="bossTag">'+icon('boss-crown.png',19)+' Boss</span> ':''}${f.name}</b> <small>Lv. ${f.level} · ${f.health} HP${estimate}</small> ${locked?'':riskLabel(s,data,a)}
+      <div><b>${f.boss?'<span class="bossTag">'+icon('boss-crown.png',19)+' Boss</span> ':''}${f.elite?'<span class="bossTag">Elite</span> ':''}${f.name}</b> <small>Lv. ${f.level} · ${f.health} HP${estimate}</small> ${locked?'':riskLabel(s,data,a)}
       <div class="huntGoal ${goal.count===goal.goal?'earned':''}">${goal.count===goal.goal?'✓ ':''}Hunt ${goal.count} / ${goal.goal}${objective?' · '+objective[1].title+' '+questStatus(s,...objective).count+'/'+objective[1].goal:''}</div>
       ${huntRewards(a,data,s)}${award}</div>
       <button class="primary" data-hunt="${id}" ${locked?'disabled':''} aria-label="${locked?f.name+' unlocks at level '+f.level:here?'Return to hunt':a.name}">
@@ -5311,7 +5311,7 @@ function battlefield(s,data){
       <div class="battleGear">${slots}</div>
     </div>`,`<button data-page="equipment">${icon('gear-vest')} Manage equipment</button>`)
   const size=encounterSize(a,s.size,s.hunt.room)
-  const controls=a.foe.rare?'<div class="bossMode">Rare encounter · Solo</div>':a.rooms?`<div class="bossMode">Room ${s.hunt.room+1} / ${a.rooms.length} · ${f.boss?'Solo boss':'Pack ×'+size}</div>`:f.boss?`<div class="bossMode">${icon('boss-crown.png',23)} Zone boss · Solo</div>`:`<div class="switch encounter" aria-label="Group size" title="Changing size restarts this encounter">
+  const controls=a.foe.elite?'<div class="bossMode">Elite · Solo</div>':a.foe.rare?'<div class="bossMode">Rare encounter · Solo</div>':a.rooms?`<div class="bossMode">Room ${s.hunt.room+1} / ${a.rooms.length} · ${f.boss?'Solo boss':'Pack ×'+size}</div>`:f.boss?`<div class="bossMode">${icon('boss-crown.png',23)} Zone boss · Solo</div>`:`<div class="switch encounter" aria-label="Group size" title="Changing size restarts this encounter">
         <button data-size="1" aria-pressed="${size===1}">Solo</button>
         <button data-size="3" aria-pressed="${size===3}">Pack ×3</button>
       </div>`

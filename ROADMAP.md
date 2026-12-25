@@ -1,5 +1,11 @@
 # Development roadmap
 
+## Update 57 • The Eastern Marches
+
+Alternate Combat 26–40 road through Saltwake Strand, Galecrest Ridge and Drowned Vesper. The Drowned Bell campaign adds nine Highmere quests alongside nine local quests and three seals. Each region has four pack hunts, a solo elite, a solo boss, a tracked rare, a discovery and a Trusted ring. Boss odds per kill are 0.5% for each class weapon and 0.1% for the reliquary. Existing saves use the same schema with new counters initialized at zero.
+
+Original pixel art is checked in. To regenerate optionally run node tools/marches.cjs with sharp available.
+
 ## Update 56.1 • Highmere interface fixes
 
 Guild Hall, mastery and tools clear the sidebar. Workshop projects stack on small screens. Order selection changes the XP header and Quick Find now includes charters. No save or balance changes.

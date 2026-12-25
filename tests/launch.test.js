@@ -19,6 +19,7 @@ import '../dist/data/world.js'
 import '../dist/data/alchemy.js'
 import '../dist/data/jewels.js'
 import '../dist/data/timber.js'
+import '../dist/data/marches.js'
 import '../dist/data/equipment.js'
 import '../dist/data/patches.js'
 import { fresh,SAVE_KEY, decodeSave, encodeSave } from '../dist/js/core/save.js'
@@ -53,7 +54,7 @@ for(const mode of ['file','modules']){
     const {mock,element,click,run,handlers,read}=page()
     if(mode==='file'){
       const context=vm.createContext(mock)
-      for(const src of ['data/skills.js','data/classes.js','data/items.js','data/monsters.js','data/zones.js','data/actions.js','data/mining.js','data/recipes.js','data/dungeons.js','data/fishing.js','data/quests.js','data/cooking.js','data/world.js','data/alchemy.js','data/jewels.js','data/timber.js','data/equipment.js','data/patches.js','js/local.js']){
+      for(const src of ['data/skills.js','data/classes.js','data/items.js','data/monsters.js','data/zones.js','data/actions.js','data/mining.js','data/recipes.js','data/dungeons.js','data/fishing.js','data/quests.js','data/cooking.js','data/world.js','data/alchemy.js','data/jewels.js','data/timber.js','data/marches.js','data/equipment.js','data/patches.js','js/local.js']){
         vm.runInContext(fs.readFileSync('dist/'+src,'utf8'),context)
       }
     }else{
@@ -776,9 +777,9 @@ import { createBus as fieldBus } from '../dist/js/core/events.js'
 import { combatCurve,curve as thresholds } from '../dist/js/core/formulas.js'
 import { standing,investigate } from '../dist/js/systems/world.js'
 
-test('all seven local chains, clues, material gates and forge outputs',()=>{
+test('all ten local chains, clues, material gates and forge outputs',()=>{
   const d=globalThis.IthraData
-  assert.equal(Object.keys(d.provinces).length,7)
+  assert.equal(Object.keys(d.provinces).length,10)
   for(const [key,p] of Object.entries(d.provinces)){
     const s=fresh(d,0),game=fieldGame(s,d,fieldBus())
     s.xp.smithing=thresholds[60]

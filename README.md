@@ -1,6 +1,10 @@
-# Ithra • Update 56 — Rare Gathering Encounters & Profession Pets
+# Ithra • Update 57 — The Eastern Marches
 
 A single-player idle RPG set in Aelvar. Play directly from **dist/index.html**, or run **npm run dev** and open http://localhost:5173/. The checked-in game is ready to play. No account, external assets or package installation needed.
+## Exploring the Eastern Marches
+
+Open World Zones → Eastern Marches. Combat 26 starts the hunts. Adventuring 26 starts the regional gathering trips. Talk to Mira at the Trading Post for Claws on the Line. The three settlements also have independent local stories. The Bellvault is a story hook for a later dungeon.
+
 
 ## Switching editors
 

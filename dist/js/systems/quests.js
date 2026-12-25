@@ -29,7 +29,7 @@ export function questAction(s,data,id,verb){
 export function regionProgress(s,d,key){
   const area=d.zones[key],chapter=d.campaign[key]
   const goals=area.hunts.map(monster=>{
-    const f=d.monsters[monster],id=f.huntId||monster,goal=f.boss?1:chapter.kills
+    const f=d.monsters[monster],id=f.huntId||monster,goal=f.boss?1:f.elite?2:chapter.kills
     return {id,goal,count:Math.min(goal,s.counts[id])}
   })
   const next=chapter.steps.find(id=>s.quests[id]!=='done')

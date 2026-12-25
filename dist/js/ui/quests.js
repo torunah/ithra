@@ -10,7 +10,7 @@ export function questBadge(s,data){
 }
 export function chapterMap(s,d){
   return `<section class="roadMap"><div class="between"><h2>${icon('scroll',24)} The Bell Road</h2><b>${s.seals.length} / ${Object.keys(d.campaign).length} seals</b></div>
-    <p>${s.quests.road==='done'?'Finish either starting road to continue to Amber Downs. Both roads remain playable.':'Start with The Last Cart Home. Then choose Briarwood Vale or Redstone Reach.'}</p>
+    <p>${s.quests.road==='done'?'Finish either starting road to continue to Amber Downs. Both roads remain playable.':'Start with The Last Cart Home. Then choose Briarwood Vale or Redstone Reach.'} At Combat 26, start Claws on the Line in Highmere for the Eastern Marches.</p>
     <div class="roadStops">${Object.entries(d.campaign).map(([key,c])=>{
       const p=regionProgress(s,d,key)
       const status=p.next?questStatus(s,p.next,d.quests[p.next]).stage:'done'

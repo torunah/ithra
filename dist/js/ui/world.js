@@ -52,7 +52,7 @@ function exploreScene(s,d,key,p,rank){
 export function atlasScene(s,d,key,tab,hunts,banner){
   const p=d.provinces[key],z=d.zones[key],{rank,score}=standing(s,d,key)
   const next=d.standing[rank+1],combat=level(s.xp.adventuring,false,'adventuring')
-  const pins=Object.entries(d.provinces).map(([id,t])=>{
+  const pins=Object.entries(d.provinces).filter(([id])=>!!d.zones[id].march===!!z.march).map(([id,t])=>{
     const area=d.zones[id],ready=t.steps.some(q=>questStatus(s,q,d.quests[q]).stage==='ready')
     const mark=[s.tracks[id]===-1?'✦':'',ready?'!':'',s.seals.includes(id)?'◆':''].join('')
     return `<button class="mapPin" style="left:${t.pin[0]}%;top:${t.pin[1]}%" data-preview="${id}" aria-pressed="${key===id}" title="${area.name} · ${t.town}">
@@ -60,9 +60,9 @@ export function atlasScene(s,d,key,tab,hunts,banner){
   }).join('')
   const tabs={town:'Settlement',work:'Gather',hunts:'Hunts',explore:s.tracks[key]===-1?'Explore ✦':'Explore',rep:'Standing'}
   return `<div class="worldSpread">
-    <section class="frame chart"><div class="mapArt">${pins}
+    <section class="frame chart"><div class="regionalLinks"><button data-preview="vale" aria-pressed="${!z.march}">Heartlands</button><button data-preview="shoal" aria-pressed="${!!z.march}">Eastern Marches · 26–40</button></div><div class="mapArt" ${z.march?'style="background-image:url(art/eastAtlas.png)"':''}>${pins}
       <button class="mapPin capital" style="left:50%;top:57%" data-page="city"><i></i><span>Highmere</span></button>
-      <div class="chartRose">${icon('compass',44)}<b>Aelvar</b></div></div>
+      <div class="chartRose">${icon('compass',44)}<b>${z.march?"Marches":"Aelvar"}</b></div></div>
       <div class="chartKey"><span>✦ Rare tracks</span><span>! Quest ready</span><span>◆ Sealed</span><span>Combat ${combat}</span></div>
       <div class="roadIndex">${Object.entries(d.zones).map(([id,area])=>`<button data-preview="${id}" aria-pressed="${key===id}">${area.name} <small>${area.range.join('–')}</small></button>`).join('')}</div>
     </section>
@@ -73,7 +73,7 @@ export function atlasScene(s,d,key,tab,hunts,banner){
       <div class="placeTabs">${Object.entries(tabs).map(([id,label])=>`<button data-region-tab="${id}" data-area="${key}" aria-pressed="${tab===id}">${label}</button>`).join('')}</div>
       ${tab==='town'?townScene(s,d,key,p):tab==='work'?regionalWork(s,d,key,p):tab==='explore'?exploreScene(s,d,key,p,rank):tab==='rep'?`<div class="visit"><h3>${p.folk}</h3>
         ${d.standing.map(([name,n,reward])=>`<p class="${score>=n?'plus':''}"><b>${name} · ${n}</b> — ${reward}</p>`).join('')}
-        <small>+1 per local hunt (30 max) and gathering trip (60 max). +20 per local quest and hidden landmark. +10 per rare victory (30 max).</small><h3>The Bell Road</h3>${banner}</div>`:''}
+        <small>+1 per local hunt (30 max) and gathering trip (60 max). +20 per local quest and hidden landmark. +10 per rare victory (30 max).</small><h3>${z.march?"The Drowned Bell":"The Bell Road"}</h3>${banner}</div>`:''}
       <div class="localHunts" ${tab==='hunts'?'':'hidden'}>${hunts}${tab==='hunts'?banner:''}</div>
     </article></div>`
 }

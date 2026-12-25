@@ -3,7 +3,7 @@ import { potionHit,potionRegen,combatGain, masteryGoal,masteryLevel,technique,re
 // A boss is always alone. Preserve the player's pack preference for the next hunt.
 export function encounterSize(action,preferred,room=0){
   if(action?.rooms)return action.rooms[room].boss?1:3
-  return action?.foe?.boss||action?.foe?.rare ? 1 : preferred
+  return action?.foe?.boss||action?.foe?.elite||action?.foe?.rare ? 1 : preferred
 }
 
 export function newHunt(size=1){
