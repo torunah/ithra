@@ -29,6 +29,7 @@ export function fieldRecords(s,d){
     for(const key of a.outputs||[])source(key,d.skills[a.skill].name+' Lv. '+a.level)
   }
   for(const v of Object.values(d.city.vendors))for(const id in v.stock)source(id,v.name)
+  for(const p of Object.values(d.provinces||{}))if(p.market)for(const id in p.market.stock)source(id,p.town+' · '+p.market.shop)
   for(const id in d.mining.finds)source(id,'Mining')
   source('riverPearl','Fishing')
   source('lanternfin','Fishing · Copper rod or better')

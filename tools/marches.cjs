@@ -117,7 +117,7 @@ function atlas(){
     delta>103||lake<54?'c9ae76':ridge<10?'ddd6ba':ridge<28?'797c71':
     random()<.45?'537155':'57775a')
  }
- for(const [x,y,a,b] of [[180,137,68,151],[68,151,162,53],[162,53,284,113]]){
+ for(const [x,y,a,b] of [[0,168,68,151],[68,151,162,53],[162,53,284,113]]){
    for(let i=0;i<100;i++)if(i%7<4){
      const n=Math.round(y+(b-y)*i/100+9*Math.sin(i*.063))*360+Math.round(x+(a-x)*i/100)
      grid[n]=grid[n+360]='efcd89'

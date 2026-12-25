@@ -94,3 +94,20 @@ for(const key of ['shoal','crag','nave'])test(key+' tracks, offline gathering an
   g.advance(2500)
   assert.deepEqual(load(s).hunt,s.hunt)
 })
+
+test('settlement goods respect stock, prices and equipment protection',()=>{
+  const s=fresh(d,0),g=game(s)
+  s.copper=100000
+  for(const key of ['shoal','crag','nave']){
+    const id='outfit_'+key,start=s.copper
+    assert.equal(g.trade(key,'copperOre','buy',1),false)
+    assert.equal(g.trade(key,'mat_'+key,'buy',1),false)
+    assert.ok(g.trade(key,id,'buy',1))
+    assert.equal(load(s).items[id],1)
+    s.locked.push(id)
+    assert.equal(g.trade(key,id,'sell',1),false)
+    s.locked.pop()
+    assert.ok(g.trade(key,id,'sell',1))
+    assert.ok(s.copper<start)
+  }
+})

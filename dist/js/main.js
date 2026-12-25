@@ -18,7 +18,7 @@ import { debugPanel,debugEdit,debugFilter } from './ui/debug.js'
 import { clearTimers,paintTimers } from './ui/timers.js'
 import { balance } from './core/formulas.js'
 import { openMine,drawMine,selectVein } from './ui/mining.js'
-import { openCity,drawCity,cityClick } from './ui/city.js'
+import { openCity,drawCity,cityClick,tradeClick } from './ui/city.js'
 import { lootTable } from './ui/loot.js'
 import { classPicker } from './ui/classes.js'
 import { drawInventory,drawEquipment,resetInventory,inventoryClick,inventoryFilter } from './ui/inventory.js'
@@ -504,6 +504,12 @@ document.addEventListener('click',event=>{
     el('dialog').close()
     save();render();toast(slot.selected?'Auto-use · '+data.items[id].name:'Potion auto-use off')
     return
+  }
+  if(page==='hunts'&&data.provinces[b.dataset.counter]?.market){
+    const {counter,side}=b.dataset
+    tradeClick(b.dataset,state,data,game,counter,side)
+    selectMap(true,counter,side)
+    return render()
   }
   if(b.dataset.regionTab){
     selectMap(true,b.dataset.area,b.dataset.regionTab)

@@ -826,10 +826,16 @@ function rollLoot(state,foe,count,items,data){
 
 // Vendor stock resells for a quarter of its price. Loot uses its rarity.
 function tradePrice(data,vendor,id,side,s){
-  const shop=data.city.vendors[vendor], item=data.items[id]
+  const local=data.provinces?.[vendor]
+  const shop=local?.market||data.city.vendors[vendor], item=data.items[id]
+  if(local?.market){
+    if(!item||(!Object.hasOwn(shop.stock,id)&&!(side==='sell'&&id===local.mat)))return 0
+    // Keep resale and charter discounts identical across markets.
+    if(side==='sell'||!item.slot)return tradePrice(data,item.slot?'forge':'goods',id,side,s)
+  }
   const discounted=n=>n-Math.floor(n*charterBonus(s,data,'supply')/100)
   if(shop?.stock?.[id]&&item?.recipe&&side==='buy')return discounted(shop.stock[id])
-  if(!shop?.stock || !item || item.bound || item.starter || Boolean(item.slot)!==shop.gear)return 0
+  if(!shop?.stock || !item || item.bound || item.starter || (!local?.market&&Boolean(item.slot)!==shop.gear))return 0
   const cost=Object.hasOwn(shop.stock,id)?shop.stock[id]:0
   if(side==='buy')return discounted(cost)
   if(side!=='sell')return 0
@@ -1675,6 +1681,7 @@ function fieldRecords(s,d){
     for(const key of a.outputs||[])source(key,d.skills[a.skill].name+' Lv. '+a.level)
   }
   for(const v of Object.values(d.city.vendors))for(const id in v.stock)source(id,v.name)
+  for(const p of Object.values(d.provinces||{}))if(p.market)for(const id in p.market.stock)source(id,p.town+' · '+p.market.shop)
   for(const id in d.mining.finds)source(id,'Mining')
   source('riverPearl','Fishing')
   source('lanternfin','Fishing · Copper rod or better')
@@ -4520,7 +4527,10 @@ function openCity(data,initial){
   mode='buy'
   batch='1'
 }
-function stockRow(s,data,id){
+function stockRow(s,data,id,local=null,side=null){
+  return marketItem(s,data,id,local||stall,side||mode,local?'1':batch,local)
+}
+function marketItem(s,data,id,stall,mode,batch,local){
   const item=data.items[id],price=tradePrice(data,stall,id,mode,s)
   const full=mode==='buy'&&(!roomFor(s,data,id)||s.overflow[id])
   const kept=mode==='sell'&&protectedItem(s,id)
@@ -4532,7 +4542,7 @@ function stockRow(s,data,id){
     <div class="tile">${icon(item.icon,38)}</div>
     <div><b>${item.name}</b><small>${detail}</small>
       <small>In bag ×${fmt(s.items[id],false)} · ${coins(price,false)} each</small></div>
-    <button data-trade="${id}" data-count="${n}" aria-label="${label} ${item.name} ×${n}" ${n>max?'disabled':''}>
+    <button data-trade="${id}" ${local?`data-counter="${local}" data-side="${mode}"`:''} data-count="${n}" aria-label="${label} ${item.name} ×${n}" ${n>max?'disabled':''}>
       ${kept?'Protected':full?(s.overflow[id]?"Collect overflow":"Bag full"):label+" ×"+fmt(n,false)+coins(n*price,false)}</button>
   </div>`
 }
@@ -4580,6 +4590,9 @@ function cityClick(b,s,data,game){
     drawCity(s,data)
     return true
   }
+  return tradeClick(d,s,data,game,stall,mode)
+}
+function tradeClick(d,s,data,game,stall,mode){
   const id=d.trade||d.acceptTrade
   if(!id)return false
   const n=Number(d.count),item=data.items[id]
@@ -4589,11 +4602,11 @@ function cityClick(b,s,data,game){
     modal(verb+' '+item.name+'?',`<div class="item">${icon(item.icon,42)}${item.name} ×${fmt(n,false)}</div>
       <p class="between">${mode==='buy'?'You pay':'You receive'} ${coins(value,false)}</p>
       <div class="buttons"><button data-close>Cancel</button>
-      <button class="primary" data-accept-trade="${id}" data-count="${n}">Confirm ${mode==='buy'?'purchase':'sale'}</button></div>`)
+      <button class="primary" data-accept-trade="${id}" ${d.counter?`data-counter="${stall}" data-side="${mode}"`:''} data-count="${n}">Confirm ${mode==='buy'?'purchase':'sale'}</button></div>`)
     return true
   }
   if(d.acceptTrade)el('dialog').close()
-  batch='1'
+  if(!d.counter)batch='1'
   if(game.trade(stall,id,mode,n))toast((mode==='buy'?'Bought ':'Sold ')+item.name+' ×'+fmt(n,false))
   else toast('Check your balance and bag quantity.')
   return true
@@ -5127,6 +5140,7 @@ function patchNotes(data){
 
 
 
+
 function townScene(s,d,key,p){
   const next=p.steps.find(id=>s.quests[id]!=='done')
   const id=next||p.steps[2],q=d.quests[id],index=p.steps.indexOf(id)
@@ -5173,29 +5187,43 @@ function exploreScene(s,d,key,p,rank){
     <div class="regionalLinks"><button data-loot="${p.rareId}">Loot table</button>
     ${ready?`<button class="primary" data-hunt="${p.rareId}" ${locked?'disabled':''}>${locked?'Combat '+f.level+' required':'Track down'}</button>`:`<button data-region-tab="work" data-area="${key}">Gather →</button>`}</div></div>`
 }
+function localMarket(s,d,key,p,side){
+  const {keeper,shop,line,stock}=p.market
+  const ids=Object.keys(stock)
+  if(side==='sell')ids.push(p.mat)
+  const rows=ids.filter(id=>side==='buy'||s.items[id]).map(id=>stockRow(s,d,id,key,side))
+  return `<div class="visit localMarket"><h3>${icon('shop',26)} ${shop}</h3>
+    <p><b>${keeper}</b> · “${line}”</p>
+    <div class="regionalLinks">${['buy','sell'].map(id=>`<button data-area="${key}" data-region-tab="${id}" aria-pressed="${side===id}">${id==='buy'?'Buy':'Sell'}</button>`).join('')}</div>
+    <small>Trades local stock and buys ${p.material}.</small>
+    <div class="marketList">${rows.join('')||'<p>No matching goods in your bag.</p>'}</div></div>`
+}
 function atlasScene(s,d,key,tab,hunts,banner){
   const p=d.provinces[key],z=d.zones[key],{rank,score}=standing(s,d,key)
   const next=d.standing[rank+1],combat=level(s.xp.adventuring,false,'adventuring')
-  const pins=Object.entries(d.provinces).filter(([id])=>!!d.zones[id].march===!!z.march).map(([id,t])=>{
-    const area=d.zones[id],ready=t.steps.some(q=>questStatus(s,q,d.quests[q]).stage==='ready')
+  const regions=Object.entries(d.zones).filter(([,area])=>!!area.march===!!z.march)
+  const pins=regions.map(([id,area])=>{
+    const t=d.provinces[id]
+    const ready=t.steps.some(q=>questStatus(s,q,d.quests[q]).stage==='ready')
     const mark=[s.tracks[id]===-1?'✦':'',ready?'!':'',s.seals.includes(id)?'◆':''].join('')
     return `<button class="mapPin" style="left:${t.pin[0]}%;top:${t.pin[1]}%" data-preview="${id}" aria-pressed="${key===id}" title="${area.name} · ${t.town}">
       <i></i><span>${area.name} <strong>${mark}</strong><small>Lv. ${area.range.join('–')}</small></span></button>`
   }).join('')
-  const tabs={town:'Settlement',work:'Gather',hunts:'Hunts',explore:s.tracks[key]===-1?'Explore ✦':'Explore',rep:'Standing'}
+  const tabs={town:'Settlement',...(p.market?{buy:'Vendor'}:{}),work:'Gather',hunts:'Hunts',explore:s.tracks[key]===-1?'Explore ✦':'Explore',rep:'Standing'}
   return `<div class="worldSpread">
     <section class="frame chart"><div class="regionalLinks"><button data-preview="vale" aria-pressed="${!z.march}">Heartlands</button><button data-preview="shoal" aria-pressed="${!!z.march}">Eastern Marches · 26–40</button></div><div class="mapArt" ${z.march?'style="background-image:url(art/eastAtlas.png)"':''}>${pins}
-      <button class="mapPin capital" style="left:50%;top:57%" data-page="city"><i></i><span>Highmere</span></button>
+      ${z.march?'':'<button class="mapPin capital" style="left:50%;top:57%" data-page="city"><i></i><span>Highmere</span></button>'}
       <div class="chartRose">${icon('compass',44)}<b>${z.march?"Marches":"Aelvar"}</b></div></div>
+      <button class="wide ferry" data-preview="${z.march?'fen':'shoal'}">${icon('compass',22)} ${z.march?'Ferry to Rushlight · Heartlands':'Ferry to Keelwick · Eastern Marches'} →</button>
       <div class="chartKey"><span>✦ Rare tracks</span><span>! Quest ready</span><span>◆ Sealed</span><span>Combat ${combat}</span></div>
-      <div class="roadIndex">${Object.entries(d.zones).map(([id,area])=>`<button data-preview="${id}" aria-pressed="${key===id}">${area.name} <small>${area.range.join('–')}</small></button>`).join('')}</div>
+      <div class="roadIndex">${regions.map(([id,area])=>`<button data-preview="${id}" aria-pressed="${key===id}">${area.name} <small>${area.range.join('–')}</small></button>`).join('')}</div>
     </section>
     <article class="frame localPage">
       <div class="localVista" style="background-image:linear-gradient(transparent,#0b0d0bf5),url(art/${z.art}.png)"><small>LEVEL ${z.range.join('–')} · ${p.town}</small><h2>${z.name}</h2></div>
       <div class="repBar"><div class="between"><b>${p.folk}</b><small>${d.standing[rank][0]} · ${score}${next?' / '+next[1]:''}</small></div>
       <div class="questTrack"><i style="width:${next?100*score/next[1]:100}%"></i></div></div>
-      <div class="placeTabs">${Object.entries(tabs).map(([id,label])=>`<button data-region-tab="${id}" data-area="${key}" aria-pressed="${tab===id}">${label}</button>`).join('')}</div>
-      ${tab==='town'?townScene(s,d,key,p):tab==='work'?regionalWork(s,d,key,p):tab==='explore'?exploreScene(s,d,key,p,rank):tab==='rep'?`<div class="visit"><h3>${p.folk}</h3>
+      <div class="placeTabs">${Object.entries(tabs).map(([id,label])=>`<button data-region-tab="${id}" data-area="${key}" aria-pressed="${tab===id||tab==='sell'&&id==='buy'}">${label}</button>`).join('')}</div>
+      ${p.market&&['buy','sell'].includes(tab)?localMarket(s,d,key,p,tab):tab==='town'?townScene(s,d,key,p):tab==='work'?regionalWork(s,d,key,p):tab==='explore'?exploreScene(s,d,key,p,rank):tab==='rep'?`<div class="visit"><h3>${p.folk}</h3>
         ${d.standing.map(([name,n,reward])=>`<p class="${score>=n?'plus':''}"><b>${name} · ${n}</b> — ${reward}</p>`).join('')}
         <small>+1 per local hunt (30 max) and gathering trip (60 max). +20 per local quest and hidden landmark. +10 per rare victory (30 max).</small><h3>${z.march?"The Drowned Bell":"The Bell Road"}</h3>${banner}</div>`:''}
       <div class="localHunts" ${tab==='hunts'?'':'hidden'}>${hunts}${tab==='hunts'?banner:''}</div>
@@ -6163,6 +6191,12 @@ document.addEventListener('click',event=>{
     el('dialog').close()
     save();render();toast(slot.selected?'Auto-use · '+data.items[id].name:'Potion auto-use off')
     return
+  }
+  if(page==='hunts'&&data.provinces[b.dataset.counter]?.market){
+    const {counter,side}=b.dataset
+    tradeClick(b.dataset,state,data,game,counter,side)
+    selectMap(true,counter,side)
+    return render()
   }
   if(b.dataset.regionTab){
     selectMap(true,b.dataset.area,b.dataset.regionTab)

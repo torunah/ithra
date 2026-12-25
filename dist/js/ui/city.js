@@ -15,7 +15,10 @@ export function openCity(data,initial){
   mode='buy'
   batch='1'
 }
-function stockRow(s,data,id){
+export function stockRow(s,data,id,local=null,side=null){
+  return marketItem(s,data,id,local||stall,side||mode,local?'1':batch,local)
+}
+function marketItem(s,data,id,stall,mode,batch,local){
   const item=data.items[id],price=tradePrice(data,stall,id,mode,s)
   const full=mode==='buy'&&(!roomFor(s,data,id)||s.overflow[id])
   const kept=mode==='sell'&&protectedItem(s,id)
@@ -27,7 +30,7 @@ function stockRow(s,data,id){
     <div class="tile">${icon(item.icon,38)}</div>
     <div><b>${item.name}</b><small>${detail}</small>
       <small>In bag ×${fmt(s.items[id],false)} · ${coins(price,false)} each</small></div>
-    <button data-trade="${id}" data-count="${n}" aria-label="${label} ${item.name} ×${n}" ${n>max?'disabled':''}>
+    <button data-trade="${id}" ${local?`data-counter="${local}" data-side="${mode}"`:''} data-count="${n}" aria-label="${label} ${item.name} ×${n}" ${n>max?'disabled':''}>
       ${kept?'Protected':full?(s.overflow[id]?"Collect overflow":"Bag full"):label+" ×"+fmt(n,false)+coins(n*price,false)}</button>
   </div>`
 }
@@ -75,6 +78,9 @@ export function cityClick(b,s,data,game){
     drawCity(s,data)
     return true
   }
+  return tradeClick(d,s,data,game,stall,mode)
+}
+export function tradeClick(d,s,data,game,stall,mode){
   const id=d.trade||d.acceptTrade
   if(!id)return false
   const n=Number(d.count),item=data.items[id]
@@ -84,11 +90,11 @@ export function cityClick(b,s,data,game){
     modal(verb+' '+item.name+'?',`<div class="item">${icon(item.icon,42)}${item.name} ×${fmt(n,false)}</div>
       <p class="between">${mode==='buy'?'You pay':'You receive'} ${coins(value,false)}</p>
       <div class="buttons"><button data-close>Cancel</button>
-      <button class="primary" data-accept-trade="${id}" data-count="${n}">Confirm ${mode==='buy'?'purchase':'sale'}</button></div>`)
+      <button class="primary" data-accept-trade="${id}" ${d.counter?`data-counter="${stall}" data-side="${mode}"`:''} data-count="${n}">Confirm ${mode==='buy'?'purchase':'sale'}</button></div>`)
     return true
   }
   if(d.acceptTrade)el('dialog').close()
-  batch='1'
+  if(!d.counter)batch='1'
   if(game.trade(stall,id,mode,n))toast((mode==='buy'?'Bought ':'Sold ')+item.name+' ×'+fmt(n,false))
   else toast('Check your balance and bag quantity.')
   return true

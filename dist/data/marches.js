@@ -111,3 +111,17 @@
     })
   })
 }
+
+// These counters belong to settlements, outside Highmere's vendor directory.
+{
+  const d=globalThis.IthraData
+  for(const [key,keeper,shop,line,goods,gear,slot,stats,cost] of [
+    ['shoal','Bess','The Ropewalk','I stitch these myself. Salt eats iron, but a waxed seam will outlive your ship.',['cloth','scrap'],'Waxed Deck Boots','feet',{armour:18,stamina:5},3800],
+    ['crag','Ren','Kitewright’s Exchange','Tie the clasp on your left. You’ll want your right hand free when the ridge wind catches you.',['silk','rune'],'Windrider Clasp','neck',{agility:5,stamina:4},5600],
+    ['nave','Lys','The Quiet Stall','Hear that faint note? The bronze still remembers the choir. Keep it close.',['shard','bone'],'Cantor’s Band','ring',{intelligence:6,spellPower:5},7900]
+  ]){
+    const p=d.provinces[key],id='outfit_'+key
+    d.items[id]={name:gear,slot,stats,requiredCombat:d.zones[key].range[0],rarity:3,icon:'gear-'+id,description:p.town+' · '+shop}
+    p.market={keeper,shop,line,stock:{ration:6,...Object.fromEntries(goods.map(k=>[k,d.city.vendors.goods.stock[k]])),[id]:cost}}
+  }
+}

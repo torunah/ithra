@@ -52,3 +52,13 @@ body[data-theme=parchment] .marketRow b{color:var(--ink)}
 .questChoices button{padding:8px 12px;font-size:15px}
 .questChoices .primary{margin-left:auto}
 .market .questLink{width:100%;padding:7px;color:var(--gold)}
+.localMarket .marketList{grid-template-columns:minmax(0,1fr);gap:7px;margin:10px 0}
+.localMarket .marketRow{border-radius:10px;grid-template-columns:38px minmax(0,1fr) auto;gap:8px;padding:9px}
+.localMarket .marketRow small{display:block;overflow-wrap:anywhere;line-height:1.35}
+.localMarket .marketRow button{min-width:72px}
+.chart .ferry{margin-top:7px;font-size:14px}
+@media(max-width:620px){
+ .localMarket .marketRow{padding:7px;gap:5px}
+ .localMarket .marketRow button{min-width:60px}
+}
+@media(max-width:620px){.localPage .placeTabs:has([data-region-tab="buy"]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}

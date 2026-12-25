@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 57.1 • The Rushlight Ferry
+
+Highmere remains on the Heartlands map. A free ferry links Rushlight and Keelwick. All three Marches settlements now trade local materials, supplies and exclusive equipment.
+
 ## Update 57 • The Eastern Marches
 
 Alternate Combat 26–40 road through Saltwake Strand, Galecrest Ridge and Drowned Vesper. The Drowned Bell campaign adds nine Highmere quests alongside nine local quests and three seals. Each region has four pack hunts, a solo elite, a solo boss, a tracked rare, a discovery and a Trusted ring. Boss odds per kill are 0.5% for each class weapon and 0.1% for the reliquary. Existing saves use the same schema with new counters initialized at zero.

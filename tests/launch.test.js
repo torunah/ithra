@@ -1288,3 +1288,36 @@ for(const width of [375,1440])test('companions, building confirmation and report
   assert.match(element('mining').innerHTML,/Chime/)
   assert.equal(read().running,true)
 })
+
+for(const width of [375,1440])test('ferry, map boundaries and local trading at '+width,()=>{
+  const {mock,element,click,run,read}=page('arcanist','storm')
+  mock.window.innerWidth=width
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({hunt:'vale'})
+  run(120000)
+  click({},'map')
+  const view=()=>element('hunts').innerHTML
+  assert.match(view(),/mapPin capital/)
+  assert.match(view(),/Ferry to Keelwick/)
+  for(const area of ['shoal','crag','nave']){
+    click({preview:area})
+    assert.doesNotMatch(view().split('</section>')[0],/mapPin capital|Briarwood Vale|data-page="city"/)
+    assert.match(view(),/Ferry to Rushlight/)
+    click({regionTab:'buy',area})
+    assert.match(view(),new RegExp(mock.IthraData.provinces[area].market.shop))
+    assert.doesNotMatch(view(),/undefined/)
+    const before=read()
+    click({trade:'ration',counter:area,side:'buy',count:'1'})
+    assert.equal(read().items.ration,before.items.ration+1)
+    assert.equal(read().copper,before.copper-6)
+    click({regionTab:'sell',area})
+    click({trade:'ration',counter:area,side:'sell',count:'1'})
+    assert.match(element('dialog').innerHTML,/Confirm sale/)
+    click({acceptTrade:'ration',counter:area,side:'sell',count:'1'})
+    assert.equal(read().items.ration,before.items.ration)
+    assert.equal(read().active,'vale')
+  }
+  click({preview:'fen'})
+  assert.match(view(),/Rushlight/)
+  assert.match(view(),/mapPin capital/)
+})

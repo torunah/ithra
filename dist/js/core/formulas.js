@@ -220,10 +220,16 @@ export function rollLoot(state,foe,count,items,data){
 
 // Vendor stock resells for a quarter of its price. Loot uses its rarity.
 export function tradePrice(data,vendor,id,side,s){
-  const shop=data.city.vendors[vendor], item=data.items[id]
+  const local=data.provinces?.[vendor]
+  const shop=local?.market||data.city.vendors[vendor], item=data.items[id]
+  if(local?.market){
+    if(!item||(!Object.hasOwn(shop.stock,id)&&!(side==='sell'&&id===local.mat)))return 0
+    // Keep resale and charter discounts identical across markets.
+    if(side==='sell'||!item.slot)return tradePrice(data,item.slot?'forge':'goods',id,side,s)
+  }
   const discounted=n=>n-Math.floor(n*charterBonus(s,data,'supply')/100)
   if(shop?.stock?.[id]&&item?.recipe&&side==='buy')return discounted(shop.stock[id])
-  if(!shop?.stock || !item || item.bound || item.starter || Boolean(item.slot)!==shop.gear)return 0
+  if(!shop?.stock || !item || item.bound || item.starter || (!local?.market&&Boolean(item.slot)!==shop.gear))return 0
   const cost=Object.hasOwn(shop.stock,id)?shop.stock[id]:0
   if(side==='buy')return discounted(cost)
   if(side!=='sell')return 0
