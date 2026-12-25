@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 55 • Player Housing & Workshop Upgrades
+
+Save v33 adds Lantern Cottage. The deed costs 1 gold plus materials for eight slots. Each workshop costs 2 then 8.5 gold plus materials. Its two +5% XP stages stack additively with mastery before rounding.
+
 ## Update 54 • Economy & Market Charters
 
 Bar sales reflect 120% of ore value and single-fish meals pay at least 125% of the fish value, rounded down. Guild rates use base prices. Save v32 adds optional permanent charters.

@@ -45,3 +45,14 @@ globalThis.IthraData.hall.charters={
   broker:{name:'Export licence',icon:'seal',price:50000,bonus:10,detail:'Higher vendor payouts on non-stock profession goods, rounded down per item. Guild prices stay separate.'},
   patron:{name:'Guild patronage',icon:'ui-trophy',price:125000,bonus:50,detail:'More reputation on every delivery, across all nine guilds.'}
 }
+
+// Each workshop stage adds to the preceding stage. IDs also guard repeat clicks.
+globalThis.IthraData.hall.buildings={
+  house:{name:'Lantern Cottage',icon:'ui-city',price:10000,materials:{board_ash:20,copperBar:12},slots:8},
+  loft:{name:'Survey loft',icon:'ui-mining',requires:'house',price:20000,materials:{board_juniper:16,cut_tin:10},skills:['mining','woodcutting','herbalism','fishing'],xp:5},
+  atlas:{name:'Map library',icon:'ui-adventuring',requires:'loft',price:85000,materials:{board_pine:30,goldBar:12,cut_gold:8},skills:['mining','woodcutting','herbalism','fishing'],xp:5},
+  shop:{name:'Maker’s shed',icon:'anvil',requires:'house',price:20000,materials:{board_ash:24,tinBar:16},skills:['carpentry','smithing','jewels'],xp:5},
+  mill:{name:'Waterwheel',icon:'ui-carpentry',requires:'shop',price:85000,materials:{board_pine:24,goldBar:18,ironBar:24},skills:['carpentry','smithing','jewels'],xp:5},
+  stove:{name:'Kitchen garden',icon:'ui-cooking',requires:'house',price:20000,materials:{board_juniper:12,herb_reach0:24,meal_perchPan:8},skills:['cooking','alchemy'],xp:5},
+  kiln:{name:'Copper still',icon:'ui-alchemy',requires:'stove',price:85000,materials:{copperBar:48,flask_passFury:12,meal_pikeChowder:12},skills:['cooking','alchemy'],xp:5}
+}

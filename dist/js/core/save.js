@@ -7,8 +7,8 @@ import { newHunt,encounterSize } from '../systems/combat.js'
 import { workPeriod,missingClear,gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
 
 export const SAVE_KEY='ithra.wayfinding'
-export const VERSION=32
-const newTown=()=>({charters:[],rep:{},deliveries:{}})
+export const VERSION=33
+const newTown=()=>({built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
   return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
@@ -127,7 +127,8 @@ const migrations={
   28: old=>({...old,version:29,tools:{},trials:{}}),
   29: (old,d)=>({...old,version:30,xp:{...Object.fromEntries(Object.keys(d.skills).map(k=>[k,0])),...old.xp}}),
   30: old=>({...old,version:31,town:newTown()}),
-  31: old=>({...old,version:32,town:{...old.town,charters:[]}})
+  31: old=>({...old,version:32,town:{...old.town,charters:[]}}),
+  32: old=>({...old,version:33,town:{...old.town,built:[]}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -154,6 +155,13 @@ export function restore(raw,data) {
   for(const id of papers){
     guard(typeof id==='string'&&Object.hasOwn(data.hall.charters,id))
     clean.town.charters.push(id)
+  }
+  guard(Array.isArray(v.town.built))
+  for(const id of v.town.built){
+    guard(typeof id==='string'&&Object.hasOwn(data.hall.buildings,id)&&!clean.town.built.includes(id))
+    const {requires}=data.hall.buildings[id]
+    guard(!requires||clean.town.built.includes(requires))
+    clean.town.built.push(id)
   }
   guard(v.active===null || (typeof v.active==='string' && Object.hasOwn(data.actions,v.active)))
   guard(typeof v.running==='boolean' && (!v.running || v.active!==null))

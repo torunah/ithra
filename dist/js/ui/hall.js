@@ -1,4 +1,5 @@
 import { el,icon,fmt,coins,modal } from './common.js'
+import { cottageView,buildingCost } from './cottage.js'
 import { guildStanding } from '../core/formulas.js'
 import { guildOrder,projectOffer } from '../systems/highmere.js'
 
@@ -29,8 +30,8 @@ function contractBook(s,d,key){
 }
 export function drawHall(s,d,key,wing){
   el('hall').innerHTML=`<div class="skillHead"><h1>Highmere · Guild Hall</h1></div>
-    <div class="guildTabs">${Object.entries({orders:'Crafting orders',charters:'Charters'}).map(([id,name])=>`<button data-page="hall" data-wing="${id}" aria-pressed="${wing===id}">${name}</button>`).join('')}</div>
-    ${wing==='charters'?marketCharters(s,d):contractBook(s,d,key)}`
+    <div class="guildTabs">${Object.entries({orders:'Crafting orders',charters:'Charters',house:'My home'}).map(([id,name])=>`<button data-page="hall" data-wing="${id}" aria-pressed="${wing===id}">${name}</button>`).join('')}</div>
+    ${wing==='house'?cottageView(s,d):wing==='charters'?marketCharters(s,d):contractBook(s,d,key)}`
 }
 
 function marketCharters(s,d){
@@ -46,7 +47,7 @@ function marketCharters(s,d){
 export function reviewProject(s,d,id){
   const p=projectOffer(s,d,id)
   if(!p||p.issue)return
-  modal(p.name,`<p>${p.bonus}% · ${p.detail}</p><p>Permanent purchase · ${coins(p.price,false,true)}</p>
+  modal(p.name,`<p>${p.bonus?p.bonus+'% · ':''}${p.detail}</p>${p.materials?buildingCost(s,d,p,false):''}<p>Permanent purchase · ${coins(p.price,false,true)}</p>
     <p>Remaining balance ${coins(s.copper-p.price,false,true)}</p>
     <div class="buttons"><button data-close>Cancel</button><button class="primary" data-purchase-project="${id}">Confirm purchase</button></div>`)
 }

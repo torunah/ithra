@@ -1541,7 +1541,7 @@ test('v24 active and resting heroes return illegal gear once with a full bag',()
     if(!item.slot&&!item.bound&&!item.recipe&&!s.items[id]&&Object.values(s.items).filter(Boolean).length<s.bagBase)s.items[id]=1
   }
   const copy=decodeSave(encodeSave(s),data)
-  assert.equal(copy.version,32)
+  assert.equal(copy.version,33)
   assert.equal(copy.hunt.injury,49)
   assert.equal(copy.equipped.main,null)
   assert.equal(copy.loadouts.ranger.main,null)

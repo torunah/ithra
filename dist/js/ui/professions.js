@@ -17,7 +17,7 @@ function medal(rank,size){
 }
 export function rankButton(s,d,key){
   const {stars,index,current,next}=professionRank(s,d,key)
-  return `<button data-page="guild" data-discipline="${key}"><span>${current.name}</span><small>Mastery · ${stars}${next?' / '+next.stars:''} stars</small>${medal(index,28)}</button>`
+  return `<button data-page="guild" data-discipline="${key}"><span>${current.name}</span><small>Mastery · ${stars}${next?' / '+next.stars:''} stars${current.workshop?' · Home +'+current.workshop+'% XP':''}</small>${medal(index,28)}</button>`
 }
 export function guildPage(s,d,key){
   const {stars,index,current,next}=professionRank(s,d,key)

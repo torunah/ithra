@@ -123,3 +123,53 @@ test('late smelting and cooking reward processing, bulk matches single',()=>{
   assert.ok(game(s).trade('goods','dragonstoneBar','sell',3))
   assert.equal(s.copper,price*3)
 })
+
+import { capacity } from '../dist/js/systems/bags.js'
+import { workshopXP,professionRank,workXP } from '../dist/js/core/formulas.js'
+test('v32 migration and cottage dependencies, locked costs and bonuses',()=>{
+  const prior=fresh(d,1)
+  prior.version=32
+  delete prior.town.built
+  const s=load(prior)
+  assert.deepEqual(s.town.built,[])
+  const space=capacity(s,d)
+  s.copper=325000
+  for(const p of Object.values(d.hall.buildings)){
+    for(const [id,n] of Object.entries(p.materials)){
+      assert.ok(d.items[id]&&d.actions[id])
+      assert.deepEqual(planBatch(s,d,id,n).missing,{})
+      s.items[id]+=n
+    }
+  }
+  assert.equal(purchaseProject(s,d,'loft'),false)
+  s.locked=['board_ash']
+  const before=structuredClone(s)
+  assert.equal(purchaseProject(s,d,'house'),false)
+  assert.deepEqual(s,before)
+  s.locked=[]
+  for(const id in d.hall.buildings){
+    assert.equal(projectOffer(s,d,id).issue,'')
+    assert.ok(purchaseProject(s,d,id))
+    assert.equal(purchaseProject(s,d,id),false)
+  }
+  assert.equal(s.copper,0)
+  assert.equal(capacity(load(s),d),space+8)
+  for(const key in d.tools)assert.equal(workshopXP(s,d,key),10)
+  s.town.built=['mill']
+  assert.throws(()=>load(s))
+})
+test('workshop preview matches live and offline XP across mastery thresholds',()=>{
+  const s=fresh(d,0)
+  s.town.built=['house','loft','atlas']
+  const g=game(s)
+  g.choose('copperOre')
+  const offline=load(s)
+  const expected=workXP(d.actions.copperOre,professionRank(s,d,'mining').current)
+  assert.ok(expected>12)
+  g.advance(2400)
+  assert.equal(s.xp.mining,expected)
+  for(let i=24;i<15000;i++)g.advance(100)
+  catchUp(offline,1500000,game(offline).advance)
+  s.savedAt=1500000
+  assert.deepEqual(s,offline)
+})

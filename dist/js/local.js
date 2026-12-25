@@ -481,7 +481,7 @@ function armoryStats(totals,equipped,d,role){
 // systems/bags.js
 function stackCount(s){return Object.values(s.items).filter(Boolean).length}
 function capacity(s,d){
-  return s.bagBase+d.bags.tiers.slice(0,s.bagTier).reduce((sum,t)=>sum+t[1],0)
+  return s.bagBase+(s.town?.built?.includes('house')?d.hall.buildings.house.slots:0)+d.bags.tiers.slice(0,s.bagTier).reduce((sum,t)=>sum+t[1],0)
 }
 function roomFor(s,d,id){
   return !!s.items[id]||stackCount(s)<capacity(s,d)
@@ -991,15 +991,21 @@ function activityStars(d,n){
   while(i<steps.length&&n>=steps[i])i++
   return i
 }
+function workshopXP(s,d,key){
+  return (s.town?.built||[]).reduce((sum,id)=>{
+    const b=d.hall.buildings[id]
+    return sum+(b.skills?.includes(key)?b.xp:0)
+  },0)
+}
 function professionRank(s,d,key){
   const ids=professionIds(d,key)
   const stars=ids.reduce((sum,id)=>sum+activityStars(d,s.counts[id]),0)
   const {ranks}=d.professionMastery
   const index=ranks.filter(r=>stars>=r.stars).length-1
-  return {stars,index,current:ranks[index],next:ranks[index+1]}
+  return {stars,index,current:{...ranks[index],workshop:workshopXP(s,d,key)},next:ranks[index+1]}
 }
-function workXP(a,rank){
-  return Math.round(rewards(a).xp*(100+(rank?.xp||0))/100)
+function workXP(a,rank,workshop=rank?.workshop||0){
+  return Math.round(rewards(a).xp*(100+(rank?.xp||0)+workshop)/100)
 }
 function commission(d,a){
   return a.outputs?.some(k=>d.items[k].slot)?a.level*d.professionMastery.commissionPerLevel:0
@@ -1013,7 +1019,7 @@ function professionPay(s,d,id,count){
   let xp=0,extra=0
   while(done<end){
     const rank=ranks[index],until=Math.min(end,steps[i]??end)
-    xp+=(until-done)*workXP(a,rank)
+    xp+=(until-done)*workXP(a,rank,start.current.workshop)
     if(rank.every)extra+=Math.floor(until/rank.every)-Math.floor(done/rank.every)
     done=until
     if(done===steps[i]){
@@ -1860,8 +1866,8 @@ function recoverAtRest(h,ms,health){
 
 
 const SAVE_KEY='ithra.wayfinding'
-const VERSION=32
-const newTown=()=>({charters:[],rep:{},deliveries:{}})
+const VERSION=33
+const newTown=()=>({built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
   return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
@@ -1980,7 +1986,8 @@ const migrations={
   28: old=>({...old,version:29,tools:{},trials:{}}),
   29: (old,d)=>({...old,version:30,xp:{...Object.fromEntries(Object.keys(d.skills).map(k=>[k,0])),...old.xp}}),
   30: old=>({...old,version:31,town:newTown()}),
-  31: old=>({...old,version:32,town:{...old.town,charters:[]}})
+  31: old=>({...old,version:32,town:{...old.town,charters:[]}}),
+  32: old=>({...old,version:33,town:{...old.town,built:[]}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -2007,6 +2014,13 @@ function restore(raw,data) {
   for(const id of papers){
     guard(typeof id==='string'&&Object.hasOwn(data.hall.charters,id))
     clean.town.charters.push(id)
+  }
+  guard(Array.isArray(v.town.built))
+  for(const id of v.town.built){
+    guard(typeof id==='string'&&Object.hasOwn(data.hall.buildings,id)&&!clean.town.built.includes(id))
+    const {requires}=data.hall.buildings[id]
+    guard(!requires||clean.town.built.includes(requires))
+    clean.town.built.push(id)
   }
   guard(v.active===null || (typeof v.active==='string' && Object.hasOwn(data.actions,v.active)))
   guard(typeof v.running==='boolean' && (!v.running || v.active!==null))
@@ -2940,7 +2954,7 @@ function medal(rank,size){
 }
 function rankButton(s,d,key){
   const {stars,index,current,next}=professionRank(s,d,key)
-  return `<button data-page="guild" data-discipline="${key}"><span>${current.name}</span><small>Mastery · ${stars}${next?' / '+next.stars:''} stars</small>${medal(index,28)}</button>`
+  return `<button data-page="guild" data-discipline="${key}"><span>${current.name}</span><small>Mastery · ${stars}${next?' / '+next.stars:''} stars${current.workshop?' · Home +'+current.workshop+'% XP':''}</small>${medal(index,28)}</button>`
 }
 function guildPage(s,d,key){
   const {stars,index,current,next}=professionRank(s,d,key)
@@ -3005,6 +3019,7 @@ function finderResults(s,d,query){
     if(!words.every(w=>text.includes(w)))return
     rows.push({name,detail,art,attr,priority:name.toLowerCase().startsWith(words[0])?0:1})
   }
+  add('My home · Lantern Cottage','Highmere','ui-city','data-page="hall" data-wing="house"')
   for(const [page,name,art,stall] of destinations)add(name,stall?'Highmere':'Open page',art,'data-page="'+page+'"'+(stall?' data-stall="'+stall+'"':''))
   for(const [key,skill] of Object.entries(d.skills)){
     if(skill.cap)add(skill.name,'Level '+level(s.xp[key])+' / '+skill.cap,skill.icon,'data-page="'+key+'"')
@@ -3460,6 +3475,7 @@ function outfitPreview(s,d,mode){
 
 
 
+
 // Leave locked stacks, the current recipe and queued ingredients untouched.
 function materialIssue(s,d,id,amount){
   if(protectedItem(s,id))return 'Locked'
@@ -3492,10 +3508,24 @@ function purchaseProject(s,d,id){
   const offer=projectOffer(s,d,id)
   if(!offer||offer.issue)return false
   s.copper-=offer.price
-  s.town.charters.push(id)
+  if(offer.materials){
+    for(const [item,n] of Object.entries(offer.materials))s.items[item]-=n
+    s.town.built.push(id)
+    for(const item of Object.keys(s.overflow))collectStack(s,d,item)
+  }else s.town.charters.push(id)
   return true
 }
 function projectOffer(s,d,id){
+  const buildings=d.hall.buildings
+  if(Object.hasOwn(buildings,id)){
+    const p=buildings[id],materials=Object.entries(p.materials)
+    const issue=s.town.built.includes(id)?'Built':
+      p.requires&&!s.town.built.includes(p.requires)?'Build '+buildings[p.requires].name:
+      s.copper<p.price?'Need more coin':materials.some(([k,n])=>materialIssue(s,d,k,n))?'Check supplies':''
+    const detail=p.slots?'+'+p.slots+' bag slots · Opens all workshop paths':
+      '+'+p.xp+'% XP · '+p.skills.map(k=>d.skills[k].name).join(', ')
+    return {...p,issue,detail}
+  }
   if(!Object.hasOwn(d.hall.charters,id))return null
   const p=d.hall.charters[id]
   const owned=s.town.charters.includes(id)
@@ -3503,7 +3533,59 @@ function projectOffer(s,d,id){
 }
 
 
+// ui/cottage.js
+
+
+
+
+const cottageArt=compileTile(`................s....
+...............s.....
+.............ss......
+.......rr.....bb.....
+......rwwr....dd.....
+.....rwgggrrrrbbrr...
+....rwgffggrrrrrrrr..
+...rwggffgggrprrrrpr.
+..rwgggggggggrrrprrrr
+.rrrrrrrrrrrrrppppppp
+..bwbwwwwwbwbddwddwb.
+..bwbwbbbw bwbfffffwb.
+..bwbwdtdwbwbdfdfdwb.
+.gbwbwdtdwbwbfffffwb.
+ggbwbwdtfwbwbdwdwdwb.
+ggbbbbdt dbbbbbbbbbbgg
+.ggssstttssssssssgggg
+...ggtttttgggggggg...`.replaceAll(' ','w'),{
+  s:'#96abae',b:'#59363e',r:'#bd5135',p:'#843445',w:'#f4cc84',f:'#ffed85',
+  t:'#a36745',g:'#458576',d:'#724246'
+})
+function buildingCost(s,d,p,plan){
+  return `<div class="supplies">${Object.entries(p.materials).map(([id,n])=>{
+    const issue=materialIssue(s,d,id,n),missing=n-s.items[id]
+    const body=`${icon(d.items[id].icon,26)}<span>${d.items[id].name} · ${s.items[id]} / ${n}
+      <small>${missing>0&&plan?'Plan '+missing:issue||'Ready'}</small></span>`
+    return plan&&missing>0?`<button data-plan-batch="${id}" data-amount="${missing}">${body}</button>`:`<div>${body}</div>`
+  }).join('')}</div>`
+}
+function cottageView(s,d){
+  const built=s.town.built,ids=Object.keys(d.hall.buildings)
+  return `<div class="guildHero"><svg width="104" height="90" ${cottageArt}</svg>
+    <div><small>Millstream Lane · Highmere</small><h2>Lantern Cottage</h2>
+    ${built.length} / ${ids.length} built · ${coins(s.copper,false,true)}</div></div>
+    <p>Buy the cottage first, then improve each workshop in any order. Both stages stack with mastery, including offline. Select missing supplies to plan a batch.</p>
+    <div class="homePlans">${ids.map(id=>{
+      const p=projectOffer(s,d,id),done=built.includes(id)
+      return `<section class="frame guildBook"><div class="hallItem">${icon(p.icon,36)}
+        <div><h2>${p.name}</h2><small>${p.detail}</small></div></div>
+        ${done?'<strong>Built · Active</strong>':buildingCost(s,d,p,true)+
+          `<div class="between">${coins(p.price,false,true)}<button data-review="${id}" ${p.issue?'disabled':''}>${p.issue||'Review'}</button></div>`}
+      </section>`
+    }).join('')}</div>`
+}
+
+
 // ui/hall.js
+
 
 
 
@@ -3535,8 +3617,8 @@ function contractBook(s,d,key){
 }
 function drawHall(s,d,key,wing){
   el('hall').innerHTML=`<div class="skillHead"><h1>Highmere · Guild Hall</h1></div>
-    <div class="guildTabs">${Object.entries({orders:'Crafting orders',charters:'Charters'}).map(([id,name])=>`<button data-page="hall" data-wing="${id}" aria-pressed="${wing===id}">${name}</button>`).join('')}</div>
-    ${wing==='charters'?marketCharters(s,d):contractBook(s,d,key)}`
+    <div class="guildTabs">${Object.entries({orders:'Crafting orders',charters:'Charters',house:'My home'}).map(([id,name])=>`<button data-page="hall" data-wing="${id}" aria-pressed="${wing===id}">${name}</button>`).join('')}</div>
+    ${wing==='house'?cottageView(s,d):wing==='charters'?marketCharters(s,d):contractBook(s,d,key)}`
 }
 
 function marketCharters(s,d){
@@ -3552,7 +3634,7 @@ function marketCharters(s,d){
 function reviewProject(s,d,id){
   const p=projectOffer(s,d,id)
   if(!p||p.issue)return
-  modal(p.name,`<p>${p.bonus}% · ${p.detail}</p><p>Permanent purchase · ${coins(p.price,false,true)}</p>
+  modal(p.name,`<p>${p.bonus?p.bonus+'% · ':''}${p.detail}</p>${p.materials?buildingCost(s,d,p,false):''}<p>Permanent purchase · ${coins(p.price,false,true)}</p>
     <p>Remaining balance ${coins(s.copper-p.price,false,true)}</p>
     <div class="buttons"><button data-close>Cancel</button><button class="primary" data-purchase-project="${id}">Confirm purchase</button></div>`)
 }
@@ -4733,6 +4815,7 @@ function navigation(data){
     ${skill('mining','mining','mineNav')}${skill('fishing','fishing','fishNav')}${skill('cooking','cooking','cookNav')}${skill('smithing','smithing','smithNav')}${skill('jewels','jewels','jewelNav')}
     ${skill('herbalism','herbalism','herbalismNav')}${skill('alchemy','alchemy','alchemyNav')}
     <h3>Highmere</h3>
+    <button data-page="hall" data-wing="house">${icon("ui-city",27)} My home</button>
     <button data-page="hall">${icon('ui-quest',27)} Guild Hall</button>
     <button data-page="city" data-stall="training">${icon('ui-adventuring',27)} Training Quarter</button>
     <button data-page="city" data-stall="quests">${icon('ui-quest',27)} Quests <small id="questBadge"></small></button>
@@ -5519,7 +5602,7 @@ function go(next,stall,selection) {
   document.body.dataset.page=page
   menu(false)
   for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city',...Object.keys(data.tools),'dungeons','workshop','guild','hall']) el(key).hidden=key!==page
-  for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page&&(!b.dataset.stall||b.dataset.stall===(stall||'training')))
+  for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page&&(page!=='hall'||(b.dataset.wing||'orders')===hallWing)&&(!b.dataset.stall||b.dataset.stall===(stall||'training')))
   if(page==='city')openCity(data,stall)
   if(page==='settings') settings(state)
   render()

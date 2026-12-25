@@ -1,4 +1,4 @@
-# Ithra • Update 54 — Economy & Market Charters
+# Ithra • Update 55 — Player Housing & Workshop Upgrades
 
 A single-player idle RPG set in Aelvar. Play directly from **dist/index.html**, or run **npm run dev** and open http://localhost:5173/. The checked-in game is ready to play. No account, external assets or package installation needed.
 

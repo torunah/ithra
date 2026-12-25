@@ -475,15 +475,21 @@ export function activityStars(d,n){
   while(i<steps.length&&n>=steps[i])i++
   return i
 }
+export function workshopXP(s,d,key){
+  return (s.town?.built||[]).reduce((sum,id)=>{
+    const b=d.hall.buildings[id]
+    return sum+(b.skills?.includes(key)?b.xp:0)
+  },0)
+}
 export function professionRank(s,d,key){
   const ids=professionIds(d,key)
   const stars=ids.reduce((sum,id)=>sum+activityStars(d,s.counts[id]),0)
   const {ranks}=d.professionMastery
   const index=ranks.filter(r=>stars>=r.stars).length-1
-  return {stars,index,current:ranks[index],next:ranks[index+1]}
+  return {stars,index,current:{...ranks[index],workshop:workshopXP(s,d,key)},next:ranks[index+1]}
 }
-export function workXP(a,rank){
-  return Math.round(rewards(a).xp*(100+(rank?.xp||0))/100)
+export function workXP(a,rank,workshop=rank?.workshop||0){
+  return Math.round(rewards(a).xp*(100+(rank?.xp||0)+workshop)/100)
 }
 export function commission(d,a){
   return a.outputs?.some(k=>d.items[k].slot)?a.level*d.professionMastery.commissionPerLevel:0
@@ -497,7 +503,7 @@ export function professionPay(s,d,id,count){
   let xp=0,extra=0
   while(done<end){
     const rank=ranks[index],until=Math.min(end,steps[i]??end)
-    xp+=(until-done)*workXP(a,rank)
+    xp+=(until-done)*workXP(a,rank,start.current.workshop)
     if(rank.every)extra+=Math.floor(until/rank.every)-Math.floor(done/rank.every)
     done=until
     if(done===steps[i]){

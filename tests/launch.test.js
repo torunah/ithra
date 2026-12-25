@@ -1244,3 +1244,16 @@ for(const width of [375,1440])test('Guild Hall plans and delivers at '+width,()=
   assert.equal(read().town.rep.mining,10)
   assert.equal(read().running,true)
 })
+
+for(const width of [375,1440])test('view charters and cottage plans at '+width,()=>{
+  const {mock,element,click}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'hall',wing:'charters'})
+  assert.match(element('hall').innerHTML,/Export licence/)
+  click({page:'hall',wing:'house'})
+  assert.match(element('hall').innerHTML,/Lantern Cottage/)
+  assert.match(element('hall').innerHTML,/data-plan-batch="board_ash"/)
+  click({page:'city',stall:'goods'})
+  assert.match(element('city').innerHTML,/Market charters/)
+})
