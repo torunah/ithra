@@ -735,15 +735,18 @@ function rollLoot(state,foe,count,items,data){
 }
 
 // Vendor stock resells for a quarter of its price. Loot uses its rarity.
-function tradePrice(data,vendor,id,side){
+function tradePrice(data,vendor,id,side,s){
   const shop=data.city.vendors[vendor], item=data.items[id]
-  if(shop?.stock?.[id]&&item?.recipe&&side==='buy')return shop.stock[id]
+  const discounted=n=>n-Math.floor(n*charterBonus(s,data,'supply')/100)
+  if(shop?.stock?.[id]&&item?.recipe&&side==='buy')return discounted(shop.stock[id])
   if(!shop?.stock || !item || item.bound || item.starter || Boolean(item.slot)!==shop.gear)return 0
   const cost=Object.hasOwn(shop.stock,id)?shop.stock[id]:0
-  if(side==='buy')return cost
+  if(side==='buy')return discounted(cost)
   if(side!=='sell')return 0
-  if(item.sale)return item.sale
-  return cost?Math.max(1,Math.floor(cost/4)):data.city.resale[item.rarity]
+  if(cost)return Math.min(discounted(cost)-1,Math.max(1,Math.floor(cost/4)))
+  const price=item.sale||data.city.resale[item.rarity]
+  const producer=data.tools?.[data.actions[id]?.skill]&&!item.slot
+  return price+(producer?Math.floor(price*charterBonus(s,data,'broker')/100):0)
 }
 function tradeLimit(state,price,id,side){
   if(!price)return 0
@@ -1032,10 +1035,15 @@ function contract(s,d,id){
   const key=d.actions[id]?.skill
   const i=d.hall.guilds[key]?.indexOf(id)-1
   if(!(i>=0)||d.city.vendors.goods.stock[id])return null
-  const [tier,amount,rep]=d.hall.tiers[i]
+  const [tier,amount,base]=d.hall.tiers[i]
+  const rep=base+Math.floor(base*charterBonus(s,d,'patron')/100)
   const {premium}=guildStanding(s,d,key)
   const pay=Math.floor(tradePrice(d,'goods',id,'sell')*amount*(100+premium)/100)
   return {tier,key,amount,rep,pay,serial:s.town.deliveries[key]||0}
+}
+
+function charterBonus(s,d,key){
+  return s?.town?.charters?.includes(key)?d.hall.charters[key].bonus:0
 }
 
 
@@ -1446,7 +1454,7 @@ function saleOffer(s,d,rarity,kind){
     const item=d.items[id]
     if(!n||item.rarity!==rarity||protectedItem(s,id)||item.recipe||item.bound||item.starter)continue
     if(kind!=='all'&&(kind==='gear')!==!!item.slot)continue
-    const price=tradePrice(d,item.slot?'forge':'goods',id,'sell')
+    const price=tradePrice(d,item.slot?'forge':'goods',id,'sell',s)
     if(price)rows.push({id,n,price})
   }
   return {rarity,kind,rows,total:rows.reduce((sum,r)=>sum+r.price*r.n,0)}
@@ -1852,8 +1860,8 @@ function recoverAtRest(h,ms,health){
 
 
 const SAVE_KEY='ithra.wayfinding'
-const VERSION=31
-const newTown=()=>({rep:{},deliveries:{}})
+const VERSION=32
+const newTown=()=>({charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
   return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
@@ -1971,7 +1979,8 @@ const migrations={
   27: old=>({...old,version:28,flasks:{}}),
   28: old=>({...old,version:29,tools:{},trials:{}}),
   29: (old,d)=>({...old,version:30,xp:{...Object.fromEntries(Object.keys(d.skills).map(k=>[k,0])),...old.xp}}),
-  30: old=>({...old,version:31,town:newTown()})
+  30: old=>({...old,version:31,town:newTown()}),
+  31: old=>({...old,version:32,town:{...old.town,charters:[]}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -1992,6 +2001,12 @@ function restore(raw,data) {
       guard(Object.hasOwn(data.hall.guilds,key))
       clean.town[field][key]=number(n)
     }
+  }
+  const papers=v.town.charters
+  guard(Array.isArray(papers)&&new Set(papers).size===papers.length)
+  for(const id of papers){
+    guard(typeof id==='string'&&Object.hasOwn(data.hall.charters,id))
+    clean.town.charters.push(id)
   }
   guard(v.active===null || (typeof v.active==='string' && Object.hasOwn(data.actions,v.active)))
   guard(typeof v.running==='boolean' && (!v.running || v.active!==null))
@@ -2593,7 +2608,7 @@ function createGame(state,data,bus) {
   }
   function trade(vendor,id,side,n){
     if(side==='sell'&&protectedItem(state,id))return false
-    const price=tradePrice(data,vendor,id,side)
+    const price=tradePrice(data,vendor,id,side,state)
     if(!price || !Number.isSafeInteger(n) || n<1 || n>tradeLimit(state,price,id,side))return false
     if(data.items[id].recipe&&(state.items[id]||n!==1))return false
     if(side==='buy'&&(!roomFor(state,data,id)||state.overflow[id]))return false
@@ -3473,6 +3488,20 @@ function deliverOrder(s,d,id,serial){
   return true
 }
 
+function purchaseProject(s,d,id){
+  const offer=projectOffer(s,d,id)
+  if(!offer||offer.issue)return false
+  s.copper-=offer.price
+  s.town.charters.push(id)
+  return true
+}
+function projectOffer(s,d,id){
+  if(!Object.hasOwn(d.hall.charters,id))return null
+  const p=d.hall.charters[id]
+  const owned=s.town.charters.includes(id)
+  return {...p,issue:owned?'Owned':s.copper<p.price?'Need more coin':''}
+}
+
 
 // ui/hall.js
 
@@ -3504,9 +3533,28 @@ function contractBook(s,d,key){
     <p>Deliver from your bag or plan the missing amount. Locked goods and ingredients in active or queued recipes stay safe.</p>
     ${ids.map(id=>contractRow(s,d,id)).join('')}</section></div>`
 }
-function drawHall(s,d,key){
+function drawHall(s,d,key,wing){
   el('hall').innerHTML=`<div class="skillHead"><h1>Highmere · Guild Hall</h1></div>
-    ${contractBook(s,d,key)}`
+    <div class="guildTabs">${Object.entries({orders:'Crafting orders',charters:'Charters'}).map(([id,name])=>`<button data-page="hall" data-wing="${id}" aria-pressed="${wing===id}">${name}</button>`).join('')}</div>
+    ${wing==='charters'?marketCharters(s,d):contractBook(s,d,key)}`
+}
+
+function marketCharters(s,d){
+  return `<section class="frame guildBook"><div class="guildHero">${icon('shop',48)}
+    <div><small>Permanent purchases · ${s.town.charters.length} / 3</small><h2>Highmere Exchange</h2>Balance ${coins(s.copper,false,true)}</div></div>
+    ${Object.keys(d.hall.charters).map(id=>{
+      const p=projectOffer(s,d,id)
+      return `<article class="hallRow"><div class="hallItem">${icon(p.icon,40)}<div><b>${p.name} · ${p.bonus}%</b><small>${p.detail}</small></div></div>
+        ${coins(p.price,false,true)}<button data-review="${id}" ${p.issue?'disabled':''}>${p.issue||'Review'}</button></article>`
+    }).join('')}
+    <button class="wide" data-page="city" data-stall="goods">Trading Post</button></section>`
+}
+function reviewProject(s,d,id){
+  const p=projectOffer(s,d,id)
+  if(!p||p.issue)return
+  modal(p.name,`<p>${p.bonus}% · ${p.detail}</p><p>Permanent purchase · ${coins(p.price,false,true)}</p>
+    <p>Remaining balance ${coins(s.copper-p.price,false,true)}</p>
+    <div class="buttons"><button data-close>Cancel</button><button class="primary" data-purchase-project="${id}">Confirm purchase</button></div>`)
 }
 
 
@@ -4218,7 +4266,7 @@ function openCity(data,initial){
   batch='1'
 }
 function stockRow(s,data,id){
-  const item=data.items[id],price=tradePrice(data,stall,id,mode)
+  const item=data.items[id],price=tradePrice(data,stall,id,mode,s)
   const full=mode==='buy'&&(!roomFor(s,data,id)||s.overflow[id])
   const kept=mode==='sell'&&protectedItem(s,id)
   const max=kept||full?0:Math.min(item.recipe?1-s.items[id]:Infinity,tradeLimit(s,price,id,mode))
@@ -4237,7 +4285,7 @@ function drawCity(s,data){
   const archiveOpen=el('city').querySelector?.('.chronicle')?.open
   const city=data.city,board=stall==='quests',shop=city.vendors[stall]||city.vendors.goods
   for(const node of document.querySelectorAll('nav [data-stall]'))node.classList.toggle('active',node.dataset.stall===stall)
-  const ids=mode==='buy'?Object.keys(shop.stock):Object.keys(s.items).filter(k=>s.items[k]&&tradePrice(data,stall,k,mode))
+  const ids=mode==='buy'?Object.keys(shop.stock):Object.keys(s.items).filter(k=>s.items[k]&&tradePrice(data,stall,k,mode,s))
   const vendors=Object.entries(city.vendors).map(([id,v])=>
     `<button data-stall="${id}" aria-pressed="${stall===id}">${icon(v.icon,36)}
     <span>${v.name}<small>${v.gear?'Equipment':'Food & materials'}</small></span></button>`).join('')
@@ -4247,7 +4295,7 @@ function drawCity(s,data){
     <div class="cityArt" style="background-image:linear-gradient(transparent 46%,#0d0a08ed),url(art/${city.art}.png)">
       <button class="square" data-page="back" aria-label="Leave city">${icon('x')}</button>
       <h1>${city.name}</h1><span>${stall==="training"?"Training Quarter":"Market Square"}</span></div>
-    <div class="stalls"><button data-page="hall">${icon("ui-quest",30)}<span>Guild Hall<small>Orders</small></span></button>${vendors}<button data-page="city" data-stall="training" aria-pressed="${stall==="training"}">${icon("helm",30)}<span>Training<small>Class trainers</small></span></button><button data-page="city" data-stall="quests" aria-pressed="${board}">${icon('scroll',30)}<span>Quests<small>Market Square</small></span></button></div>
+    <button class="wide" data-page="hall" data-wing="charters">Market charters · ${s.town.charters.length} owned</button><div class="stalls"><button data-page="hall">${icon("ui-quest",30)}<span>Guild Hall<small>Orders</small></span></button>${vendors}<button data-page="city" data-stall="training" aria-pressed="${stall==="training"}">${icon("helm",30)}<span>Training<small>Class trainers</small></span></button><button data-page="city" data-stall="quests" aria-pressed="${board}">${icon('scroll',30)}<span>Quests<small>Market Square</small></span></button></div>
     ${stall==="training"?trainingQuarter(s,data):board?`${questPanel(s,data)}`:`
 
     ${questPanel(s,data,stall,asking)}
@@ -4280,7 +4328,7 @@ function cityClick(b,s,data,game){
   const id=d.trade||d.acceptTrade
   if(!id)return false
   const n=Number(d.count),item=data.items[id]
-  const value=tradePrice(data,stall,id,mode)*n
+  const value=tradePrice(data,stall,id,mode,s)*n
   if(d.trade && ((mode==='sell'&&(s.options.confirmSell||item.rarity>=3))||n>1)){
     const verb=mode==='buy'?'Buy':'Sell'
     modal(verb+' '+item.name+'?',`<div class="item">${icon(item.icon,42)}${item.name} ×${fmt(n,false)}</div>
@@ -5201,7 +5249,7 @@ function drawFishing(s,d,visible){
           <div class="between"><b>Mastery ${m.rank} / ${d.fishing.mastery.length-1}</b><small>${m.next?s.counts[shoal]+' / '+m.next+' casts':'Max mastery'}</small></div>
           <div class="track"><i style="width:${100*m.progress}%"></i></div>
           <small>${m.bonus}% double catch · +${d.fishing.doublePerRank}% per rank</small>
-          <div class="finds"><span>${icon('fish-pearl',23)} Moon pearl <b>${d.fishing.pearlChance*100}%</b></span><span>Lanternfin ${s.tools.fishing||0}%</span><span>Sale per fish ${coins(f.sale,false)}</span></div>
+          <div class="finds"><span>${icon('fish-pearl',23)} Moon pearl <b>${d.fishing.pearlChance*100}%</b></span><span>Lanternfin ${s.tools.fishing||0}%</span><span>Sale per fish ${coins(tradePrice(d,'goods',shoal,'sell',s),false)}</span></div>
           <div class="between"><span>Trail rations ×${s.items.ration}</span><button data-pack-fish="${shoal}" ${s.items[shoal]?'':'disabled'}>Pack 1 fish → ${a.rations} ration${a.rations===1?'':'s'}</button></div>
           <button data-page="city" data-stall="goods">Visit Trading Post</button>
         </div>
@@ -5358,7 +5406,7 @@ let pendingOutfit
 
 
 
-let hallSkill='mining'
+let hallSkill='mining',hallWing='orders'
 
 
 
@@ -5422,7 +5470,7 @@ function showFieldGain(result){
 }
 function render() {
   clearTimers()
-  if(page==='hall')drawHall(state,data,hallSkill)
+  if(page==='hall')drawHall(state,data,hallSkill,hallWing)
   if(page==='guild')guildPage(state,data,discipline)
   if(page==='workshop')drawTools(state,data,toolKey)
   if(page==='mastery')talentPage(state,data)
@@ -5793,6 +5841,7 @@ document.addEventListener('click',event=>{
     }
   }
   if(b.dataset.page){
+    if(b.dataset.page==='hall')hallWing=b.dataset.wing||'orders'
     if(b.dataset.page==='hall'&&data.tools[b.dataset.tradeskill])hallSkill=b.dataset.tradeskill
     if(b.dataset.page==='guild')discipline=b.dataset.discipline||(data.tools[page]?page:discipline)
     if(b.dataset.prof)toolKey=b.dataset.prof
@@ -5801,6 +5850,14 @@ document.addEventListener('click',event=>{
   }
   step()
   if(blocked && b.dataset.command!=='reload' && b.dataset.command!=='export') return
+  if(page==='hall'&&b.dataset.review)return reviewProject(state,data,b.dataset.review)
+  if(page==='hall'&&b.dataset.purchaseProject){
+    el('dialog').close()
+    const ok=purchaseProject(state,data,b.dataset.purchaseProject)
+    if(ok)save()
+    render()
+    return toast(ok?'Purchase complete':'Purchase unavailable')
+  }
   if(page==='hall'&&b.dataset.deliver){
     const ok=deliverOrder(state,data,b.dataset.deliver,Number(b.dataset.serial))
     if(ok)save()

@@ -1,5 +1,5 @@
 import { professionRank,workXP } from '../core/formulas.js'
-import { workPeriod } from '../core/formulas.js'
+import { workPeriod,tradePrice } from '../core/formulas.js'
 import { professionHeading } from './finder.js'
 import { level,duration,fishMastery } from '../core/formulas.js'
 import { scenery } from './scenery.js'
@@ -36,7 +36,7 @@ export function drawFishing(s,d,visible){
           <div class="between"><b>Mastery ${m.rank} / ${d.fishing.mastery.length-1}</b><small>${m.next?s.counts[shoal]+' / '+m.next+' casts':'Max mastery'}</small></div>
           <div class="track"><i style="width:${100*m.progress}%"></i></div>
           <small>${m.bonus}% double catch · +${d.fishing.doublePerRank}% per rank</small>
-          <div class="finds"><span>${icon('fish-pearl',23)} Moon pearl <b>${d.fishing.pearlChance*100}%</b></span><span>Lanternfin ${s.tools.fishing||0}%</span><span>Sale per fish ${coins(f.sale,false)}</span></div>
+          <div class="finds"><span>${icon('fish-pearl',23)} Moon pearl <b>${d.fishing.pearlChance*100}%</b></span><span>Lanternfin ${s.tools.fishing||0}%</span><span>Sale per fish ${coins(tradePrice(d,'goods',shoal,'sell',s),false)}</span></div>
           <div class="between"><span>Trail rations ×${s.items.ration}</span><button data-pack-fish="${shoal}" ${s.items[shoal]?'':'disabled'}>Pack 1 fish → ${a.rations} ration${a.rations===1?'':'s'}</button></div>
           <button data-page="city" data-stall="goods">Visit Trading Post</button>
         </div>

@@ -28,3 +28,17 @@ export function deliverOrder(s,d,id,serial){
   s.town.deliveries[o.key]=serial+1
   return true
 }
+
+export function purchaseProject(s,d,id){
+  const offer=projectOffer(s,d,id)
+  if(!offer||offer.issue)return false
+  s.copper-=offer.price
+  s.town.charters.push(id)
+  return true
+}
+export function projectOffer(s,d,id){
+  if(!Object.hasOwn(d.hall.charters,id))return null
+  const p=d.hall.charters[id]
+  const owned=s.town.charters.includes(id)
+  return {...p,issue:owned?'Owned':s.copper<p.price?'Need more coin':''}
+}

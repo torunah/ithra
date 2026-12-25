@@ -79,3 +79,47 @@ test('protected, reserved or overflow-only goods cannot pay, standings raise rat
   assert.equal(guildStanding(s,d,'mining').title,'Member')
   assert.ok(guildOrder(s,d,id).pay>base)
 })
+
+import { purchaseProject,projectOffer } from '../dist/js/systems/highmere.js'
+import { saleOffer } from '../dist/js/systems/organizer.js'
+test('v31 migration, permanent charters and stock spread',()=>{
+  const prior=fresh(d,10)
+  prior.version=31
+  delete prior.town.charters
+  const s=load(prior)
+  assert.deepEqual(s.town.charters,[])
+  assert.equal(purchaseProject(s,d,'supply'),false)
+  s.copper=200000
+  for(const id in d.hall.charters){
+    assert.ok(purchaseProject(s,d,id))
+    assert.equal(purchaseProject(s,d,id),false)
+  }
+  assert.equal(s.copper,10000)
+  assert.deepEqual(load(s).town,s.town)
+  assert.equal(guildOrder(s,d,'copperOre').rep,15)
+  for(const [vendor,v] of Object.entries(d.city.vendors)){
+    for(const id in v.stock){
+      const buy=tradePrice(d,vendor,id,'buy',s)
+      assert.ok(buy>0&&buy<=v.stock[id])
+      assert.ok(buy>tradePrice(d,vendor,id,'sell',s))
+      assert.equal(guildOrder(s,d,id),null)
+    }
+  }
+  for(const [id,a] of Object.entries(d.actions)){
+    if(a.skill==='mining')assert.equal(tradePrice(d,'goods',id,'buy',s),0)
+    if(a.inputs)assert.ok(Object.keys(a.inputs).some(k=>!d.city.vendors.goods.stock[k]),id)
+  }
+  s.town.charters.push('broker')
+  assert.throws(()=>load(s))
+})
+test('late smelting and cooking reward processing, bulk matches single',()=>{
+  const s=fresh(d,10)
+  s.town.charters=['broker']
+  assert.ok(d.items.meal_stars.sale>d.items.koi.sale)
+  assert.ok(d.items.dragonstoneBar.sale>2*d.items.dragonstoneOre.sale)
+  s.items.dragonstoneBar=3
+  const price=saleOffer(s,d,1,'all').rows.find(row=>row.id==='dragonstoneBar').price
+  assert.ok(price>d.items.dragonstoneBar.sale)
+  assert.ok(game(s).trade('goods','dragonstoneBar','sell',3))
+  assert.equal(s.copper,price*3)
+})

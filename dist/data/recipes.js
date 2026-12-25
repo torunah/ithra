@@ -10,10 +10,10 @@
   for(const [id,a] of Object.entries(d.actions)){
     if(a.skill!=='mining')continue
     const name=d.items[id].name.replace(/ ore$/,'')+' bar',key=id.replace(/Ore$/,'Bar')
-    d.items[key]={name,icon:'bar-'+a.level,rarity:1,description:'Smelted from two '+d.items[id].name+'.'}
+    d.items[key]={name,icon:'bar-'+a.level,sale:Math.floor(d.items[id].sale*2.4),rarity:1,description:'Smelted from two '+d.items[id].name+'.'}
     recipe(key,name,'Smelting',a.level,{[id]:2},a.xp*2,[key])
   }
-  d.items.bronzeBar={name:'Bronze bar',icon:'bar-6',rarity:1,description:'An alloy of copper and tin.'}
+  d.items.bronzeBar={name:'Bronze bar',icon:'bar-6',sale:Math.floor((d.items.copperBar.sale+d.items.tinBar.sale)*1.2),rarity:1,description:'An alloy of copper and tin.'}
   recipe('bronzeBar','Bronze bar','Smelting',6,{copperBar:1,tinBar:1},60,['bronzeBar'])
   // A plan is kept permanently. Regular recipes roll one quality per craft.
   const patterns=[

@@ -234,7 +234,7 @@ export function createGame(state,data,bus) {
   }
   function trade(vendor,id,side,n){
     if(side==='sell'&&protectedItem(state,id))return false
-    const price=tradePrice(data,vendor,id,side)
+    const price=tradePrice(data,vendor,id,side,state)
     if(!price || !Number.isSafeInteger(n) || n<1 || n>tradeLimit(state,price,id,side))return false
     if(data.items[id].recipe&&(state.items[id]||n!==1))return false
     if(side==='buy'&&(!roomFor(state,data,id)||state.overflow[id]))return false

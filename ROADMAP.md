@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 54 • Economy & Market Charters
+
+Bar sales reflect 120% of ore value and single-fish meals pay at least 125% of the fish value, rounded down. Guild rates use base prices. Save v32 adds optional permanent charters.
+
 ## Update 53 • Crafting Orders & Profession Guilds
 
 Highmere’s Guild Hall hosts 36 repeatable orders. Four tiers in each profession give 10–40 reputation and pay 125–155% of base sale value. No resets or deadlines. Save v31 tracks standings and delivery counts.

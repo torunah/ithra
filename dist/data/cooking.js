@@ -38,7 +38,8 @@
   ]
   for(const [key,label,level,inputs,heal,bonus,art,gate] of menu){
     const id='meal_'+key,icon='dish-'+art,category=Object.keys(inputs).length>1?'Specials':Object.keys(inputs)[0].endsWith('Cut')?'Game':'Fish'
-    d.items[id]={name:label,icon,rarity:1,heal,bonus,sale:4+level,description:'Heals '+heal+'% HP.'+(bonus?' Well Fed grants +'+bonus+' damage per hit for 120 combat seconds.':'')+' Equip in Cooking.'}
+    const catchValue=category==='Fish'?d.items[Object.keys(inputs)[0]].sale:0
+    d.items[id]={name:label,icon,rarity:1,heal,bonus,sale:Math.max(4+level,Math.floor(catchValue*1.25)),description:'Heals '+heal+'% HP.'+(bonus?' Well Fed grants +'+bonus+' damage per hit for 120 combat seconds.':'')+' Equip in Cooking.'}
     d.actions[id]={name:'Cook '+label,label,icon,level,inputs,category,outputs:[id],skill:'cooking',durationMs:3000+level*100,xp:30+level*9,copper:0,items:{},...gate}
   }
 }

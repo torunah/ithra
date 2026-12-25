@@ -219,15 +219,18 @@ export function rollLoot(state,foe,count,items,data){
 }
 
 // Vendor stock resells for a quarter of its price. Loot uses its rarity.
-export function tradePrice(data,vendor,id,side){
+export function tradePrice(data,vendor,id,side,s){
   const shop=data.city.vendors[vendor], item=data.items[id]
-  if(shop?.stock?.[id]&&item?.recipe&&side==='buy')return shop.stock[id]
+  const discounted=n=>n-Math.floor(n*charterBonus(s,data,'supply')/100)
+  if(shop?.stock?.[id]&&item?.recipe&&side==='buy')return discounted(shop.stock[id])
   if(!shop?.stock || !item || item.bound || item.starter || Boolean(item.slot)!==shop.gear)return 0
   const cost=Object.hasOwn(shop.stock,id)?shop.stock[id]:0
-  if(side==='buy')return cost
+  if(side==='buy')return discounted(cost)
   if(side!=='sell')return 0
-  if(item.sale)return item.sale
-  return cost?Math.max(1,Math.floor(cost/4)):data.city.resale[item.rarity]
+  if(cost)return Math.min(discounted(cost)-1,Math.max(1,Math.floor(cost/4)))
+  const price=item.sale||data.city.resale[item.rarity]
+  const producer=data.tools?.[data.actions[id]?.skill]&&!item.slot
+  return price+(producer?Math.floor(price*charterBonus(s,data,'broker')/100):0)
 }
 export function tradeLimit(state,price,id,side){
   if(!price)return 0
@@ -516,8 +519,13 @@ export function contract(s,d,id){
   const key=d.actions[id]?.skill
   const i=d.hall.guilds[key]?.indexOf(id)-1
   if(!(i>=0)||d.city.vendors.goods.stock[id])return null
-  const [tier,amount,rep]=d.hall.tiers[i]
+  const [tier,amount,base]=d.hall.tiers[i]
+  const rep=base+Math.floor(base*charterBonus(s,d,'patron')/100)
   const {premium}=guildStanding(s,d,key)
   const pay=Math.floor(tradePrice(d,'goods',id,'sell')*amount*(100+premium)/100)
   return {tier,key,amount,rep,pay,serial:s.town.deliveries[key]||0}
+}
+
+function charterBonus(s,d,key){
+  return s?.town?.charters?.includes(key)?d.hall.charters[key].bonus:0
 }

@@ -16,7 +16,7 @@ export function openCity(data,initial){
   batch='1'
 }
 function stockRow(s,data,id){
-  const item=data.items[id],price=tradePrice(data,stall,id,mode)
+  const item=data.items[id],price=tradePrice(data,stall,id,mode,s)
   const full=mode==='buy'&&(!roomFor(s,data,id)||s.overflow[id])
   const kept=mode==='sell'&&protectedItem(s,id)
   const max=kept||full?0:Math.min(item.recipe?1-s.items[id]:Infinity,tradeLimit(s,price,id,mode))
@@ -35,7 +35,7 @@ export function drawCity(s,data){
   const archiveOpen=el('city').querySelector?.('.chronicle')?.open
   const city=data.city,board=stall==='quests',shop=city.vendors[stall]||city.vendors.goods
   for(const node of document.querySelectorAll('nav [data-stall]'))node.classList.toggle('active',node.dataset.stall===stall)
-  const ids=mode==='buy'?Object.keys(shop.stock):Object.keys(s.items).filter(k=>s.items[k]&&tradePrice(data,stall,k,mode))
+  const ids=mode==='buy'?Object.keys(shop.stock):Object.keys(s.items).filter(k=>s.items[k]&&tradePrice(data,stall,k,mode,s))
   const vendors=Object.entries(city.vendors).map(([id,v])=>
     `<button data-stall="${id}" aria-pressed="${stall===id}">${icon(v.icon,36)}
     <span>${v.name}<small>${v.gear?'Equipment':'Food & materials'}</small></span></button>`).join('')
@@ -45,7 +45,7 @@ export function drawCity(s,data){
     <div class="cityArt" style="background-image:linear-gradient(transparent 46%,#0d0a08ed),url(art/${city.art}.png)">
       <button class="square" data-page="back" aria-label="Leave city">${icon('x')}</button>
       <h1>${city.name}</h1><span>${stall==="training"?"Training Quarter":"Market Square"}</span></div>
-    <div class="stalls"><button data-page="hall">${icon("ui-quest",30)}<span>Guild Hall<small>Orders</small></span></button>${vendors}<button data-page="city" data-stall="training" aria-pressed="${stall==="training"}">${icon("helm",30)}<span>Training<small>Class trainers</small></span></button><button data-page="city" data-stall="quests" aria-pressed="${board}">${icon('scroll',30)}<span>Quests<small>Market Square</small></span></button></div>
+    <button class="wide" data-page="hall" data-wing="charters">Market charters · ${s.town.charters.length} owned</button><div class="stalls"><button data-page="hall">${icon("ui-quest",30)}<span>Guild Hall<small>Orders</small></span></button>${vendors}<button data-page="city" data-stall="training" aria-pressed="${stall==="training"}">${icon("helm",30)}<span>Training<small>Class trainers</small></span></button><button data-page="city" data-stall="quests" aria-pressed="${board}">${icon('scroll',30)}<span>Quests<small>Market Square</small></span></button></div>
     ${stall==="training"?trainingQuarter(s,data):board?`${questPanel(s,data)}`:`
 
     ${questPanel(s,data,stall,asking)}
@@ -78,7 +78,7 @@ export function cityClick(b,s,data,game){
   const id=d.trade||d.acceptTrade
   if(!id)return false
   const n=Number(d.count),item=data.items[id]
-  const value=tradePrice(data,stall,id,mode)*n
+  const value=tradePrice(data,stall,id,mode,s)*n
   if(d.trade && ((mode==='sell'&&(s.options.confirmSell||item.rarity>=3))||n>1)){
     const verb=mode==='buy'?'Buy':'Sell'
     modal(verb+' '+item.name+'?',`<div class="item">${icon(item.icon,42)}${item.name} ×${fmt(n,false)}</div>

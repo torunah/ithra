@@ -8,9 +8,9 @@ import { investigate } from './systems/world.js'
 import { collectionBook,outfitPreview } from './ui/collections.js'
 let pendingOutfit
 import { gearBook } from './ui/armory.js'
-import { drawHall } from './ui/hall.js'
-import { deliverOrder } from './systems/highmere.js'
-let hallSkill='mining'
+import { drawHall,reviewProject } from './ui/hall.js'
+import { deliverOrder,purchaseProject } from './systems/highmere.js'
+let hallSkill='mining',hallWing='orders'
 import { guildPage } from './ui/professions.js'
 import { talentPage } from './ui/mastery.js'
 import { openForge,selectPattern,drawForge } from './ui/smithing.js'
@@ -74,7 +74,7 @@ function showFieldGain(result){
 }
 function render() {
   clearTimers()
-  if(page==='hall')drawHall(state,data,hallSkill)
+  if(page==='hall')drawHall(state,data,hallSkill,hallWing)
   if(page==='guild')guildPage(state,data,discipline)
   if(page==='workshop')drawTools(state,data,toolKey)
   if(page==='mastery')talentPage(state,data)
@@ -445,6 +445,7 @@ document.addEventListener('click',event=>{
     }
   }
   if(b.dataset.page){
+    if(b.dataset.page==='hall')hallWing=b.dataset.wing||'orders'
     if(b.dataset.page==='hall'&&data.tools[b.dataset.tradeskill])hallSkill=b.dataset.tradeskill
     if(b.dataset.page==='guild')discipline=b.dataset.discipline||(data.tools[page]?page:discipline)
     if(b.dataset.prof)toolKey=b.dataset.prof
@@ -453,6 +454,14 @@ document.addEventListener('click',event=>{
   }
   step()
   if(blocked && b.dataset.command!=='reload' && b.dataset.command!=='export') return
+  if(page==='hall'&&b.dataset.review)return reviewProject(state,data,b.dataset.review)
+  if(page==='hall'&&b.dataset.purchaseProject){
+    el('dialog').close()
+    const ok=purchaseProject(state,data,b.dataset.purchaseProject)
+    if(ok)save()
+    render()
+    return toast(ok?'Purchase complete':'Purchase unavailable')
+  }
   if(page==='hall'&&b.dataset.deliver){
     const ok=deliverOrder(state,data,b.dataset.deliver,Number(b.dataset.serial))
     if(ok)save()

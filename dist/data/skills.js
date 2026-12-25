@@ -39,3 +39,9 @@ globalThis.IthraData.hall={
     carpentry:['Keelwrights','board_ash','board_birch','board_cypress','board_wyrm']
   }
 }
+
+globalThis.IthraData.hall.charters={
+  supply:{name:'Supplier’s seal',icon:'shop',price:15000,bonus:10,detail:'Discount on vendor stock. Savings round down per item.'},
+  broker:{name:'Export licence',icon:'seal',price:50000,bonus:10,detail:'Higher vendor payouts on non-stock profession goods, rounded down per item. Guild prices stay separate.'},
+  patron:{name:'Guild patronage',icon:'ui-trophy',price:125000,bonus:50,detail:'More reputation on every delivery, across all nine guilds.'}
+}

@@ -88,7 +88,7 @@ export function saleOffer(s,d,rarity,kind){
     const item=d.items[id]
     if(!n||item.rarity!==rarity||protectedItem(s,id)||item.recipe||item.bound||item.starter)continue
     if(kind!=='all'&&(kind==='gear')!==!!item.slot)continue
-    const price=tradePrice(d,item.slot?'forge':'goods',id,'sell')
+    const price=tradePrice(d,item.slot?'forge':'goods',id,'sell',s)
     if(price)rows.push({id,n,price})
   }
   return {rarity,kind,rows,total:rows.reduce((sum,r)=>sum+r.price*r.n,0)}
