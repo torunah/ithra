@@ -496,6 +496,7 @@ for(const role of ['vanguard','ranger','arcanist']){
     if(slot==='head'&&role==='ranger')rows[0]='..........gbbk..'
     if(slot==='chest'&&role==='arcanist')rows.splice(-2,2,'..kaabgkkgbaak..','.kaabbgkkgbbaak.','kggggggkkggggggk')
     armoryGlyphs[role+'_'+slot]=rows
+    armoryGlyphs['vault_'+role+'_'+slot]=rows
   }
 }
 // Facets use the material tint from the recipe and a silhouette for each slot.
@@ -525,6 +526,9 @@ function armoryGlyph(id,size){
   if(id.startsWith('vanguard_'))Object.assign(colors,{a:'#576681',b:'#b1c6da',r:'#bd3331'})
   if(id.startsWith('arcanist_'))Object.assign(colors,{a:'#6942a1',b:'#bd8fee',g:'#60ebfe'})
   if(id.startsWith('ranger_'))Object.assign(colors,{a:'#235e4b',b:'#68be76',g:'#efb669'})
+  if(id.startsWith('vault_vanguard'))Object.assign(colors,{a:'#803b2f',b:'#f89b5d',g:'#ffe1a0'})
+  if(id.startsWith('vault_ranger'))Object.assign(colors,{a:'#1e5963',b:'#67eddf',g:'#ffc16d'})
+  if(id.startsWith('vault_arcanist'))Object.assign(colors,{a:'#574080',b:'#cf9ffb',g:'#a6ffef'})
   if(['knellHammer','tideStaff','reedBow'].includes(id))Object.assign(colors,{a:'#16838c',b:'#69ffe1'})
   return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${Object.entries(colors).map(([key,color])=>{
     let path=''
@@ -548,9 +552,12 @@ function armoryStats(totals,equipped,d,role){
     }
   }
   totals.precision??=0
+  totals.wards={}
   for(const id of new Set(Object.values(equipped))){
     const bonus=d.armourTypes?.[d.items[id]?.armourType]
     if(bonus&&(!bonus.role||bonus.role===role))add({[bonus.stat]:bonus.amount})
+    const ward=d.items[id]?.ward
+    if(ward)totals.wards[ward.element]=(totals.wards[ward.element]||0)+ward.percent
     const effect=d.effects[id]
     if(effect)add({[effect[1]]:effect[2]})
   }
@@ -683,7 +690,7 @@ function fightStats(foe,xp=0,gear={}) {
   const factor=landed+crit*(1+(gear.criticalBonus||0))
   const rotation=gear.job?1+(gear.job.damage/100-1)/Math.ceil(gear.job.cooldown/swing):1
   const extra=gear.proc?landed*gear.proc.chance*gear.proc.power/10000:0
-  return {siphon:gear.siphon||0,proc:gear.proc,min:min+bonus,max:max+bonus,swing,crit,reduction,criticalBonus:gear.criticalBonus||0,health:40+rank*10+gear.stamina*10,
+  return {ward:Math.min(wardCap,gear.wards?.[foe?.move?.element]||0),siphon:gear.siphon||0,proc:gear.proc,min:min+bonus,max:max+bonus,swing,crit,reduction,criticalBonus:gear.criticalBonus||0,health:40+rank*10+gear.stamina*10,
     dps:mean*(factor*rotation+extra)*1000/swing,
     enemyMin:foe&&Math.round(foe.min*pressure),enemyMax:foe&&Math.round(foe.max*pressure)}
 }
@@ -1172,6 +1179,17 @@ function wildlifeReward(s,d,a,count){
   book.visits[key]=Math.min(balance.xpLimit,(book.visits[key]||0)+hits)
   const copper=a.companion?0:Math.min(balance.xpLimit-s.copper,hits*(w.baseCoin+w.perLevel*a.level))
   return {key,hits,joined,copper}
+}
+
+// A resisted special still uses normal armour, food and potion rules.
+const wardCap=50
+function specialPower(foe,h,stats){
+  const m=foe.move
+  const fury=m.mode==='fury'&&h.wounds*2>=foe.health?35:0
+  return (m.power+fury)*(100-stats.ward)/100
+}
+function drainHeal(damage){
+  return Math.floor(damage*.35)
 }
 
 
@@ -1776,12 +1794,15 @@ function encounterSize(action,preferred,room=0){
 }
 
 function newHunt(size=1){
-  return {foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,log:[]}
+  return {enemyStep:0,foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,log:[]}
 }
 // A pack attacks together. Each living creature rolls its own hit and takes damage separately.
 function strike(s,foe,stats,outgoing,ability,potion){
   const h=s.hunt
   let variant=0,extra=0
+  const charged=!outgoing&&foe.move&&h.enemyStep===foe.move.every-1
+  const percent=charged?specialPower(foe,h,stats):100
+  if(!outgoing&&foe.move)h.enemyStep=charged?0:h.enemyStep+1
   if(ability){
     const wound=[h.wounds,...h.others].find(n=>n<foe.health)
     if(ability.mastery>=10&&wound===0)variant=1
@@ -1793,7 +1814,7 @@ function strike(s,foe,stats,outgoing,ability,potion){
     if(wound===foe.health)continue
     if(outgoing && targets>=(ability?.targets||1))break
     targets++
-    const hit=rollHit(s,stats,outgoing,ability?ability.damage+[0,15,30][variant]:100)
+    const hit=rollHit(s,stats,outgoing,ability?ability.damage+[0,15,30][variant]:percent)
     extra+=hit.extra||0
     if(outgoing&&s.fed&&hit.amount)hit.amount+=s.power
     hit.amount=potionHit(hit.amount,outgoing,potion)
@@ -1815,8 +1836,11 @@ function strike(s,foe,stats,outgoing,ability,potion){
     h.dealt+=actual
     if(stats.siphon)h.injury=Math.max(0,h.injury-Math.floor(actual*stats.siphon))
   }
-  else h.taken+=actual
-  h.log.unshift({at:h.time,outgoing,kind,amount,actual,kill:kills>0,kills,targets,...(extra?{extra}:{}),...(variant?{variant}:{}),special:!!ability})
+  else{
+    h.taken+=actual
+    if(charged&&foe.move.mode==='drain')h.wounds=Math.max(0,h.wounds-drainHeal(actual))
+  }
+  h.log.unshift({...(charged?{charged:true}:{}),at:h.time,outgoing,kind,amount,actual,kill:kills>0,kills,targets,...(extra?{extra}:{}),...(variant?{variant}:{}),special:!!ability})
   if(h.log.length>6)h.log.pop()
   return kills
 }
@@ -1913,6 +1937,7 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
         }
         stats=fightStats(foe,s.xp[action.skill]+earned,gear)
         if(h.wounds===foe.health && h.others.every(n=>n===foe.health)){
+          h.enemyStep=0
           h.enemyClock=0
           if(foe.rare&&data&&!preview){
             s.running=false
@@ -1951,7 +1976,7 @@ function killPeriod(action,xp,gear,preferred){
   const size=encounterSize(action,preferred)
   if(!action.foe||(!gear.job&&!gear.proc&&size===1))return duration(action,xp,gear)
   const {min,max,swing,crit}=fightStats(action.foe,xp,gear)
-  const key=[action.rooms?"run":"hunt",action.zone,action.foe.art,action.foe.name,gear.job?.effect,gear.job?.cooldown,gear.job?.targets,gear.job?.damage,gear.job?.mastery,gear.precision,gear.criticalBonus,gear.guard,gear.recovery,gear.proc?.name,gear.meleePower,gear.focusPower,gear.focusCrit,size,min,max,swing,crit].join('/')
+  const key=[action.rooms?"run":"hunt",action.zone,action.foe.art,action.foe.name,gear.job?.effect,gear.job?.cooldown,gear.job?.targets,gear.job?.damage,gear.job?.mastery,gear.precision,gear.criticalBonus,gear.guard,gear.recovery,gear.siphon,JSON.stringify(gear.wards),gear.proc?.name,gear.meleePower,gear.focusPower,gear.focusCrit,size,min,max,swing,crit].join('/')
   if(!simulations.has(key)){
     const sample={hunt:newHunt(size),elapsed:0,roll:1234,xp:{[action.skill]:xp}}
     const time=900000
@@ -1966,7 +1991,7 @@ function killPeriod(action,xp,gear,preferred){
 const trials=new Map()
 function danger(action,xp,gear,preferred){
   const size=encounterSize(action,preferred)
-  const key=[action.zone,action.foe.art,action.foe.name,gear.job?.effect,gear.job?.cooldown,gear.job?.targets,gear.job?.damage,gear.job?.mastery,gear.precision,gear.criticalBonus,gear.guard,gear.recovery,gear.proc?.name,gear.meleePower,gear.focusPower,gear.focusCrit,size,fightStats(action.foe,xp,gear).health,gear.caster,gear.intelligence,gear.agility,gear.armour,gear.stamina,gear.weapon.min,gear.weapon.max,gear.weapon.swing].join('/')
+  const key=[action.zone,action.foe.art,action.foe.name,gear.job?.effect,gear.job?.cooldown,gear.job?.targets,gear.job?.damage,gear.job?.mastery,gear.precision,gear.criticalBonus,gear.guard,gear.recovery,gear.siphon,JSON.stringify(gear.wards),gear.proc?.name,gear.meleePower,gear.focusPower,gear.focusCrit,size,fightStats(action.foe,xp,gear).health,gear.caster,gear.intelligence,gear.agility,gear.armour,gear.stamina,gear.weapon.min,gear.weapon.max,gear.weapon.swing].join('/')
   if(!trials.has(key)){
     const sample={hunt:newHunt(size),elapsed:0,roll:1234,xp:{[action.skill]:xp},active:action.zone,size,deaths:0}
     advanceHunt(sample,{...action,xp:0},60000,gear)
@@ -1998,7 +2023,7 @@ function recoverAtRest(h,ms,health){
 
 
 const SAVE_KEY='ithra.wayfinding'
-const VERSION=34
+const VERSION=35
 const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
 const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
@@ -2121,7 +2146,8 @@ const migrations={
   30: old=>({...old,version:31,town:newTown()}),
   31: old=>({...old,version:32,town:{...old.town,charters:[]}}),
   32: old=>({...old,version:33,town:{...old.town,built:[]}}),
-  33: old=>({...old,version:34,town:{...old.town,...wildlifeBook(old.savedAt)}})
+  33: old=>({...old,version:34,town:{...old.town,...wildlifeBook(old.savedAt)}}),
+  34: old=>({...old,version:35,hunt:{...old.hunt,enemyStep:0}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -2382,6 +2408,7 @@ function restoreHunt(value,foe,stats,size,job){
   guard(value && Array.isArray(value.log) && value.log.length<=6)
   const h=newHunt()
   for(const k of ['time','dealt','taken'])h[k]=number(value[k])
+  h.enemyStep=number(value.enemyStep??0,(foe.move?.every||1)-1)
   h.enemyClock=number(value.enemyClock,foe.swing-1)
   h.injury=number(value.injury,stats.health-1)
   h.wounds=number(value.wounds,foe.health)
@@ -2394,13 +2421,14 @@ function restoreHunt(value,foe,stats,size,job){
   guard(h.cooldown%balance.tick===0)
   guard((h.wounds===foe.health && h.others.every(n=>n===foe.health))===(h.respawn>0))
   guard(h.enemyClock%balance.tick===0 && h.respawn%balance.tick===0)
-  h.log=value.log.map(({at,outgoing,kind,amount,actual,kill,kills,targets,special,variant,extra})=>{
+  h.log=value.log.map(({at,outgoing,kind,amount,actual,kill,kills,targets,special,variant,extra,charged})=>{
     guard(typeof outgoing==='boolean' && typeof kill==='boolean')
     guard(['Hit','Critical','Miss','Dodge'].includes(kind))
     guard(typeof special==='boolean' && (!special || (job && outgoing)) && targets>=1)
     guard(variant===undefined||special&&job?.moves&&[1,2].includes(variant))
     if(extra!==undefined)guard(outgoing&&number(extra,amount)>0)
-    return {...(extra?{extra}:{}),...(variant?{variant}:{}),kills:number(kills,size),targets:number(targets,size),special,at:number(at,h.time),outgoing,kind,amount:number(amount),actual:number(actual,amount),kill}
+    guard(charged===undefined||charged===true&&!outgoing&&foe.move)
+    return {...(charged?{charged:true}:{}),...(extra?{extra}:{}),...(variant?{variant}:{}),kills:number(kills,size),targets:number(targets,size),special,at:number(at,h.time),outgoing,kind,amount:number(amount),actual:number(actual,amount),kill}
   })
   return h
 }
@@ -3504,7 +3532,7 @@ function equipmentNote(d,item){
   const effect=item.effect,p=item.proc
   const role=item.role||(item.weapon?(item.slot==='ranged'?'ranger':'vanguard'):null)
   const bonus=d.armourTypes?.[item.armourType]
-  return [item.weaponType||item.armourType,role?d.classes[role].name+' only':'',
+  return [item.ward?item.ward.element+' resistance +'+item.ward.percent+'%':'',item.weaponType||item.armourType,role?d.classes[role].name+' only':'',
     item.requiredCombat?'Combat '+item.requiredCombat:'',
     bonus?(bonus.role?d.classes[bonus.role].name:'All heroes')+' +'+bonus.amount+' '+d.attributes[bonus.stat]:'',
     p?p.name+' · '+p.chance+'% on hit for '+p.power+'% extra weapon damage':'',
@@ -3535,6 +3563,7 @@ function compareView(s,d,slot,id){
     return value?`<span class="${value>0?'plus':'minus'}">${value>0?'+':''}${value} ${label}</span>`:''
   }
   return [lock?'<small class="minus">'+lock+' · Preview</small>':'',...Object.entries(d.attributes).map(([key,label])=>diff(next.gear[key]-old.gear[key],label)),
+    diff(next.stats.ward-old.stats.ward,'% resistance vs current special'),
     diff(next.stats.dps-old.stats.dps,'est. DPS',2),diff(next.ehp-old.ehp,'effective HP'),
     diff(100*((next.gear.recovery||0)-(old.gear.recovery||0)),'% victory heal',1),diff(100*(next.stats.siphon-old.stats.siphon),'% life steal',1),...changes].filter(Boolean).join(' ')||'<small>No stat change</small>'
 }
@@ -4074,6 +4103,7 @@ function drawEquipment(s,data){
     ${s.role?`<div class="plus">${data.classes[s.role].passive.name} · +${gear.caster?gear.starweave+'% spell crit damage · '+Math.round(100*(2+stats.criticalBonus))+'% total':(gear.focusPower??gear.meleePower)+' damage'}${gear.focusCrit?' · +'+gear.focusCrit+'% crit':''}</div><small>${data.classes[s.role].passive.text}</small>`:''}
     <small>${gear.caster?'Intelligence and Spell Power add 1 damage each. Intelligence also adds 0.5 percentage points of crit chance per point, capped at +25 points.':'Hit and crit already include equipment and passive bonuses.'}</small>
     <small>Effective HP accounts for armour and damage reduction against level ${enemy}. DPS estimates one target without food or conditional mastery attacks.</small>
+    <small>Special resistances · 50% cap · ${Object.entries(gear.wards).map(([k,n])=>k+' '+Math.min(50,n)+'%').join(' · ')||'None'}</small>
     ${gear.proc?'<div class="plus">'+gear.proc.name+' · '+gear.proc.chance+'% on hit for '+gear.proc.power+'% extra weapon damage</div>':''}
     ${[...new Set(Object.values(s.equipped))].filter(k=>data.effects[k]).map(k=>'<div class="plus">'+equipmentNote(data,data.items[k])+'</div>').join('')}
     ${Object.values(data.gearSets).filter(set=>setPieces(set,s.equipped)).map(set=>setView(s,data,set)).join('')}
@@ -4823,10 +4853,18 @@ function refreshFood(s,active,health,data){
 
 
 
+function moveInfo(f){
+  const m=f.move
+  if(!m)return ''
+  return m.name+' · '+m.element+' · '+m.power+'% every '+m.every+' swings'+
+    (m.mode==='fury'?' · +35 points at half HP':m.mode==='drain'?' · heals 35% of damage dealt':'')
+}
 function dungeonCards(s,data){
   return Object.entries(data.dungeons).map(([id,a])=>{
     const prior=missingClear(s,a)
     const story=a.story&&s.quests[a.story]!=='done'
+    let next=story&&data.quests[a.story]
+    while(next?.requires?.length===1&&s.quests[next.requires[0]]!=='done')next=data.quests[next.requires[0]]
     const locked=story||prior||level(s.xp[a.gate],false,a.gate)<a.required,active=s.active===id
     const gate=data.skills[a.gate].name+' '+a.required
     const label=story?'Finish '+data.quests[a.story].title:prior?'Clear '+data.dungeons[prior].name:locked?'Requires '+gate:active&&s.defeat?'Retry dungeon':active?(s.running?'Return to run':'Resume run'):'Enter dungeon'
@@ -4836,10 +4874,15 @@ function dungeonCards(s,data){
         ${a.lore?`<p>${a.lore}</p>`:''}<small>${fmt(s.counts[id],false)} clears · Auto-repeat</small>
       </div>
       ${roomStrip(a,active?s.hunt.room:-1)}
+      ${next?`<button class="wide" data-page="city" data-stall="${next.vendor}">The Drowned Bell · ${next.title} →</button>`:''}
       ${a.badges?`<details class="vaultRecord"><summary>Vault records · ${a.badges.filter(([,n])=>s.counts[id]>=n).length} / ${a.badges.length} achievements · Pell ${s.town.pets.includes(id)?'found':'1 in '+data.wildlife.habitats[id].odds}</summary>
-        <p>${a.badges.map(([title,n])=>(s.counts[id]>=n?'✓ ':'◇ ')+title+' · '+n+' clears').join('　')}</p>
-        <p>${a.rooms.map((f,i)=>f.name+' × '+(f.boss&&!f.mini?s.counts[id]:s.roomKills[id+'-'+i]||0)).join(' · ')}</p>
+        ${a.badges.map(([title,n])=>`<div class="recordLine"><span>${s.counts[id]>=n?'✓':'◇'} ${title}</span><b>${Math.min(n,s.counts[id])} / ${n}</b></div>`).join('')}
+        <h4>Enemies defeated</h4>
+        ${a.rooms.map((f,i)=>`<div class="recordLine"><span>${f.name}</span><b>${fmt(f.boss&&!f.mini?s.counts[id]:s.roomKills[id+'-'+i]||0,false)}</b></div>`).join('')}
         <p>${Object.keys(a.foe.loot).filter(k=>s.found[k]).length} / ${Object.keys(a.foe.loot).length} chest items collected · ${s.spentMarks[id]||0} marks spent</p></details>`:''}
+      ${a.rooms.some(f=>f.move)?`<details class="vaultRecord"><summary>Enemy abilities · ${[...new Set(a.rooms.filter(f=>f.move).map(f=>f.move.element))].join(' · ')}</summary>
+        <p>These replace a normal attack. Matching resistances reduce the entire special by up to 50%.</p>
+        ${a.rooms.filter(f=>f.move).map(f=>`<p><b>${f.name}</b> · ${moveInfo(f)}</p>`).join('')}</details>`:''}
       <div class="dungeonPay">+${combatGain(a,s.xp[a.skill])} ${data.skills[a.skill].name} XP ${coins(a.copper)} <span>1 item + 1 mark per clear</span>${locked?'':'1 min without food · '+riskLabel(s,data,a)}</div>
       <div class="dungeonActions"><button data-loot="${id}">${icon('bag')} Chest odds</button>
       <button data-quarter="${s.role||'vanguard'}">${icon('seal')} Quartermaster · ${fmt(dungeonMarks(s,id),false)} marks</button>
@@ -5304,6 +5347,7 @@ function zonePicker(s,data){
     return `<div class="quarry${f.boss?' bossRow':''}">
       <img class="pixel" alt="" src="art/${f.art}.png">
       <div><b>${f.boss?'<span class="bossTag">'+icon('boss-crown.png',19)+' Boss</span> ':''}${f.elite?'<span class="bossTag">Elite</span> ':''}${f.name}</b> <small>Lv. ${f.level} · ${f.health} HP${estimate}</small> ${locked?'':riskLabel(s,data,a)}
+      ${f.move?`<small class="moveHint">${moveInfo(f)}</small>`:''}
       <div class="huntGoal ${goal.count===goal.goal?'earned':''}">${goal.count===goal.goal?'✓ ':''}Hunt ${goal.count} / ${goal.goal}${objective?' · '+objective[1].title+' '+questStatus(s,...objective).count+'/'+objective[1].goal:''}</div>
       ${huntRewards(a,data,s)}${award}</div>
       <button class="primary" data-hunt="${id}" ${locked?'disabled':''} aria-label="${locked?f.name+' unlocks at level '+f.level:here?'Return to hunt':a.name}">
@@ -5361,7 +5405,7 @@ function battlefield(s,data){
       <div class="battleGear">${slots}</div>
     </div>`,`<button data-page="equipment">${icon('gear-vest')} Manage equipment</button>`)
   const size=encounterSize(a,s.size,s.hunt.room)
-  const controls=a.foe.elite?'<div class="bossMode">Elite · Solo</div>':a.foe.rare?'<div class="bossMode">Rare encounter · Solo</div>':a.rooms?`<div class="bossMode">Room ${s.hunt.room+1} / ${a.rooms.length} · ${f.boss?'Solo boss':'Pack ×'+size}</div>`:f.boss?`<div class="bossMode">${icon('boss-crown.png',23)} Zone boss · Solo</div>`:`<div class="switch encounter" aria-label="Group size" title="Changing size restarts this encounter">
+  const controls=a.foe.elite?'<div class="bossMode">Elite · Solo</div>':a.foe.rare?'<div class="bossMode">Rare encounter · Solo</div>':a.rooms?`<div class="bossMode">Room ${s.hunt.room+1} / ${a.rooms.length} · ${f.mini?'Miniboss':f.boss?'Solo boss':'Pack ×'+size}</div>`:f.boss?`<div class="bossMode">${icon('boss-crown.png',23)} Zone boss · Solo</div>`:`<div class="switch encounter" aria-label="Group size" title="Changing size restarts this encounter">
         <button data-size="1" aria-pressed="${size===1}">Solo</button>
         <button data-size="3" aria-pressed="${size===3}">Pack ×3</button>
       </div>`
@@ -5372,6 +5416,7 @@ function battlefield(s,data){
       <div class="between">Damage <b id="enemyDamage"></b></div>
       <div class="between">${a.rooms?"Dungeon clears":"Total kills"} <b id="huntCount"></b></div>
       <div class="between">Attack interval <b>${seconds(f.swing)}</b></div>
+      ${f.move?`<div class="moveHint">${moveInfo(f)}<strong id="incomingMove"></strong></div>`:''}
       ${controls}
       <div class="rule">${a.rooms?'Chest per clear':'Loot per kill'}</div>
       ${huntRewards(a,data,s)}
@@ -5484,7 +5529,7 @@ function showHits(h,foe,role,job){
     box.dataset.cast=box.dataset.cast==='a'?'b':'a'
   }
   el('combatLog').innerHTML=h.log.length?h.log.slice(0,5).map(e=>
-    `<div title="${e.extra?'Weapon effect · +'+e.extra+' damage included':''}" class="logLine ${e.outgoing?'out':'in'}"><span>${e.variant?job.moves[e.variant]:e.special?job.ability:e.outgoing?(role?.attack||'Bow shot'):foe.attack}${e.targets>1?' ×'+e.targets:''}</span>
+    `<div title="${e.extra?'Weapon effect · +'+e.extra+' damage included':''}" class="logLine ${e.outgoing?'out':'in'}"><span>${e.charged?foe.move.name:e.variant?job.moves[e.variant]:e.special?job.ability:e.outgoing?(role?.attack||'Bow shot'):foe.attack}${e.targets>1?' ×'+e.targets:''}</span>
       <small>${e.extra?'✦ +'+e.extra+' ':''}${e.kill?(e.kills>1?e.kills+' kills':'Kill'):e.kind==='Critical'?'Critical':''}</small><b>${hitText(e)}</b></div>`).join(''):
     '<p>Hits will appear here.</p>'
 }
@@ -5503,6 +5548,12 @@ function updateFight(s,data){
   life('player',stats.health,h.injury,active?s.elapsed:0,stats.swing)
   const slain=foe.rare&&s.tracks[action.zone]!==-1
   life('enemy',foe.health,slain?foe.health:h.wounds,h.enemyClock,foe.swing)
+  if(foe.move){
+    const left=foe.move.every-h.enemyStep
+    const line=el('incomingMove')
+    line.textContent=h.respawn?'Cleared':(left===1?'Next swing':left+' swings left')+' · '+stats.ward+'% resisted'+(foe.move.mode==='fury'&&h.wounds*2>=foe.health?' · Enraged':'')
+    line.classList.toggle('minus',left===1&&!h.respawn)
+  }
   el('huntStatus').textContent=slain?'Victory':s.defeat?'Defeated':!active?'Idle':!s.running?'Paused':h.respawn?(action.rooms?'Room cleared':'Victory'):'Fighting'
   const dps=n=>(h.time?1000*n/h.time:0).toFixed(2)+' DPS'
   el('damageTotals').textContent=fmt(h.dealt,s.options.compact)+' dealt · '+fmt(h.taken,s.options.compact)+' taken'
@@ -5928,6 +5979,10 @@ bus.on('reward',result=>{
   if(!recovering&&page==='hunts'&&data.actions[result.id].foe)pendingGain=result
   result.readyQuest=newlyReady(state,data,result)
   if(!recovering){
+    for(const [name,n] of data.actions[result.id].badges||[]){
+      const clears=state.counts[result.id]
+      if(clears>=n&&clears-result.count<n)toast('Achievement · '+name,4)
+    }
     if(result.wildlife){
       const {key,joined,hits,copper}=result.wildlife,pet=data.wildlife.habitats[key]
       toast(joined?pet.name+' joined you · Guild Hall → Companions':pet.event+' ×'+hits+' · +'+copper+' copper',joined?4:2)
@@ -6066,7 +6121,7 @@ async function command(name) {
   if(name==='provisions')return go('city','goods')
   if(name.startsWith('debug'))return debugCommand(name)
   if(name==="patches")return patchNotes(data)
-  if(name==='guide'&&page==='dungeons')return modal('Dungeons','<p>Train Adventuring to unlock dungeons. Combat XP per clear scales with the level gap to the final boss. Your Combat level and equipment determine your strength inside. Each regular room has three enemies. The final boss fights alone.</p><p>Clear both early dungeons and reach Adventuring 30 to enter Moonfall Observatory. Every clear gives a chest and one shared mark for that dungeon. Spend marks at the quartermaster for class armour, including on behalf of resting heroes. Pausing keeps your place, while defeat or switching activities resets the run.</p>')
+  if(name==='guide'&&page==='dungeons')return modal('Dungeons','<p>Train Adventuring to unlock dungeons. Combat XP per clear scales with the level gap to the final boss. Your Combat level and equipment determine your strength inside. Each regular room has three enemies. Minibosses and final bosses fight alone. Inspect Enemy abilities before entering. Matching resistances apply to specials, up to 50%. At Adventuring 40, finish Let It Rest in the Eastern Marches campaign to enter The Bellvault.</p><p>Clear both early dungeons and reach Adventuring 30 to enter Moonfall Observatory. Every clear gives a chest and one shared mark for that dungeon. Spend marks at the quartermaster for class armour, including on behalf of resting heroes. Pausing keeps your place, while defeat or switching activities resets the run.</p>')
   if(name==='potions')return potionPicker(state,data)
   if(name==='guide'&&['alchemy','herbalism'].includes(page))return modal('Herbalism & Alchemy','<p>Gather herbs at regional sites. Select a herb to see its brews or use Plan batch in Alchemy to gather and brew in one queue.</p><p>Choose an auto-use potion per hero. Fury increases damage, Guard reduces damage and Renewal adds healing every five seconds. One potion lasts three combat minutes and stacks with Well Fed. During that time the potion slot is on cooldown. Defeat ends the effect.</p>')
   if(name==='meals')return mealPicker(state,data)

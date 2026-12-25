@@ -1,6 +1,8 @@
-# Ithra • Update 59 — Gear of the Marches
+# Ithra • Update 60 — The enemy strikes back
 
 A single-player idle RPG set in Aelvar. Play directly from **dist/index.html**, or run **npm run dev** and open http://localhost:5173/. The checked-in game is ready to play. No account, external assets or package installation needed.
+Check Enemy abilities before a run. Every listed attack replaces a regular swing. Each matching ward cuts that special by 12% up to 50%. Inspect gear in Equipment and review dungeon achievements in Vault records.
+
 ## Exploring the Eastern Marches
 
 Open World Zones → Eastern Marches or take the ferry from the Heartlands. Choose Vendor in any eastern settlement to trade. Combat 26 starts the hunts. Adventuring 26 starts the regional gathering trips. Talk to Mira at the Trading Post for Claws on the Line. The three settlements also have independent local stories. Finish Let It Rest and reach Adventuring 40 to enter The Bellvault from Dungeons.

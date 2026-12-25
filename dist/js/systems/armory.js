@@ -11,9 +11,12 @@ export function armoryStats(totals,equipped,d,role){
     }
   }
   totals.precision??=0
+  totals.wards={}
   for(const id of new Set(Object.values(equipped))){
     const bonus=d.armourTypes?.[d.items[id]?.armourType]
     if(bonus&&(!bonus.role||bonus.role===role))add({[bonus.stat]:bonus.amount})
+    const ward=d.items[id]?.ward
+    if(ward)totals.wards[ward.element]=(totals.wards[ward.element]||0)+ward.percent
     const effect=d.effects[id]
     if(effect)add({[effect[1]]:effect[2]})
   }

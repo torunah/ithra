@@ -10,7 +10,7 @@ export function equipmentNote(d,item){
   const effect=item.effect,p=item.proc
   const role=item.role||(item.weapon?(item.slot==='ranged'?'ranger':'vanguard'):null)
   const bonus=d.armourTypes?.[item.armourType]
-  return [item.weaponType||item.armourType,role?d.classes[role].name+' only':'',
+  return [item.ward?item.ward.element+' resistance +'+item.ward.percent+'%':'',item.weaponType||item.armourType,role?d.classes[role].name+' only':'',
     item.requiredCombat?'Combat '+item.requiredCombat:'',
     bonus?(bonus.role?d.classes[bonus.role].name:'All heroes')+' +'+bonus.amount+' '+d.attributes[bonus.stat]:'',
     p?p.name+' · '+p.chance+'% on hit for '+p.power+'% extra weapon damage':'',
@@ -41,6 +41,7 @@ export function compareView(s,d,slot,id){
     return value?`<span class="${value>0?'plus':'minus'}">${value>0?'+':''}${value} ${label}</span>`:''
   }
   return [lock?'<small class="minus">'+lock+' · Preview</small>':'',...Object.entries(d.attributes).map(([key,label])=>diff(next.gear[key]-old.gear[key],label)),
+    diff(next.stats.ward-old.stats.ward,'% resistance vs current special'),
     diff(next.stats.dps-old.stats.dps,'est. DPS',2),diff(next.ehp-old.ehp,'effective HP'),
     diff(100*((next.gear.recovery||0)-(old.gear.recovery||0)),'% victory heal',1),diff(100*(next.stats.siphon-old.stats.siphon),'% life steal',1),...changes].filter(Boolean).join(' ')||'<small>No stat change</small>'
 }

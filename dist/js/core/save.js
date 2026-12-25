@@ -7,7 +7,7 @@ import { newHunt,encounterSize } from '../systems/combat.js'
 import { workPeriod,missingClear,gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
 
 export const SAVE_KEY='ithra.wayfinding'
-export const VERSION=34
+export const VERSION=35
 const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
 const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
@@ -130,7 +130,8 @@ const migrations={
   30: old=>({...old,version:31,town:newTown()}),
   31: old=>({...old,version:32,town:{...old.town,charters:[]}}),
   32: old=>({...old,version:33,town:{...old.town,built:[]}}),
-  33: old=>({...old,version:34,town:{...old.town,...wildlifeBook(old.savedAt)}})
+  33: old=>({...old,version:34,town:{...old.town,...wildlifeBook(old.savedAt)}}),
+  34: old=>({...old,version:35,hunt:{...old.hunt,enemyStep:0}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -391,6 +392,7 @@ function restoreHunt(value,foe,stats,size,job){
   guard(value && Array.isArray(value.log) && value.log.length<=6)
   const h=newHunt()
   for(const k of ['time','dealt','taken'])h[k]=number(value[k])
+  h.enemyStep=number(value.enemyStep??0,(foe.move?.every||1)-1)
   h.enemyClock=number(value.enemyClock,foe.swing-1)
   h.injury=number(value.injury,stats.health-1)
   h.wounds=number(value.wounds,foe.health)
@@ -403,13 +405,14 @@ function restoreHunt(value,foe,stats,size,job){
   guard(h.cooldown%balance.tick===0)
   guard((h.wounds===foe.health && h.others.every(n=>n===foe.health))===(h.respawn>0))
   guard(h.enemyClock%balance.tick===0 && h.respawn%balance.tick===0)
-  h.log=value.log.map(({at,outgoing,kind,amount,actual,kill,kills,targets,special,variant,extra})=>{
+  h.log=value.log.map(({at,outgoing,kind,amount,actual,kill,kills,targets,special,variant,extra,charged})=>{
     guard(typeof outgoing==='boolean' && typeof kill==='boolean')
     guard(['Hit','Critical','Miss','Dodge'].includes(kind))
     guard(typeof special==='boolean' && (!special || (job && outgoing)) && targets>=1)
     guard(variant===undefined||special&&job?.moves&&[1,2].includes(variant))
     if(extra!==undefined)guard(outgoing&&number(extra,amount)>0)
-    return {...(extra?{extra}:{}),...(variant?{variant}:{}),kills:number(kills,size),targets:number(targets,size),special,at:number(at,h.time),outgoing,kind,amount:number(amount),actual:number(actual,amount),kill}
+    guard(charged===undefined||charged===true&&!outgoing&&foe.move)
+    return {...(charged?{charged:true}:{}),...(extra?{extra}:{}),...(variant?{variant}:{}),kills:number(kills,size),targets:number(targets,size),special,at:number(at,h.time),outgoing,kind,amount:number(amount),actual:number(actual,amount),kill}
   })
   return h
 }

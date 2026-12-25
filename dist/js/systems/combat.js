@@ -1,4 +1,4 @@
-import { potionHit,potionRegen,combatGain, masteryGoal,masteryLevel,technique,readyFood,foodHealing,balance, fightStats, rollHit, rewards, duration } from '../core/formulas.js'
+import { specialPower,drainHeal,potionHit,potionRegen,combatGain, masteryGoal,masteryLevel,technique,readyFood,foodHealing,balance, fightStats, rollHit, rewards, duration } from '../core/formulas.js'
 
 // A boss is always alone. Preserve the player's pack preference for the next hunt.
 export function encounterSize(action,preferred,room=0){
@@ -7,12 +7,15 @@ export function encounterSize(action,preferred,room=0){
 }
 
 export function newHunt(size=1){
-  return {foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,log:[]}
+  return {enemyStep:0,foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,log:[]}
 }
 // A pack attacks together. Each living creature rolls its own hit and takes damage separately.
 function strike(s,foe,stats,outgoing,ability,potion){
   const h=s.hunt
   let variant=0,extra=0
+  const charged=!outgoing&&foe.move&&h.enemyStep===foe.move.every-1
+  const percent=charged?specialPower(foe,h,stats):100
+  if(!outgoing&&foe.move)h.enemyStep=charged?0:h.enemyStep+1
   if(ability){
     const wound=[h.wounds,...h.others].find(n=>n<foe.health)
     if(ability.mastery>=10&&wound===0)variant=1
@@ -24,7 +27,7 @@ function strike(s,foe,stats,outgoing,ability,potion){
     if(wound===foe.health)continue
     if(outgoing && targets>=(ability?.targets||1))break
     targets++
-    const hit=rollHit(s,stats,outgoing,ability?ability.damage+[0,15,30][variant]:100)
+    const hit=rollHit(s,stats,outgoing,ability?ability.damage+[0,15,30][variant]:percent)
     extra+=hit.extra||0
     if(outgoing&&s.fed&&hit.amount)hit.amount+=s.power
     hit.amount=potionHit(hit.amount,outgoing,potion)
@@ -46,8 +49,11 @@ function strike(s,foe,stats,outgoing,ability,potion){
     h.dealt+=actual
     if(stats.siphon)h.injury=Math.max(0,h.injury-Math.floor(actual*stats.siphon))
   }
-  else h.taken+=actual
-  h.log.unshift({at:h.time,outgoing,kind,amount,actual,kill:kills>0,kills,targets,...(extra?{extra}:{}),...(variant?{variant}:{}),special:!!ability})
+  else{
+    h.taken+=actual
+    if(charged&&foe.move.mode==='drain')h.wounds=Math.max(0,h.wounds-drainHeal(actual))
+  }
+  h.log.unshift({...(charged?{charged:true}:{}),at:h.time,outgoing,kind,amount,actual,kill:kills>0,kills,targets,...(extra?{extra}:{}),...(variant?{variant}:{}),special:!!ability})
   if(h.log.length>6)h.log.pop()
   return kills
 }
@@ -144,6 +150,7 @@ export function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
         }
         stats=fightStats(foe,s.xp[action.skill]+earned,gear)
         if(h.wounds===foe.health && h.others.every(n=>n===foe.health)){
+          h.enemyStep=0
           h.enemyClock=0
           if(foe.rare&&data&&!preview){
             s.running=false
@@ -182,7 +189,7 @@ export function killPeriod(action,xp,gear,preferred){
   const size=encounterSize(action,preferred)
   if(!action.foe||(!gear.job&&!gear.proc&&size===1))return duration(action,xp,gear)
   const {min,max,swing,crit}=fightStats(action.foe,xp,gear)
-  const key=[action.rooms?"run":"hunt",action.zone,action.foe.art,action.foe.name,gear.job?.effect,gear.job?.cooldown,gear.job?.targets,gear.job?.damage,gear.job?.mastery,gear.precision,gear.criticalBonus,gear.guard,gear.recovery,gear.proc?.name,gear.meleePower,gear.focusPower,gear.focusCrit,size,min,max,swing,crit].join('/')
+  const key=[action.rooms?"run":"hunt",action.zone,action.foe.art,action.foe.name,gear.job?.effect,gear.job?.cooldown,gear.job?.targets,gear.job?.damage,gear.job?.mastery,gear.precision,gear.criticalBonus,gear.guard,gear.recovery,gear.siphon,JSON.stringify(gear.wards),gear.proc?.name,gear.meleePower,gear.focusPower,gear.focusCrit,size,min,max,swing,crit].join('/')
   if(!simulations.has(key)){
     const sample={hunt:newHunt(size),elapsed:0,roll:1234,xp:{[action.skill]:xp}}
     const time=900000
@@ -197,7 +204,7 @@ export function killPeriod(action,xp,gear,preferred){
 const trials=new Map()
 export function danger(action,xp,gear,preferred){
   const size=encounterSize(action,preferred)
-  const key=[action.zone,action.foe.art,action.foe.name,gear.job?.effect,gear.job?.cooldown,gear.job?.targets,gear.job?.damage,gear.job?.mastery,gear.precision,gear.criticalBonus,gear.guard,gear.recovery,gear.proc?.name,gear.meleePower,gear.focusPower,gear.focusCrit,size,fightStats(action.foe,xp,gear).health,gear.caster,gear.intelligence,gear.agility,gear.armour,gear.stamina,gear.weapon.min,gear.weapon.max,gear.weapon.swing].join('/')
+  const key=[action.zone,action.foe.art,action.foe.name,gear.job?.effect,gear.job?.cooldown,gear.job?.targets,gear.job?.damage,gear.job?.mastery,gear.precision,gear.criticalBonus,gear.guard,gear.recovery,gear.siphon,JSON.stringify(gear.wards),gear.proc?.name,gear.meleePower,gear.focusPower,gear.focusCrit,size,fightStats(action.foe,xp,gear).health,gear.caster,gear.intelligence,gear.agility,gear.armour,gear.stamina,gear.weapon.min,gear.weapon.max,gear.weapon.swing].join('/')
   if(!trials.has(key)){
     const sample={hunt:newHunt(size),elapsed:0,roll:1234,xp:{[action.skill]:xp},active:action.zone,size,deaths:0}
     advanceHunt(sample,{...action,xp:0},60000,gear)

@@ -21,6 +21,7 @@ import '../dist/data/jewels.js'
 import '../dist/data/timber.js'
 import '../dist/data/marches.js'
 import '../dist/data/bellvault.js'
+import '../dist/data/tactics.js'
 import '../dist/data/equipment.js'
 import '../dist/data/patches.js'
 import { fresh,SAVE_KEY, decodeSave, encodeSave } from '../dist/js/core/save.js'
@@ -55,7 +56,7 @@ for(const mode of ['file','modules']){
     const {mock,element,click,run,handlers,read}=page()
     if(mode==='file'){
       const context=vm.createContext(mock)
-      for(const src of ['data/skills.js','data/classes.js','data/items.js','data/monsters.js','data/zones.js','data/actions.js','data/mining.js','data/recipes.js','data/dungeons.js','data/fishing.js','data/quests.js','data/cooking.js','data/world.js','data/alchemy.js','data/jewels.js','data/timber.js','data/marches.js','data/bellvault.js','data/equipment.js','data/patches.js','js/local.js']){
+      for(const src of ['data/skills.js','data/classes.js','data/items.js','data/monsters.js','data/zones.js','data/actions.js','data/mining.js','data/recipes.js','data/dungeons.js','data/fishing.js','data/quests.js','data/cooking.js','data/world.js','data/alchemy.js','data/jewels.js','data/timber.js','data/marches.js','data/bellvault.js','data/tactics.js','data/equipment.js','data/patches.js','js/local.js']){
         vm.runInContext(fs.readFileSync('dist/'+src,'utf8'),context)
       }
     }else{
@@ -1321,4 +1322,22 @@ for(const width of [375,1440])test('ferry, map boundaries and local trading at '
   click({preview:'fen'})
   assert.match(view(),/Rushlight/)
   assert.match(view(),/mapPin capital/)
+})
+
+for(const width of [375,1440])test('Bellvault guide, rewards and companion at '+width,()=>{
+  const {mock,element,click}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'dungeons'})
+  const view=element('dungeons').innerHTML
+  assert.match(view,/Finish Let It Rest/)
+  assert.match(view,/Thirteenth Toll/)
+  assert.match(view,/Vault records/)
+  assert.doesNotMatch(view,/undefined|NaN/)
+  click({loot:'bellvault'})
+  assert.match(element('dialog').innerHTML,/Whisperstring/)
+  click({quarter:'ranger'})
+  assert.match(element('dialog').innerHTML,/Reedstalker/)
+  click({page:'hall',wing:'pets'})
+  assert.match(element('hall').innerHTML,/Pell/)
 })

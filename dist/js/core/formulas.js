@@ -76,7 +76,7 @@ export function fightStats(foe,xp=0,gear={}) {
   const factor=landed+crit*(1+(gear.criticalBonus||0))
   const rotation=gear.job?1+(gear.job.damage/100-1)/Math.ceil(gear.job.cooldown/swing):1
   const extra=gear.proc?landed*gear.proc.chance*gear.proc.power/10000:0
-  return {siphon:gear.siphon||0,proc:gear.proc,min:min+bonus,max:max+bonus,swing,crit,reduction,criticalBonus:gear.criticalBonus||0,health:40+rank*10+gear.stamina*10,
+  return {ward:Math.min(wardCap,gear.wards?.[foe?.move?.element]||0),siphon:gear.siphon||0,proc:gear.proc,min:min+bonus,max:max+bonus,swing,crit,reduction,criticalBonus:gear.criticalBonus||0,health:40+rank*10+gear.stamina*10,
     dps:mean*(factor*rotation+extra)*1000/swing,
     enemyMin:foe&&Math.round(foe.min*pressure),enemyMax:foe&&Math.round(foe.max*pressure)}
 }
@@ -565,4 +565,15 @@ export function wildlifeReward(s,d,a,count){
   book.visits[key]=Math.min(balance.xpLimit,(book.visits[key]||0)+hits)
   const copper=a.companion?0:Math.min(balance.xpLimit-s.copper,hits*(w.baseCoin+w.perLevel*a.level))
   return {key,hits,joined,copper}
+}
+
+// A resisted special still uses normal armour, food and potion rules.
+export const wardCap=50
+export function specialPower(foe,h,stats){
+  const m=foe.move
+  const fury=m.mode==='fury'&&h.wounds*2>=foe.health?35:0
+  return (m.power+fury)*(100-stats.ward)/100
+}
+export function drainHeal(damage){
+  return Math.floor(damage*.35)
 }

@@ -18,6 +18,7 @@ import '../dist/data/jewels.js'
 import '../dist/data/timber.js'
 import '../dist/data/marches.js'
 import '../dist/data/bellvault.js'
+import '../dist/data/tactics.js'
 import '../dist/data/equipment.js'
 import '../dist/data/patches.js'
 import { fresh,restore } from '../dist/js/core/save.js'
@@ -90,4 +91,53 @@ test('life steal excludes overkill',()=>{
   s.hunt.injury=20
   g.advance(1600)
   assert.equal(s.hunt.injury,20)
+})
+
+import { specialPower,drainHeal,wardCap } from '../dist/js/core/formulas.js'
+test('enemy attack cadence survives saving, legacy fights begin on a normal swing',()=>{
+  const s=veteran()
+  s.equipped=fresh(d,0).equipped
+  const g=game(s)
+  g.choose('bellvault')
+  g.advance(7200)
+  assert.equal(s.hunt.enemyStep,3)
+  const legacy=structuredClone(s)
+  legacy.version=34
+  delete legacy.hunt.enemyStep
+  assert.equal(load(legacy).hunt.enemyStep,0)
+  const b=load(s)
+  game(b).advance(2400)
+  g.advance(2400)
+  assert.deepEqual(b,s)
+  assert.ok(s.hunt.log.some(e=>e.charged))
+  assert.deepEqual(load(s).hunt.log,s.hunt.log)
+  s.hunt.enemyStep=4
+  assert.throws(()=>load(s))
+})
+test('resistance matches its school, ignores duplicates and caps before enrage',()=>{
+  const s=veteran(),boss=d.dungeons.bellvault.foe
+  const gear=attributes({ring1:'outfit_nave',ring2:'outfit_nave'},d,s)
+  assert.equal(fightStats(boss,0,gear).ward,12)
+  assert.equal(fightStats(d.monsters.rimefang,0,gear).ward,0)
+  gear.wards.Shadow=80
+  const stats=fightStats(boss,0,gear)
+  assert.equal(stats.ward,wardCap)
+  assert.equal(specialPower(boss,{wounds:0},stats),80)
+  assert.equal(specialPower(boss,{wounds:540},stats),97.5)
+  assert.equal(drainHeal(100),35)
+})
+test('a Bellvault run restores at every room transition and pays only at the end',()=>{
+  const s=veteran(),g=game(s),seen=new Set()
+  g.choose('bellvault')
+  for(let i=0;i<2400&&!s.counts.bellvault;i++){
+    if(!seen.has(s.hunt.room)){
+      seen.add(s.hunt.room)
+      assert.deepEqual(load(s).hunt,s.hunt)
+      assert.equal(s.copper,0)
+    }
+    g.advance(100)
+  }
+  assert.equal(seen.size,6)
+  assert.equal(s.counts.bellvault,1)
+  assert.equal(s.copper,d.actions.bellvault.copper)
 })

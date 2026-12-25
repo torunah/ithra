@@ -3,10 +3,18 @@ import { setView,compareView } from './armory.js'
 import { dungeonMarks,missingClear,combatGain, level } from '../core/formulas.js'
 import { modal,icon,coins,fmt } from './common.js'
 
+export function moveInfo(f){
+  const m=f.move
+  if(!m)return ''
+  return m.name+' · '+m.element+' · '+m.power+'% every '+m.every+' swings'+
+    (m.mode==='fury'?' · +35 points at half HP':m.mode==='drain'?' · heals 35% of damage dealt':'')
+}
 export function dungeonCards(s,data){
   return Object.entries(data.dungeons).map(([id,a])=>{
     const prior=missingClear(s,a)
     const story=a.story&&s.quests[a.story]!=='done'
+    let next=story&&data.quests[a.story]
+    while(next?.requires?.length===1&&s.quests[next.requires[0]]!=='done')next=data.quests[next.requires[0]]
     const locked=story||prior||level(s.xp[a.gate],false,a.gate)<a.required,active=s.active===id
     const gate=data.skills[a.gate].name+' '+a.required
     const label=story?'Finish '+data.quests[a.story].title:prior?'Clear '+data.dungeons[prior].name:locked?'Requires '+gate:active&&s.defeat?'Retry dungeon':active?(s.running?'Return to run':'Resume run'):'Enter dungeon'
@@ -16,10 +24,15 @@ export function dungeonCards(s,data){
         ${a.lore?`<p>${a.lore}</p>`:''}<small>${fmt(s.counts[id],false)} clears · Auto-repeat</small>
       </div>
       ${roomStrip(a,active?s.hunt.room:-1)}
+      ${next?`<button class="wide" data-page="city" data-stall="${next.vendor}">The Drowned Bell · ${next.title} →</button>`:''}
       ${a.badges?`<details class="vaultRecord"><summary>Vault records · ${a.badges.filter(([,n])=>s.counts[id]>=n).length} / ${a.badges.length} achievements · Pell ${s.town.pets.includes(id)?'found':'1 in '+data.wildlife.habitats[id].odds}</summary>
-        <p>${a.badges.map(([title,n])=>(s.counts[id]>=n?'✓ ':'◇ ')+title+' · '+n+' clears').join('　')}</p>
-        <p>${a.rooms.map((f,i)=>f.name+' × '+(f.boss&&!f.mini?s.counts[id]:s.roomKills[id+'-'+i]||0)).join(' · ')}</p>
+        ${a.badges.map(([title,n])=>`<div class="recordLine"><span>${s.counts[id]>=n?'✓':'◇'} ${title}</span><b>${Math.min(n,s.counts[id])} / ${n}</b></div>`).join('')}
+        <h4>Enemies defeated</h4>
+        ${a.rooms.map((f,i)=>`<div class="recordLine"><span>${f.name}</span><b>${fmt(f.boss&&!f.mini?s.counts[id]:s.roomKills[id+'-'+i]||0,false)}</b></div>`).join('')}
         <p>${Object.keys(a.foe.loot).filter(k=>s.found[k]).length} / ${Object.keys(a.foe.loot).length} chest items collected · ${s.spentMarks[id]||0} marks spent</p></details>`:''}
+      ${a.rooms.some(f=>f.move)?`<details class="vaultRecord"><summary>Enemy abilities · ${[...new Set(a.rooms.filter(f=>f.move).map(f=>f.move.element))].join(' · ')}</summary>
+        <p>These replace a normal attack. Matching resistances reduce the entire special by up to 50%.</p>
+        ${a.rooms.filter(f=>f.move).map(f=>`<p><b>${f.name}</b> · ${moveInfo(f)}</p>`).join('')}</details>`:''}
       <div class="dungeonPay">+${combatGain(a,s.xp[a.skill])} ${data.skills[a.skill].name} XP ${coins(a.copper)} <span>1 item + 1 mark per clear</span>${locked?'':'1 min without food · '+riskLabel(s,data,a)}</div>
       <div class="dungeonActions"><button data-loot="${id}">${icon('bag')} Chest odds</button>
       <button data-quarter="${s.role||'vanguard'}">${icon('seal')} Quartermaster · ${fmt(dungeonMarks(s,id),false)} marks</button>

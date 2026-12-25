@@ -219,6 +219,10 @@ bus.on('reward',result=>{
   if(!recovering&&page==='hunts'&&data.actions[result.id].foe)pendingGain=result
   result.readyQuest=newlyReady(state,data,result)
   if(!recovering){
+    for(const [name,n] of data.actions[result.id].badges||[]){
+      const clears=state.counts[result.id]
+      if(clears>=n&&clears-result.count<n)toast('Achievement · '+name,4)
+    }
     if(result.wildlife){
       const {key,joined,hits,copper}=result.wildlife,pet=data.wildlife.habitats[key]
       toast(joined?pet.name+' joined you · Guild Hall → Companions':pet.event+' ×'+hits+' · +'+copper+' copper',joined?4:2)
@@ -357,7 +361,7 @@ async function command(name) {
   if(name==='provisions')return go('city','goods')
   if(name.startsWith('debug'))return debugCommand(name)
   if(name==="patches")return patchNotes(data)
-  if(name==='guide'&&page==='dungeons')return modal('Dungeons','<p>Train Adventuring to unlock dungeons. Combat XP per clear scales with the level gap to the final boss. Your Combat level and equipment determine your strength inside. Each regular room has three enemies. The final boss fights alone.</p><p>Clear both early dungeons and reach Adventuring 30 to enter Moonfall Observatory. Every clear gives a chest and one shared mark for that dungeon. Spend marks at the quartermaster for class armour, including on behalf of resting heroes. Pausing keeps your place, while defeat or switching activities resets the run.</p>')
+  if(name==='guide'&&page==='dungeons')return modal('Dungeons','<p>Train Adventuring to unlock dungeons. Combat XP per clear scales with the level gap to the final boss. Your Combat level and equipment determine your strength inside. Each regular room has three enemies. Minibosses and final bosses fight alone. Inspect Enemy abilities before entering. Matching resistances apply to specials, up to 50%. At Adventuring 40, finish Let It Rest in the Eastern Marches campaign to enter The Bellvault.</p><p>Clear both early dungeons and reach Adventuring 30 to enter Moonfall Observatory. Every clear gives a chest and one shared mark for that dungeon. Spend marks at the quartermaster for class armour, including on behalf of resting heroes. Pausing keeps your place, while defeat or switching activities resets the run.</p>')
   if(name==='potions')return potionPicker(state,data)
   if(name==='guide'&&['alchemy','herbalism'].includes(page))return modal('Herbalism & Alchemy','<p>Gather herbs at regional sites. Select a herb to see its brews or use Plan batch in Alchemy to gather and brew in one queue.</p><p>Choose an auto-use potion per hero. Fury increases damage, Guard reduces damage and Renewal adds healing every five seconds. One potion lasts three combat minutes and stacks with Well Fed. During that time the potion slot is on cooldown. Defeat ends the effect.</p>')
   if(name==='meals')return mealPicker(state,data)

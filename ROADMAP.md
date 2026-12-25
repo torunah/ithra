@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 60 • The enemy strikes back
+
+Scheduled attacks for all zone and dungeon bosses, Marches elites and Bellvault packs. Fury adds 35 percentage points at half health. Drain heals 35% of actual damage. Save v35 preserves enemy attack cycles across sessions.
+
 ## Update 59 • Gear of the Marches
 
 Regional set tiers, set comparisons, legendary procs and life steal based on effective damage.
