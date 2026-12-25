@@ -20,6 +20,7 @@ export function armoryStats(totals,equipped,d,role){
   for(const set of Object.values(d.gearSets)){
     const count=setPieces(set,equipped)
     if(count>=2)add(set.two)
+    if(count>=3&&set.three)add(set.three)
     if(count>=4)add(set.four)
   }
   const main=d.items[equipped.main]

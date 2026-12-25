@@ -76,7 +76,7 @@ export function fightStats(foe,xp=0,gear={}) {
   const factor=landed+crit*(1+(gear.criticalBonus||0))
   const rotation=gear.job?1+(gear.job.damage/100-1)/Math.ceil(gear.job.cooldown/swing):1
   const extra=gear.proc?landed*gear.proc.chance*gear.proc.power/10000:0
-  return {proc:gear.proc,min:min+bonus,max:max+bonus,swing,crit,reduction,criticalBonus:gear.criticalBonus||0,health:40+rank*10+gear.stamina*10,
+  return {siphon:gear.siphon||0,proc:gear.proc,min:min+bonus,max:max+bonus,swing,crit,reduction,criticalBonus:gear.criticalBonus||0,health:40+rank*10+gear.stamina*10,
     dps:mean*(factor*rotation+extra)*1000/swing,
     enemyMin:foe&&Math.round(foe.min*pressure),enemyMax:foe&&Math.round(foe.max*pressure)}
 }

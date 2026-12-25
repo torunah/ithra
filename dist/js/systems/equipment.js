@@ -55,6 +55,7 @@ export function bestOutfit(s,d,mode){
         }
       }
       for(let i=0;i<ids.length;i++)for(const id of ids.slice(i+1))fitSet(best,[ids[i],id],[])
+      if(set.three&&ids.length>=3)for(const omit of ids.slice(0,ids.length===3?1:4))fitSet(best,ids.length===3?ids:ids.filter(id=>id!==omit),[])
       if(ids.length===4)fitSet(best,ids,[])
     }
     if(last===best)break

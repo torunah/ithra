@@ -557,6 +557,7 @@ function armoryStats(totals,equipped,d,role){
   for(const set of Object.values(d.gearSets)){
     const count=setPieces(set,equipped)
     if(count>=2)add(set.two)
+    if(count>=3&&set.three)add(set.three)
     if(count>=4)add(set.four)
   }
   const main=d.items[equipped.main]
@@ -682,7 +683,7 @@ function fightStats(foe,xp=0,gear={}) {
   const factor=landed+crit*(1+(gear.criticalBonus||0))
   const rotation=gear.job?1+(gear.job.damage/100-1)/Math.ceil(gear.job.cooldown/swing):1
   const extra=gear.proc?landed*gear.proc.chance*gear.proc.power/10000:0
-  return {proc:gear.proc,min:min+bonus,max:max+bonus,swing,crit,reduction,criticalBonus:gear.criticalBonus||0,health:40+rank*10+gear.stamina*10,
+  return {siphon:gear.siphon||0,proc:gear.proc,min:min+bonus,max:max+bonus,swing,crit,reduction,criticalBonus:gear.criticalBonus||0,health:40+rank*10+gear.stamina*10,
     dps:mean*(factor*rotation+extra)*1000/swing,
     enemyMin:foe&&Math.round(foe.min*pressure),enemyMax:foe&&Math.round(foe.max*pressure)}
 }
@@ -1810,7 +1811,10 @@ function strike(s,foe,stats,outgoing,ability,potion){
       h.injury+=taken
     }
   }
-  if(outgoing)h.dealt+=actual
+  if(outgoing){
+    h.dealt+=actual
+    if(stats.siphon)h.injury=Math.max(0,h.injury-Math.floor(actual*stats.siphon))
+  }
   else h.taken+=actual
   h.log.unshift({at:h.time,outgoing,kind,amount,actual,kill:kills>0,kills,targets,...(extra?{extra}:{}),...(variant?{variant}:{}),special:!!ability})
   if(h.log.length>6)h.log.pop()
@@ -2476,6 +2480,7 @@ function bestOutfit(s,d,mode){
         }
       }
       for(let i=0;i<ids.length;i++)for(const id of ids.slice(i+1))fitSet(best,[ids[i],id],[])
+      if(set.three&&ids.length>=3)for(const omit of ids.slice(0,ids.length===3?1:4))fitSet(best,ids.length===3?ids:ids.filter(id=>id!==omit),[])
       if(ids.length===4)fitSet(best,ids,[])
     }
     if(last===best)break
@@ -3491,7 +3496,7 @@ function paceTracker(){
 
 
 
-const effectNames={precision:'critical chance',criticalBonus:'critical damage',guard:'damage reduction',recovery:'max HP restored on victory'}
+const effectNames={siphon:'of actual damage restored as HP',precision:'critical chance',criticalBonus:'critical damage',guard:'damage reduction',recovery:'max HP restored on victory'}
 function describeBonus(d,stats){
   return Object.entries(stats).map(([k,n])=>'+'+n+(effectNames[k]?'% '+effectNames[k]:' '+d.attributes[k])).join(' · ')
 }
@@ -3517,19 +3522,28 @@ function compareView(s,d,slot,id){
   const lock=gearLock(s,d,id)
   if(lock&&(item.weaponRole||item.role)&&(item.weaponRole||item.role)!==s.role)return '<small class="minus">'+lock+'</small>'
   const old=armoryStatsView(s,d),next=armoryStatsView(s,d,{...s.equipped,[slot]:id})
+  const changes=[]
+  for(const set of Object.values(d.gearSets)){
+    const before=setPieces(set,s.equipped),after=setPieces(set,{...s.equipped,[slot]:id})
+    for(const [n,bonus] of [[2,set.two],[3,set.three],[4,set.four]]){
+      if(!bonus||(before>=n)===(after>=n))continue
+      changes.push(`<small class="${after>=n?'plus':'minus'}">${after>=n?'Gain':'Lose'} ${set.name} (${n}) · ${describeBonus(d,bonus)}</small>`)
+    }
+  }
   const diff=(n,label,precision=0)=>{
     const value=Number(n.toFixed(precision))
     return value?`<span class="${value>0?'plus':'minus'}">${value>0?'+':''}${value} ${label}</span>`:''
   }
   return [lock?'<small class="minus">'+lock+' · Preview</small>':'',...Object.entries(d.attributes).map(([key,label])=>diff(next.gear[key]-old.gear[key],label)),
     diff(next.stats.dps-old.stats.dps,'est. DPS',2),diff(next.ehp-old.ehp,'effective HP'),
-    diff(100*((next.gear.recovery||0)-(old.gear.recovery||0)),'% victory heal',1)].filter(Boolean).join(' ')||'<small>No stat change</small>'
+    diff(100*((next.gear.recovery||0)-(old.gear.recovery||0)),'% victory heal',1),diff(100*(next.stats.siphon-old.stats.siphon),'% life steal',1),...changes].filter(Boolean).join(' ')||'<small>No stat change</small>'
 }
 function setView(s,d,set){
   const count=setPieces(set,s.equipped)
   return `<section class="setInfo"><b>${set.name} · ${count}/4</b>
     <div class="setIcons">${set.ids.map(id=>`<span title="${d.items[id].name}" class="${Object.values(s.equipped).includes(id)?'wornPiece':''}">${icon(d.items[id].icon,28)}</span>`).join('')}</div>
     <small class="${count>=2?'plus':''}">2 pieces · ${describeBonus(d,set.two)}</small>
+    ${set.three?`<small class="${count>=3?'plus':''}">3 pieces · ${describeBonus(d,set.three)}</small>`:''}
     <small class="${count>=4?'plus':''}">4 pieces · ${describeBonus(d,set.four)}</small></section>`
 }
 function gearBook(s,d,sets=false){
@@ -3549,7 +3563,7 @@ function gearBook(s,d,sets=false){
     <small>${s.counts[id]} ${a.rooms?'clears':'kills'} ›</small></button>`).join('')
   const setsList=Object.values(d.gearSets).map(set=>setView(s,d,set)+set.ids.map(id=>{
     const a=Object.values(d.actions).find(x=>x.foe?.loot[id])
-    return `<div class="between setSource"><span>${d.items[id].name}</span><small>${d.items[id].markSource?d.items[id].description:a.rooms?a.name:a.foe.name}</small></div>`
+    return `<div class="between setSource"><span>${d.items[id].name}</span><small>${d.items[id].markSource||!a?d.items[id].description:a.rooms?a.name:a.foe.name}</small></div>`
   }).join('')).join('')
   modal('Armory',`<div class="switch bookTabs"><button data-book="bosses" aria-pressed="${!sets}">Loot guide</button><button data-book="sets" aria-pressed="${sets}">Gear sets</button></div>
     <p>${sets?'Each unique piece counts once. Duplicate rings and trinkets keep their stats but repeat no named effect.':'Select a boss for drop rates and equipment effects. Compare gear against your current loadout.'}</p>

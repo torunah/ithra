@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 59 • Gear of the Marches
+
+Regional set tiers, set comparisons, legendary procs and life steal based on effective damage.
+
 ## Update 58 • The Bellvault
 
 Six rooms, a campaign gate, marks, three class sets, three clear achievements, chest and kill records, and Pell.

@@ -68,3 +68,26 @@ test('Bellvault live ticks match offline clears, miniboss counts, pet and chest'
   assert.deepEqual(b,s)
   assert.deepEqual(load(s).roomKills,s.roomKills)
 })
+
+import { attributes,fightStats } from '../dist/js/core/formulas.js'
+import { compareView } from '../dist/js/ui/armory.js'
+test('regional tiers preview gains and losses and count duplicate pieces once',()=>{
+  const s=veteran()
+  Object.assign(s.equipped,{ring1:'outfit_nave',ring2:'outfit_nave',trinket1:'relic_nave'})
+  const stats=()=>fightStats(null,s.xp.adventuring,attributes(s.equipped,d,s))
+  assert.equal(stats().siphon,.02)
+  assert.match(compareView(s,d,'ring2','ring_nave'),/Gain Vesper Choir \(3\)/)
+  s.equipped.ring2='ring_nave'
+  assert.equal(stats().siphon,.05)
+  assert.match(compareView(s,d,'ring2','outfit_nave'),/Lose Vesper Choir \(3\)/)
+  assert.equal(stats().proc.name,'Twin Flight')
+})
+test('life steal excludes overkill',()=>{
+  const s=veteran()
+  s.equipped.trinket1='vaultChime'
+  const g=game(s)
+  g.choose('vale')
+  s.hunt.injury=20
+  g.advance(1600)
+  assert.equal(s.hunt.injury,20)
+})

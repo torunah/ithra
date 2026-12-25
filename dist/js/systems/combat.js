@@ -42,7 +42,10 @@ function strike(s,foe,stats,outgoing,ability,potion){
       h.injury+=taken
     }
   }
-  if(outgoing)h.dealt+=actual
+  if(outgoing){
+    h.dealt+=actual
+    if(stats.siphon)h.injury=Math.max(0,h.injury-Math.floor(actual*stats.siphon))
+  }
   else h.taken+=actual
   h.log.unshift({at:h.time,outgoing,kind,amount,actual,kill:kills>0,kills,targets,...(extra?{extra}:{}),...(variant?{variant}:{}),special:!!ability})
   if(h.log.length>6)h.log.pop()
