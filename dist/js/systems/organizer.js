@@ -148,7 +148,7 @@ export function planBatch(s,d,recipe,amount){
     if(last?.id===id)last.left+=left
     else steps.push({id,left})
   }
-  if(!validOrder(d,recipe,amount)||!d.actions[recipe].inputs)return null
+  if(!validOrder(d,recipe,amount)||(!d.actions[recipe].inputs&&!['mining','fishing','woodcutting','herbalism'].includes(d.actions[recipe].skill)))return null
   produce(recipe,amount)
   return {steps,missing}
 }

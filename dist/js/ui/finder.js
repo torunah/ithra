@@ -5,6 +5,7 @@ import { level,skillCurve,craftLimit } from '../core/formulas.js'
 
 // A destination only opens a preview. Starting an action always takes another click.
 const destinations=[
+  ['hall','Guild Hall · Crafting orders','ui-quest'],
   ['guild','Profession mastery','ui-trophy'],
   ['workshop','Profession tools','anvil'],
   ['hunts','Combat','ui-adventuring'],['inventory','Inventory','ui-inventory'],

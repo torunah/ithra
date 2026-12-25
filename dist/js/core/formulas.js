@@ -505,3 +505,19 @@ export function professionPay(s,d,id,count){
   const rate=commission(d,a)
   return {xp,extra:rate?0:extra,copper:rate*extra,stars:i-initial,unlocks:ranks.slice(start.index+1,index+1).map(r=>r.name)}
 }
+
+export function guildStanding(s,d,key){
+  const rep=s.town.rep[key]||0,ranks=d.hall.ranks
+  const i=ranks.findLastIndex(([minimum])=>rep>=minimum)
+  const [,title,premium]=ranks[i]
+  return {rep,title,premium,next:ranks[i+1]?.[0]}
+}
+export function contract(s,d,id){
+  const key=d.actions[id]?.skill
+  const i=d.hall.guilds[key]?.indexOf(id)-1
+  if(!(i>=0)||d.city.vendors.goods.stock[id])return null
+  const [tier,amount,rep]=d.hall.tiers[i]
+  const {premium}=guildStanding(s,d,key)
+  const pay=Math.floor(tradePrice(d,'goods',id,'sell')*amount*(100+premium)/100)
+  return {tier,key,amount,rep,pay,serial:s.town.deliveries[key]||0}
+}

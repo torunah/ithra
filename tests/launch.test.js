@@ -1227,3 +1227,20 @@ for(const width of [375,1440])test('timber previews and queued Ash Longbow at '+
   assert.equal(read().items.bow_ash,1)
   assert.equal(read().queue.length,0)
 })
+
+for(const width of [375,1440])test('Guild Hall plans and delivers at '+width,()=>{
+  const {mock,element,click,run,read}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'mining'})
+  click({route:'copperOre'})
+  for(const [tradeskill,[name]] of Object.entries(mock.IthraData.hall.guilds)){
+    click({page:'hall',tradeskill})
+    assert.ok(element('hall').innerHTML.includes(name))
+  }
+  run(32000)
+  click({page:'hall',tradeskill:'mining'})
+  click({deliver:'copperOre',serial:'0'})
+  assert.equal(read().town.rep.mining,10)
+  assert.equal(read().running,true)
+})

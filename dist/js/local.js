@@ -1022,6 +1022,22 @@ function professionPay(s,d,id,count){
   return {xp,extra:rate?0:extra,copper:rate*extra,stars:i-initial,unlocks:ranks.slice(start.index+1,index+1).map(r=>r.name)}
 }
 
+function guildStanding(s,d,key){
+  const rep=s.town.rep[key]||0,ranks=d.hall.ranks
+  const i=ranks.findLastIndex(([minimum])=>rep>=minimum)
+  const [,title,premium]=ranks[i]
+  return {rep,title,premium,next:ranks[i+1]?.[0]}
+}
+function contract(s,d,id){
+  const key=d.actions[id]?.skill
+  const i=d.hall.guilds[key]?.indexOf(id)-1
+  if(!(i>=0)||d.city.vendors.goods.stock[id])return null
+  const [tier,amount,rep]=d.hall.tiers[i]
+  const {premium}=guildStanding(s,d,key)
+  const pay=Math.floor(tradePrice(d,'goods',id,'sell')*amount*(100+premium)/100)
+  return {tier,key,amount,rep,pay,serial:s.town.deliveries[key]||0}
+}
+
 
 // ui/dishes.js
 
@@ -1490,7 +1506,7 @@ function planBatch(s,d,recipe,amount){
     if(last?.id===id)last.left+=left
     else steps.push({id,left})
   }
-  if(!validOrder(d,recipe,amount)||!d.actions[recipe].inputs)return null
+  if(!validOrder(d,recipe,amount)||(!d.actions[recipe].inputs&&!['mining','fishing','woodcutting','herbalism'].includes(d.actions[recipe].skill)))return null
   produce(recipe,amount)
   return {steps,missing}
 }
@@ -1836,7 +1852,8 @@ function recoverAtRest(h,ms,health){
 
 
 const SAVE_KEY='ithra.wayfinding'
-const VERSION=30
+const VERSION=31
+const newTown=()=>({rep:{},deliveries:{}})
 function emptyTable(source) {
   return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
@@ -1852,7 +1869,7 @@ function startingItems(data){
   return items
 }
 function fresh(data,now=Date.now()) {
-  return {version:VERSION,tools:{},trials:{},flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
+  return {version:VERSION,town:newTown(),tools:{},trials:{},flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
     xp:emptyTable(data.skills),items:startingItems(data),equipped:emptySlots(data),counts:emptyTable(data.actions),copper:0,
     options:{theme:'midnight',compact:true,autosave:balance.autosave,cap:balance.defaultCap,
       virtual:false,confirmSell:true}}
@@ -1953,7 +1970,8 @@ const migrations={
   26: old=>({...old,version:27,xp:{jewels:0,...old.xp}}),
   27: old=>({...old,version:28,flasks:{}}),
   28: old=>({...old,version:29,tools:{},trials:{}}),
-  29: (old,d)=>({...old,version:30,xp:{...Object.fromEntries(Object.keys(d.skills).map(k=>[k,0])),...old.xp}})
+  29: (old,d)=>({...old,version:30,xp:{...Object.fromEntries(Object.keys(d.skills).map(k=>[k,0])),...old.xp}}),
+  30: old=>({...old,version:31,town:newTown()})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -1967,6 +1985,14 @@ function restore(raw,data) {
   guard(v && Number.isInteger(v.version) && v.version>=1 && v.version<=VERSION)
   while(v.version<VERSION) v=migrations[v.version](v,data)
   const clean=fresh(data,number(v.savedAt,Number.MAX_SAFE_INTEGER))
+  for(const field of ['rep','deliveries']){
+    const records=v.town?.[field]
+    guard(records&&typeof records==='object'&&!Array.isArray(records))
+    for(const [key,n] of Object.entries(records)){
+      guard(Object.hasOwn(data.hall.guilds,key))
+      clean.town[field][key]=number(n)
+    }
+  }
   guard(v.active===null || (typeof v.active==='string' && Object.hasOwn(data.actions,v.active)))
   guard(typeof v.running==='boolean' && (!v.running || v.active!==null))
   guard(v.size===1||v.size===3)
@@ -2946,6 +2972,7 @@ function guildPage(s,d,key){
 
 // A destination only opens a preview. Starting an action always takes another click.
 const destinations=[
+  ['hall','Guild Hall · Crafting orders','ui-quest'],
   ['guild','Profession mastery','ui-trophy'],
   ['workshop','Profession tools','anvil'],
   ['hunts','Combat','ui-adventuring'],['inventory','Inventory','ui-inventory'],
@@ -3202,7 +3229,7 @@ function batchPreview(s,d,id,n,append,commit){
     const a=d.actions[id]
     return `<div class="orderRow"><span>${i+1}</span><div><b>${a.name}</b><small>${d.skills[a.skill].name}</small></div><b>×${left}</b></div>`
   }).join('')
-  modal('Plan batch',`<p>${d.actions[id].name} · Choose how many times to craft.</p>
+  modal('Plan batch',`<p>${d.actions[id].name} · Choose how many actions to queue.</p>
     <div class="folioTabs">${choices}</div><div class="orderList">${rows}</div>
     <b>Estimated time · ${timeText(Math.ceil(total/1000)*1000)}</b>
     <p>Uses your current bag. Bonus yields are extra. Leave room for intermediate materials.${s.queue.length?' Earlier queue steps may change your supplies.':''}</p>
@@ -3411,6 +3438,75 @@ function outfitPreview(s,d,mode){
     <div class="buttons"><button data-close>Close</button>${changes.length?'<button class="primary" data-apply-best="'+mode+'">Equip '+changes.length+' pieces</button>':''}</div>`)
   el('dialog').scrollTop=0
   return next
+}
+
+
+// systems/highmere.js
+
+
+
+// Leave locked stacks, the current recipe and queued ingredients untouched.
+function materialIssue(s,d,id,amount){
+  if(protectedItem(s,id))return 'Locked'
+  if(s.items[id]<amount)return 'Need '+(amount-s.items[id])
+  if(s.running&&d.actions[s.active]?.inputs?.[id])return 'In use'
+  if(s.queue.some(step=>d.actions[step.id].inputs?.[id]))return 'Queued ingredient'
+  return ''
+}
+function guildOrder(s,d,id){
+  const order=contract(s,d,id)
+  if(!order)return null
+  const {key,pay,amount,rep,serial}=order
+  const required=d.actions[id].level
+  const issue=level(s.xp[key],false,key)<required?'Requires Lv. '+required:
+    Math.max(s.copper+pay,(s.town.rep[key]||0)+rep,serial+1)>balance.xpLimit?'At limit':
+    materialIssue(s,d,id,amount)
+  return {...order,issue}
+}
+function deliverOrder(s,d,id,serial){
+  const o=guildOrder(s,d,id)
+  if(!o||o.issue||serial!==o.serial)return false
+  s.items[id]-=o.amount
+  s.copper+=o.pay
+  s.town.rep[o.key]=(s.town.rep[o.key]||0)+o.rep
+  s.town.deliveries[o.key]=serial+1
+  return true
+}
+
+
+// ui/hall.js
+
+
+
+
+function contractRow(s,d,id){
+  const item=d.items[id],have=s.items[id]
+  const {tier,amount,pay,rep,serial,issue}=guildOrder(s,d,id)
+  return `<article class="hallRow">
+    <div class="hallItem">${icon(item.icon,40)}<div><small>${tier} · Lv. ${d.actions[id].level}</small>
+    <b>${amount} × ${item.name}</b><small>${fmt(have,false)} in bag</small></div></div>
+    <div><strong>+${rep} rep</strong> ${coins(pay,false,true)}</div>
+    <div class="hallOps"><button data-resource="${id}">Source</button>
+    ${have<amount?`<button data-plan-batch="${id}" data-amount="${amount-have}">Plan ${amount-have}</button>`:''}
+    <button class="primary" data-deliver="${id}" data-serial="${serial}" ${issue?'disabled':''}>${issue||'Deliver'}</button></div></article>`
+}
+function contractBook(s,d,key){
+  const [name,...ids]=d.hall.guilds[key]
+  const {title,rep,next,premium}=guildStanding(s,d,key)
+  const tabs=Object.keys(d.hall.guilds).map(k=>`<button data-page="hall" data-tradeskill="${k}" aria-pressed="${key===k}">${icon('ui-'+k,24)}${d.skills[k].name}</button>`).join('')
+  return `<div class="guildTabs">${tabs}</div><div class="guildLayout">
+    <section class="frame guildRanks"><div class="guildHero">${icon('ui-'+key,42)}<div><small>${title} · ${rep} rep</small><h2>${name}</h2>
+    ${next?next-rep+' rep to next rank':'Highest rank'} · +${premium}% pay</div></div>
+    ${d.hall.ranks.map(([n,label,bonus])=>`<div class="guildStep"><small>${n} rep</small><b>${label}</b><strong>+${bonus}%</strong></div>`).join('')}
+    <p>${s.town.deliveries[key]||0} delivered here. Each guild pays a premium over base sale prices. Orders repeat without deadlines.</p>
+    <button data-orders="yes" class="wide">Action queue · ${s.queue.length}</button></section>
+    <section class="frame guildBook"><h2>${d.skills[key].name} orders</h2>
+    <p>Deliver from your bag or plan the missing amount. Locked goods and ingredients in active or queued recipes stay safe.</p>
+    ${ids.map(id=>contractRow(s,d,id)).join('')}</section></div>`
+}
+function drawHall(s,d,key){
+  el('hall').innerHTML=`<div class="skillHead"><h1>Highmere · Guild Hall</h1></div>
+    ${contractBook(s,d,key)}`
 }
 
 
@@ -4151,7 +4247,7 @@ function drawCity(s,data){
     <div class="cityArt" style="background-image:linear-gradient(transparent 46%,#0d0a08ed),url(art/${city.art}.png)">
       <button class="square" data-page="back" aria-label="Leave city">${icon('x')}</button>
       <h1>${city.name}</h1><span>${stall==="training"?"Training Quarter":"Market Square"}</span></div>
-    <div class="stalls">${vendors}<button data-page="city" data-stall="training" aria-pressed="${stall==="training"}">${icon("helm",30)}<span>Training<small>Class trainers</small></span></button><button data-page="city" data-stall="quests" aria-pressed="${board}">${icon('scroll',30)}<span>Quests<small>Market Square</small></span></button></div>
+    <div class="stalls"><button data-page="hall">${icon("ui-quest",30)}<span>Guild Hall<small>Orders</small></span></button>${vendors}<button data-page="city" data-stall="training" aria-pressed="${stall==="training"}">${icon("helm",30)}<span>Training<small>Class trainers</small></span></button><button data-page="city" data-stall="quests" aria-pressed="${board}">${icon('scroll',30)}<span>Quests<small>Market Square</small></span></button></div>
     ${stall==="training"?trainingQuarter(s,data):board?`${questPanel(s,data)}`:`
 
     ${questPanel(s,data,stall,asking)}
@@ -4589,6 +4685,7 @@ function navigation(data){
     ${skill('mining','mining','mineNav')}${skill('fishing','fishing','fishNav')}${skill('cooking','cooking','cookNav')}${skill('smithing','smithing','smithNav')}${skill('jewels','jewels','jewelNav')}
     ${skill('herbalism','herbalism','herbalismNav')}${skill('alchemy','alchemy','alchemyNav')}
     <h3>Highmere</h3>
+    <button data-page="hall">${icon('ui-quest',27)} Guild Hall</button>
     <button data-page="city" data-stall="training">${icon('ui-adventuring',27)} Training Quarter</button>
     <button data-page="city" data-stall="quests">${icon('ui-quest',27)} Quests <small id="questBadge"></small></button>
     <button data-page="city" data-stall="forge">${icon('ui-smithing',27)} Ember &amp; Anvil</button>
@@ -5261,6 +5358,9 @@ let pendingOutfit
 
 
 
+let hallSkill='mining'
+
+
 
 
 
@@ -5322,6 +5422,7 @@ function showFieldGain(result){
 }
 function render() {
   clearTimers()
+  if(page==='hall')drawHall(state,data,hallSkill)
   if(page==='guild')guildPage(state,data,discipline)
   if(page==='workshop')drawTools(state,data,toolKey)
   if(page==='mastery')talentPage(state,data)
@@ -5369,7 +5470,7 @@ function go(next,stall,selection) {
   page=next
   document.body.dataset.page=page
   menu(false)
-  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city',...Object.keys(data.tools),'dungeons','workshop','guild']) el(key).hidden=key!==page
+  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city',...Object.keys(data.tools),'dungeons','workshop','guild','hall']) el(key).hidden=key!==page
   for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page&&(!b.dataset.stall||b.dataset.stall===(stall||'training')))
   if(page==='city')openCity(data,stall)
   if(page==='settings') settings(state)
@@ -5692,6 +5793,7 @@ document.addEventListener('click',event=>{
     }
   }
   if(b.dataset.page){
+    if(b.dataset.page==='hall'&&data.tools[b.dataset.tradeskill])hallSkill=b.dataset.tradeskill
     if(b.dataset.page==='guild')discipline=b.dataset.discipline||(data.tools[page]?page:discipline)
     if(b.dataset.prof)toolKey=b.dataset.prof
     if(b.dataset.page==='hunts')selectMap(false)
@@ -5699,6 +5801,12 @@ document.addEventListener('click',event=>{
   }
   step()
   if(blocked && b.dataset.command!=='reload' && b.dataset.command!=='export') return
+  if(page==='hall'&&b.dataset.deliver){
+    const ok=deliverOrder(state,data,b.dataset.deliver,Number(b.dataset.serial))
+    if(ok)save()
+    render()
+    return toast(ok?'Order delivered · '+data.items[b.dataset.deliver].name:'Order unavailable')
+  }
   if(b.dataset.edit||b.dataset.adminTab||b.dataset.turn||b.dataset.qty)return adminCommand(b.dataset)
   if(b.dataset.improve&&page==='workshop'){
     const k=b.dataset.improve
@@ -5905,7 +6013,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.key==='Escape'){
     if(el('rail').classList.contains('open'))menu(false)
-    else if(page==='guild'||page==='dungeons'||page==='city'||page==='classes'||page==='journal'||page==='settings'||page==='equipment'||page==='inventory')go('back')
+    else if(page==='hall'||page==='guild'||page==='dungeons'||page==='city'||page==='classes'||page==='journal'||page==='settings'||page==='equipment'||page==='inventory')go('back')
     else if(page==='hunts'&&state.zone){selectMap(false);render()}
   }
   if(e.code==='Space' && !e.repeat && page==='hunts' && state.zone && el('fightToggle') && e.target===document.body && !blocked){

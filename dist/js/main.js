@@ -8,6 +8,9 @@ import { investigate } from './systems/world.js'
 import { collectionBook,outfitPreview } from './ui/collections.js'
 let pendingOutfit
 import { gearBook } from './ui/armory.js'
+import { drawHall } from './ui/hall.js'
+import { deliverOrder } from './systems/highmere.js'
+let hallSkill='mining'
 import { guildPage } from './ui/professions.js'
 import { talentPage } from './ui/mastery.js'
 import { openForge,selectPattern,drawForge } from './ui/smithing.js'
@@ -71,6 +74,7 @@ function showFieldGain(result){
 }
 function render() {
   clearTimers()
+  if(page==='hall')drawHall(state,data,hallSkill)
   if(page==='guild')guildPage(state,data,discipline)
   if(page==='workshop')drawTools(state,data,toolKey)
   if(page==='mastery')talentPage(state,data)
@@ -118,7 +122,7 @@ function go(next,stall,selection) {
   page=next
   document.body.dataset.page=page
   menu(false)
-  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city',...Object.keys(data.tools),'dungeons','workshop','guild']) el(key).hidden=key!==page
+  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city',...Object.keys(data.tools),'dungeons','workshop','guild','hall']) el(key).hidden=key!==page
   for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page&&(!b.dataset.stall||b.dataset.stall===(stall||'training')))
   if(page==='city')openCity(data,stall)
   if(page==='settings') settings(state)
@@ -441,6 +445,7 @@ document.addEventListener('click',event=>{
     }
   }
   if(b.dataset.page){
+    if(b.dataset.page==='hall'&&data.tools[b.dataset.tradeskill])hallSkill=b.dataset.tradeskill
     if(b.dataset.page==='guild')discipline=b.dataset.discipline||(data.tools[page]?page:discipline)
     if(b.dataset.prof)toolKey=b.dataset.prof
     if(b.dataset.page==='hunts')selectMap(false)
@@ -448,6 +453,12 @@ document.addEventListener('click',event=>{
   }
   step()
   if(blocked && b.dataset.command!=='reload' && b.dataset.command!=='export') return
+  if(page==='hall'&&b.dataset.deliver){
+    const ok=deliverOrder(state,data,b.dataset.deliver,Number(b.dataset.serial))
+    if(ok)save()
+    render()
+    return toast(ok?'Order delivered · '+data.items[b.dataset.deliver].name:'Order unavailable')
+  }
   if(b.dataset.edit||b.dataset.adminTab||b.dataset.turn||b.dataset.qty)return adminCommand(b.dataset)
   if(b.dataset.improve&&page==='workshop'){
     const k=b.dataset.improve
@@ -654,7 +665,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.key==='Escape'){
     if(el('rail').classList.contains('open'))menu(false)
-    else if(page==='guild'||page==='dungeons'||page==='city'||page==='classes'||page==='journal'||page==='settings'||page==='equipment'||page==='inventory')go('back')
+    else if(page==='hall'||page==='guild'||page==='dungeons'||page==='city'||page==='classes'||page==='journal'||page==='settings'||page==='equipment'||page==='inventory')go('back')
     else if(page==='hunts'&&state.zone){selectMap(false);render()}
   }
   if(e.code==='Space' && !e.repeat && page==='hunts' && state.zone && el('fightToggle') && e.target===document.body && !blocked){

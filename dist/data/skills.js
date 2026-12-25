@@ -22,3 +22,20 @@ globalThis.IthraData.professionMastery={
     {name:'Grandmaster',stars:45,xp:15,every:10}
   ]
 }
+
+// Highmere contracts use stable action IDs with a single matching product.
+globalThis.IthraData.hall={
+  ranks:[[0,'Visitor',25],[100,'Member',35],[400,'Factor',45],[1200,'Guildmaster',55]],
+  tiers:[['Local',12,10],['Caravan',24,20],['Expedition',36,30],['Royal',48,40]],
+  guilds:{
+    mining:['Deep Lanterns','copperOre','silverOre','thoriumOre','dragonstoneOre'],
+    fishing:['River Wardens','minnow','carp','snapper','koi'],
+    herbalism:['Green Circle','herb_vale0','herb_reach1','herb_pass1','herb_keep1'],
+    smithing:['Bellfounders','copperBar','silverBar','thoriumBar','dragonstoneBar'],
+    cooking:['Hearthkeepers','meal_crisp','meal_carpRoll','meal_ruby','meal_stars'],
+    alchemy:['Glass Society','flask_valeFury','flask_reachFury','flask_passFury','flask_keepFury'],
+    jewels:['Prism Court','cut_copper','cut_silver','cut_thorium','cut_dragonstone'],
+    woodcutting:['Green Axes','log_ash','log_birch','log_cypress','log_wyrm'],
+    carpentry:['Keelwrights','board_ash','board_birch','board_cypress','board_wyrm']
+  }
+}

@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 53 • Crafting Orders & Profession Guilds
+
+Highmere’s Guild Hall hosts 36 repeatable orders. Four tiers in each profession give 10–40 reputation and pay 125–155% of base sale value. No resets or deadlines. Save v31 tracks standings and delivery counts.
+
 ## Update 52 • Woodcutting & Carpentry
 
 Thirteen trees, thirteen planks and twenty-one class items connect nine professions. Next, consider crafting orders and profession guilds.

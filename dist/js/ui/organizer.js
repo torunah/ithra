@@ -202,7 +202,7 @@ function batchPreview(s,d,id,n,append,commit){
     const a=d.actions[id]
     return `<div class="orderRow"><span>${i+1}</span><div><b>${a.name}</b><small>${d.skills[a.skill].name}</small></div><b>×${left}</b></div>`
   }).join('')
-  modal('Plan batch',`<p>${d.actions[id].name} · Choose how many times to craft.</p>
+  modal('Plan batch',`<p>${d.actions[id].name} · Choose how many actions to queue.</p>
     <div class="folioTabs">${choices}</div><div class="orderList">${rows}</div>
     <b>Estimated time · ${timeText(Math.ceil(total/1000)*1000)}</b>
     <p>Uses your current bag. Bonus yields are extra. Leave room for intermediate materials.${s.queue.length?' Earlier queue steps may change your supplies.':''}</p>
