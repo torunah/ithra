@@ -8,9 +8,9 @@ import { catchUp } from '../dist/js/systems/offline.js'
 import { capacity } from '../dist/js/systems/bags.js'
 import { milestones } from '../dist/js/systems/achievements.js'
 import { questAction,questStatus } from '../dist/js/systems/quests.js'
-import { fortOffer,nextStage,payFort } from '../dist/js/systems/fort.js'
+import { fortNeeds,fortOffer,nextStage,payFort } from '../dist/js/systems/fort.js'
 import { openTimber,drawTimber } from '../dist/js/ui/timber.js'
-import { fortPage } from '../dist/js/ui/fort.js'
+import { fortPage,fortScene } from '../dist/js/ui/fort.js'
 import { combatCurve,combatGain,craftLimit,foodHealing,fortPerks,paidCrafts,professionIds,routeCurve,skillCurve } from '../dist/js/core/formulas.js'
 for(const [,file] of fs.readFileSync('dist/index.html','utf8').matchAll(/src="(data\/[^"?]+)/g))await import('../dist/'+file)
 const d=globalThis.IthraData
@@ -142,13 +142,44 @@ test('building steps stay out of recipe lists, professions and records',()=>{
   assert.equal(milestones(s,d).work,work)
 })
 
+test('a card lists every requirement at once, met or not',()=>{
+  const {s}=builder(14)
+  s.copper=0;s.items.board_pine=0
+  const needs=fortNeeds(s,d,'kitchen')
+  assert.deepEqual(needs.map(need=>[need.id,need.met]),[['hall',false],['carpentry',false],['smithing',false],['coin',false],['board_pine',false],['goldBar',true]])
+  assert.equal(fortOffer(s,d,'kitchen').issue,'Great hall 1 first')
+  globalThis.document={baseURI:'https://ithra.example/'}
+  const card=fortPage(s,d).Body.split('id="fort-kitchen"')[1].split('</article>')[0]
+  for(const text of ['Great hall 1','Carpentry 20','Blacksmithing 20','You have','Frostpine plank','1 of 6 ready','Not ready yet'])assert.ok(card.includes(text),text)
+  delete globalThis.document
+  const {s:able}=builder()
+  assert.ok(fortNeeds(able,d,'hall').every(need=>need.met))
+  assert.equal(fortOffer(able,d,'hall').issue,'')
+})
+
+test('the picture shows builders at work and covers a finished level in dust',()=>{
+  globalThis.document={baseURI:'https://ithra.example/'}
+  const {s,game}=builder(),still=/fortWorker|fortBurst|fortRise/
+  assert.doesNotMatch(fortScene(s,d),still)
+  const before={light:0,frames:Object.fromEntries(Object.keys(d.fort.buildings).map(key=>[key,0]))}
+  payFort(s,d,'hall',1);game.choose('fort_hall1')
+  const site=fortScene(s,d,false,before)
+  assert.match(site,/data-rise="hall"/)
+  assert.match(site,/fortWorker/)
+  assert.equal(site.match(/fortBurst/g).length,1)
+  assert.doesNotMatch(fortScene(s,d),/fortBurst|leaving/)
+  game.advance(180*10000)
+  assert.doesNotMatch(fortScene(s,d),still)
+  delete globalThis.document
+})
+
 test('the Carpentry page opens on a recipe while the hero builds',()=>{
   const {s,game}=builder(),nodes={}
   globalThis.document={baseURI:'https://ithra.example/',getElementById:id=>nodes[id]??={style:{setProperty(){}},classList:{toggle(){}},dataset:{}}}
   payFort(s,d,'hall',1);game.choose('fort_hall1')
   openTimber(s,d,'carpentry');drawTimber(s,d,'carpentry')
   assert.match(nodes.carpentry.innerHTML,/plank/)
-  assert.match(fortPage(s,d),/Pause building/)
+  assert.match(fortPage(s,d).Body,/Pause building/)
   delete globalThis.document
 })
 

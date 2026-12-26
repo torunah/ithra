@@ -4,7 +4,7 @@ import { raidBoss,raidTeam } from '../systems/raids.js'
 import { raidPortrait } from './raids.js'
 import { el,icon,fmt } from './common.js'
 import { blowKind,playBlow } from './hitArt.js'
-import { fortLook,fortScene } from './fort.js'
+import { paintFort } from './fort.js'
 import { dressHeroes,heldGear,heroFrames } from './heroArt.js'
 
 // The scene above every page always shows what the hero is doing right now,
@@ -35,7 +35,7 @@ export function drawStage(s,d){
   const size=foe?encounterSize(a,s.size,s.hunt.room):1
   const gear=heldGear(d,s.role||'ranger',s.equipped),walking=a?.skill==='wayfinding'
   dressHeroes(s,d)
-  const key=[s.role,gear.id,gear.shield,s.job,raid,boss?.art,s.active,foe?.name,size,a?.fort?fortLook(s,d):''].join('/')
+  const key=[s.role,gear.id,gear.shield,s.job,raid,boss?.art,s.active,foe?.name,size,a?.fort||''].join('/')
   const scene=el('scene')
   scene.classList.toggle('resting',!s.running&&!raid)
   if(key!==staged){
@@ -51,7 +51,7 @@ export function drawStage(s,d){
     scene.dataset.blow=fighting?blowKind(gear.kind):''
     const frames=heroFrames(d,s.role,s.equipped,foe||boss?'':a?.fort?'smithing':a?.skill)
     scene.innerHTML=`<div class="clearing${walking?' walking':''}" style="--region:url('${artURL(file)}')">
-      ${a?.fort?fortScene(s,d):''}
+      ${a?.fort?'<div id="stageFort"></div>':''}
       ${walking?'<div class="passing"><i></i><i></i><i></i><i></i></div>':''}
       <div class="unit ${s.role||'hunter'}" id="playerBox"><span class="heroSprite ${fighting?'fighting':a?'working':''} poses${frames.split('<svg').length-1}">${frames}</span></div>
       ${subject?`<div class="unit ${foe?'wildMob'+(foe.boss?' bossPortrait':size===3?' pack':''):boss?'raidFoe':'workpiece'}" id="enemyBox" ${foe?`style="--creature:url('${artURL(foe.art+'.png')}')"`:''}>${subject}
@@ -59,6 +59,7 @@ export function drawStage(s,d){
       ${fighting?lifeBar('hero',job?.name||d.classes[s.role]?.name||'Wayfarer',1)+lifeBar('foe',(foe||boss).name+(size>1?' ×'+size:''),size):''}
     </div>`
   }
+  if(a?.fort)paintFort(s,d,'stageFort')
   updateStage(s,d)
   drawUpNext(s,d)
 }

@@ -128,3 +128,5 @@ fort.ranks in the save holds finished levels and fort.paid the buildings under c
 fortPerk in js/core/formulas.js reads every bonus. The Workshop's free crafts share paidCrafts and craftLimit with the profession tools, and a craft both would spare is only free once. Quests marked whole count all work on a building, including work from before the quest.
 
 tools/atlas/fort.py draws all fort artwork and prints the boxes used in data/fort.js. Each building sheet has seven frames: ruin, then a building site and a finished picture per level.
+
+paintFort in js/ui/fort.js owns the picture on the fort page and on the stage. It rebuilds only when a building, the light or the active site changes, so CSS animations keep running between steps, and then plays a dust cloud over whatever changed. Each step only updates --rise, which reveals the next level in whole pixel rows. fortNeeds in js/systems/fort.js is the one list of requirements, used by the card and by fortOffer.

@@ -9,16 +9,25 @@ export function nextStage(s,d,key){
   const rank=fortRank(s,key)+1,id='fort_'+key+rank,step=d.fort.steps[id]
   return step?{id,rank,step,...d.fort.stages[rank-1],done:s.counts[id],paid:s.fort.paid.includes(key)}:null
 }
+// Every requirement of the next level, met or not, in the order the card lists them.
+export function fortNeeds(s,d,key,next=nextStage(s,d,key)){
+  if(!next)return []
+  const hall=fortRank(s,'hall'),needs=[]
+  if(key!=='hall')needs.push({id:'hall',name:'Great hall '+next.rank,have:hall?'Level '+hall:'Not built',met:hall>=next.rank,issue:'Great hall '+next.rank+' first'})
+  for(const id of ['carpentry','smithing']){
+    const rank=level(s.xp[id],false,id),name=d.skills[id].name+' '+next.level
+    needs.push({id,name,have:'Level '+rank,met:rank>=next.level,issue:name})
+  }
+  needs.push({id:'coin',met:s.copper>=next.price,issue:'Need more coin'})
+  for(const [id,n] of Object.entries(next.materials))needs.push({id,material:true,met:!materialIssue(s,d,id,n),issue:'Check supplies'})
+  return needs
+}
 export function fortOffer(s,d,key){
   if(!d.fort||!Object.hasOwn(d.fort.buildings,key))return null
   const next=nextStage(s,d,key)
   if(!next)return {issue:'Finished'}
-  const skill=['carpentry','smithing'].find(id=>level(s.xp[id],false,id)<next.level)
   const issue=!fortOpen(s,d)?'Find the fort first':next.paid?'Paid':
-    key!=='hall'&&fortRank(s,'hall')<next.rank?'Great hall '+next.rank+' first':
-    skill?d.skills[skill].name+' '+next.level:
-    s.copper<next.price?'Need more coin':
-    Object.entries(next.materials).some(([id,n])=>materialIssue(s,d,id,n))?'Check supplies':''
+    fortNeeds(s,d,key,next).find(need=>!need.met)?.issue||''
   return {...next,issue}
 }
 export function payFort(s,d,key,rank){

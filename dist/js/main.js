@@ -44,7 +44,7 @@ import { drawStage,updateStage } from './ui/stage.js'
 import { guideFor } from './ui/guides.js'
 import { beginnerPage,drawFirstSteps,hideSteps } from './ui/beginner.js'
 import { skillsPage } from './ui/board.js'
-import { fortPage,reviewFort,showBuilding } from './ui/fort.js'
+import { drawFort,reviewFort,showBuilding } from './ui/fort.js'
 import { payFort,nextStage } from './systems/fort.js'
 import { quartermaster,dungeonCards,selectDifficulty } from './ui/dungeons.js'
 import { patchNotes, journal, settings, exportBox, importBox, resetBox } from './ui/pages.js'
@@ -132,7 +132,7 @@ function render() {
   if(page==='raids')drawExpedition()
   if(page==='legacy')el(page).innerHTML=legacyPage(state,data)
   if(page==='journey')el(page).innerHTML=journeyPage(state,data)
-  if(page==='fort')el(page).innerHTML=fortPage(state,data)
+  if(page==='fort')drawFort(state,data)
   if(page==='hall')drawHall(state,data,hallSkill,hallWing)
   if(page==='guild')guildPage(state,data,discipline)
   if(page==='workshop')drawTools(state,data,toolKey)

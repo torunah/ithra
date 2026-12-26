@@ -1,10 +1,14 @@
 # Development roadmap
 
+## Update 110 • Dust at Larkhold
+
+Building cards list every requirement, and the fort picture shows builders, dust and the new level rising.
+
+Next: Update 111 adds fort battles against the Unlit through the Watchtower, their own loot and the final quest that relights the tower. Then XP in the older dungeons.
+
 ## Update 109 • Room to breathe
 
 The trainer notice is its own box in the menu, and the activity bar has space above its button.
-
-Next: Update 110 adds fort battles against the Unlit through the Watchtower, their own loot and the final quest that relights the tower. Then XP in the older dungeons.
 
 ## Update 108 • The fort at Larkhold
 

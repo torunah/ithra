@@ -445,7 +445,7 @@ body[data-page] dialog:has(.guideList){width:min(860px,94vw)}
 .fortScene>img{inset:0;width:100%;height:100%;image-rendering:pixelated}
 .fortSprite{display:block;width:100%;background-size:700% 100%;background-repeat:no-repeat;image-rendering:pixelated}
 .fortScene>span .fortSprite{height:100%;aspect-ratio:auto!important}
-#fort>.fortScene{border-radius:12px;border:1px solid var(--line,#3d4a44);width:min(100%,108vh);margin:0 auto 12px}
+#fortView>.fortScene{border-radius:12px;border:1px solid var(--line,#3d4a44);width:min(100%,108vh);margin:0 auto 12px}
 body[data-page] #fort .fortScene>button{background:none;border:0;box-shadow:none;border-radius:8px;min-height:0;cursor:pointer}
 body[data-page] #fort .fortScene>button:is(:hover,:focus-visible){background:#ffe9a324;box-shadow:inset 0 0 0 2px #ffe9a3}
 #fort .skillHead{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
@@ -468,4 +468,49 @@ body[data-page] #fort .fortScene>button:is(:hover,:focus-visible){background:#ff
 .fortPrice{margin-top:auto;gap:8px}
 .fortPrice span small{display:block;color:var(--dim)}
 .fortDone{color:var(--teal)}
-#scene .clearing>.fortScene{position:absolute;left:0;top:72%;transform:translateY(-72%)}
+#scene #stageFort{position:absolute;inset:0}
+#scene #stageFort>.fortScene{position:absolute;left:0;top:72%;transform:translateY(-72%)}
+/* A new level rises over its building site. Clouds of dust cover every change of picture. */
+.fortScene>span>*,.fortNow>*,.fortRise>*{position:absolute;inset:0;display:block}
+.fortScene .fortRise{clip-path:inset(calc(100% - var(--rise,0%)) 0 0 0)}
+.fortScene .fortSprite.leaving{visibility:hidden}
+.fortScene :is(.fortWorker,.fortWalker,.fortPuff,.fortBurst){pointer-events:none}
+.fortWorker>i,.fortWalker>i{background:url(../art/fort-crew.png) 0 0/700% 100% no-repeat;image-rendering:pixelated}
+.fortWalker>.laden{background-position:50% 0}
+.fortWalker>.empty{visibility:hidden}
+.fortPuff,.fortBurst{background:url(../art/fort-dust.png) 0 0/800% 100% no-repeat;image-rendering:pixelated;visibility:hidden}
+.fortBurst{background-image:url(../art/fort-burst.png)}
+.idle .fortPuff{display:none!important}
+.idle .fortWorker>i,.idle .fortWalker,.idle .fortWalker>i{animation-play-state:paused}
+@media(prefers-reduced-motion:no-preference){
+ .fortWorker>i{animation:fortHammer 4.8s step-end infinite}
+ .fortWalker{animation:fortCarry 11s linear infinite}
+ .fortWalker>.laden{animation:fortLaden .5s step-end infinite,fortOutward 11s step-end infinite}
+ .fortWalker>.empty{animation:fortEmpty .5s step-end infinite,fortReturn 11s step-end infinite}
+ .fortPuff{animation:fortPuff 4.8s step-end infinite}
+ .fortPuff.puff1{animation-duration:9.7s;animation-delay:2.3s}
+ .fortPuff.puff2{animation-duration:14.3s;animation-delay:5.1s}
+ .fortBurst{animation:fortBurst 1.3s step-end}
+ .fortFade{animation:fortFade 1.4s ease-in both}
+ .fortScene .leaving{animation:fortLeave 1.3s step-end}
+ .fortNow.arriving{animation:fortArrive 1.3s step-end}
+}
+@keyframes fortHammer{0%,16%,32%,48%{background-position:16.667% 0}8%,24%,40%,56%{background-position:33.333% 0}64%,100%{background-position:0 0}}
+@keyframes fortCarry{0%,94%,100%{transform:translate(var(--dx),var(--dy))}42%,52%{transform:none}}
+@keyframes fortLaden{0%{background-position:50% 0}50%,100%{background-position:66.667% 0}}
+@keyframes fortEmpty{0%{background-position:83.333% 0}50%,100%{background-position:100% 0}}
+@keyframes fortOutward{0%{visibility:visible}47%,100%{visibility:hidden}}
+@keyframes fortReturn{0%{visibility:hidden}47%,100%{visibility:visible}}
+@keyframes fortPuff{0%{visibility:visible;background-position:0 0}2%{background-position:14.286% 0}4%{background-position:28.571% 0}6%{background-position:42.857% 0}8%{background-position:57.143% 0}10%{background-position:71.429% 0}12%{background-position:85.714% 0}14%{visibility:visible;background-position:100% 0}16%,100%{visibility:hidden}}
+@keyframes fortBurst{0%{visibility:visible;background-position:0 0}10%{background-position:14.286% 0}20%{background-position:28.571% 0}30%{background-position:42.857% 0}42%{background-position:57.143% 0}60%{background-position:71.429% 0}74%{background-position:85.714% 0}87%{visibility:visible;background-position:100% 0}100%{visibility:hidden}}
+@keyframes fortLeave{0%{visibility:visible}46%,100%{visibility:hidden}}
+@keyframes fortArrive{0%{visibility:hidden}46%,100%{visibility:visible}}
+@keyframes fortFade{0%{opacity:1}100%{opacity:0}}
+.fortNeeds{display:grid;gap:6px}
+.fortNeeds>small{color:var(--dim)}
+body[data-page] #fort .fortNeeds>:is(div,button){display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:38px;padding:6px 10px;font-size:14px;text-align:left;border-radius:8px}
+.fortNeeds>div{background:#ffffff0a}
+.fortNeeds>* small{display:flex;align-items:center;gap:5px;white-space:nowrap}
+body[data-page] .fortNeeds :is(b,small) *{white-space:nowrap;margin:0}
+.fortNeeds .met small{color:var(--teal)}
+.fortNeeds .unmet small{color:#ff9a8f;font-weight:700}

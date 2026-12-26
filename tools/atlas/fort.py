@@ -363,7 +363,38 @@ def building(name,frame):
     for q in(sh,smoke,l):out.alpha_composite(q.im)
     return out
 SCENES=[(0,0),(1,1),(1,2),(2,2)]
+# Seven frames of one builder: stand, raise, strike, two steps with a plank, two steps without.
+def crew():
+    sheet=Image.new('RGBA',(18*7,18))
+    for i in range(7):
+        l=L(1);x,g=5,16;man(l,x,g,'#4c78a8' if i<3 else '#a86a3c')
+        if i==1:l.line(x+5,g-7,x+4,g-13,WOOD[0]);l.rect(x+2,g-15,5,2,STONE[0])
+        if i==2:l.line(x+6,g-5,x+9,g-4,WOOD[0]);l.rect(x+9,g-6,2,4,STONE[0])
+        if i>2:
+            for k in(1,4):l.rect(x+k,g-3,1,3,(0,0,0));l.im.paste((0,0,0,0),(x+k,g-3,x+k+1,g))
+            a,b=((0,5),(2,3))[(i-3)%2]
+            for k in(a,b):l.rect(x+k,g-3,1,3,c('#443848'))
+        if i in(3,4):l.rect(x-4,g-9,15,2,WOOD[0]);l.rect(x-4,g-8,15,1,WOOD[2])
+        l.outline();sheet.paste(l.im.crop((0,0,18,18)),(i*18,0))
+    return sheet
+# A cloud that opens, drifts apart and thins out over eight frames.
+def dust(w,h,puffs,size,seed):
+    r=random.Random(seed);cloud=[(r.uniform(.2,.8),r.uniform(.45,.95),r.uniform(.6,1)) for _ in range(puffs)];sheet=Image.new('RGBA',(w*8,h))
+    for f in range(8):
+        l=L(1);t=f/7;grow=min(1,.45+t*1.1)*(1 if t<.55 else 1-(t-.55)*1.5)
+        for n,(px,py,z) in enumerate(cloud):
+            cx=w*(.5+(px-.5)*(.6+t*.9));cy=h*(py-t*.28)-1;rad=max(0,size*z*grow)
+            for y in range(int(cy-rad),int(cy+rad)+1):
+                for x in range(int(cx-rad),int(cx+rad)+1):
+                    if 0<=x<w and 0<=y<h and (x-cx)**2+(y-cy)**2<=rad*rad:
+                        k=c('#e6d6b8') if y<cy-rad*.25 else c('#c8b090') if y<cy+rad*.45 else c('#9c8468')
+                        l.put(x,y,k,235 if t<.6 else 170)
+        sheet.paste(l.im.crop((0,0,w,h)),(f*w,0))
+    return sheet
 def draw_all(folder):
+    crew().save(folder/'fort-crew.png',optimize=True)
+    dust(24,16,6,5,3).save(folder/'fort-dust.png',optimize=True)
+    dust(104,64,22,17,8).save(folder/'fort-burst.png',optimize=True)
     boxes={}
     for i,(light,walls) in enumerate(SCENES):
         scene(light,walls).quantize(96,dither=0).save(folder/f'fort-back{i}.png',optimize=True)
