@@ -56,6 +56,7 @@ function wardrobe(s,d){
 function blockReason(s,d,id){
   const a=d.actions[id]
   if(a.foe&&!s.role)return 'Choose a class'
+  if(a.story&&s.quests[a.story]!=='done')return 'Finish '+d.quests[a.story].title
   if(missingClear(s,a))return 'Clear '+d.dungeons[missingClear(s,a)].name
   if(a.foe?.rare&&s.tracks[a.zone]!==-1)return 'Find rare tracks'
   if(a.province&&standing(s,d,a.province).rank<2)return 'Requires Trusted standing'
@@ -202,7 +203,7 @@ function batchPreview(s,d,id,n,append,commit){
     const a=d.actions[id]
     return `<div class="orderRow"><span>${i+1}</span><div><b>${a.name}</b><small>${d.skills[a.skill].name}</small></div><b>×${left}</b></div>`
   }).join('')
-  modal('Plan batch',`<p>${d.actions[id].name} · Choose how many times to craft.</p>
+  modal('Plan batch',`<p>${d.actions[id].name} · Choose how many actions to queue.</p>
     <div class="folioTabs">${choices}</div><div class="orderList">${rows}</div>
     <b>Estimated time · ${timeText(Math.ceil(total/1000)*1000)}</b>
     <p>Uses your current bag. Bonus yields are extra. Leave room for intermediate materials.${s.queue.length?' Earlier queue steps may change your supplies.':''}</p>

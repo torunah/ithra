@@ -30,7 +30,7 @@ export function updateTimer(s,data) {
   }
   const period=a?workPeriod(a,s,data):1
   if(a?.skill==='cooking'&&!el('cooking').hidden&&el('cookFill')?.dataset.recipe===s.active)timerFill(el('cookFill'),s.elapsed,period,true)
-  if((a?.skill==='herbalism'||a?.skill==='alchemy'||a?.skill==='woodcutting'||a?.skill==='carpentry')&&!el(a.skill).hidden){
+  if((a?.skill==='herbalism'||a?.skill==='alchemy'||a?.skill==='woodcutting'||a?.skill==='carpentry'||a?.skill==='enchanting')&&!el(a.skill).hidden){
     const fill=el(a.skill+'Fill')
     if(fill?.dataset.recipe===s.active)timerFill(fill,s.elapsed,period,true)
   }
@@ -46,7 +46,7 @@ export function showAdventure(s,data,history,hourly=false) {
   const a=data.actions[s.active], compact=s.options.compact
   const total=s.xp.wayfinding
   const {rank,goal,ratio}=xpProgress(total,s.options.virtual,'wayfinding')
-  const limit=s.options.virtual?balance.virtualMax:balance.maxLevel
+  const limit=data.skills.wayfinding.cap
   if(!el('home').hidden)el('dungeonList').innerHTML=dungeonCards(s,data)
   el('wallet').innerHTML=coins(s.copper,compact,true)
   el('level').innerHTML=rank+' <em>/ '+limit+'</em>'
@@ -55,7 +55,7 @@ export function showAdventure(s,data,history,hourly=false) {
   el('xp').title=fmt(total,false)+' total XP'
   el('percent').textContent=Math.floor(100*ratio)+'%'
   el('needed').textContent=goal?fmt(goal-total,compact):'Max'
-  el('rate').textContent=a?.skill==='wayfinding'&&s.running?fmt(rewards(a,cycles(a)).xp,compact):'0'
+  el('rate').textContent=goal&&a?.skill==='wayfinding'&&s.running?fmt(rewards(a,cycles(a)).xp,compact):'0'
   bar('levelBar',ratio)
   el('current').textContent=a?(s.defeat?'Defeated · ':s.running?'':'Paused · ')+a.name:'Idle · Find an activity'
   el('follow').title=a?'View current activity':'Find an activity'
@@ -75,7 +75,7 @@ export function showAdventure(s,data,history,hourly=false) {
       b.dataset.label=label
       b.innerHTML=icon(active?'pause':'play',14)+label
     }
-    el('pay-'+id).innerHTML=`<span class="xp">${icon('star',19)}+${fmt(pay.xp,compact)} XP</span>
+    el('pay-'+id).innerHTML=`<span class="xp">${icon('star',19)}${goal?'+'+fmt(pay.xp,compact)+' XP':'Max level'}</span>
       ${coins(pay.copper,compact)}
       ${Object.entries(pay.items).map(([k,n])=>`<span class="drop" title="${data.items[k].description}">${icon(data.items[k].icon,19)}${fmt(n,compact)} ${data.items[k].name}${n>1?'s':''}</span>`).join('')}`
   }
@@ -84,26 +84,40 @@ export function showAdventure(s,data,history,hourly=false) {
     `<div class="empty">${icon('book',26)}<span>${s.running?'Your first results will appear here.':'Start a route to record your rewards.'}</span></div>`
   if(top)recent.scrollTop=top
 }
+function visitReport({key,hits,copper,joined},d){
+  const pet=d.wildlife.habitats[key]
+  return `<p>${pet.event} ×${hits} · ${coins(copper,false,true)}
+    ${joined?'<strong>'+pet.name+' joined you! Visit Guild Hall → Companions.</strong>':''}</p>`
+}
 export function welcome(result,data) {
   const {away,applied,log,used,collected,deaths,orders,remaining,stopped}=result
   const rows=table=>Object.entries(table).filter(([,n])=>n).sort(([a],[b])=>data.items[b].rarity-data.items[a].rarity)
     .map(([k,n])=>`<div class="item tier${data.items[k].rarity}">${icon(data.items[k].icon,24)}${data.items[k].name}<strong>× ${fmt(n,false)}</strong></div>`).join('')||'<small>None</small>'
+  if(result.raid){
+    const r=result.raid
+    return modal('Welcome back',`<p>${data.raids[r.id].name} · ${timeText(applied)}${applied<away?' (offline cap)':''}</p>
+      <section class="awayStep"><b>${r.count} victories · ${r.losses} defeats</b> ${coins(r.copper,false,true)}
+      ${rows(r.items)}${result.honours.map(id=>'<p>Title earned · '+data.achievements[id].title+'</p>').join('')}</section>
+      <button data-page="raids" class="primary wide">View expedition</button>`)
+  }
   const actions=log.map(g=>{
     const a=data.actions[g.id],local=g.readyQuest&&Object.values(data.quests||{}).find(q=>q.title===g.readyQuest)?.local
     return `<section class="awayStep"><div class="between"><b>${a.foe&&!a.rooms?a.foe.name:a.name}</b> <span>${fmt(g.count,false)} ${a.rooms?'clears':a.foe?'defeated':'completed'}</span></div>
       <small>${data.skills[a.skill].name} +${fmt(g.xp,false)} XP ${g.after>g.before?' · Level '+g.before+' → '+g.after:''}</small>
-      ${a.rooms&&g.count?'<small class="plus">+'+fmt(g.count,false)+' dungeon marks</small>':''}
+      ${a.rooms&&g.count?'<small class="plus">+'+fmt(g.count*(a.heroic?2:1),false)+' dungeon marks</small>':''}
       ${g.classXP?'<small>'+g.className+' +'+fmt(g.classXP,false)+' XP'+(g.trialReady?' · Trial complete':'')+'</small>':''}
       ${g.profession?.stars?'<small class="plus">+'+g.profession.stars+' mastery ★ '+g.profession.unlocks.join(' · ')+'</small>':''}
       ${g.profession?.extra?'<small>Mastery · +'+g.profession.extra+' included in loot</small>':''}
       ${g.profession?.copper?'<small>Mastery commission · '+coins(g.profession.copper,false,true)+'</small>':''}
       ${g.masteryXP?'<small>'+g.path+' mastery +'+fmt(g.masteryXP,false)+' XP</small>':''}
+      ${g.wildlife?visitReport(g.wildlife,data):''}
       ${g.sighting?'<p>Rare tracks · '+g.sighting+' awaits in World Zones.</p>':''}
       ${g.readyQuest?'<p>Quest ready in '+(local?data.provinces[local].town:'Highmere')+' · '+g.readyQuest+'</p>':''}
       ${prizeSummary(g,data)}</section>`
   }).join('')
   modal('Welcome back',`<p>Away for ${timeText(away)}${applied<away?' · Offline cap '+timeText(applied):''}</p>
     <div class="between"><b>+${fmt(log.reduce((n,g)=>n+g.xp,0),false)} XP</b>${coins(log.reduce((n,g)=>n+g.copper,0),false,true)}<b>Deaths · ${deaths}</b></div>
+    ${result.honours?.length?'<button class="wide" data-folio="titles">Titles unlocked · '+result.honours.map(id=>data.achievements[id].title).join(', ')+'</button>':''}
     ${orders?'<p>Queue · '+(orders-remaining)+' / '+orders+' steps finished'+(remaining&&stopped?' · Stopped. Check the queue.':'')+'</p>':''}
     ${result.defeat?'<p class="loss">'+defeatText(result.defeat,data)+'</p>':''}
     ${actions||'<p>No completed actions.</p>'}

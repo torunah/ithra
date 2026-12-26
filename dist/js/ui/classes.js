@@ -1,3 +1,4 @@
+import { heroTitle } from '../systems/achievements.js'
 import { el,coins,fmt } from './common.js'
 
 const sigils={
@@ -59,6 +60,7 @@ function schoolCard(s,d,key,city){
   return `<section class="frame profession school ${active?'enrolled':''}">
     <div class="classArt ${key}"><div><h2>${c.name}</h2><span>${active?'Active · ':''}${c.style}</span></div></div>
     <div class="lessons">
+      ${r&&heroTitle(s,d,key)?'<div class="titleInk">'+heroTitle(s,d,key)+'</div>':''}
       ${r?heroSummary(s,d,key):''}
       <div class="mentor"><b>${c.passive.name} · Passive</b><small>${c.passive.text}</small></div>
       ${city?`<div class="mentor"><b>${teacher}</b><small>“${quote}”</small></div>`:''}

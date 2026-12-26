@@ -1,3 +1,9 @@
+import { raidCommand } from './systems/raids.js'
+import { journeyPage, expeditionHud } from './ui/journey.js'
+import { legacyPage,legacyClick } from './ui/legacy.js'
+import { raidsPage,raidsClick } from './ui/raids.js'
+import { forgeClick } from './ui/tempering.js'
+import { showForecast } from './ui/forecast.js'
 import { adminPanel,adminNavigate,adminNumber,adminSearch } from './ui/admin.js'
 import { adminDraft } from './systems/admin.js'
 import { drawTools } from './ui/tools.js'
@@ -5,9 +11,14 @@ import { openFinder,finderResults } from './ui/finder.js'
 import { toolClick,orderSelect,clearTools,updateOrders } from './ui/organizer.js'
 import { paceTracker } from './ui/pace.js'
 import { investigate } from './systems/world.js'
+import { earnTitles,wearTitle } from './systems/achievements.js'
+import { honourBook } from './ui/achievements.js'
 import { collectionBook,outfitPreview } from './ui/collections.js'
 let pendingOutfit
 import { gearBook } from './ui/armory.js'
+import { drawHall,reviewProject } from './ui/hall.js'
+import { deliverOrder,purchaseProject } from './systems/highmere.js'
+let hallSkill='mining',hallWing='orders'
 import { guildPage } from './ui/professions.js'
 import { talentPage } from './ui/mastery.js'
 import { openForge,selectPattern,drawForge } from './ui/smithing.js'
@@ -15,10 +26,12 @@ import { debugPanel,debugEdit,debugFilter } from './ui/debug.js'
 import { clearTimers,paintTimers } from './ui/timers.js'
 import { balance } from './core/formulas.js'
 import { openMine,drawMine,selectVein } from './ui/mining.js'
-import { openCity,drawCity,cityClick } from './ui/city.js'
+import { openCity,drawCity,cityClick,tradeClick } from './ui/city.js'
 import { lootTable } from './ui/loot.js'
 import { classPicker } from './ui/classes.js'
 import { drawInventory,drawEquipment,resetInventory,inventoryClick,inventoryFilter } from './ui/inventory.js'
+import { openRunes,drawRunes,runeClick } from './ui/enchanting.js'
+import { sparePrompt } from './ui/qualities.js'
 import { drawHud,lootLog } from './ui/hud.js'
 import { createBus } from './core/events.js'
 import { createGame } from './core/game.js'
@@ -27,7 +40,7 @@ import { catchUp } from './systems/offline.js'
 import { el, icon, toast, modal } from './ui/common.js'
 import { routeCards, updateTimer, showAdventure, welcome } from './ui/adventure.js'
 import { navigation,updateSidebar,skillReport } from './ui/sidebar.js'
-import { quartermaster,dungeonCards } from './ui/dungeons.js'
+import { quartermaster,dungeonCards,selectDifficulty } from './ui/dungeons.js'
 import { patchNotes, journal, settings, exportBox, importBox, resetBox } from './ui/pages.js'
 
 import { renderHunts, updateFight, selectMap } from './ui/hunts.js'
@@ -54,6 +67,8 @@ let discipline='mining'
 let toolKey='mining'
 let lastSkill='hunts'
 function hudSkillKey(){
+  if(['raids','journey','legacy'].includes(page))return 'adventuring'
+  if(page==='hall'&&hallWing==='orders')return hallSkill
   if(page==='guild')return discipline
   if(page==='dungeons'||page==='hunts'&&data.actions[state.active]?.region&&state.running)return 'wayfinding'
   return {hunts:'adventuring',home:'wayfinding'}[lastSkill]||lastSkill
@@ -69,8 +84,28 @@ function showFieldGain(result){
     }
   }
 }
+function checkHonours(newlyEarned=[]){
+  const ids=[...newlyEarned,...earnTitles(state,data)]
+  if(ids.length&&!recovering)toast('Title unlocked · '+data.achievements[ids[0]].title+(ids.length>1?' +'+(ids.length-1):''),4)
+}
+// A timed redraw should leave keyboard users on the same command.
+function drawExpedition(){
+  const node=el('raids'), prior=document.activeElement
+  const key=prior?.dataset?.raid && node.contains(prior) ? prior.dataset : null
+  node.innerHTML=raidsPage(state,data)
+  if(key) Array.from(node.querySelectorAll('button')).find(b=>
+    b.dataset.raid===key.raid && b.dataset.value===key.value
+  )?.focus({preventScroll:true})
+}
 function render() {
+  checkHonours()
+  const pane=el('dialog').open&&el('dialog').querySelector?.('.honourList')
+  if(pane)honourBook(state,data,pane.dataset.view,pane.dataset.group,pane.dataset.missing==='1',true)
   clearTimers()
+  if(page==='raids')drawExpedition()
+  if(page==='legacy')el(page).innerHTML=legacyPage(state,data)
+  if(page==='journey')el(page).innerHTML=journeyPage(state,data)
+  if(page==='hall')drawHall(state,data,hallSkill,hallWing)
   if(page==='guild')guildPage(state,data,discipline)
   if(page==='workshop')drawTools(state,data,toolKey)
   if(page==='mastery')talentPage(state,data)
@@ -80,6 +115,7 @@ function render() {
   if(page==='dungeons')el('dungeons').innerHTML='<div class="skillHead"><h1>Dungeons</h1></div>'+dungeonCards(state,data)
   drawKitchen(state,data,page==='cooking')
   drawTimber(state,data,page)
+  drawRunes(state,data,page)
   drawBench(state,data,page)
   drawForge(state,data,page)
   drawFishing(state,data,page==='fishing')
@@ -99,6 +135,7 @@ function render() {
   if(page==='equipment') drawEquipment(state,data)
   if(page==='journal') journal(state,data)
   paintTimers(state.remainder)
+  if(state.raids.active)expeditionHud(state,data)
   dirty=false
 }
 function menu(open) {
@@ -108,6 +145,7 @@ function menu(open) {
 }
 function go(next,stall,selection) {
   if(next==='back') next=lastSkill
+  if(next==='enchanting')openRunes(state,data,selection)
   if(next==='woodcutting'||next==='carpentry')openTimber(state,data,next,selection)
   if(next==='alchemy'||next==='herbalism')openBench(state,data,next,selection)
   if(next==='cooking')openKitchen(state,data,selection)
@@ -118,8 +156,8 @@ function go(next,stall,selection) {
   page=next
   document.body.dataset.page=page
   menu(false)
-  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city',...Object.keys(data.tools),'dungeons','workshop','guild']) el(key).hidden=key!==page
-  for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page&&(!b.dataset.stall||b.dataset.stall===(stall||'training')))
+  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city',...Object.keys(data.tools),'dungeons','workshop','guild','hall','legacy','raids','journey']) el(key).hidden=key!==page
+  for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page&&(page!=='hall'||(b.dataset.wing||'orders')===hallWing)&&(!b.dataset.stall||b.dataset.stall===(stall||'training')))
   if(page==='city')openCity(data,stall)
   if(page==='settings') settings(state)
   render()
@@ -136,6 +174,7 @@ function save(manual=false) {
       modal('Save changed','<p>Another window saved this game. Close duplicate tabs and reload to use the latest save. Writing is paused here.</p><button class="primary wide" data-command="reload">Reload</button>')
       return false
     }
+    checkHonours()
     const payload=JSON.stringify(state)
     localStorage.setItem(saveKey,payload)
     rawSave=payload
@@ -153,6 +192,7 @@ function save(manual=false) {
 function resume(now) {
   recovering=true
   const report=catchUp(state,now,game.advance)
+  if(report)report.honours=[...(report.raid?.honours||[]),...report.log.flatMap(g=>g.honours||[]),...earnTitles(state,data)]
   recovering=false
   lastFrame=now
   hidden=false
@@ -170,7 +210,8 @@ function load(next) {
   selectMap(false)
   if(data.actions[state.active]?.region){selectMap(true,data.actions[state.active].region,'work');go('hunts')}
   else go(data.tools[data.actions[state.active]?.skill]?data.actions[state.active].skill:state.active&&!data.actions[state.active].foe&&state.zone?'home':'hunts')
-  if(!state.role)go('classes')
+  if(state.raids.active)go('raids')
+  else if(!state.role)go('classes')
   resume(Date.now())
 }
 function step() {
@@ -178,14 +219,26 @@ function step() {
   const now=Date.now()
   // Treat long browser stalls (such as system sleep) like a closed tab.
   if(now-lastFrame>=60000) { resume(now); return }
+  const wasRaid=state.raids.active
   const wasRunning=state.running
   const second=Math.floor(now/1000)!==Math.floor(lastFrame/1000)
-  if(now>lastFrame) game.advance(now-lastFrame)
+  const expedition=now>lastFrame?game.advance(now-lastFrame):null
+  if(wasRaid){
+    if(expedition?.count||expedition?.losses||!state.raids.active){
+      dirty=true
+      if(expedition?.honours)checkHonours(expedition.honours)
+      if(expedition?.count)toast(data.raids[wasRaid].name+' · Victory ×'+expedition.count)
+      if(expedition?.losses)toast(data.raids[wasRaid].name+' · Defeat')
+    }else if(second){
+      expeditionHud(state,data)
+      if(page==='raids')drawExpedition()
+    }
+  }
   if(second&&state.running&&!dirty)pace.draw(state,data)
   state.savedAt=lastFrame=now
   if(dirty) render()
   else if(state.running){updateTimer(state,data);if(page==='hunts')updateFight(state,data)}
-  if(wasRunning&&!state.running || now-lastSave>=state.options.autosave*1000) save()
+  if(wasRaid&&!state.raids.active || wasRunning&&!state.running || now-lastSave>=state.options.autosave*1000) save()
 }
 function frame() {
   if(!hidden&&!blocked){
@@ -214,6 +267,10 @@ bus.on('reward',result=>{
   if(!recovering&&page==='hunts'&&data.actions[result.id].foe)pendingGain=result
   result.readyQuest=newlyReady(state,data,result)
   if(!recovering){
+    if(result.wildlife){
+      const {key,joined,hits,copper}=result.wildlife,pet=data.wildlife.habitats[key]
+      toast(joined?pet.name+' joined you · Guild Hall → Companions':pet.event+' ×'+hits+' · +'+copper+' copper',joined?4:2)
+    }
     if(result.sighting)toast('Rare tracks · '+result.sighting+' awaits in World Zones')
     if(result.readyQuest)toast('Quest ready · '+result.readyQuest)
     if(result.overflow)toast('Bag full · Loot saved in Inventory overflow')
@@ -227,9 +284,10 @@ bus.on('reward',result=>{
     const drops=Object.keys(result.items).filter(id=>data.items[id].rarity>=2).sort((a,b)=>data.items[b].rarity-data.items[a].rarity)
     if(drops.length){
       const best=data.items[drops[0]]
-      toast(data.rarities[best.rarity]+' drop · '+best.name+(result.items[drops[0]]>1?' ×'+result.items[drops[0]]:''),best.rarity)
+      toast(data.rarities[best.rarity]+' drop · '+best.name+(result.grades?.[drops[0]]?' · '+result.grades[drops[0]]+'% quality':'')+(result.items[drops[0]]>1?' ×'+result.items[drops[0]]:''),best.rarity)
     }
   }
+  if(result.honours&&!recovering)checkHonours(result.honours)
   historyRows.unshift({...result,time:new Date().toLocaleTimeString([],{hour12:false})})
   historyRows.length=Math.min(30,historyRows.length)
   dirty=true
@@ -348,22 +406,26 @@ async function command(name) {
   if(name==='provisions')return go('city','goods')
   if(name.startsWith('debug'))return debugCommand(name)
   if(name==="patches")return patchNotes(data)
-  if(name==='guide'&&page==='dungeons')return modal('Dungeons','<p>Train Adventuring to unlock dungeons. Combat XP per clear scales with the level gap to the final boss. Your Combat level and equipment determine your strength inside. Each regular room has three enemies. The final boss fights alone.</p><p>Clear both early dungeons and reach Adventuring 30 to enter Moonfall Observatory. Every clear gives a chest and one shared mark for that dungeon. Spend marks at the quartermaster for class armour, including on behalf of resting heroes. Pausing keeps your place, while defeat or switching activities resets the run.</p>')
+  if(name==='guide'&&page==='dungeons')return modal('Dungeons','<p>Train Adventuring to unlock dungeons. Combat XP per clear scales with the level gap to the final boss. Your Combat level and equipment determine your strength inside. Each regular room has three enemies. Minibosses and final bosses fight alone. Inspect Enemy abilities before entering. Matching resistances apply to specials, up to 50%. At Adventuring 40, finish Let It Rest in the Eastern Marches campaign to enter The Bellvault. At Adventuring 60, complete Let Evening Fall on the Northroad to enter The Sunless Court.</p><p>Clear both early dungeons and reach Adventuring 30 to enter Moonfall Observatory. Clear Normal once to unlock Heroic. Normal gives one mark, Heroic gives two and an exclusive chest. Heroic boss specials hit harder when you are at half health or lower. Spend marks at the quartermaster for class armour, including on behalf of resting heroes. Pausing keeps your place, while defeat or switching activities resets the run.</p>')
   if(name==='potions')return potionPicker(state,data)
   if(name==='guide'&&['alchemy','herbalism'].includes(page))return modal('Herbalism & Alchemy','<p>Gather herbs at regional sites. Select a herb to see its brews or use Plan batch in Alchemy to gather and brew in one queue.</p><p>Choose an auto-use potion per hero. Fury increases damage, Guard reduces damage and Renewal adds healing every five seconds. One potion lasts three combat minutes and stacks with Well Fed. During that time the potion slot is on cooldown. Defeat ends the effect.</p>')
   if(name==='meals')return mealPicker(state,data)
   if(name==='guide'&&page==='cooking')return modal('Cooking guide','<p>Catch fish or hunt wolves, boars, bears and lizards. Each recipe repeats until supplies run out. Mastery adds a chance for a second serving.</p><p>Equip a dish for manual and automatic eating. Trail rations take over when meals run out. Well Fed adds damage to successful hits for two minutes of combat. Another buff meal replaces the bonus and refreshes the timer. Defeat clears it.</p><p>Check Specials for recipes from Mira, the Trading Post and Red Jack.</p>')
   if(name==='guide'&&page==='fishing')return modal('Fishing guide','<p>Pick a species and cast your line. Each cast catches one fish, even offline. Master each species at 25, 100, 250, 500 and 1,000 casts for a better chance at a second fish.</p><p>Pack fish into trail rations for combat or sell them and any moon pearls at Highmere’s Trading Post. Previewing a different fish leaves your current activity running.</p>')
+  if(name==='guide'&&page==='hall')return modal('Highmere','<p>Pick a guild. Plan the missing supplies, run the queue, then deliver from your bag. A locked item or a queued recipe using that item blocks delivery.</p><p>Charters and housing are permanent across heroes. Choose Companions to see encounter odds and take a pet along.</p>')
   if(name==='guide'&&page==='guild')return modal('Profession mastery','<p>Repeat an activity to earn up to five stars. Try different activities to raise the total for that profession. Each passive starts on the next action. Bonuses also work on queued jobs and offline.</p>')
   if(name==='guide'&&['woodcutting','carpentry'].includes(page))return modal('Woodcutting & Carpentry','<p>Chop six Ash logs in Briarwood Vale and saw them into three planks. Use those planks for a longbow, staff or bulwark. Select Plan batch on the finished item to queue the steps.</p><p>Later designs combine two woods with a metal bar or cut stone. Select any ingredient to see its source. Axes give extra logs and handsaws preserve inputs.</p>')
+  if(name==='guide'&&page==='enchanting')return modal('Enchanting','<p>Gather Veil Dust or break down spare equipment. Refine six dust into a Lumen Shard and four shards into a Night Core. Plan batch queues missing materials automatically.</p><p>Inscribe a rune, then bind it to an equipped slot. Each hero keeps their own enchants. Higher ranks replace lower ranks. An empty slot gives no bonus.</p>')
   if(name==='guide'&&page==='jewels')return modal('Jewelcrafting','<p>Cut ore into stones, then combine stones and smelted bars under Jewellery. Start with copper. Choose Plan batch to queue the mining, cutting and smelting for a Dawn Band.</p><p>Each vein has its own cutting mastery. Every tenth cut yields an extra stone. After 50 cuts, every fifth cut yields an extra. Mining can uncover emeralds and rubies. Fishing can yield Moon pearls. Use them in Rare gems.</p><p>Jewellery is shared. Each wearer needs the listed Combat level.</p>')
   if(name==='guide'&&page==='smithing')return modal('Blacksmithing guide','<p>Gather ore through Mining. The Trading Post buys your ore. Smelt two ore into a bar. Combine one copper and one tin bar for bronze. Each craft spends materials only when complete.</p><p>Equipment quality improves after 10, 30, 75, 150 and 300 crafts of that recipe. Special plans from Rimefang, Brasshide and Varrok unlock permanent recipes with fixed quality.</p><p>Find fox brushes and bear hides in Briarwood Vale, and barbs and scales in Redstone Reach.</p>')
   if(name==='guide'&&lastSkill==='mining'&&page==='mining')return modal('Mining guide','<p>Preview a vein and press Mine to switch activities. Each swing gives ore and Mining XP. Reach level 60 to unlock Dragonstone.</p><p>Master each vein at 25, 100, 250, 500 and 1,000 swings. Each rank adds 5% double ore. Gems and Pebble roll separately from double ore, even offline.</p><p>Sell ore and gems at the Trading Post. Upgrade your permanent pickaxe at Ember & Anvil.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='guide'&&page==='city')return modal(data.city.name+' market','<p>Open Quests to meet both keepers. Talk to them to accept a quest and return for your reward. Only actions after acceptance count, including offline progress. Finish The Last Cart Home to start either road. Region seals count all past hunts as well as story chapters. Claim each seal once in World Zones.</p><p>Choose the smith for equipment or the trading post for materials. Select Buy or Sell, set a quantity and choose an item. Max uses your available coins or bag count. Rare and higher sales and bulk trades always ask for confirmation. Hunting and training continue while you shop.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='guide'&&page==='raids')return modal('Expedition guide','<p>World events are solo encounters. Every fifth win faces a stronger boss for double rewards. The Ember Spire requires a Normal Sunless Court clear and three specialized Combat 60 heroes with weapons equipped.</p><p>Choose tactics below each hero before starting. The Vanguard takes direct hits. Specials strike the whole party. The Arcanist heals everyone when casting. Between bosses everyone recovers 35% health.</p><p>Expeditions use separate health and grant no XP. A defeat or timeout stops repeat. Switching activities ends this attempt and keeps prior rewards.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='guide'&&page==='legacy')return modal('Legacy guide','<p>Claim faction ranks from your past hunts, gatherings and dungeon clears. Trusted opens a legendary quest for the matching hero. Sworn unlocks a mount.</p><p>Profession specializations unlock at level 30. Train them with level 20 or higher actions. Collect materials here or take coins automatically. Switch paths without losing progress.</p><p>Visit Account to collect ranks shared by every hero in this save.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='guide'&&page==='classes')return modal('Class guide','<p>Single-target specialists strike one foe for extra damage. Area specialists open with a hit against every living enemy in a pack. Their special replaces the first basic attack after each cooldown.</p><p>Choose Solo or Pack ×3 in combat. Each surviving enemy attacks on the same beat. You earn rewards per kill and heal after the whole pack falls.</p><p>Only the active hero earns Combat XP. Rangers use bows, Vanguards use melee weapons and Arcanists use staves. Your class passive is always active. See Equipment for the current bonus. Each hero keeps their equipment. Change heroes after pausing to leave the current encounter.</p><button class="primary wide" data-close>Got it</button>')
-  if(name==='guide'&&(page==='inventory'||page==='equipment'))return modal('Equipment guide','<p>Each hero needs their own Combat level to equip gear. Weapons require a matching class. Any hero can wear armour. Check each piece for class bonuses.</p><p>World enemies roll for gear individually. Dungeons award one piece per completed run. Open Loot table in combat or the zone browser for exact odds. Extra copies stack in your inventory. Select any slot to see its source or equip a matching item. Swapping puts the old item back in your inventory.</p><p>Strength adds 1 damage per point for Vanguards. Arcanists use Intelligence for damage and critical chance, plus 1 damage per Spell Power. Before class passives, each point of Agility gives Rangers and Vanguards 1 damage and 0.5 percentage points of critical chance, up to 25 extra percentage points. Stamina grants 10 health per point. Armour reduces incoming damage by up to 75%.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='guide'&&(page==='inventory'||page==='equipment'))return modal('Equipment guide','<p>Each hero needs their own Combat level to equip gear. Weapons require a matching class. Any hero can wear armour. Check each piece for class bonuses.</p><p>World enemies roll for gear individually. Dungeons award one piece per completed run. Open Loot table in combat or the zone browser for exact odds. Uncommon through Epic gear from combat rolls 1–100% quality. Higher rolls add more critical chance and critical damage. At 95% or above the stack locks automatically. Perfect rolls have a gold border. Legendary items and existing gear retain fixed stats. Extra copies stack in your inventory. Equip takes the highest roll and sales take the lowest first. Select any slot to see its source or equip a matching item. Swapping puts the old item back in your inventory.</p><p>Strength adds 1 damage per point for Vanguards. Arcanists use Intelligence for damage and critical chance, plus 1 damage per Spell Power. Before class passives, each point of Agility gives Rangers and Vanguards 1 damage and 0.5 percentage points of critical chance, up to 25 extra percentage points. Stamina grants 10 health per point. Armour reduces incoming damage by up to 75%.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='log')return lootLog(historyRows,data,state.finds)
-  if(name==='guide'&&lastSkill==='hunts')return modal('Combat guide','<p>Pick a zone to hunt automatically. Combat XP is full through a five-level lead. At 6, 11 and 16 levels ahead it falls to 60%, 30% and 10%. The comparison stops at Combat 49. Your class trains separately. Loot odds stay the same. The blue bars show when each fighter will attack. Base odds are 85% normal hit, 5% critical hit, 5% miss and 5% dodge. Critical hits start at double damage. Intelligence increases spell crit for Arcanists. Other classes use Agility.</p><p>Every kill gives a material and a chance at one piece of gear. Drop odds stay the same on every kill, online or offline. Loot history keeps your last 12 Rare or better drops. Base healing restores 3% of max HP every 5 seconds and 12% after each pack, room or solo fight. Gear and talents can increase victory healing. Training another skill restores 15% every 5 seconds. Trail rations restore 35% with a 4-second cooldown. Auto cycles between 35%, 50%, 70% and Off. Food is used after a surviving hit, so a lethal attack can still kill you. Your specialization casts automatically when ready. Pack hunts have three attackers. A solo boss unlocks at the top of each zone’s level range. Boss fights repeat automatically and your pack preference returns on normal hunts. Danger labels sample one minute without food. Stronger foes deal extra damage above your Combat level. Defeat stops combat, restores full health and resets the current encounter or dungeon. Completed rewards stay yours, including offline. Select Change zone to preview new enemies. Each hunt unlocks at the enemy’s Combat level and stays open. Damage numbers show the full hit. DPS counts only health removed over the active hunt, including respawns. Changing activities clears the combat log.</p><p>Pause to keep your current progress. Starting a different activity resets the timer. The bottom bar estimates hourly rewards at your current level.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='guide'&&lastSkill==='hunts')return modal('Combat guide','<p>Pick a zone to hunt automatically. Combat XP is full through a five-level lead. At 6, 11 and 16 levels ahead it falls to 60%, 30% and 10%. The comparison stops at Combat 60. Your class trains separately. Loot odds stay the same. The blue bars show when each fighter will attack. Base odds are 85% normal hit, 5% critical hit, 5% miss and 5% dodge. Critical hits start at double damage. Intelligence increases spell crit for Arcanists. Other classes use Agility.</p><p>Every kill gives a material and a chance at one piece of gear. Drop odds stay the same on every kill, online or offline. Loot history keeps your last 12 Rare or better drops. Base healing restores 3% of max HP every 5 seconds (up to 24 HP) and 12% after each pack, room or solo fight (up to 96 HP). Gear and talents can increase victory healing. Training another skill restores 15% every 5 seconds. Trail rations restore 8 HP with a 4-second cooldown. Auto cycles between 35%, 50%, 70% and Off. Food is used after a surviving hit, so a lethal attack can still kill you. Your specialization casts automatically when ready. Pack hunts have three attackers. A solo boss unlocks at the top of each zone’s level range. Boss fights repeat automatically and your pack preference returns on normal hunts. Danger labels sample one minute without food. Stronger foes deal extra damage above your Combat level. Defeat stops combat, restores full health and resets the current encounter or dungeon. Completed rewards stay yours, including offline. Select Change zone to preview new enemies. Each hunt unlocks at the enemy’s Combat level and stays open. Damage numbers show the full hit. DPS counts only health removed over the active hunt, including respawns. Changing activities clears the combat log.</p><p>Pause to keep your current progress. Starting a different activity resets the timer. The bottom bar estimates hourly rewards at your current level.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='guide') return modal('Adventuring guide','<p>At Adventuring 10, enter Hollowdeep Mine below the routes. At Adventuring 20, enter The Sunken Belfry in Blackreed Fen. Each pack has three enemies. Defeat the solo boss for a chest and Combat XP. Pausing keeps the room. Switching activities ends the run.</p><p>Start a route to repeat it automatically. Pause keeps your progress. Changing routes starts a new timer.</p><p>Scouting earns XP faster. Deliveries earn more coin. Switch to Per hour to compare the rewards for uninterrupted training.</p><p>Choose your offline time limit in Settings. Open Journal to see your completed routes and level milestones.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='reload') return location.reload()
   if(name==='export') return exportBox(encodeSave(state))
@@ -394,6 +456,31 @@ document.addEventListener('click',event=>{
   const b=event.target.closest('button')
   if(!b) return
   if(b.hasAttribute('data-close')) return b.closest('dialog').close()
+  if(b.dataset.expedition){
+    if(el('dialog').open)el('dialog').close()
+    if(!state.raids.active)raidCommand(state,data,'select',b.dataset.expedition)
+    return go('raids')
+  }
+  if(b.dataset.fold){
+    const group=el('group-'+b.dataset.fold)
+    group.hidden=!group.hidden
+    b.setAttribute('aria-expanded',String(!group.hidden))
+    return
+  }
+  if(state.raids.active&&b.id==='follow')return go('raids')
+  if(state.raids.active&&b.id==='pause'){
+    step()
+    if(!blocked&&state.raids.active)game.pause()
+    return
+  }
+  if((page==='raids'&&b.dataset.raid!==undefined)||(page==='legacy'&&b.dataset.legacy!==undefined)){
+    step()
+    if(blocked)return
+    const message=(page==='raids'?raidsClick:legacyClick)(b,state,data)
+    if(message)toast(message)
+    save();render()
+    return
+  }
   if(b.dataset.train){
     step()
     if(blocked)return
@@ -436,11 +523,14 @@ document.addEventListener('click',event=>{
   if(b.dataset.page||b.dataset.resource||b.dataset.areaKey||b.dataset.huntsKey){
     if(el('dialog').open)el('dialog').close()
     if(b.dataset.areaKey||b.dataset.huntsKey){
-      selectMap(true,b.dataset.areaKey||b.dataset.huntsKey,b.dataset.huntsKey?'hunts':'town')
+      selectMap(true,b.dataset.areaKey||b.dataset.huntsKey,b.dataset.huntsKey?'hunts':b.dataset.gatherSite?'work':'town')
       return go('hunts')
     }
   }
   if(b.dataset.page){
+    if(b.dataset.page==='dungeons'&&b.dataset.mode)selectDifficulty(b.dataset.mode)
+    if(b.dataset.page==='hall')hallWing=b.dataset.wing||'orders'
+    if(b.dataset.page==='hall'&&data.tools[b.dataset.tradeskill])hallSkill=b.dataset.tradeskill
     if(b.dataset.page==='guild')discipline=b.dataset.discipline||(data.tools[page]?page:discipline)
     if(b.dataset.prof)toolKey=b.dataset.prof
     if(b.dataset.page==='hunts')selectMap(false)
@@ -448,6 +538,28 @@ document.addEventListener('click',event=>{
   }
   step()
   if(blocked && b.dataset.command!=='reload' && b.dataset.command!=='export') return
+  if(page==='hall'&&b.dataset.followPet){
+    const key=b.dataset.followPet
+    if(key!=='none'&&!state.town.pets.includes(key))return
+    state.town.follower=key==='none'?null:key
+    save()
+    render()
+    return
+  }
+  if(page==='hall'&&b.dataset.review)return reviewProject(state,data,b.dataset.review)
+  if(page==='hall'&&b.dataset.purchaseProject){
+    el('dialog').close()
+    const ok=purchaseProject(state,data,b.dataset.purchaseProject)
+    if(ok)save()
+    render()
+    return toast(ok?'Purchase complete':'Purchase unavailable')
+  }
+  if(page==='hall'&&b.dataset.deliver){
+    const ok=deliverOrder(state,data,b.dataset.deliver,Number(b.dataset.serial))
+    if(ok)save()
+    render()
+    return toast(ok?'Order delivered · '+data.items[b.dataset.deliver].name:'Order unavailable')
+  }
   if(b.dataset.edit||b.dataset.adminTab||b.dataset.turn||b.dataset.qty)return adminCommand(b.dataset)
   if(b.dataset.improve&&page==='workshop'){
     const k=b.dataset.improve
@@ -470,6 +582,12 @@ document.addEventListener('click',event=>{
     el('dialog').close()
     save();render();toast(slot.selected?'Auto-use · '+data.items[id].name:'Potion auto-use off')
     return
+  }
+  if(page==='hunts'&&data.provinces[b.dataset.counter]?.market){
+    const {counter,side}=b.dataset
+    tradeClick(b.dataset,state,data,game,counter,side)
+    selectMap(true,counter,side)
+    return render()
   }
   if(b.dataset.regionTab){
     selectMap(true,b.dataset.area,b.dataset.regionTab)
@@ -498,9 +616,30 @@ document.addEventListener('click',event=>{
     }else toast('No trace here. Read the clue again.')
     return
   }
+  if(b.dataset.wearTitle!==undefined){
+    if(wearTitle(state,data,b.dataset.wearTitle)&&save()){
+      render()
+      if(!el('dialog').querySelector?.('.honourList'))honourBook(state,data,b.dataset.view||'titles',b.dataset.group)
+    }
+    return
+  }
   if(b.dataset.folio){
     menu(false)
     return collectionBook(state,data,b.dataset.folio,b.dataset.missing==='1',b.dataset.group,Number(b.dataset.num||0))
+  }
+  if(forgeClick(b,state,data,game))return
+  if(runeClick(b,state,data,game))return
+  if(b.dataset.spares){
+    const body=sparePrompt(state,data,b.dataset.spares)
+    if(body)modal('Sell duplicates',body)
+    return
+  }
+  if(b.dataset.sellSpares){
+    const id=b.dataset.sellSpares,n=Number(b.dataset.count)
+    const ok=state.items[id]>n&&game.trade('forge',id,'sell',n)
+    el('dialog').close()
+    toast(ok?'Sold extras · Best copy kept':'Stack changed or protected')
+    return
   }
   if(b.dataset.best){
     pendingOutfit=outfitPreview(state,data,b.dataset.best)
@@ -615,6 +754,8 @@ document.addEventListener('click',event=>{
     }
   }
   if(b.dataset.book){menu(false);return gearBook(state,data,b.dataset.book==='sets')}
+  if(b.dataset.forecast)return showForecast(state,data,b.dataset.forecast)
+  if(b.dataset.difficulty){selectDifficulty(b.dataset.difficulty);render();return}
   if(b.dataset.loot)return lootTable(data,b.dataset.loot,state,b.dataset.codex)
   if(b.dataset.preview){selectMap(true,b.dataset.preview);return page==='hunts'?render():go('hunts')}
   if(b.id==='map'){selectMap(true);render();window.scrollTo(0,0);return}
@@ -654,7 +795,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.key==='Escape'){
     if(el('rail').classList.contains('open'))menu(false)
-    else if(page==='guild'||page==='dungeons'||page==='city'||page==='classes'||page==='journal'||page==='settings'||page==='equipment'||page==='inventory')go('back')
+    else if(['raids','legacy','journey'].includes(page)||page==='hall'||page==='guild'||page==='dungeons'||page==='city'||page==='classes'||page==='journal'||page==='settings'||page==='equipment'||page==='inventory')go('back')
     else if(page==='hunts'&&state.zone){selectMap(false);render()}
   }
   if(e.code==='Space' && !e.repeat && page==='hunts' && state.zone && el('fightToggle') && e.target===document.body && !blocked){

@@ -76,6 +76,8 @@ Object.assign(armoryGlyphs,{
 })
 // Quartermaster silhouettes on a shared 16-pixel grid. Each order has its own trim.
 const regalia={
+  legs:['..kkkkkkkkkkkk..','..kggggwwggggk..','..kaabgrrgbaak..','..kbbbaaaabbbk..','..kaabbbbbbaak..','..kgggakkagggk..','..kaabkkkkbaak..','..kbbgk..kgbbk..','..kgwak..kawgk..','..kaabk..kbaak..','..kaabk..kbaak..','..kgggk..kgggk..','..kkkkk..kkkkk..'],
+  shoulders:['....kk....kk....','...kgak..kagk...','..kgwbakkabwgk..','.kgbbaakkaabbgk.','kgbbaak..kaabbgk','kbaaggk..kggaabk','kgggrak..kargggk','kraagk....kgaark','kbbgk......kgbbk','kagk........kgak','kgk..........kgk','kk............kk'],
   head:['.....kkkkkk.....','...kkabwwbakk...','..kabbbwwbbbak..','..kabbaggbbbak..','.kkagggrrgggakk.','.kabakkggkkabak.','.kaakkkggkkkaak.','.kaakkkggkkkaak.','.kabbakggkabbak.','..kaabakkkbaak..','..kkabbkkbbakk..','...kkabkkbakk...','.....kk..kk.....'],
   chest:['..kkkk....kkkk..','.kbbbgk..kgbbbk.','kbbbaagkkgaabbbk','kggaaaagaaaaggak','kkkgabbggbbagkkk','..kabbgwwgbbak..','..kaabaggbbaak..','...kaaabbaaak...','...kgggrrgggk...','...kddrwwrddk...','..kabagrrgabak..','..kaakgkkgkaak..','..kkk.k..k.kkk..'],
   feet:['.kkkkk...kkkkk..','.kgbbgk..kgbbgk.','.kaabk...kaabk..','.kabbk...kabbk..','.kaagk...kaagk..','.kgggk...kgggk..','.kabbbkk.kaabbkk','.kaabbbbkkaabbbk','.kggaaaakkggaaak','.kddddddkkdddddk','..kkkkkk..kkkkk.'],
@@ -87,7 +89,15 @@ for(const role of ['vanguard','ranger','arcanist']){
     if(slot==='head'&&role==='arcanist')rows[0]='.......gg.......'
     if(slot==='head'&&role==='ranger')rows[0]='..........gbbk..'
     if(slot==='chest'&&role==='arcanist')rows.splice(-2,2,'..kaabgkkgbaak..','.kaabbgkkgbbaak.','kggggggkkggggggk')
-    armoryGlyphs[role+'_'+slot]=rows
+    if(!['shoulders','legs'].includes(slot)){
+      armoryGlyphs[role+'_'+slot]=rows
+      armoryGlyphs['vault_'+role+'_'+slot]=rows
+    }
+    armoryGlyphs['court_'+role+'_'+slot]=rows
+    const sun=rows.slice()
+    if(slot==='head')sun[0]='..g..kgwwgk..g..'
+    if(slot==='chest')sun[6]='..kragwggwgark..'
+    armoryGlyphs['sunrise_'+role+'_'+slot]=sun
   }
 }
 // Facets use the material tint from the recipe and a silhouette for each slot.
@@ -117,6 +127,16 @@ export function armoryGlyph(id,size){
   if(id.startsWith('vanguard_'))Object.assign(colors,{a:'#576681',b:'#b1c6da',r:'#bd3331'})
   if(id.startsWith('arcanist_'))Object.assign(colors,{a:'#6942a1',b:'#bd8fee',g:'#60ebfe'})
   if(id.startsWith('ranger_'))Object.assign(colors,{a:'#235e4b',b:'#68be76',g:'#efb669'})
+  if(id.startsWith('vault_vanguard'))Object.assign(colors,{a:'#803b2f',b:'#f89b5d',g:'#ffe1a0'})
+  if(id.startsWith('vault_ranger'))Object.assign(colors,{a:'#1e5963',b:'#67eddf',g:'#ffc16d'})
+  if(id.startsWith('vault_arcanist'))Object.assign(colors,{a:'#574080',b:'#cf9ffb',g:'#a6ffef'})
+  if(id==='legend_vanguard')Object.assign(colors,{b:'#ff4535',g:'#ffa645',r:'#c4412e'})
+  if(id==='legend_ranger'||id==='tideEye')Object.assign(colors,{b:'#5dfad8',a:'#16a784',g:'#f9cd78'})
+  if(id==='legend_arcanist'||id==='glassSeal')Object.assign(colors,{a:'#6333a8',b:'#d69aff',g:'#ffe1a3'})
+  if(id.startsWith('sunrise_vanguard'))Object.assign(colors,{a:'#782a34',b:'#f86448',g:'#ffd77a'})
+  if(id.startsWith('sunrise_ranger'))Object.assign(colors,{a:'#145e60',b:'#59e8b3',g:'#ffca75'})
+  if(id.startsWith('sunrise_arcanist'))Object.assign(colors,{a:'#723f87',b:'#f789de',g:'#91ebff'})
+  if(id.startsWith('court_'))Object.assign(colors,{a:'#39335d',b:'#a69af5',g:'#ffe698',r:'#bd547b'})
   if(['knellHammer','tideStaff','reedBow'].includes(id))Object.assign(colors,{a:'#16838c',b:'#69ffe1'})
   return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${Object.entries(colors).map(([key,color])=>{
     let path=''
@@ -124,3 +144,37 @@ export function armoryGlyph(id,size){
     return `<path fill="${color}" d="${path}"/>`
   }).join('')}</svg>`
 }
+
+// Named relics have distinct silhouettes in the bag, reward previews and gear sheet.
+Object.assign(armoryGlyphs,{
+  legend_vanguard:[
+    '.............kkk','............kggk','..........kkgwgk','.........krgwgrk',
+    '.........kgwgrk.','.......kkgwgrk..','..kk..krgwgrk...','..kgkkkgwgrk....',
+    '...kgggwgrk.....','...kgbggkk......','..krkgggrkk.....','.krdk..kkggk....',
+    'kwdk.....kk.....','kgk.............','kk..............','................'],
+  legend_ranger:[
+    '...kk...........','..kbgkkk........','...kgggbkk......','....kwkkbbk..kkk',
+    '.....kw.kbgkkgwk','......kw.kgrkgkk','.......kwkgkgk..','........kgkgkk..',
+    '.......kgkgkwk..','......kgk.kkkwk.','.....kgk...kggwk','...kkgk.....kbgk',
+    '..kgbk.......kbk','.kbgk.........kk','.kkk............','................'],
+  legend_arcanist:[
+    '.........kkkkk..','........kgwwggk.','........kkbbakk.','.........kgagk..',
+    '..........kwk...','.........kgbgk..','.......kkabbakk.','......kggwwgggk.',
+    '.....kgakkgkkk..','....kgak..k.....','...kgak.........','..kgak..........',
+    '.kgak...........','kgbk............','kgk.............','kk..............'],
+  spireBand:[
+    '................','....k..kk..k....','...kgkkwwkkgk...','...kggwbbwggk...',
+    '...krggbbggrk...','....kggwwggk....','...kggkkkkggk...','..kggrk..krggk..',
+    '..kgrk....krgk..','..kgrk....krgk..','..kgrk....krgk..','...kgkk..kkgk...',
+    '....kggkkggk....','.....krggrk.....','......kkkk......','................'],
+  glassSeal:[
+    'k..............k','kk............kk','.kgk........kgk.','..kgk......kgk..',
+    '...kgk....kgk...','....kgkkkkgk....','.....kgwwgk.....','....kgwbbwgk....',
+    '...kgwbbabagk...','...kgbbaabagk...','....kgbaagk.....','.....kgbgk......',
+    '......kgk.......','.......k........','................','................'],
+  tideEye:[
+    '................','.......kk.......','..kk..kbgk..kk..','..kbkkkggkkkbk..',
+    '...kgggkkgggk...','..kgkkwwbbkkgk..','.kgkwbbkkbbakgk.','kgkwbbbkkbbaakgk',
+    '.kgkabbkkbaakgk.','..kgkkaaaakkgk..','...kgggkkgggk...','..kbkkkggkkkbk..',
+    '..kk..kbgk..kk..','.......kk.......','................','................']
+})

@@ -16,6 +16,9 @@ import '../dist/data/world.js'
 import '../dist/data/alchemy.js'
 import '../dist/data/jewels.js'
 import '../dist/data/timber.js'
+import '../dist/data/marches.js'
+import '../dist/data/bellvault.js'
+import '../dist/data/tactics.js'
 import '../dist/data/equipment.js'
 import '../dist/data/patches.js'
 import { fresh,restore } from '../dist/js/core/save.js'
@@ -39,7 +42,7 @@ test('admin roster, reserves and specializations survive round trip',()=>{
 test('admin regions, tools and recipe inputs',()=>{
   let s=fresh(d)
   for(const id in d.provinces)s=adminDraft(s,d,'region',id).next
-  assert.equal(s.seals.length,7)
+  assert.equal(s.seals.length,10)
   s=adminDraft(s,d,'maxTools').next
   for(const key in d.tools)assert.equal(toolRank(s,key),7)
   s=adminDraft(s,d,'materials','copperBar',50).next

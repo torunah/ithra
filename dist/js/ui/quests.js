@@ -10,7 +10,7 @@ export function questBadge(s,data){
 }
 export function chapterMap(s,d){
   return `<section class="roadMap"><div class="between"><h2>${icon('scroll',24)} The Bell Road</h2><b>${s.seals.length} / ${Object.keys(d.campaign).length} seals</b></div>
-    <p>${s.quests.road==='done'?'Finish either starting road to continue to Amber Downs. Both roads remain playable.':'Start with The Last Cart Home. Then choose Briarwood Vale or Redstone Reach.'}</p>
+    <p>${s.quests.road==='done'?'Finish either starting road to continue to Amber Downs. Both roads remain playable.':'Start with The Last Cart Home. Then choose Briarwood Vale or Redstone Reach.'} At Combat 26, start Claws on the Line in Highmere for the Eastern Marches. At Combat 41, accept A Sun Below in Highmere for the Northroad.</p>
     <div class="roadStops">${Object.entries(d.campaign).map(([key,c])=>{
       const p=regionProgress(s,d,key)
       const status=p.next?questStatus(s,p.next,d.quests[p.next]).stage:'done'
@@ -63,6 +63,7 @@ export function regionBanner(s,d,key,p){
       q.title+' · '+(status.stage==='active'?status.count+' / '+q.goal:questLabels[status.stage])
   }
   return `<div class="sealBanner">
+    ${key==="zenith"&&s.quests.zenith3==="done"?'<button class="wide" data-page="dungeons">The Sunless Court · Adventuring 60 →</button>':''}
     <div class="between"><strong>${icon('seal',23)} ${p.claimed?'Sealed':p.complete?'Seal ready':p.done+' / '+p.total+' objectives'}</strong>
     <small>Story ${p.story} / ${c.steps.length} · Hunts ${p.done-p.story} / ${p.goals.length}</small></div>
     <div class="questTrack"><i style="width:${100*p.done/p.total}%"></i></div>

@@ -1,5 +1,9 @@
+import { forgeLinks,forgeLabel } from './tempering.js'
+import { boundLabel,salvageButton } from './enchanting.js'
+import { itemLevel,bestGrade,wornGrade,gradePlan } from '../systems/quality.js'
+import { gradePanel,gradeText,gradeRange } from './qualities.js'
 import { bankItem,bankStrip,inTab } from './organizer.js'
-import { compareView,equipmentNote,armoryStatsView,setView } from './armory.js'
+import { compareView,equipmentNote,gearFacts,gearSheet,armoryStatsView,setView } from './armory.js'
 import { setPieces } from '../systems/armory.js'
 import { overflowList } from './bags.js'
 import { capacity } from '../systems/bags.js'
@@ -31,11 +35,20 @@ function source(data,id){
   if(hunt.rooms)return hunt.name+' · '+lootChance(hunt.foe.loot[id])+' per clear'
   return data.zones[hunt.zone].name+' · '+hunt.foe.name+' · '+lootChance(hunt.foe.loot[id])+' per kill'
 }
-function tooltip(s,data,id){
+function tooltip(s,data,id,keySlot){
   const item=data.items[id]
-  const labels=[item.name,summary(data,item),source(data,id)]
+  if(!item.slot)return [item.name,summary(data,item),source(data,id)].filter(Boolean).join('&#10;')
+  const {meta,stats,traits}=gearFacts(data,item,s.role)
+  const lines=rows=>rows.map(([name,value])=>name+'   '+value)
+  const q=keySlot?wornGrade(s,keySlot):bestGrade(s,id)
+  const labels=[item.name,meta.join(' · '),...lines(stats)]
+  if(s.tempering?.[id])labels.push('Tempered '+forgeLabel(s,data,id))
+  if(traits.length)labels.push('&#10;Effects & bonuses',...lines(traits))
+  if(q)labels.push('&#10;'+gradeText(item,q).split(' · ').join('&#10;'))
+  if(gradeRange(item))labels.push(gradeRange(item))
+  if(source(data,id))labels.push('&#10;'+source(data,id))
   for(const key of compatible(data,id)){
-    if(s.equipped[key]!==id)labels.push(data.slots[key]+' vs '+(data.items[s.equipped[key]]?.name||'empty')+' · '+compareView(s,data,key,id).replace(/<[^>]+>/g,' '))
+    if(!keySlot&&s.equipped[key]!==id)labels.push('&#10;'+data.slots[key]+' vs '+(data.items[s.equipped[key]]?.name||'empty')+' · '+compareView(s,data,key,id).replace(/<[^>]+>/g,' '))
   }
   return labels.filter(Boolean).join('&#10;')
 }
@@ -46,9 +59,13 @@ function itemHeading(data,item){
 function compareGear(s,data,id,key){
   const lock=gearLock(s,data,id)
   if(lock)return '<div class="compare minus">'+lock+'</div>'
-  if(s.equipped[key]===id)return '<div class="compare">'+data.slots[key]+' · Equipped</div>'
+  if(s.equipped[key]===id&&bestGrade(s,id)<=wornGrade(s,key))return '<div class="compare">'+data.slots[key]+' · Equipped</div>'
   const old=data.items[s.equipped[key]]
-  return `<div class="compare"><div class="between"><b>${data.slots[key]}</b><small>${old?.name||'Empty'}</small></div>
+  const candidate={...s.equipped,[key]:id}
+  const before=armoryStatsView(s,data)
+  const after=armoryStatsView({...s,previewGrades:gradePlan(s,candidate,false,key).worn},data,candidate)
+  const upgrade=after.stats.dps>before.stats.dps&&after.ehp>=before.ehp
+  return `<div class="compare">${upgrade?'<small class="plus">Recommended for '+(data.classes[s.role]?.name||'Wayfarer')+' · Higher DPS</small>':''}<div class="between"><b>${data.slots[key]}</b><small>${old?.name||'Empty'}</small></div>
     <div class="diff">${compareView(s,data,key,id)}</div>
     <button class="primary wide" data-wear="${id}" data-where="${key}">${old?'Replace':'Equip'}${compatible(data,id).length>1?' · '+data.slots[key]:''}</button></div>`
 }
@@ -68,6 +85,11 @@ export function drawInventory(s,data){
   if(sort==='name')entries.sort((a,b)=>data.items[a].name.localeCompare(data.items[b].name))
   if(sort==='quantity')entries.sort((a,b)=>s.items[b]-s.items[a])
   if(sort==='rarity')entries.sort((a,b)=>data.items[b].rarity-data.items[a].rarity)
+  if(sort==='quality')entries.sort((a,b)=>bestGrade(s,b)-bestGrade(s,a))
+  if(sort==='ilevel'){
+    const rank=id=>data.items[id].slot?itemLevel(data.items[id]):0
+    entries.sort((a,b)=>rank(b)-rank(a))
+  }
   if(!entries.includes(selected))selected=entries.find(id=>data.items[id].slot)||entries[0]
   el('bagExtras').innerHTML=overflowList(s,data)
   el('bagSize').textContent=(entries.length===owned.length?'':entries.length+' / ')+owned.length+' / '+capacity(s,data)+' slots'
@@ -75,21 +97,25 @@ export function drawInventory(s,data){
   for(const button of document.querySelectorAll('[data-filter]'))button.setAttribute('aria-pressed',String(filter===button.dataset.filter))
   el('bagGrid').innerHTML=entries.map(id=>{
     const item=data.items[id]
-    return `<button class="tile tier${item.rarity}" aria-label="${item.name}" title="${tooltip(s,data,id)}" data-item="${id}" aria-pressed="${selected===id}">${icon(item.icon,44)}${s.locked.includes(id)?'<i class="lockTag">'+icon('lock',15)+'</i>':''}<b>${fmt(s.items[id],s.options.compact)}</b></button>`
+    const q=bestGrade(s,id)
+    return `<button class="tile tier${item.rarity} ${q===100?'perfect':''}" aria-label="${item.name}" title="${tooltip(s,data,id)}" data-item="${id}" aria-pressed="${selected===id}">${icon(item.icon,44)}${rankBadge(s,id)}${q?'<span class="gradeBadge">'+q+'%</span>':''}${s.locked.includes(id)?'<i class="lockTag">'+icon('lock',15)+'</i>':''}<b>${fmt(s.items[id],s.options.compact)}</b></button>`
   }).join('')+'<div class="tile blank"></div>'.repeat(Math.max(0,capacity(s,data)-owned.length))
   const item=data.items[selected]
   el('details').innerHTML=item?`${itemHeading(data,item)}
     <div class="between"><small>In inventory</small><b>${fmt(s.items[selected],false)}</b></div>
-    ${item.slot?'<div class="diff">'+summary(data,item)+'</div>':''}
-    ${bankItem(s,selected)}<p>${source(data,selected)}</p>${item.starter?'<p>'+item.description+'</p>':''}
+    ${item.slot?gearSheet(s,data,item):''}
+    ${item.slot?gradePanel(s,data,selected):''}${forgeLinks(s,data,selected,true)}${bankItem(s,selected)}${salvageButton(s,data,selected)}${data.enchanting?.runes[selected]?'<button class="wide" data-resource="'+selected+'">Open Enchanting</button>':''}<p>${source(data,selected)}</p>${item.starter?'<p>'+item.description+'</p>':''}
     ${recipeLinks(s,data,selected)}
     ${compatible(data,selected).map(key=>compareGear(s,data,selected,key)).join('')}`:
     `<p>${owned.length?'No items match these filters.':'Your inventory is empty. Start a hunt or a route to collect items.'}</p>`
 }
+function rankBadge(s,id){
+  return s.tempering?.[id]?'<span class="temperRank">+'+s.tempering[id].rank+'</span>':''
+}
 export function slotTile(s,data,key){
   const id=s.equipped[key],item=data.items[id],label=data.slots[key]
-  return `<button class="tile tier${item?.rarity||0}" aria-pressed="${slot===key}" data-slot="${key}" aria-label="${label}, ${item?.name||'empty'}"
-    title="${label} · ${item?tooltip(s,data,id):'Empty'}">${item?icon(item.icon,39):gearIcon(key.replace(/[12]$/,''))}</button>`
+  return `<button class="tile tier${item?.rarity||0} ${wornGrade(s,key)===100?'perfect':''}" aria-pressed="${slot===key}" data-slot="${key}" aria-label="${label}, ${item?.name||'empty'}"
+    title="${label} · ${item?tooltip(s,data,id,key):'Empty'}">${rankBadge(s,id)}${item?icon(item.icon,39):gearIcon(key.replace(/[12]$/,''))}</button>`
 }
 export function drawEquipment(s,data){
   const {gear,stats,ehp,enemy}=armoryStatsView(s,data)
@@ -108,22 +134,26 @@ export function drawEquipment(s,data){
     <small>Per piece · Cloth +1 Intelligence for Arcanists · Leather +1 Agility for Rangers · Plate +1 Strength for Vanguards · Mail +5 Armour for all</small>
     ${s.role?`<div class="plus">${data.classes[s.role].passive.name} · +${gear.caster?gear.starweave+'% spell crit damage · '+Math.round(100*(2+stats.criticalBonus))+'% total':(gear.focusPower??gear.meleePower)+' damage'}${gear.focusCrit?' · +'+gear.focusCrit+'% crit':''}</div><small>${data.classes[s.role].passive.text}</small>`:''}
     <small>${gear.caster?'Intelligence and Spell Power add 1 damage each. Intelligence also adds 0.5 percentage points of crit chance per point, capped at +25 points.':'Hit and crit already include equipment and passive bonuses.'}</small>
-    <small>Effective HP accounts for armour and damage reduction against level ${enemy}. DPS estimates one target without food or conditional mastery attacks.</small>
+    <div class="warStats">${[['Accuracy',stats.accuracy],['Penetration',stats.penetration],['Dodge',stats.dodge],['Parry',stats.parry],['Block',stats.block],['Reduction',stats.reduction]].map(([label,n])=>`<div><small>${label}</small><b>${(n*100).toFixed(1)}%</b></div>`).join('')}</div>
+    <small>Against Lv. ${enemy} · Enemy armour absorbs ${(stats.enemyGuard*100).toFixed(1)}% after penetration. DPS estimates one target without food or conditional mastery attacks.</small>
+    <small>Effective HP includes mitigation and average avoidance. Block halves a noncritical hit. Armoured off-hands improve block and Vanguards parry with Strength.</small>
+    <small>Special resistances · 50% cap · ${Object.entries(gear.wards).map(([k,n])=>k+' '+Math.min(50,n)+'%').join(' · ')||'None'}</small>
     ${gear.proc?'<div class="plus">'+gear.proc.name+' · '+gear.proc.chance+'% on hit for '+gear.proc.power+'% extra weapon damage</div>':''}
     ${[...new Set(Object.values(s.equipped))].filter(k=>data.effects[k]).map(k=>'<div class="plus">'+equipmentNote(data,data.items[k])+'</div>').join('')}
     ${Object.values(data.gearSets).filter(set=>setPieces(set,s.equipped)).map(set=>setView(s,data,set)).join('')}
     <button class="wide" data-book="sets">View all sets</button>`
   const choices=Object.keys(data.items).filter(k=>fits(data,k,slot))
   el('slotDetails').innerHTML=`<div class="between"><h2>${data.slots[slot]}</h2><small>${item?'Equipped':'Empty slot'}</small></div>
-    ${item?itemHeading(data,item)+'<div class="diff">'+summary(data,item)+'</div>'+bankItem(s,id)+'<button class="wide" data-remove="'+slot+'">Unequip</button>':''}
-    ${choices.filter(k=>k!==id).map(k=>{
+    ${item?itemHeading(data,item)+gearSheet(s,data,item)+boundLabel(s,data,slot)+gradePanel(s,data,id,wornGrade(s,slot))+forgeLinks(s,data,id)+bankItem(s,id)+'<button class="wide" data-remove="'+slot+'">Unequip</button>':''}
+    ${!item?boundLabel(s,data,slot):''}
+    ${choices.filter(k=>k!==id||bestGrade(s,k)>wornGrade(s,slot)).map(k=>{
       const other=data.items[k],where=Object.keys(s.equipped).find(key=>s.equipped[key]===k)
-      return `<div class="option tier${other.rarity}">${icon(other.icon,34)}<div><b>${other.name}</b><small>${equipmentNote(data,other)}</small>
+      return `<div class="option tier${other.rarity}">${icon(other.icon,34)}<div><b>${other.name}</b><small>${gradeText(other,bestGrade(s,k))}</small><small>${equipmentNote(data,other)}</small>
       ${s.items[k]?'<div class="diff">'+compareView(s,data,slot,k)+'</div>':'<small>'+(where?'Equipped · '+data.slots[where]:source(data,k))+'</small>'}</div>
       ${s.items[k]&&!gearLock(s,data,k)?'<button class="primary" data-wear="'+k+'" data-where="'+slot+'">'+(item?'Swap':'Equip')+'</button>':''}</div>`
     }).join('')}`
 }
-export function inventoryClick(button,game){
+export function inventoryClick(button,game,data=globalThis.IthraData){
   const d=button.dataset
   if(d.filter)filter=d.filter
   else if(d.slot)slot=d.slot

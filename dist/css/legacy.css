@@ -1,0 +1,34 @@
+.lgBook{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
+.lgBook .lgBanner,.lgBook .lgTitle,.lgTasks>div,.lgTabs{display:flex;align-items:center;gap:12px}
+.lgBanner,.lgGrid article{background:var(--box);border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 8px #0001}
+.lgBook .lgBanner{padding:18px;flex-wrap:wrap;background:linear-gradient(115deg,#37b5ae24,transparent 60%),var(--box)}
+.lgBanner section{flex:1 1 190px;max-width:440px;margin-inline-start:auto}
+.lgBook .lgBanner h1{font-size:clamp(20px,3vw,28px);color:var(--gold)}
+.lgBook small{color:var(--dim);font-size:13px;line-height:1.55}
+.lgBook h2{color:var(--ink);font-size:18px}
+.lgBook b,.lgBook .lgTasks button:hover{color:var(--teal)}
+.lgBook .lgOrange{color:var(--gold)}
+.lgMeter{height:6px;border-radius:8px;overflow:hidden;background:var(--base);margin-top:7px}
+.lgMeter i{display:block;height:100%;border-radius:8px;background:var(--teal)}
+.lgTabs{padding:5px;border-radius:13px;background:var(--base);gap:4px;flex-wrap:wrap}
+.lgBook .lgTabs button{background:transparent;color:var(--dim);box-shadow:none;border:1px solid transparent;flex:auto;padding:9px 10px}
+.lgBook .lgTabs button[aria-pressed=true]{background:var(--soft);border-color:var(--line);color:var(--ink)}
+.lgGrid{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+.lgGrid article,.lgFoot{display:flex;flex-direction:column;gap:12px;min-width:0}
+.lgGrid article{padding:16px}
+.lgGrid .lgTitle{padding-bottom:12px;border-bottom:1px solid var(--line)}
+.lgGrid .lgTitle button,.lgTasks b{margin-left:auto}
+.lgGrid button{padding:8px 11px;font-size:13px;min-height:36px;white-space:normal}
+.lgGrid p{font-size:13px}
+.lgTasks{border-radius:10px;padding:4px 11px;background:var(--base)}
+.lgTasks>div+div{border-top:1px solid var(--line)}
+.lgTasks b{flex:none}
+.lgBook .lgTasks button{background:none;text-align:left;padding:7px 0;border:none;box-shadow:none;color:var(--ink);line-height:1.35}
+.lgFoot{margin-top:auto}
+.lgMount{align-items:center;text-align:center;background:radial-gradient(ellipse at 50% 10%,#64b3c528,transparent 70%),var(--box)}
+.lgMount button{width:100%;margin-top:auto}
+.lgTrades{grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))}
+.lgTrades .between{flex-wrap:wrap;gap:6px}
+.lgPath{padding:11px;background:var(--base);border:1px solid transparent;border-radius:10px}
+.lgPath small{display:block;margin-top:8px}
+.lgGrid .lgActive{border-color:var(--teal);background:linear-gradient(#38a79615,#38a79615),var(--base)}

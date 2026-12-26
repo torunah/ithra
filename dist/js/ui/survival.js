@@ -9,7 +9,7 @@ export function riskLabel(s,data,a){
 }
 export function defeatText(loss,data){
   const a=data.actions[loss.id],foe=a.rooms?.[loss.room]||a.foe
-  return `Defeated by ${foe.name}${a.rooms?' in '+foe.title+'. Run failed. Retry from room 1':''}. Respawned at full health. Combat stopped. All earned loot kept.`
+  return `Defeated by ${foe.name}${a.rooms?' in '+foe.title+'. Run failed. Retry from room 1':''}. Respawned at full health. Combat stopped. Food recovers in 4s of activity. All earned loot kept.`
 }
 export function recoveryPanel(s,data,a){
   return `<section class="supplies">
@@ -17,7 +17,7 @@ export function recoveryPanel(s,data,a){
     <div class="foodButtons"><button id="eat" title="${data.items.ration.description}"></button>
     <button id="autoEat" title="Cycle automatic eating at 35%, 50%, 70% HP or Off"></button></div>
     <button class="wide" data-command="potions" id="potionSlot">Potions</button>
-    <small id="fed">+3% HP every 5s · +12% after victory</small>
+    <small id="fed">3% every 5s (max 24) · 12% on victory (max 96 base)</small>
     <div class="between"><span>1 min · no supplies</span>${riskLabel(s,data,a)}</div>
   </section>`
 }
@@ -27,7 +27,7 @@ export function refreshFood(s,active,health,data){
   el('rationCount').textContent=data.items[id].name+' ×'+s.items[id]+' ▾'
   el('potionSlot').textContent=potionLabel(s,data)+' ▾'
   el('eat').title=data.items[id].description
-  el('fed').textContent=s.fed?'Well Fed · +'+s.power+' damage · '+Math.ceil(s.fed/1000)+'s':'+3% HP every 5s · +12% after victory'
+  el('fed').textContent=s.fed?'Well Fed · +'+s.power+' damage · '+Math.ceil(s.fed/1000)+'s':'3% every 5s (max 24) · 12% on victory (max 96 base)'
   el('eat').disabled=!active||!h.injury||!s.items[id]||!!h.foodClock
   el('eat').textContent=h.foodClock?'Eat · '+(h.foodClock/1000).toFixed(1)+'s':'Eat +'+foodHealing(s,data,health)+' HP'
   el('autoEat').textContent='Auto · '+(s.autoEat?s.autoEat+'%':'Off')

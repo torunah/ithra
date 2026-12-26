@@ -1,6 +1,6 @@
 export function stackCount(s){return Object.values(s.items).filter(Boolean).length}
 export function capacity(s,d){
-  return s.bagBase+d.bags.tiers.slice(0,s.bagTier).reduce((sum,t)=>sum+t[1],0)
+  return s.bagBase+(s.town?.built?.includes('house')?d.hall.buildings.house.slots:0)+d.bags.tiers.slice(0,s.bagTier).reduce((sum,t)=>sum+t[1],0)
 }
 export function roomFor(s,d,id){
   return !!s.items[id]||stackCount(s)<capacity(s,d)

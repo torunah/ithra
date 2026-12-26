@@ -3,7 +3,7 @@ import { workPeriod } from '../core/formulas.js'
 import { professionHeading } from './finder.js'
 import { scenery } from './scenery.js'
 import { el,icon,modal } from './common.js'
-import { level,duration,craftLimit,cookBonus } from '../core/formulas.js'
+import { balance,level,duration,craftLimit,cookBonus } from '../core/formulas.js'
 
 let dish
 const cookbook=d=>Object.entries(d.actions).filter(([,a])=>a.skill==='cooking')
@@ -15,9 +15,9 @@ export function openKitchen(s,d,id){
 }
 export function mealPicker(s,d){
   const choices=['ration',...cookbook(d).map(([id])=>id).filter(id=>s.items[id])]
-  modal('Food slot',`<p>Choose food for manual and automatic eating. Trail rations are your backup.</p><div class="mealChoices">${choices.map(id=>{
+  modal('Food slot',`<p>Choose food for manual and automatic eating. When a meal runs out, trail rations take over and heal only 8 HP. All food shares a 4s cooldown.</p><div class="mealChoices">${choices.map(id=>{
     const f=d.items[id]
-    return `<button data-food="${id}" aria-pressed="${s.food===id}">${icon(f.icon,32)}<span>${f.name} ×${s.items[id]}<small>Heal ${f.heal||35}% ${f.bonus?' · +'+f.bonus+' damage for 120s':''}</small></span>${s.food===id?'✓':''}</button>`
+    return `<button data-food="${id}" aria-pressed="${s.food===id}">${icon(f.icon,32)}<span>${f.name} ×${s.items[id]}<small>Heal ${f.heal||balance.rationHP} HP ${f.bonus?' · +'+f.bonus+' damage for 120s':''}</small></span>${s.food===id?'✓':''}</button>`
   }).join('')}</div>`)
 }
 export function drawKitchen(s,d,visible){
@@ -33,7 +33,7 @@ export function drawKitchen(s,d,visible){
     return `<button data-dish="${first}" aria-pressed="${group===a.category}">${group}</button>`
   }).join('')
   const recipes=menu.filter(([,r])=>r.category===a.category).map(([id,r])=>
-    `<button data-dish="${id}" aria-pressed="${dish===id}">${icon(r.icon,35)}<span>${r.label}<small>Lv. ${r.level} · Heal ${d.items[id].heal}%</small></span><small>${rank<r.level||needsBook(s,r)?icon('lock',15):s.active===id&&s.running?icon('play',16):'×'+craftLimit(s,r)}</small></button>`).join('')
+    `<button data-dish="${id}" aria-pressed="${dish===id}">${icon(r.icon,35)}<span>${r.label}<small>Lv. ${r.level} · Heal ${d.items[id].heal} HP</small></span><small>${rank<r.level||needsBook(s,r)?icon('lock',15):s.active===id&&s.running?icon('play',16):'×'+craftLimit(s,r)}</small></button>`).join('')
   const inputs=Object.entries(a.inputs).map(([id,n])=>{
     const item=d.items[id]
     return `<div class="between"><span title="${item.description}">${icon(item.icon,30)}${item.name}</span><b class="${s.items[id]<n?'short':''}">${s.items[id]} / ${n}</b></div>

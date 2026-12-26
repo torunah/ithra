@@ -1,5 +1,111 @@
 # Development roadmap
 
+## Update 81 • Lantern House
+
+The visual release adds region-specific pixel-art scenery, a compact sidebar, shared controls, a three-column battle layout at wide widths and a quick profession strip with an expanded mining grid. Gameplay and save schema are unchanged from Update 80.
+
+## Updates 70–80 • Level 60 endgame
+
+- **70 • Steel and spell** Accuracy, dodge, block, parry and armour penetration affect battle. Inspect forecasts before facing heroic enemies and enraged bosses.
+- **71 • Court regalia** Spend Court marks on 24 new pieces. Mix equipment across six sets or match two, four and six pieces for bonuses.
+- **72 • Allies of Aelvar** Earn standing with the Wyrmguard, Farwalkers and Ivory Collegium. Existing records count toward the four ranks of each faction.
+- **73 • The raid company** Equip and specialize three level 60 heroes. Set their tactics under Raids & bosses before setting out. Repeats stop on defeat, including offline.
+- **74 • The Ember Spire** After a normal Sunless Court clear, face three bosses with your whole team. Carry health between fights and hunt Oath of the Three.
+- **75 • Three legendary weapons** Reach Combat 60 and Trusted standing. Hunt bosses, gather regional materials and clear the heroic Court to finish your weapon.
+- **76 • The stable** Collect six pixel mounts under Legacy → Mounts. Ride with your pet and track each missing mount at its source.
+- **77 • A craft of your own** Choose a path for each of ten professions at level 30. Train on level 20+ work and keep progress when switching for one gold.
+- **78 • Rising waters** Hunt The Rising Fen at 20 and Glassfall at 45. Every fifth victory demands a stronger boss and doubles loot and gear odds.
+- **79 • Keeper of Aelvar** Open Legacy → Account to claim six ranks across your heroes. Each rank adds a copper to eligible level 20+ activities.
+- **80 • My journey** Follow your next objectives from one page. Fold navigation groups, search for activities and check raid progress on smaller screens.
+
+### Balance and regression checks
+
+The two solo events award 150 and 950 copper before surge bonuses. The three-hero raid pays 18,000 copper per full clear. Compare sessions using identical gear and repeat settings. These encounters share the active action slot. Combat and Adventuring stay capped at 60. Legacy is shared within one local save.
+
+Rebuild with `npm run portable`, run `npm test` and `node tools/audit.mjs`, then check My journey, Legacy and Raids & bosses on desktop and phone. For save testing, compare an interrupted raid with an uninterrupted run and confirm old characters retain their existing progress. Bellvault uses separate test storage.
+
+## Update 69 • The Missing Sun
+
+World Zones → Northroad opens Rimeglass Sound (41–45), the Briarwild (46–50), Cinderstep Caldera (51–55) and Crown of Noon (56–60). Their main story begins independently at Highmere’s Trading Post with A Sun Below. Each settlement also has three local jobs, a rare, a discovery and a four-piece set. Existing world content remains available. Combat level-gap scaling ends at 60.
+
+Finish Let Evening Fall and reach Adventuring 60 for The Sunless Court. Normal drops 12 class pieces at 8% each, three Legendary weapons and Heart of Totality at 1% each. Heroic requires one Normal clear and drops an exclusive cloak (65%), ring (32%) or trinket (3%). Each class piece costs 18 Court marks. Normal awards one and Heroic two per clear. Save v40 initializes missing counters and inventory keys on restore. Run node tools/north-art.mjs with ImageMagick installed to regenerate the Northroad PNG assets.
+
+## Update 68 • Ember and Anvil
+
+In Inventory salvage one eligible spare for 2, 5 or 12 Forge Scale at Uncommon, Rare or Epic. This uses the same lowest-copy and lock protections as disenchanting. Use Upgrade and reforge from a non-starter gear detail in Inventory or Equipment. The upgrade persists per item ID across heroes, sales and stronger copies. Identical jewellery counts once. Each rank adds 1 weapon damage, 1 percentage point critical damage for jewellery or 2 Armour elsewhere. Maximum +10. Upgrades require Forge Scale, bars, dust and coin. After +1 choose one secondary using Forge Scale, a cut gem, Lumen Shard and coin. Costs scale with rank. Reforging replaces the previous secondary without changing quality, base stats or runes. Save v40 initializes an empty tempering ledger for previous characters.
+
+## Update 67 • Battle planning
+
+Simulate 1 hour uses three deterministic copies of current combat, without the queue. Results include consumables, early defeat and actual XP. All dungeons show preparation targets. Iron Grip scales above 10 Strength. Base regeneration and victory recovery cap at 24 and 96 HP respectively, before bonuses. Defeat starts the shared food cooldown.
+
+## Update 66 • Food progression
+
+Trail rations heal 8 HP. The 20 cooked dishes restore fixed HP, from 14 for starter meat to 420 for Starfall Banquet. Existing stacks use the new values immediately, including offline. Cooldown, fallback, auto-eat and Well Fed effects are unchanged.
+
+## Update 65 • Heroic dungeons
+
+Normal clears unlock Heroic without an extra level gate. Heroic activities have separate permanent IDs, counters and room saves. Existing v39 saves initialize missing action and item counters to zero. Heroic clears pay two marks toward the original quartermaster, double coin and 1.5× base XP. Packs have 40% more health, bosses 65%, enemies gain four levels and 20% base damage rounded up. Every third boss swing is a special with 50 extra percentage points at or below half player health. Recommended levels are advisory. The risk sample covers only the first minute.
+
+Heroic chests always roll one exclusive item. Back, ring and trinket odds are 65/25/10% in the first two dungeons and 65/32/3% in the last two. Heroic titles unlock at one and ten clears.
+
+## Update 64 • Achievements and Titles
+
+Achievements take the former Collections entry. Progress is shared across heroes on the same save. Each hero can equip one cosmetic title. Records retains every previous collection page. Save v39 backfills milestones from available evidence and stores permanent unlocks and title choices.
+
+## Update 63 • Enchanting
+
+Train to 60 at the Veilwell. Five Veil Dust make Dawnstrike I. Use Plan batch to gather and refine missing supplies automatically. Enchanting includes profession mastery, stylus upgrades and four Veilbinder contracts. Disenchanting is a manual exchange with no XP that removes one lowest-quality eligible bag copy. Bindings consume one inscribed rune per upgrade and follow equipped slots per hero. Dawnstrike adds Agility, Strength or Spell Power by class. Stonehide adds Armour, True Sight adds critical chance, Starfire adds critical damage, and Stillwater reduces incoming damage. Save v38 initializes empty bindings.
+
+## Update 62 • The perfect drop
+
+Combat drops of rarity 2–4 use an independent uniform 1–100 quality roll. Critical chance and critical damage scale together. Weapons receive double the bonus. Item level is the Combat requirement plus one per tier above Uncommon. Crafted, bought, redeemed, legendary and legacy items keep their original stats. At 95+ the whole stack locks until manually unlocked. Equip takes the strongest copy, sales remove the weakest first. Save v37 tracks counts by quality across inventory and overflow, plus each hero’s worn copies.
+
+## Update 61 • Combat pacing
+
+World health and damage increase by enemy level and rank, independent of player gear. Dungeon rooms have individual health budgets. Bellvault adds 15% pack and 32% boss base damage before rounding. Target geared clears around 2–3 minutes. Rewards per kill are unchanged, so tougher content pays less per hour. Save v36 rescales v35 wounds, including defeated pack members.
+
+## Update 60 • The enemy strikes back
+
+Scheduled attacks for all zone and dungeon bosses, Marches elites and Bellvault packs. Fury adds 35 percentage points at half health. Drain heals 35% of actual damage. Save v35 preserves enemy attack cycles across sessions.
+
+## Update 59 • Gear of the Marches
+
+Regional set tiers, set comparisons, legendary procs and life steal based on effective damage.
+
+## Update 58 • The Bellvault
+
+Six rooms, a campaign gate, marks, three class sets, three clear achievements, chest and kill records, and Pell.
+
+## Update 57.1 • The Rushlight Ferry
+
+Highmere remains on the Heartlands map. A free ferry links Rushlight and Keelwick. All three Marches settlements now trade local materials, supplies and exclusive equipment.
+
+## Update 57 • The Eastern Marches
+
+Alternate Combat 26–40 road through Saltwake Strand, Galecrest Ridge and Drowned Vesper. The Drowned Bell campaign adds nine Highmere quests alongside nine local quests and three seals. Each region has four pack hunts, a solo elite, a solo boss, a tracked rare, a discovery and a Trusted ring. Boss odds per kill are 0.5% for each class weapon and 0.1% for the reliquary. Existing saves use the same schema with new counters initialized at zero.
+
+Original pixel art is checked in. To regenerate optionally run node tools/marches.cjs with sharp available.
+
+## Update 56.1 • Highmere interface fixes
+
+Guild Hall, mastery and tools clear the sidebar. Workshop projects stack on small screens. Order selection changes the XP header and Quick Find now includes charters. No save or balance changes.
+
+## Update 56 • Rare Gathering Encounters & Profession Pets
+
+Five habitats add an encounter every 512 completions on average and a 1 in 16 friendship chance per encounter. Save v34 tracks a dedicated random stream and a cosmetic follower. Encounters run during live, queued and offline work.
+
+## Update 55 • Player Housing & Workshop Upgrades
+
+Save v33 adds Lantern Cottage. The deed costs 1 gold plus materials for eight slots. Each workshop costs 2 then 8.5 gold plus materials. Its two +5% XP stages stack additively with mastery before rounding.
+
+## Update 54 • Economy & Market Charters
+
+Bar sales reflect 120% of ore value and single-fish meals pay at least 125% of the fish value, rounded down. Guild rates use base prices. Save v32 adds optional permanent charters.
+
+## Update 53 • Crafting Orders & Profession Guilds
+
+Highmere’s Guild Hall hosts 36 repeatable orders. Four tiers in each profession give 10–40 reputation and pay 125–155% of base sale value. No resets or deadlines. Save v31 tracks standings and delivery counts.
+
 ## Update 52 • Woodcutting & Carpentry
 
 Thirteen trees, thirteen planks and twenty-one class items connect nine professions. Next, consider crafting orders and profession guilds.

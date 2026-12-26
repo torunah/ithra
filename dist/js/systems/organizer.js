@@ -1,3 +1,4 @@
+import { trimGrades,returnGrade } from '../systems/quality.js'
 import { professionPay,paidCrafts,toolExtras,attributes,fightStats,fits,tradePrice,balance } from '../core/formulas.js'
 import { storeItem } from './bags.js'
 
@@ -63,6 +64,7 @@ export function returnGear(s,d,role){
   const set=s.loadouts[role],hero=s.reserves[role]
   if(!hero||!set||!Object.hasOwn(s.reserves,role))return false
   for(const [slot,id] of Object.entries(set)){
+    returnGrade(s,role,slot,id)
     if(id)storeItem(s,d,id,1)
     set[slot]=null
   }
@@ -88,7 +90,7 @@ export function saleOffer(s,d,rarity,kind){
     const item=d.items[id]
     if(!n||item.rarity!==rarity||protectedItem(s,id)||item.recipe||item.bound||item.starter)continue
     if(kind!=='all'&&(kind==='gear')!==!!item.slot)continue
-    const price=tradePrice(d,item.slot?'forge':'goods',id,'sell')
+    const price=tradePrice(d,item.slot?'forge':'goods',id,'sell',s)
     if(price)rows.push({id,n,price})
   }
   return {rarity,kind,rows,total:rows.reduce((sum,r)=>sum+r.price*r.n,0)}
@@ -98,7 +100,10 @@ export function sellOffer(s,d,offer){
   // Only sell quantities shown at confirmation, even when new loot arrives.
   const current=saleOffer(s,d,offer.rarity,offer.kind)
   if(!offer.rows.every(r=>current.rows.some(c=>c.id===r.id&&c.n>=r.n&&c.price===r.price)))return false
-  for(const row of offer.rows)s.items[row.id]-=row.n
+  for(const row of offer.rows){
+    s.items[row.id]-=row.n
+    trimGrades(s,row.id,s.items[row.id])
+  }
   s.copper+=offer.total
   return true
 }
@@ -110,7 +115,7 @@ export function planBatch(s,d,recipe,amount){
   for(const [id,a] of Object.entries(d.actions)){
     if(a.province||a.region)continue
     if(a.outputs?.length===1)sources[a.outputs[0]]=id
-    if(['mining','fishing','herbalism','woodcutting'].includes(a.skill)&&a.items[id]===1)sources[id]=id
+    if(['mining','fishing','herbalism','woodcutting','enchanting'].includes(a.skill)&&a.items[id]===1)sources[id]=id
   }
   function produce(id,left){
     const a=d.actions[id]
@@ -129,7 +134,7 @@ export function planBatch(s,d,recipe,amount){
         if(d.tools[skill]){
           // Only count guaranteed output. Random double rolls are a surplus.
           const output=n=>n+professionPay(projected,d,source,n).extra+
-            (['mining','herbalism','alchemy','cooking','woodcutting'].includes(skill)?toolExtras(s,skill,done,n):0)
+            (['mining','herbalism','alchemy','cooking','woodcutting','enchanting'].includes(skill)?toolExtras(s,skill,done,n):0)
           const done=s.counts[source]+(planned[source]||0)
           let lo=1
           while(lo<amount){
@@ -148,7 +153,7 @@ export function planBatch(s,d,recipe,amount){
     if(last?.id===id)last.left+=left
     else steps.push({id,left})
   }
-  if(!validOrder(d,recipe,amount)||!d.actions[recipe].inputs)return null
+  if(!validOrder(d,recipe,amount)||(!d.actions[recipe].inputs&&!['mining','fishing','woodcutting','herbalism','enchanting'].includes(d.actions[recipe].skill)))return null
   produce(recipe,amount)
   return {steps,missing}
 }

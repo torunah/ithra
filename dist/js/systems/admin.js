@@ -1,3 +1,4 @@
+import { trimGrades } from '../systems/quality.js'
 import { restore } from '../core/save.js'
 import { createGame } from '../core/game.js'
 import { createBus } from '../core/events.js'
@@ -22,6 +23,7 @@ function grant(s,d,id,n,set=false){
   if(total<old&&s.locked.includes(id))throw Error('Unlock this item in Inventory first.')
   if(total>old)storeItem(s,d,id,total-old)
   if(total<old){
+    trimGrades(s,id,total)
     if(s.overflow[id]){
       if(total)s.overflow[id]=total
       else delete s.overflow[id]
@@ -72,7 +74,7 @@ function heroEdit(s,d,op,id,n){
   const r=entry(s.training,role)
   if(op==='combat'){
     if(role===s.role)return setSkill(s,d,'adventuring',n)
-    s.reserves[role].xp=skillCurve('adventuring')[integer(n,1,120)]
+    s.reserves[role].xp=skillCurve('adventuring')[integer(n,1,d.skills.adventuring.cap)]
     s.reserves[role].injury=0
   }else if(op==='class'){
     r.xp=classCurve[integer(n,1,d.training.cap)]
@@ -152,7 +154,7 @@ function applyAdmin(s,d,op,id,n){
     case 'marks':
       entry(d.dungeons,id)
       s.counts[id]+=integer(n,1)
-      return 'Added '+n+' clears and marks'
+      return 'Added '+n+' clears and '+n*(d.dungeons[id].heroic?2:1)+' marks'
     case 'time':{
       if(!s.running)throw Error('Start an activity first.')
       let xp=0,count=0

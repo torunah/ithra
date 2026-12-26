@@ -3,6 +3,10 @@ export function catchUp(state,now,advance) {
   const away=Math.max(0,now-state.savedAt)
   const applied=Math.min(away,state.options.cap*3600000)
   state.savedAt=now
+  if(state.raids?.active){
+    const raid=advance(applied)
+    return raid?{away,applied,raid,log:[],used:{},collected:raid.items,stopped:!state.raids.active}:null
+  }
   if(!state.running)return null
   const deaths=state.deaths,orders=state.scheduled?state.queue.length:0
   const log=[],used={},collected={}

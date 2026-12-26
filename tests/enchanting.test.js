@@ -1,0 +1,147 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import '../dist/data/skills.js'
+import '../dist/data/classes.js'
+import '../dist/data/items.js'
+import '../dist/data/monsters.js'
+import '../dist/data/zones.js'
+import '../dist/data/actions.js'
+import '../dist/data/mining.js'
+import '../dist/data/recipes.js'
+import '../dist/data/dungeons.js'
+import '../dist/data/fishing.js'
+import '../dist/data/quests.js'
+import '../dist/data/cooking.js'
+import '../dist/data/world.js'
+import '../dist/data/alchemy.js'
+import '../dist/data/jewels.js'
+import '../dist/data/timber.js'
+import '../dist/data/marches.js'
+import '../dist/data/bellvault.js'
+import '../dist/data/tactics.js'
+import '../dist/data/equipment.js'
+import '../dist/data/enchanting.js'
+import { fresh,restore } from '../dist/js/core/save.js'
+import { createGame } from '../dist/js/core/game.js'
+import { createBus } from '../dist/js/core/events.js'
+import { attributes,curve,combatCurve,workPeriod } from '../dist/js/core/formulas.js'
+import { planBatch } from '../dist/js/systems/organizer.js'
+import { salvageOffer } from '../dist/js/systems/enchanting.js'
+import { catchUp } from '../dist/js/systems/offline.js'
+
+const d=globalThis.IthraData
+const game=s=>createGame(s,d,createBus())
+const load=s=>restore(JSON.stringify(s),d)
+test('v37 and a full queued inscription agree live and offline',()=>{
+  const s=fresh(d,0)
+  delete s.bindings
+  delete s.xp.enchanting
+  for(const key of Object.keys(d.actions))if(d.actions[key].skill==='enchanting'){
+    delete s.counts[key]
+    delete s.items[key]
+  }
+  s.version=37
+  const next=load(s)
+  assert.equal(next.xp.enchanting,0)
+  const plan=planBatch(next,d,'sigil_edge1',2)
+  assert.deepEqual(plan.steps,[{id:'veilDust',left:10},{id:'sigil_edge1',left:2}])
+  next.queue=plan.steps
+  const g=game(next)
+  g.runQueue()
+  const offline=load(next)
+  for(let i=0;i<500;i++)g.advance(100)
+  next.savedAt=50000
+  catchUp(offline,50000,game(offline).advance)
+  assert.deepEqual(offline,next)
+  assert.equal(next.items.sigil_edge1,2)
+  assert.equal(next.items.veilDust,0)
+  assert.ok(next.xp.enchanting>0)
+})
+test('runes bind once per hero and activate with equipment',()=>{
+  const s=fresh(d),g=game(s)
+  g.train('ranger','learn')
+  g.equip('ranged','bow')
+  const stats=()=>attributes(s.equipped,d,s)
+  const base=stats().agility
+  s.items.sigil_edge1=2
+  assert.ok(g.manage('bind','sigil_edge1','ranger'))
+  assert.equal(stats().agility,base+1)
+  assert.equal(g.manage('bind','sigil_edge1','ranger'),false)
+  assert.equal(s.items.sigil_edge1,1)
+  g.equip('ranged',null)
+  assert.equal(stats().agility,attributes(s.equipped,d,{...s,bindings:{}}).agility)
+  g.equip('ranged','bow')
+  s.items.sigil_edge2=1
+  assert.equal(g.manage('bind','sigil_edge2','ranger'),false)
+  s.xp.enchanting=curve[18]
+  assert.ok(g.manage('bind','sigil_edge2','ranger'))
+  assert.equal(stats().agility,base+3)
+  s.copper=100000
+  g.train('arcanist','learn')
+  assert.deepEqual(load(s).bindings,{ranger:{ranged:'sigil_edge2'}})
+  g.train('ranger','use')
+  assert.equal(stats().agility,base+3)
+  s.bindings.ranger.chest='sigil_edge2'
+  assert.throws(()=>load(s))
+})
+test('disenchant protects locks, stale confirmations, legendaries and the best copy',()=>{
+  const s=fresh(d),g=game(s),id='warpauldrons'
+  s.items[id]=2
+  s.quality.bag[id]={25:1,87:1}
+  const offer=salvageOffer(s,d,id)
+  s.locked.push(id)
+  assert.equal(g.manage('disenchant',id,offer),false)
+  s.locked=[]
+  assert.ok(g.manage('disenchant',id,offer))
+  assert.equal(g.manage('disenchant',id,offer),false)
+  assert.deepEqual(load(s).quality.bag[id],{87:1})
+  assert.equal(s.items.nightCore,2)
+  s.items.vault_ranger=1
+  assert.equal(salvageOffer(s,d,'vault_ranger'),null)
+  assert.equal(salvageOffer(s,d,'bow'),null)
+})
+test('all recipes can be queued from the well, tools and mastery agree in bulk',()=>{
+  const s=fresh(d,0)
+  s.xp.enchanting=curve[60]
+  s.tools.enchanting=4
+  for(const id of Object.keys(d.enchanting.runes)){
+    const plan=planBatch(s,d,id,1)
+    assert.deepEqual(plan.missing,{})
+    assert.equal(plan.steps[0].id,'veilDust')
+    const one=load(s)
+    one.queue=plan.steps
+    const g=game(one)
+    assert.ok(g.runQueue())
+    g.advance(3600000)
+    assert.ok(one.items[id],id)
+  }
+  const g=game(s)
+  g.choose('veilDust')
+  const b=load(s)
+  const ms=workPeriod(d.actions.veilDust,s,d)*150
+  for(let i=0;i<ms;i+=100)g.advance(100)
+  game(b).advance(ms)
+  assert.deepEqual(b,s)
+  assert.ok(s.items.veilDust>150)
+})
+test('advanced runes affect combat and reloading preserves class-specific stats',()=>{
+  for(const [role,id,stat] of [['vanguard','oathsteel','strength'],['arcanist','spellstaff','spellPower']]){
+    const s=fresh(d),g=game(s)
+    g.train(role,'learn')
+    s.xp.enchanting=curve[60]
+    s.xp.adventuring=combatCurve[50]
+    Object.assign(s.equipped,{main:id,chest:'plate',head:'pithelm',hands:'vault_'+role+'_hands',feet:'vault_'+role+'_feet'})
+    const before=attributes(s.equipped,d,s)
+    for(const k of ['edge','guard','eye','star','ward']){
+      const key='sigil_'+k+'3'
+      s.items[key]=1
+      assert.ok(g.manage('bind',key,role))
+    }
+    const restored=load(s),after=attributes(restored.equipped,d,restored)
+    assert.equal(after[stat],before[stat]+5)
+    assert.equal(after.armour,before.armour+45)
+    assert.ok(after.guard>(before.guard||0))
+    assert.ok(after.precision>before.precision)
+    assert.ok(after.criticalBonus>(before.criticalBonus||0))
+  }
+})

@@ -11,7 +11,7 @@ The runtime is entirely in dist. index.html loads data scripts in order into glo
 
 ## Persistence
 
-js/core/save.js stores version 30 at ithra.wayfinding. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
+js/core/save.js stores version 34 at ithra.wayfinding. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
 
 ## Assets and validation
 
@@ -60,3 +60,11 @@ Update 51 used the existing v29 schema. Activity stars and profession ranks deri
 ## Timber professions
 
 Save v30 initializes missing skill XP and keeps previous counts, inventory, tools and queues. Load dist/data/timber.js after regional and crafting content but before equipment finalization. The gathering action ID matches the log stack, and every Carpentry action shares its output ID. Linked previews and batch planning use those stable IDs. Tree, log, plank and equipment sprites share the existing pixel tile renderer.
+
+## Highmere and wildlife (v31–34)
+
+- Version 31 adds profession reputation and delivery counters to town. Version 32 adds charters, v33 adds buildings in construction order and v34 adds visits, pets, follower and wildSeed. Old gatherings never grant retroactive rewards. Keep a backup before opening a newer save in a different build.
+- dist/data/skills.js defines contracts, rank thresholds, projects and wildlife. Each contract uses the matching action and item ID, with guaranteed output. js/systems/highmere.js checks materials and recalculates offers at purchase time. A serial protects each delivery. Commit only from bag stock. Overflow, locked stacks and ingredients used by running or queued work are unavailable.
+- Use tradePrice with player state for actual sales and purchases. Omitting state gives base prices for guild quotes. The producer premium and guild premium are mutually exclusive. Keep stock out of order lists and require a gathered or dropped input for crafted goods.
+- All XP previews use professionRank and workXP. professionPay passes the fixed workshop bonus through mastery boundaries. Count only guaranteed extra output for batch planning.
+- Each eligible completion advances wildSeed once. A single uniform draw tests both the encounter threshold and its smaller adoption threshold. Repeated encounters award coins once through the regular reward object. Pets use no slots. petArt.js compiles and caches the pixel tiles. The existing Pebble mining drop remains a separate item.

@@ -61,7 +61,7 @@
   }
   d.tracking={chance:0.025,limit:60}
   d.standing=[['Stranger',0,'Gather and hunt'],['Known',30,'Landmark clue'],['Trusted',70,'Local smithing'],['Honoured',150,'Extra material every fifth trip']]
-  Object.entries(d.provinces).forEach(([key,p],i)=>{
+  d.registerProvince=(key,p,i)=>{
     const z=d.zones[key],floor=z.range[0],base=d.monsters[z.hunts[1]]
     const gather='gather_'+key,rare='rare_'+key,mat='mat_'+key,ring='ring_'+key,relic='relic_'+key
     const skill=d.actions[p.mine].level
@@ -82,7 +82,8 @@
         objective:hunt?'Defeat '+base.name+' × '+goal:'Gather at '+p.site+' × '+goal,
         requires:j?[p.steps[j-1]]:null,item:mat,quantity:j+2,copper:(50+20*floor)*(j+1)}
     })
-  })
+  }
+  Object.entries(d.provinces).forEach(([key,p],i)=>d.registerProvince(key,p,i))
 }
 
 // Each story ends with an action specific to the place.

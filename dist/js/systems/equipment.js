@@ -1,3 +1,4 @@
+import { bestGrade,wornGrade,gradePlan,applyGrades } from '../systems/quality.js'
 import { storeItem } from './bags.js'
 import { dungeonMarks,gearLock,currentOpponent,attributes, balance, fightStats, fits } from '../core/formulas.js'
 
@@ -6,10 +7,11 @@ export function swapGear(s,data,slot,id){
   if(!Object.hasOwn(data.slots,slot))return false
   if(gearLock(s,data,id))return false
   const old=s.equipped[slot]
-  if(id===old || (id!==null && (!fits(data,id,slot)||!s.items[id])))return false
+  if((id===old&&(!id||bestGrade(s,id)<=wornGrade(s,slot))) || (id!==null && (!fits(data,id,slot)||!s.items[id])))return false
   const a=data.actions[s.active]
   const period=()=>fightStats(a.foe,s.xp[a.skill],attributes(s.equipped,data,s)).swing
   const before=a?.foe?period():0
+  applyGrades(s,gradePlan(s,{...s.equipped,[slot]:id},false,slot))
   if(id){s.items[id]--;s.found[id]=true}
   if(old)storeItem(s,data,old,1)
   s.equipped[slot]=id
@@ -27,7 +29,7 @@ export function bestOutfit(s,d,mode){
   const enemy=currentOpponent(s,d)
   function rate(outfit){
     const t=fightStats(enemy,s.xp.adventuring,attributes(outfit,d,s))
-    const hp=t.health/(1-t.reduction)
+    const hp=t.effectiveHealth
     return mode==='damage'?[t.dps,hp]:mode==='survival'?[hp,t.dps]:[hp*t.dps,t.dps]
   }
   let best={...s.equipped},score=rate(best)
@@ -55,7 +57,15 @@ export function bestOutfit(s,d,mode){
         }
       }
       for(let i=0;i<ids.length;i++)for(const id of ids.slice(i+1))fitSet(best,[ids[i],id],[])
-      if(ids.length===4)fitSet(best,ids,[])
+      if(set.three&&ids.length>=3)for(const omit of ids.slice(0,ids.length===3?1:4))fitSet(best,ids.length===3?ids:ids.filter(id=>id!==omit),[])
+      if(ids.length>=4)fitSet(best,ids,[])
+      if(ids.length>4){
+        for(let i=0;i<ids.length;i++)for(let j=i+1;j<ids.length;j++){
+          const four=ids.filter((_,k)=>k!==i&&(ids.length===5||k!==j))
+          fitSet(best,four,[])
+          if(ids.length===5)break
+        }
+      }
     }
     if(last===best)break
   }
@@ -66,7 +76,8 @@ export function bestOutfit(s,d,mode){
 export function outfitChange(s,d,mode,expected){
   const next=bestOutfit(s,d,mode)
   if(expected&&Object.keys(next).some(k=>next[k]!==expected[k]))return false
-  const changed=Object.keys(next).filter(slot=>s.equipped[slot]!==next[slot])
+  const plan=gradePlan(s,next,true)
+  const changed=Object.keys(next).filter(slot=>s.equipped[slot]!==next[slot]||wornGrade(s,slot)!==(plan.worn[slot]||0))
   if(!changed.length)return false
   const a=d.actions[s.active]
   const stats=gear=>fightStats(a?.foe,s.xp.adventuring,attributes(gear,d,s))
@@ -80,6 +91,7 @@ export function outfitChange(s,d,mode,expected){
   }
   for(const [id,n] of Object.entries(delta))if(n<0)s.items[id]+=n
   for(const [id,n] of Object.entries(delta))if(n>0)storeItem(s,d,id,n)
+  applyGrades(s,plan)
   s.equipped=next
   if(a?.foe)s.elapsed=Math.floor(s.elapsed*after.swing/(before.swing*balance.tick))*balance.tick
   s.hunt.injury=Math.min(s.hunt.injury,after.health-1)

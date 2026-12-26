@@ -8,6 +8,8 @@ import '../dist/data/zones.js'
 import '../dist/data/actions.js'
 import '../dist/data/mining.js'
 import '../dist/data/recipes.js'
+import '../dist/data/fishing.js'
+import '../dist/data/cooking.js'
 import '../dist/data/dungeons.js'
 import '../dist/data/alchemy.js'
 import '../dist/data/jewels.js'
@@ -109,7 +111,7 @@ test('v1 migrates, v2 roundtrips, future and malformed saves are rejected',()=>{
   state.xp.wayfinding=52
   assert.deepEqual(restore(JSON.stringify(old),data),state)
   assert.deepEqual(decodeSave(encodeSave(state),data),state)
-  for(const change of [{version:40},{active:'missing'},{elapsed:-1},{copper:1.9},{options:{...state.options,cap:99}}]){
+  for(const change of [{version:state.version+1},{active:'missing'},{elapsed:-1},{copper:1.9},{options:{...state.options,cap:99}}]){
     assert.throws(()=>decodeSave(encodeSave({...state,...change}),data))
   }
   assert.throws(()=>decodeSave('bad code',data))
@@ -346,7 +348,7 @@ test('new zones have two regular hunts and a boss, and blocked hunts preserve th
 })
 // Give long-duration loot and replay tests a survivable late-game loadout.
 function provision(state,game){
-  state.items.ration=50000
+  state.food='meal_smoke';state.items.meal_smoke=50000
   for(const id of ['chaincoat','citycap','watchshield','rivets','spellstaff','thornshot','oathsteel','highbow','bronzePlate4','trueBoots4','crestGuard4','silverHelm4','sunMail4','mitts4']){
     if(data.items[id].requiredCombat<=level(state.xp.adventuring,false,'adventuring'))state.items[id]=1
   }
@@ -540,6 +542,7 @@ test('Highmere vendors validate trades and preserve equipment, progress and coin
   state.copper=100000
   for(const [vendor,v] of Object.entries(data.city.vendors)){
     for(const [id,price] of Object.entries(v.stock)){
+      if(data.items[id].recipe){assert.equal(game.trade(vendor,id,'buy',2),false);continue}
       const coins=state.copper,owned=state.items[id]
       assert.ok(game.trade(vendor,id,'buy',2))
       assert.equal(state.copper,coins-price*2)
@@ -766,7 +769,7 @@ test('eating requires damage, honours the cooldown and uses real vendor rations'
   assert.equal(game.eat(),false)
   state.hunt.injury=31
   assert.equal(game.eat(),true)
-  assert.equal(state.hunt.injury,13)
+  assert.equal(state.hunt.injury,23)
   assert.equal(state.items.ration,14)
   assert.equal(game.eat(),false)
   assert.deepEqual(decodeSave(encodeSave(state),data),state)
@@ -784,10 +787,10 @@ test('auto eating, passive healing and victory recovery leave wounds between fig
   state.hunt.injury=25
   game.advance(100)
   assert.equal(state.items.ration,14)
-  assert.equal(state.hunt.injury,7)
+  assert.equal(state.hunt.injury,17)
   state.hunt.time=4900
   game.advance(100)
-  assert.equal(state.hunt.injury,5)
+  assert.equal(state.hunt.injury,15)
   state.hunt.injury=20
   state.hunt.wounds=data.monsters.wolf.health
   state.hunt.respawn=600
@@ -802,13 +805,16 @@ test('offline death stops after one defeat, keeps rewards and resets a failed du
   equipTrained(state,game,'arcanist','storm',3)
   state.xp.wayfinding=routeCurve[10]
   state.xp.adventuring=combatCurve[10]
+  state.food='meal_carpRoll';state.items.meal_carpRoll=10
   game.choose('hollowdeep')
   const offline=structuredClone(state)
   const report=catchUp(offline,43200000,createGame(offline,data,createBus()).advance)
   for(let n=0;n<432000 && state.running;n++)game.advance(100)
   state.savedAt=offline.savedAt
   assert.deepEqual(offline,state)
-  assert.equal(report.foodUsed,15)
+  assert.equal(report.meals,10)
+  assert.equal(report.foodUsed,7)
+  assert.equal(state.items.ration,8)
   assert.equal(report.defeat.id,'hollowdeep')
   assert.equal(state.deaths,1)
   assert.equal(state.hunt.room,0)
@@ -1337,6 +1343,12 @@ test('v22 preserves fractional levels, trained classes and virtual progress exac
     ['class',state.training.ranger.xp,migrated.training.ranger.xp]
   ]){
     const before=xpProgress(old,true),after=xpProgress(current,true,key)
+    if(key==='wayfinding'){
+      assert.equal(after.rank,60)
+      assert.equal(after.goal,null)
+      assert.ok(current>routeCurve[108])
+      continue
+    }
     assert.equal(after.rank,before.rank)
     assert.ok(Math.abs(before.ratio-after.ratio)<.001)
   }
@@ -1353,7 +1365,7 @@ test('old foes pay reduced Combat XP even across multiple offline boundaries',()
   let xp=start
   for(let i=0;i<20000;i++)xp+=combatGain(wolf,xp)
   assert.equal(combatGain(wolf,start,20000),xp-start)
-  assert.equal(combatGain(data.actions.lich,combatCurve[99]),data.actions.lich.xp)
+  assert.equal(combatGain(data.actions.lich,combatCurve[99]),0)
 })
 
 test('class passives count Agility thresholds after gear and keep Strength exclusive',()=>{
@@ -1541,7 +1553,7 @@ test('v24 active and resting heroes return illegal gear once with a full bag',()
     if(!item.slot&&!item.bound&&!item.recipe&&!s.items[id]&&Object.values(s.items).filter(Boolean).length<s.bagBase)s.items[id]=1
   }
   const copy=decodeSave(encodeSave(s),data)
-  assert.equal(copy.version,30)
+  assert.equal(copy.version,41)
   assert.equal(copy.hunt.injury,49)
   assert.equal(copy.equipped.main,null)
   assert.equal(copy.loadouts.ranger.main,null)

@@ -52,3 +52,28 @@
     }
   }
 }
+
+// Regional sets span a vendor, a Trusted pattern, rare tracks and the regional boss.
+{
+  const d=globalThis.IthraData
+  if(d.dungeons.bellvault){
+    for(const [key,name,two,three,four,effect] of [
+      ['shoal','Saltbound',{armour:25},{recovery:3},{guard:5},['Low Tide','recovery',2]],
+      ['crag','Skyweave',{precision:3},{criticalBonus:12},{precision:5},['Tailwind','precision',3]],
+      ['nave','Vesper Choir',{stamina:4},{siphon:3},{criticalBonus:18},['Refrain','siphon',2]]
+    ]){
+      const p=d.provinces[key],vendor='outfit_'+key
+      const ids=[vendor,p.ringId,p.relicId,key+'Crown']
+      d.gearSets[key]={name,ids,two,three,four}
+      for(const id of ids)d.items[id].set=name
+      d.items[vendor].effect=d.effects[vendor]=effect
+    }
+    for(const [id,name,chance,power] of [
+      ['vault_vanguard','Split the Anvil',18,90],['vault_ranger','Twin Flight',30,50],['vault_arcanist','Echoing Verse',12,140]
+    ])d.items[id].proc={name,chance,power}
+    for(const [id,name,stat,n] of [
+      ['vaultChime','Second Voice','siphon',4],['fallingStar','Gravity Well','guard',3],
+      ['glassEye','Dead Centre','criticalBonus',12],['nightPrism','Refraction','spellPower',5]
+    ])d.items[id].effect=d.effects[id]=[name,stat,n]
+  }
+}

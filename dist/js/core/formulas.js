@@ -1,8 +1,9 @@
+import { rollGrade,qualityStats,gradePlan } from '../systems/quality.js'
 import { armoryStats } from '../systems/armory.js'
 import { storeItem } from '../systems/bags.js'
 // Balance constants. Inventory amounts and money are always whole units.
 export const balance = Object.freeze({
-  regenPeriod:5000,restHeal:.15,regen:.03,victoryHeal:.12,foodHeal:.35,foodDelay:4000,eatAt:[0,35,50,70],
+  regenPeriod:5000,restHeal:.15,regen:.03,regenCap:24,victoryHeal:.12,victoryCap:96,rationHP:8,foodDelay:4000,eatAt:[0,35,50,70],
   tick: 100, respawn:600, miss:.05, dodge:.05, crit:.05, maxLevel: 99, virtualMax: 120, xpLimit: 1e15,
   defaultCap: 12, capLimit: 12, autosave: 30, saveChoices: [10,30,60,120],
   actionSpeed: 1, xpRate: 1, coinRate: 1, silver: 100, gold: 10000
@@ -38,9 +39,14 @@ export const classCurve=progression([[1,0],[2,180],[3,800],[5,2300],[10,14000],[
 export function skillCurve(skill){
   return skill==='adventuring'?combatCurve:skill==='wayfinding'?routeCurve:skill==='class'?classCurve:curve
 }
+// Untyped curve lookups also serve pre-progression save migration.
+function rankLimit(skill,virtual){
+  if(skill==='adventuring'||skill==='wayfinding')return 60
+  return virtual ? balance.virtualMax : balance.maxLevel
+}
 export function level(xp, virtual=false,skill) {
   const curve=skillCurve(skill)
-  let lo=1, hi=virtual ? balance.virtualMax : balance.maxLevel
+  let lo=1, hi=rankLimit(skill,virtual)
   while (lo<hi) {
     const mid=Math.ceil((lo+hi)/2)
     if (curve[mid]<=xp) lo=mid
@@ -51,7 +57,7 @@ export function level(xp, virtual=false,skill) {
 export function xpProgress(xp,virtual,skill) {
   const curve=skillCurve(skill)
   const rank=level(xp,virtual,skill)
-  const capped=rank===(virtual ? balance.virtualMax : balance.maxLevel)
+  const capped=rank===rankLimit(skill,virtual)
   const goal=capped ? null : curve[rank+1]
   return {rank,goal,ratio:capped ? 1 : (xp-curve[rank])/(goal-curve[rank])}
 }
@@ -63,21 +69,44 @@ export function currentOpponent(s,d){
 export function mitigation(armour,enemyLevel){
   return Math.min(.75,armour/(armour+120+8*enemyLevel))
 }
+// Phase is derived from wounds. Reloading, resting or running a long batch
+// never creates an extra transition or requires a new combat clock.
+export function combatPhase(foe,wounds){
+  if(!foe?.boss||foe.level<10)return null
+  return wounds*4>=foe.health*3?{name:'Enraged',power:1.35}:
+    wounds*2>=foe.health?{name:'Frenzy',power:1.15}:{name:'Opening',power:1}
+}
+const soften=(rating=0,scale)=>rating/(rating+scale)
 export function fightStats(foe,xp=0,gear={}) {
   const rank=level(xp,false,'adventuring')
   const {min,max,swing}=gear.weapon
-  const primary=gear.caster?gear.intelligence:gear.agility
+  const primary=(gear.caster?gear.intelligence:gear.agility)||0
   const bonus=(gear.focusPower||0)+Math.min(6,Math.floor((rank-1)/2))+primary+(gear.meleePower||0)
-  const crit=balance.crit+Math.min(.25,primary*.005)+(gear.precision||0)+(gear.focusCrit||0)/100
-  const reduction=1-(1-mitigation(gear.armour,foe?.level||1))*(1-(gear.guard||0))
+  const enemyLevel=foe?.level||1
+  const heroic=foe?.heroic
+  const difference=Math.max(0,enemyLevel-rank)
+  const accuracy=Math.min(.99,.90+.08*soften(primary,65)+Math.min(.04,gear.precision||0)-Math.min(.20,difference*.012))
+  const power=gear.caster?gear.spellPower:gear.role==='vanguard'?gear.strength:gear.agility
+  const penetration=Math.min(.8,.55*soften(power||0,120)+(gear.penetration||0))
+  const plating=enemyLevel*(foe?.boss?(heroic?9:5):heroic?5:1)
+  const enemyGuard=soften(plating*(1-penetration),600+10*rank)
+  const dodge=balance.dodge+.09*soften(gear.caster?gear.intelligence:gear.agility,110)
+  const parry=gear.role==='vanguard'?.09*soften(gear.strength,95):0
+  const block=(gear.shield ? .20*soften(gear.armour,280):0)+(gear.block||0)
+  const bypass=heroic ? .20 : foe?.boss ? .08 : 0
+  const crit=Math.min(accuracy,balance.crit+Math.min(.25,primary*.005)+(gear.precision||0)+(gear.focusCrit||0)/100)
+  const reduction=1-(1-mitigation(gear.armour*(1-bypass),enemyLevel))*(1-(gear.guard||0))
   const mean=(min+max)/2+bonus
-  const pressure=foe?1+Math.min(.5,Math.max(0,foe.level-rank)*.06):1
-  const landed=1-balance.miss-balance.dodge
+  const pressure=foe?(foe.intensity||1)*(1+Math.min(.5,Math.max(0,foe.level-rank)*.06)):1
+  const health=40+rank*10+gear.stamina*10
+  // Block absorbs half a hit. Misses, dodges and parries prevent it entirely.
+  const effectiveHealth=Math.round(health/((1-reduction)*(1-balance.miss-dodge-parry-block*.5)))
+  const landed=accuracy
   const factor=landed+crit*(1+(gear.criticalBonus||0))
   const rotation=gear.job?1+(gear.job.damage/100-1)/Math.ceil(gear.job.cooldown/swing):1
   const extra=gear.proc?landed*gear.proc.chance*gear.proc.power/10000:0
-  return {proc:gear.proc,min:min+bonus,max:max+bonus,swing,crit,reduction,criticalBonus:gear.criticalBonus||0,health:40+rank*10+gear.stamina*10,
-    dps:mean*(factor*rotation+extra)*1000/swing,
+  return {ward:Math.min(wardCap,gear.wards?.[foe?.move?.element]||0),siphon:gear.siphon||0,proc:gear.proc,min:min+bonus,max:max+bonus,swing,crit,reduction,criticalBonus:gear.criticalBonus||0,health,effectiveHealth,accuracy,penetration,enemyGuard,dodge,parry,block,bypass,
+    dps:mean*(1-enemyGuard)*(factor*rotation+extra)*1000/swing,
     enemyMin:foe&&Math.round(foe.min*pressure),enemyMax:foe&&Math.round(foe.max*pressure)}
 }
 // Small reproducible game RNG. Saving the cursor prevents reloading to reroll a hit.
@@ -87,26 +116,29 @@ function draw(s){
 }
 export function rollHit(s,stats,outgoing,percent=100){
   const chance=draw(s)
-  if(chance<balance.miss)return {kind:'Miss',amount:0}
-  const avoid=balance.miss+balance.dodge
+  const evade=balance.miss+(stats.dodge??balance.dodge)
+  const avoid=outgoing?(stats.accuracy===undefined?balance.miss+balance.dodge:1-stats.accuracy):evade+(stats.parry||0)
+  if(chance<Math.min(balance.miss,avoid))return {kind:'Miss',amount:0}
+  if(!outgoing&&chance>=evade&&chance<avoid)return {kind:'Parry',amount:0}
   if(chance<avoid)return {kind:'Dodge',amount:0}
   const critical=chance<avoid+(outgoing?stats.crit:balance.crit)
+  const blocked=!outgoing&&!critical&&chance<avoid+balance.crit+(stats.block||0)
   const low=outgoing?stats.min:stats.enemyMin,high=outgoing?stats.max:stats.enemyMax
   const roll=low+Math.floor(draw(s)*(high-low+1))
-  const damage=roll*percent/100*(critical?2+(outgoing?stats.criticalBonus||0:0):1)*(outgoing?1:1-stats.reduction)
-  const extra=outgoing&&stats.proc&&draw(s)*100<stats.proc.chance?Math.max(1,Math.round(roll*stats.proc.power/100)):0
-  return {kind:critical?'Critical':'Hit',amount:Math.max(1,Math.round(damage))+extra,extra}
+  const damage=roll*percent/100*(critical?2+(outgoing?stats.criticalBonus||0:0):1)*(outgoing?1-(stats.enemyGuard||0):(1-stats.reduction)*(blocked ? .5 : 1))
+  const extra=outgoing&&stats.proc&&draw(s)*100<stats.proc.chance?Math.max(1,Math.round(roll*stats.proc.power*(1-(stats.enemyGuard||0))/100)):0
+  return {kind:critical?'Critical':blocked?'Block':'Hit',amount:Math.max(1,Math.round(damage))+extra,extra}
 }
 // Expected shots include overkill, avoidance and critical hits. Cache by damage profile.
 const estimates=new Map()
 function expectedPeriod(foe,stats){
   const {min,max,crit,swing,criticalBonus=0}=stats
-  const key=[foe.health,min,max,crit,swing,criticalBonus].join('/')
+  const key=[foe.health,min,max,crit,swing,criticalBonus,stats.accuracy,stats.enemyGuard].join('/')
   if(estimates.has(key))return estimates.get(key)
-  const chance=1-balance.miss-balance.dodge,shots=[0]
+  const chance=stats.accuracy,shots=[0]
   for(let hp=1;hp<=foe.health;hp++){
     let left=0
-    for(let d=min;d<=max;d++)left+=(chance-crit)*(shots[hp-d]||0)+crit*(shots[hp-Math.round(d*(2+criticalBonus))]||0)
+    for(let d=min;d<=max;d++)left+=(chance-crit)*(shots[hp-Math.max(1,Math.round(d*(1-stats.enemyGuard)))]||0)+crit*(shots[hp-Math.max(1,Math.round(d*(2+criticalBonus)*(1-stats.enemyGuard)))]||0)
     shots[hp]=(1+left/(max-min+1))/chance
   }
   const estimate=shots[foe.health]*swing+balance.respawn
@@ -125,7 +157,7 @@ export function rewards(a,count=1) {
 }
 // Stop increasing the gap at the highest available encounter.
 export function combatScale(a,rank){
-  const gap=Math.min(rank,49)-a.foe.level
+  const gap=Math.min(rank,60)-a.foe.level
   return gap<=5 ? 1 : gap<=10 ? .6 : gap<=15 ? .3 : .1
 }
 // Batch up to each level boundary so idle and live kills pay identically.
@@ -136,11 +168,11 @@ export function combatGain(a,start,count=1){
   while(count>0){
     const rank=level(start+total,false,'adventuring')
     const per=Math.max(1,Math.round(base*combatScale(a,rank)))
-    const batch=rank>=49?count:Math.min(count,Math.ceil((combatCurve[rank+1]-start-total)/per))
+    const batch=rank>=60?count:Math.min(count,Math.ceil((combatCurve[rank+1]-start-total)/per))
     total+=batch*per
     count-=batch
   }
-  return total
+  return Math.min(total,Math.max(0,combatCurve[60]-start))
 }
 export function splitCoins(copper) {
   return [Math.floor(copper/balance.gold), Math.floor(copper%balance.gold/balance.silver),copper%balance.silver]
@@ -161,8 +193,40 @@ export function attributes(equipped,data,state){
     totals.recovery=wind*.02
   }
   totals.job=role?technique(data,state):null
-  armoryStats(totals,equipped,data,state?.role)
+  // Engravings follow each hero. An empty slot grants no bonus.
+  for(const [slot,id] of Object.entries(state?.bindings?.[state.role]||{})){
+    if(!equipped[slot])continue
+    const {stat,amount}=data.enchanting.runes[id]
+    if(stat==='primary')totals[{ranger:'agility',arcanist:'spellPower',vanguard:'strength'}[state.role]]+=amount
+    else if(stat==='armour')totals.armour+=amount
+    else if(stat==='guard')totals.guard=1-(1-(totals.guard||0))*(1-amount/100)
+    else totals[stat]=(totals[stat]||0)+amount/100
+  }
+  armoryStats(totals,equipped,data,state?.role,state?.job)
+  if(state?.quality){
+    const worn=state.previewGrades??(equipped===state.equipped||equipped===state.loadouts?.[state.role]
+      ?state.quality.worn[state.role]:gradePlan(state,equipped,true).worn)
+    for(const [slot,q] of Object.entries(worn||{})){
+      if(!equipped[slot])continue
+      const bonus=qualityStats(data.items[equipped[slot]],q)
+      totals.precision+=bonus.crit/100
+      totals.criticalBonus=(totals.criticalBonus||0)+bonus.power/100
+    }
+  }
+  for(const id of new Set(Object.values(equipped))){
+    const work=state?.tempering?.[id]
+    if(!work)continue
+    const base=temperBonus(data.items[id],work.rank)
+    for(const bonus of [base,data.temper.finishes[work.finish]]){
+      if(!bonus)continue
+      if(bonus.stat==='damage'){
+        const w=totals.weapon
+        totals.weapon={...w,min:w.min+bonus.amount,max:w.max+bonus.amount}
+      }else totals[bonus.stat]=(totals[bonus.stat]||0)+bonus.amount
+    }
+  }
   const passive=role?.passive
+  if(passive?.interval)totals.meleePower+=Math.min(passive.maxBonus,Math.floor(Math.max(0,totals.strength-passive.threshold)/passive.interval))
   if(passive?.caster){
     totals.caster=true
     totals.focusPower=totals.spellPower
@@ -203,7 +267,7 @@ export function lootAt(table,ticket){
   }
   return null
 }
-export function rollLoot(state,foe,count,items,data){
+export function rollLoot(state,foe,count,items,data,grades={}){
   const table=Object.entries(foe.loot)
   if(foe.plan)table.push([foe.plan.id,foe.plan.weight])
   for(let n=0;n<count;n++){
@@ -211,6 +275,8 @@ export function rollLoot(state,foe,count,items,data){
     const id=lootAt(table,Math.floor(state.lootRoll/4294967296*lootScale))
     if(!id || (id===foe.plan?.id && (state.items[id]||state.overflow?.[id]||items[id])))continue
     items[id]=(items[id]||0)+1
+    const grade=rollGrade(state,id,data.items[id])
+    if(grade)grades[id]=Math.max(grade,grades[id]||0)
     if(data.items[id].rarity>=3){
       state.finds.unshift(id)
       state.finds.length=Math.min(12,state.finds.length)
@@ -219,15 +285,24 @@ export function rollLoot(state,foe,count,items,data){
 }
 
 // Vendor stock resells for a quarter of its price. Loot uses its rarity.
-export function tradePrice(data,vendor,id,side){
-  const shop=data.city.vendors[vendor], item=data.items[id]
-  if(shop?.stock?.[id]&&item?.recipe&&side==='buy')return shop.stock[id]
-  if(!shop?.stock || !item || item.bound || item.starter || Boolean(item.slot)!==shop.gear)return 0
+export function tradePrice(data,vendor,id,side,s){
+  const local=data.provinces?.[vendor]
+  const shop=local?.market||data.city.vendors[vendor], item=data.items[id]
+  if(local?.market){
+    if(!item||(!Object.hasOwn(shop.stock,id)&&!(side==='sell'&&id===local.mat)))return 0
+    // Keep resale and charter discounts identical across markets.
+    if(side==='sell'||!item.slot)return tradePrice(data,item.slot?'forge':'goods',id,side,s)
+  }
+  const discounted=n=>n-Math.floor(n*charterBonus(s,data,'supply')/100)
+  if(shop?.stock?.[id]&&item?.recipe&&side==='buy')return discounted(shop.stock[id])
+  if(!shop?.stock || !item || item.bound || item.starter || (!local?.market&&Boolean(item.slot)!==shop.gear))return 0
   const cost=Object.hasOwn(shop.stock,id)?shop.stock[id]:0
-  if(side==='buy')return cost
+  if(side==='buy')return discounted(cost)
   if(side!=='sell')return 0
-  if(item.sale)return item.sale
-  return cost?Math.max(1,Math.floor(cost/4)):data.city.resale[item.rarity]
+  if(cost)return Math.min(discounted(cost)-1,Math.max(1,Math.floor(cost/4)))
+  const price=item.sale||data.city.resale[item.rarity]
+  const producer=data.tools?.[data.actions[id]?.skill]&&!item.slot
+  return price+(producer?Math.floor(price*charterBonus(s,data,'broker')/100):0)
 }
 export function tradeLimit(state,price,id,side){
   if(!price)return 0
@@ -332,9 +407,12 @@ export function cookBonus(n,d){
 export function readyFood(s,d){
   return s.food && s.items[s.food] && d?.items[s.food]?.heal ? s.food : 'ration'
 }
+export function victoryHealing(hp,bonus=0){
+  return Math.ceil(Math.min(balance.victoryCap,hp*balance.victoryHeal)+hp*bonus)
+}
 export function foodHealing(s,d,hp){
   const id=readyFood(s,d)
-  return Math.ceil(hp*(id==='ration'?balance.foodHeal:d.items[id].heal/100))
+  return Math.min(hp,id==='ration'?balance.rationHP:d.items[id].heal)
 }
 
 // Process whole encounters identically during live and offline play.
@@ -392,9 +470,12 @@ export function invest(s,d,index){
 }
 export function masteryPower(lv){return [5,20,60,80,100].filter(n=>lv>=n).length*5}
 
-// A clear earns exactly one mark, including clears from older versions.
+// Both difficulties pay the same quartermaster. Legacy saves have no Heroic counts.
+export function earnedMarks(s,id){
+  return s.counts[id]+2*(s.counts["heroic_"+id]||0)
+}
 export function dungeonMarks(s,id){
-  return s.counts[id]-(s.spentMarks[id]||0)
+  return earnedMarks(s,id)-(s.spentMarks[id]||0)
 }
 export function missingClear(s,a){
   return a.requiresClears?.find(id=>!s.counts[id])
@@ -472,15 +553,21 @@ export function activityStars(d,n){
   while(i<steps.length&&n>=steps[i])i++
   return i
 }
+export function workshopXP(s,d,key){
+  return (s.town?.built||[]).reduce((sum,id)=>{
+    const b=d.hall.buildings[id]
+    return sum+(b.skills?.includes(key)?b.xp:0)
+  },0)
+}
 export function professionRank(s,d,key){
   const ids=professionIds(d,key)
   const stars=ids.reduce((sum,id)=>sum+activityStars(d,s.counts[id]),0)
   const {ranks}=d.professionMastery
   const index=ranks.filter(r=>stars>=r.stars).length-1
-  return {stars,index,current:ranks[index],next:ranks[index+1]}
+  return {stars,index,current:{...ranks[index],workshop:workshopXP(s,d,key)},next:ranks[index+1]}
 }
-export function workXP(a,rank){
-  return Math.round(rewards(a).xp*(100+(rank?.xp||0))/100)
+export function workXP(a,rank,workshop=rank?.workshop||0){
+  return Math.round(rewards(a).xp*(100+(rank?.xp||0)+workshop)/100)
 }
 export function commission(d,a){
   return a.outputs?.some(k=>d.items[k].slot)?a.level*d.professionMastery.commissionPerLevel:0
@@ -494,7 +581,7 @@ export function professionPay(s,d,id,count){
   let xp=0,extra=0
   while(done<end){
     const rank=ranks[index],until=Math.min(end,steps[i]??end)
-    xp+=(until-done)*workXP(a,rank)
+    xp+=(until-done)*workXP(a,rank,start.current.workshop)
     if(rank.every)extra+=Math.floor(until/rank.every)-Math.floor(done/rank.every)
     done=until
     if(done===steps[i]){
@@ -504,4 +591,77 @@ export function professionPay(s,d,id,count){
   }
   const rate=commission(d,a)
   return {xp,extra:rate?0:extra,copper:rate*extra,stars:i-initial,unlocks:ranks.slice(start.index+1,index+1).map(r=>r.name)}
+}
+
+export function guildStanding(s,d,key){
+  const rep=s.town.rep[key]||0,ranks=d.hall.ranks
+  const i=ranks.findLastIndex(([minimum])=>rep>=minimum)
+  const [,title,premium]=ranks[i]
+  return {rep,title,premium,next:ranks[i+1]?.[0]}
+}
+export function contract(s,d,id){
+  const key=d.actions[id]?.skill
+  const i=d.hall.guilds[key]?.indexOf(id)-1
+  if(!(i>=0)||d.city.vendors.goods.stock[id])return null
+  const [tier,amount,base]=d.hall.tiers[i]
+  const rep=base+Math.floor(base*charterBonus(s,d,'patron')/100)
+  const {premium}=guildStanding(s,d,key)
+  const pay=Math.floor(tradePrice(d,'goods',id,'sell')*amount*(100+premium)/100)
+  return {tier,key,amount,rep,pay,serial:s.town.deliveries[key]||0}
+}
+
+function charterBonus(s,d,key){
+  return s?.town?.charters?.includes(key)?d.hall.charters[key].bonus:0
+}
+
+// One independent draw per completion. Nested thresholds share that draw,
+// so adoption, pet selection and batch size never affect future rolls.
+export function wildlifeReward(s,d,a,count){
+  const key=a.companion||(a.region?'wayfinding':a.skill)
+  const w=d.wildlife
+  if(!w.habitats[key]||(key==='wayfinding'&&!a.region))return null
+  const limit=4294967296/(w.habitats[key].odds||w.encounter)
+  const book=s.town
+  let hits=0,joined=false,seed=book.wildSeed
+  for(let i=0;i<count;i++){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0
+    if(seed>=limit)continue
+    hits++
+    if((a.companion||seed<limit/w.befriend)&&!book.pets.includes(key)){
+      book.pets.push(key)
+      joined=true
+    }
+  }
+  book.wildSeed=seed
+  if(!hits)return null
+  book.visits[key]=Math.min(balance.xpLimit,(book.visits[key]||0)+hits)
+  const copper=a.companion?0:Math.min(balance.xpLimit-s.copper,hits*(w.baseCoin+w.perLevel*a.level))
+  return {key,hits,joined,copper}
+}
+
+// A resisted special still uses normal armour, food and potion rules.
+export const wardCap=50
+export function specialPower(foe,h,stats){
+  const m=foe.move
+  const fury=m.mode==='fury'&&h.wounds*2>=foe.health?35:0
+  const execute=m.execute&&h.injury*2>=stats.health?m.execute:0
+  return (m.power+fury+execute)*(100-stats.ward)/100
+}
+export function drainHeal(damage){
+  return Math.floor(damage*.35)
+}
+
+// A blueprint is shared by all copies. Duplicate jewellery counts once.
+export function temperBonus(item,rank){
+  if(item.weapon)return {stat:'damage',amount:rank,label:'+'+rank+' weapon damage'}
+  if(['ring','trinket','neck'].includes(item.slot))
+    return {stat:'criticalBonus',amount:rank/100,label:'+'+rank+'% critical damage'}
+  return {stat:'armour',amount:rank*2,label:'+'+rank*2+' Armour'}
+}
+export function forgeCosts(d,item,rank,finish){
+  const n=finish?rank:rank+1
+  const metal=d.temper.metals[n-1]
+  const fee=25*(item.rarity+1)*(n+1)
+  if(finish)return {copper:fee*2,inputs:{forgeScale:2,['cut_'+metal]:1,lumenShard:1}}
+  return {copper:fee*n,inputs:{forgeScale:n,[metal+'Bar']:n,veilDust:n*2}}
 }

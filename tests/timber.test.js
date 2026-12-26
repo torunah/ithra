@@ -16,6 +16,9 @@ import '../dist/data/world.js'
 import '../dist/data/alchemy.js'
 import '../dist/data/jewels.js'
 import '../dist/data/timber.js'
+import '../dist/data/marches.js'
+import '../dist/data/bellvault.js'
+import '../dist/data/tactics.js'
 import '../dist/data/equipment.js'
 import '../dist/data/patches.js'
 import { fresh,restore } from '../dist/js/core/save.js'
@@ -40,7 +43,9 @@ test('v29 saves retain active work and initialize timber progress',()=>{
     delete old.items[k]
     delete old.counts[k]
   }
-  assert.deepEqual(load(old),s)
+  // The encounter stream starts on migration. Old actions do not roll retroactively.
+  delete old.town
+  assert.deepEqual(load(old),{...s,town:fresh(d,old.savedAt).town})
   assert.throws(()=>load({...s,xp:{...s.xp,woodcutting:curve[60]+1}}))
 })
 

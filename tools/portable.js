@@ -42,3 +42,17 @@ const page=readFileSync(index,'utf8').replace(/  <script type="importmap">.*<\/s
     return 'src="'+path+'?v='+version+'"'
   })
 writeFileSync(index,page)
+
+// Bellvault has an isolated save namespace. Its bridge imports the real
+// serializer by explicit URL to avoid remapping itself through the import map.
+const trial=readFileSync('dist/bellvault.html','utf8')
+const isolated=page.slice(0,page.indexOf('  <script>\n    // Hosted'))
+  .replace('./js/core/save.js?v='+release,'./js/trial-save.js?v='+release)
+  .replace('"imports":{','"imports":{"./js/trial-save.js":"./js/trial-save.js?v='+release+'",')
+const suffix=trial.slice(trial.indexOf('  <a hidden id="trialLink" href="./" style='))
+  .replace(/(js\/(?:trial|max-vanguard)\.js\?v=)[a-f0-9]+/g,(_,key)=>key+release)
+if(!suffix.includes('import {stage}')||!isolated.includes('data/patches.js'))throw Error('Missing Bellvault shell')
+writeFileSync('dist/bellvault.html',isolated+suffix)
+for(const file of ['dist/js/trial.js','dist/js/trial-save.js']){
+  writeFileSync(file,readFileSync(file,'utf8').replace(/core\/save.js\?v=[a-f0-9]+/g,'core/save.js?v='+release))
+}

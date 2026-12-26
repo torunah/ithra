@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#131b19">
+  <title>Ithra · Adventuring</title>
+  <link rel="icon" href="art/compass.png">
+  <link rel="stylesheet" href="css/base.css?v=d215457cef69">
+  <link rel="stylesheet" href="css/components.css?v=0a38b3eedcc4">
+  <link rel="stylesheet" href="css/layout.css?v=d5c373b785f2">
+  <link rel="stylesheet" href="css/combat.css?v=8e81a9a2c4cc">
+  <link rel="stylesheet" href="css/inventory.css?v=b04cd105403e">
+  <link rel="stylesheet" href="css/mining.css?v=f5f958620c3b">
+  <link rel="stylesheet" href="css/city.css?v=678898a24229">
+  <link rel="stylesheet" href="css/classes.css?v=1cff4d8bd62c">
+  <link rel="stylesheet" href="css/console.css?v=c969418d7bde">
+  <link rel="stylesheet" href="css/ithra.css?v=5def44b09833">
+  <link rel="stylesheet" href="css/wilds.css?v=eb3bedf53cbe">
+  <link rel="stylesheet" href="css/tide.css?v=e477650f926b">
+  <link rel="stylesheet" href="css/warfare.css?v=ffd87bfb2d71">
+  <link rel="stylesheet" href="css/raids.css?v=c3775600dbdc">
+  <link rel="stylesheet" href="css/legacy.css?v=ebbdd8fd1c24">
+  <link rel="stylesheet" href="css/horizon.css?v=5dd127e6be1a">
+  <link rel="stylesheet" href="css/lantern.css?v=6bb206e5b1c6">
+  <script type="importmap">{"imports":{"./js/trial-save.js":"./js/trial-save.js?v=5c686161ef44","./js/main.js":"./js/main.js?v=5c686161ef44","./js/systems/raids.js":"./js/systems/raids.js?v=5c686161ef44","./js/core/formulas.js":"./js/core/formulas.js?v=5c686161ef44","./js/systems/quality.js":"./js/systems/quality.js?v=5c686161ef44","./js/systems/armory.js":"./js/systems/armory.js?v=5c686161ef44","./js/systems/bags.js":"./js/systems/bags.js?v=5c686161ef44","./js/systems/achievements.js":"./js/systems/achievements.js?v=5c686161ef44","./js/ui/journey.js":"./js/ui/journey.js?v=5c686161ef44","./js/ui/common.js":"./js/ui/common.js?v=5c686161ef44","./js/ui/petArt.js":"./js/ui/petArt.js?v=5c686161ef44","./js/ui/fishSprite.js":"./js/ui/fishSprite.js?v=5c686161ef44","./js/ui/timberArt.js":"./js/ui/timberArt.js?v=5c686161ef44","./js/ui/gearIcons.js":"./js/ui/gearIcons.js?v=5c686161ef44","./js/ui/dishes.js":"./js/ui/dishes.js?v=5c686161ef44","./js/ui/runeArt.js":"./js/ui/runeArt.js?v=5c686161ef44","./js/systems/quests.js":"./js/systems/quests.js?v=5c686161ef44","./js/systems/legacy.js":"./js/systems/legacy.js?v=5c686161ef44","./js/systems/highmere.js":"./js/systems/highmere.js?v=5c686161ef44","./js/systems/organizer.js":"./js/systems/organizer.js?v=5c686161ef44","./js/ui/legacy.js":"./js/ui/legacy.js?v=5c686161ef44","./js/ui/mounts.js":"./js/ui/mounts.js?v=5c686161ef44","./js/ui/raids.js":"./js/ui/raids.js?v=5c686161ef44","./js/ui/tempering.js":"./js/ui/tempering.js?v=5c686161ef44","./js/systems/tempering.js":"./js/systems/tempering.js?v=5c686161ef44","./js/systems/enchanting.js":"./js/systems/enchanting.js?v=5c686161ef44","./js/ui/forecast.js":"./js/ui/forecast.js?v=5c686161ef44","./js/systems/forecast.js":"./js/systems/forecast.js?v=5c686161ef44","./js/core/game.js":"./js/core/game.js?v=5c686161ef44","./js/systems/world.js":"./js/systems/world.js?v=5c686161ef44","./js/systems/training.js":"./js/systems/training.js?v=5c686161ef44","./js/systems/combat.js":"./js/systems/combat.js?v=5c686161ef44","./js/systems/equipment.js":"./js/systems/equipment.js?v=5c686161ef44","./js/core/tick.js":"./js/core/tick.js?v=5c686161ef44","./js/core/events.js":"./js/core/events.js?v=5c686161ef44","./js/ui/admin.js":"./js/ui/admin.js?v=5c686161ef44","./js/systems/admin.js":"./js/systems/admin.js?v=5c686161ef44","./js/core/save.js":"./js/trial-save.js?v=5c686161ef44","./js/systems/collections.js":"./js/systems/collections.js?v=5c686161ef44","./js/ui/tools.js":"./js/ui/tools.js?v=5c686161ef44","./js/ui/finder.js":"./js/ui/finder.js?v=5c686161ef44","./js/ui/professions.js":"./js/ui/professions.js?v=5c686161ef44","./js/ui/organizer.js":"./js/ui/organizer.js?v=5c686161ef44","./js/ui/pace.js":"./js/ui/pace.js?v=5c686161ef44","./js/ui/achievements.js":"./js/ui/achievements.js?v=5c686161ef44","./js/ui/collections.js":"./js/ui/collections.js?v=5c686161ef44","./js/ui/armory.js":"./js/ui/armory.js?v=5c686161ef44","./js/ui/hall.js":"./js/ui/hall.js?v=5c686161ef44","./js/ui/cottage.js":"./js/ui/cottage.js?v=5c686161ef44","./js/ui/mastery.js":"./js/ui/mastery.js?v=5c686161ef44","./js/ui/smithing.js":"./js/ui/smithing.js?v=5c686161ef44","./js/ui/scenery.js":"./js/ui/scenery.js?v=5c686161ef44","./js/ui/inventory.js":"./js/ui/inventory.js?v=5c686161ef44","./js/ui/enchanting.js":"./js/ui/enchanting.js?v=5c686161ef44","./js/ui/qualities.js":"./js/ui/qualities.js?v=5c686161ef44","./js/ui/bags.js":"./js/ui/bags.js?v=5c686161ef44","./js/ui/loot.js":"./js/ui/loot.js?v=5c686161ef44","./js/ui/debug.js":"./js/ui/debug.js?v=5c686161ef44","./js/ui/timers.js":"./js/ui/timers.js?v=5c686161ef44","./js/ui/mining.js":"./js/ui/mining.js?v=5c686161ef44","./js/ui/city.js":"./js/ui/city.js?v=5c686161ef44","./js/ui/classes.js":"./js/ui/classes.js?v=5c686161ef44","./js/ui/quests.js":"./js/ui/quests.js?v=5c686161ef44","./js/ui/hud.js":"./js/ui/hud.js?v=5c686161ef44","./js/systems/offline.js":"./js/systems/offline.js?v=5c686161ef44","./js/ui/adventure.js":"./js/ui/adventure.js?v=5c686161ef44","./js/ui/survival.js":"./js/ui/survival.js?v=5c686161ef44","./js/ui/apothecary.js":"./js/ui/apothecary.js?v=5c686161ef44","./js/ui/dungeons.js":"./js/ui/dungeons.js?v=5c686161ef44","./js/ui/sidebar.js":"./js/ui/sidebar.js?v=5c686161ef44","./js/ui/pages.js":"./js/ui/pages.js?v=5c686161ef44","./js/ui/hunts.js":"./js/ui/hunts.js?v=5c686161ef44","./js/ui/world.js":"./js/ui/world.js?v=5c686161ef44","./js/ui/fishing.js":"./js/ui/fishing.js?v=5c686161ef44","./js/ui/timber.js":"./js/ui/timber.js?v=5c686161ef44","./js/ui/cooking.js":"./js/ui/cooking.js?v=5c686161ef44"}}</script>
+</head>
+<body>
+
+  <button hidden id="debugBadge" data-command="debug">Test copy · Console</button>
+  <header>
+    <button class="plain" id="menu" aria-label="Navigation" aria-expanded="false" data-icon="menu"></button>
+    <div class="brand"><img src="art/compass.png" alt="" width="42" height="42"><div><span id="brandName"></span><small>REALMS OF AELVAR</small></div></div>
+    <div id="skillHud">
+      <span id="hudIcon"></span><div class="grow">
+        <div class="between"><strong id="hudSkill"></strong><span id="hudXP"></span></div>
+        <div class="track" role="progressbar" aria-label="Experience" aria-valuemin="0" aria-valuemax="100"><i id="hudFill"></i></div>
+      </div>
+      <b id="rank"></b>
+    </div>
+    <div class="shortcuts">
+      <button data-page="journey" title="My journey"><span data-icon="compass"></span>Journey</button>
+      <button data-page="inventory" title="Inventory"><span data-icon="ui-inventory"></span>Inventory</button>
+      <button data-page="equipment" title="Equipment"><span data-icon="ui-equipment"></span>Equipment</button>
+    </div>
+    <div class="tools">
+      <button data-command="unlocks"><span data-icon="ui-trophy"></span>Unlocks</button>
+      <button data-command="stats"><span data-icon="ui-book"></span>Statistics</button>
+      <button data-command="guide"><span data-icon="ui-quest"></span>Guide</button>
+    </div>
+    <div id="wallet"></div>
+    <button class="square" id="saveNow" title="Save game" aria-label="Save game" data-icon="save"></button>
+    <button class="square" id="patches" data-command="patches" title="Patch Notes" aria-label="Patch Notes" data-icon="ui-quest"></button>
+    <button class="square" id="gear" data-page="settings" title="Settings" aria-label="Settings" data-icon="ui-settings"></button>
+  </header>
+  <aside id="rail"><nav id="nav" aria-label="Game"></nav></aside>
+  <button id="shade" aria-label="Close navigation" hidden></button>
+  <main>
+    <noscript>Turn on JavaScript to play Ithra.</noscript>
+    <section id="home" hidden>
+      <div class="skillHead"><h1 id="skill"></h1></div>
+      <div class="workbench">
+        <section>
+          <div class="toolbar"><h2>Training routes</h2><div class="switch" aria-label="Reward rates"><button id="eachRate" aria-pressed="true">Per action</button><button id="hourRate" aria-pressed="false">Per hour</button></div></div>
+          <div id="routes"></div>
+          <div id="dungeonList"></div>
+        </section>
+        <section class="frame report">
+          <div class="cap"><h2><span data-icon="compass"></span>Route progress</h2></div>
+          <div id="experience">
+            <div class="between"><small>Skill level</small><strong id="level"></strong></div>
+            <div class="between"><b id="xp"></b><span id="percent"></span></div>
+            <div class="track" role="progressbar" aria-label="Skill experience" aria-valuemin="0" aria-valuemax="100"><i id="levelBar"></i></div>
+            <div class="between"><small>XP remaining</small><strong id="needed"></strong></div>
+            <div class="between"><small>XP / hour</small><strong id="rate"></strong></div>
+          </div>
+          <div class="cap"><h2><span data-icon="ui-book"></span>Activity log</h2><button class="link" data-page="journal">Journal</button></div><div id="recent" role="log"></div>
+        </section>
+      </div>
+    </section>
+    <section id="fishing" hidden></section>
+    <section id="mining" hidden></section>
+    <section id="cooking" hidden></section>
+    <section id="smithing" hidden></section>
+    <section id="jewels" hidden></section>
+    <section id="woodcutting" hidden></section>
+    <section id="enchanting" hidden></section>
+    <section id="carpentry" hidden></section>
+    <section id="herbalism" hidden></section>
+    <section id="alchemy" hidden></section>
+    <section id="city" hidden></section>
+    <section id="hall" hidden></section>
+    <section id="guild" hidden></section>
+    <section id="mastery" hidden></section>
+    <section id="classes" hidden></section>
+    <section id="journey" hidden></section>
+    <section id="raids" hidden></section>
+    <section id="legacy" hidden></section>
+    <section id="dungeons" hidden></section>
+    <section id="hunts" hidden></section>
+    <section id="inventory" class="gearPage" hidden>
+      <div class="between"><h1><span data-icon="bag"></span>Inventory</h1><button data-page="equipment"><span data-icon="gear-vest"></span> Equipment</button><button class="square" data-page="back" aria-label="Close" data-icon="x"></button></div>
+      <div class="outfitTools"><button data-page="workshop">Profession tools</button><button class="primary" data-best="balanced">Equip Best</button><button data-bulk="yes">Sell by rarity</button></div>
+      <div class="gearColumns">
+        <div class="frame storage">
+          <div id="tabStrip" class="folioTabs"></div>
+          <div class="between bagTools"><input id="searchBag" placeholder="Search items" type="search" aria-label="Search items">
+            <select id="orderBag" aria-label="Sort items"><option value="default">Default order</option><option value="name">Name</option><option value="quantity">Quantity</option><option value="rarity">Rarity</option><option value="quality">Best roll</option><option value="ilevel">Item level</option></select>
+          </div>
+          <div class="between categories"><div class="switch"><button data-filter="all">All</button><button data-filter="gear">Gear</button><button data-filter="materials">Materials</button></div><small id="bagSize"></small></div>
+          <div id="bagGrid"></div><div id="bagExtras"></div>
+          <div class="between coinsRow"><small>Currency</small><span id="bagCoins"></span></div>
+        </div>
+        <section class="frame inspect"><h2>Item details</h2><div id="details"></div></section>
+      </div>
+    </section>
+    <section id="workshop" hidden></section>
+    <section id="equipment" class="gearPage" hidden>
+      <div class="between"><h1><span data-icon="gear-vest"></span>Equipment</h1><button data-page="inventory"><span data-icon="bag"></span> Inventory</button><button class="square" data-page="back" aria-label="Close" data-icon="x"></button></div>
+      <div class="outfitTools"><button data-page="workshop">Profession tools</button><button class="primary" data-best="balanced">Equip Best</button><button data-wardrobe="yes">Class loadouts</button></div>
+      <div class="gearColumns">
+        <div class="frame character">
+          <div class="between"><div><h2 id="className">Wayfarer</h2><small id="combatRank"></small></div><small id="worn"></small></div>
+          <div id="paperDoll"></div><div id="gearEffects"></div>
+        </div>
+        <div class="gearSide">
+          <section class="frame inspect"><div class="between"><h2>Combat stats</h2><button data-book="bosses">Loot guide</button></div><div id="bonuses"></div></section>
+          <section class="frame inspect" id="slotDetails"></section>
+        </div>
+      </div>
+    </section>
+    <section id="journal" hidden></section>
+    <section id="settings" hidden></section>
+  </main>
+  <nav id="quick" aria-label="Shortcuts">
+    <button data-page="hunts"><span data-icon="ui-adventuring"></span>Combat</button>
+    <button id="quickMap"><span data-icon="ui-world"></span>World</button>
+    <button data-page="inventory"><span data-icon="ui-inventory"></span>Bag</button>
+    <button data-page="equipment"><span data-icon="ui-equipment"></span>Gear</button>
+    <button id="quickMenu"><span data-icon="menu"></span>Menu</button>
+  </nav>
+  <footer>
+    <span id="zone"></span>
+    <button class="running" id="follow" title="View current activity">
+      <span class="between"><b id="current">Idle</b><span id="timer"></span></span>
+      <span class="track" role="progressbar" aria-label="Current activity" aria-valuemin="0" aria-valuemax="100"><i id="progress"></i></span>
+    </button>
+    <button id="pause" class="square" hidden></button>
+    <button id="livePace" data-pace="yes" hidden></button>
+    <button id="queueFoot" data-orders="yes">Queue</button>
+    <div id="rates" title="Estimated rewards per hour at your current level"></div>
+    <span id="saved" role="status">Starting…</span>
+  </footer>
+  <dialog id="dialog" aria-labelledby="modalHeading"></dialog>
+  <div id="toast" role="status" hidden></div>
+  <script src="data/skills.js?v=da0c01a0bb47"></script>
+  <script src="data/classes.js?v=985ba4497879"></script>
+  <script src="data/items.js?v=4361e099e64e"></script>
+  <script src="data/monsters.js?v=be399cf068ce"></script>
+  <script src="data/zones.js?v=77bb38a84d41"></script>
+  <script src="data/actions.js?v=cc0b2119ed83"></script>
+  <script src="data/mining.js?v=15b8cfa1fd6d"></script>
+  <script src="data/recipes.js?v=cf0c048cee75"></script>
+  <script src="data/dungeons.js?v=1053da11b9ed"></script>
+  <script src="data/fishing.js?v=f6d2dc717c1c"></script>
+  <script src="data/quests.js?v=137b8b2912f6"></script>
+  <script src="data/cooking.js?v=d2479c95c2bc"></script>
+  <script src="data/world.js?v=5a7d4780ef08"></script>
+  <script src="data/alchemy.js?v=a2dd65e7b096"></script>
+  <script src="data/jewels.js?v=721cdbfcd23c"></script>
+  <script src="data/timber.js?v=76260d8342e7"></script>
+  <script src="data/frontier.js?v=622ff1012097"></script>
+  <script src="data/marches.js?v=8cbaad2b13ee"></script>
+  <script src="data/bellvault.js?v=393882f2225d"></script>
+  <script src="data/tactics.js?v=e6f743ef67a3"></script>
+  <script src="data/equipment.js?v=7e35e125fbb5"></script>
+  <script src="data/enchanting.js?v=2e44fd5aaedc"></script>
+  <script src="data/heroic.js?v=4a12bb6f9787"></script>
+  <script src="data/achievements.js?v=4862c7517125"></script>
+  <script src="data/warfare.js?v=4a81befffc6e"></script>
+  <script src="data/raids.js?v=56560fd8c057"></script>
+  <script src="data/legacy.js?v=e1e4435e5e43"></script>
+  <script src="data/patches.js?v=c3cca8dca597"></script>
+  <a hidden id="trialLink" href="./" style="position:fixed;right:10px;bottom:calc(var(--foot,54px) + 6px);z-index:6;border:1px solid #b99655;background:#2c2118;color:#ffe0a4;padding:6px 12px;border-radius:10px;font:600 13px system-ui">Bellvault test · Exit to regular save ↗</a>
+  <script type="module">
+    import {stage} from './js/trial.js?v=5c686161ef44'
+    import {SAVE_KEY} from './js/core/save.js'
+    try {
+      if(SAVE_KEY!=='ithra.bellvault.playtest60')throw Error('Use a modern browser for this test.')
+      stage(localStorage,globalThis.IthraData)
+      const url=new URL(location.href)
+      if(url.searchParams.get('vanguard')==='max'){
+        const {maxVanguard}=await import('./js/max-vanguard.js?v=5c686161ef44')
+        const changed=maxVanguard(localStorage,globalThis.IthraData)
+        url.searchParams.delete('vanguard')
+        history.replaceState(null,'',url)
+        if(changed)document.title='Vanguard · Ithra'
+      }
+      await import('./js/main.js')
+    } catch (e) {
+      document.getElementById('saved').textContent='Test unavailable · '+e.message
+    }
+  </script>
+</body></html>

@@ -2,87 +2,87 @@
 @font-face{font-family:Tide;src:url(../fonts/Nunito_400Regular.ttf);font-display:swap}
 @font-face{font-family:Tide;src:url(../fonts/Nunito_700Bold.ttf);font-weight:700;font-display:swap}
 body,body[data-theme]{
- --deep:#0c101b;--night:#121928;--bay:#192436;--lagoon:#23334b;--rim:#34445c;--foam:#63e5ca;--sun:#f6cf84;--snow:#f1f5ff;
- --paper:var(--snow);--honey:var(--sun);--patina:linear-gradient(#23374d,#1c2b42);--oak:linear-gradient(#213046,#18253a);
- --well:inset 0 2px 3px #00152388,0 1px #ffffff12;--inlay:inset 0 1px #ffffff12,0 4px #04152170;
+ --deep:#0e120e;--night:#161b17;--bay:#202621;--lagoon:#2e352f;--rim:#3d463f;--foam:#63e5ca;--sun:#f6cf84;--snow:#f1f5ff;
+ --paper:var(--snow);--honey:var(--sun);--patina:linear-gradient(#323933,#272d27);--oak:linear-gradient(#2b322c,#212722);
+ --well:inset 0 2px 3px #13171388,0 1px #ffffff12;--inlay:inset 0 1px #ffffff12,0 4px #13171370;
  --grain:linear-gradient(transparent,transparent);--hammer:var(--grain);--polished:linear-gradient(#74eed2,#4dd7bd);--danger-face:linear-gradient(#ff8781,#ee5666)
 }
 body:not([data-theme=parchment]){
  --base:var(--night);--box:var(--bay);--soft:var(--lagoon);--trim:var(--rim);--brass:var(--rim);--line:#b0c9ee27;--edge:var(--line);
  --ink:var(--snow);--dim:#afbed2;--gold:var(--sun);--gilt:#9db4cd;--teal:var(--foam);--red:#ff9799;
- --panel-face:linear-gradient(145deg,#1c293c,#172133 75%);background:radial-gradient(ellipse at 42% 0,#203247,transparent 72%),var(--deep);background-attachment:fixed
+ --panel-face:linear-gradient(145deg,#252b26,#1e231e 75%);background:radial-gradient(ellipse at 42% 0,#2d342e,transparent 72%),var(--deep);background-attachment:fixed
 }
 body,body :is(button,input,select,small,b,strong,span,h1,h2,h3,h4,label,p,.rule,.brand,.between,.entry,.logLine,.cap,.recordLine,.coins,.reportRow,.metric){font-family:Tide,sans-serif!important}
 body :is(h1,h2,h3,.brand,button,b,strong,.rule){font-weight:700!important;font-variant:normal}
 body :is(h1,h2,h3,.brand,.rule,#hudSkill,#rank,.numbers strong,.primary){-webkit-text-stroke:.36px;letter-spacing:0}
 body :focus-visible{outline:3px solid #ffc658;outline-offset:2px}
-body *{scrollbar-color:#3d536e #101825;scrollbar-width:thin}
-.emblem38{display:inline-block;flex:none;background:url(../art/icons38.png) no-repeat;background-size:400% 400%;image-rendering:pixelated;vertical-align:middle;filter:drop-shadow(0 2px 0 #03152466)}
+body *{scrollbar-color:#4b554d #151a16;scrollbar-width:thin}
+.emblem38{display:inline-block;flex:none;background:url(../art/icons38.png) no-repeat;background-size:400% 400%;image-rendering:pixelated;vertical-align:middle;filter:drop-shadow(0 2px 0 #13171366)}
 body :is(main,dialog) :is(.frame,.panel,.plate),body dialog,body :is(.market,.mineLayout section,.records,.optionsBook>div,.questCard,.route,.profession,.dungeonCard,.gearColumns .inspect,.chart,.regionView,.fieldBook,.talentTree,.orderList,.localPage,.mapArt,.roster>div){border-radius:18px}
 body :is(.profession,.route,.roster>div,.dungeonCard,.mapArt,.market,.theatre){overflow:hidden}
 body :is(.scene,.classArt,.vista,.dungeonBanner,.cityArt,.illustration,.mineScene,.character>.between,.inspect>h2,.pages h2){border-radius:16px 16px 0 0}
 body :is(.counter,.compare,.itemHeader,.attributes,.metric,.special,.orderRow,.recordLine,.bookTabs,.talentNode,.questTrack,.localTalk,.roomStrip,.option,.tradeTools,.reportRow,.reportTop,.toolbar,.cap,.mineTitle,.sectionTitle,.repBar,.questCard,#toast,#paperDoll,#bonuses div){border-radius:12px}
 body :is(.gearPage,#settings,#journal)>.between:first-child{border-radius:16px}
 body :is(main,dialog) button:not(.tile,.plain,.link,.award,.mapPin,.chartKey),body header .square,body footer button{
- background:linear-gradient(#283a51,#24354a)!important;color:var(--snow)!important;border:1px solid #3b516c!important;
- border-radius:11px!important;box-shadow:inset 0 1px #ffffff08!important;text-shadow:0 1px 1px #02182580
+ background:linear-gradient(#343c35,#303731)!important;color:var(--snow)!important;border:1px solid #49534b!important;
+ border-radius:11px!important;box-shadow:inset 0 1px #ffffff08!important;text-shadow:0 1px 1px #151a1680
 }
 body :is(main,dialog) button:is(.primary,[data-trade],[aria-pressed=true],.selected,:where(#fightToggle)):not(.tile,.mapPin),body[data-battle-pane=hero] [data-pane=hero],body[data-battle-pane=foe] [data-pane=foe],body:not([data-battle-pane=foe],[data-battle-pane=hero]) [data-pane=log]{
- background:var(--polished)!important;border-color:#79ffdf!important;color:#05303b!important;box-shadow:inset 0 -2px #239e8e,0 2px 2px #03172690!important;text-shadow:none!important
+ background:var(--polished)!important;border-color:#79ffdf!important;color:#2b322c!important;box-shadow:inset 0 -2px #239e8e,0 2px 2px #14191590!important;text-shadow:none!important
 }
-body :is(main,dialog) button:is(.primary,[aria-pressed=true]):not(.tile,.mapPin) :is(small,b){color:#073a41!important}
+body :is(main,dialog) button:is(.primary,[aria-pressed=true]):not(.tile,.mapPin) :is(small,b){color:#343c35!important}
 body :is(main,dialog,footer) button:is(.stop,.danger,#fightToggle.stop){background:var(--danger-face)!important;border-color:#ffaba3!important;box-shadow:inset 0 -3px #be394d!important;color:#38101d!important;text-shadow:none}
 body button:disabled{filter:saturate(.55)}
-body :is(input:not([type=checkbox]),textarea,select){border-radius:10px;background:var(--deep);color:var(--snow);border-color:#3b516c}
+body :is(input:not([type=checkbox]),textarea,select){border-radius:10px;background:var(--deep);color:var(--snow);border-color:#49534b}
 body input[type=checkbox]{accent-color:#14bca2}
-body :is(.track,.repBar,.questTrack),body #skillHud .track{border:0;border-radius:20px;overflow:hidden;background:#041926;box-shadow:var(--well)}
+body :is(.track,.repBar,.questTrack),body #skillHud .track{border:0;border-radius:20px;overflow:hidden;background:#161b17;box-shadow:var(--well)}
 body .track i,body #hudFill,body #progress,body .mineInfo .track:not([role]) i,body .milestone .track:not([role]) i{background:linear-gradient(#6af7dc,#15c7b9);border-radius:inherit}
-body .skillHead :is(h1,#skill){padding:4px 12px;color:var(--ink);box-shadow:none;background:none;border:0;text-shadow:0 3px #00142340}
+body .skillHead :is(h1,#skill){padding:4px 12px;color:var(--ink);box-shadow:none;background:none;border:0;text-shadow:0 3px #12161240}
 body .skillHead h1:before,body .skillHead h1:after{display:none}
 body .skillHead:before,body .skillHead:after{height:2px;max-width:120px}
 body .skillHead:after{transform:rotate(180deg)}
-body :is(.switch,.forgeTabs,.categories,.folioTabs,.bookTabs,.placeTabs,.stalls,.battleTabs){gap:5px;padding:5px;background:#0c1422de;border-radius:14px}
+body :is(.switch,.forgeTabs,.categories,.folioTabs,.bookTabs,.placeTabs,.stalls,.battleTabs){gap:5px;padding:5px;background:#121612de;border-radius:14px}
 body :is(main,dialog) :is(.switch,.forgeTabs,.categories,.folioTabs,.bookTabs,.placeTabs,.stalls,.battleTabs) button:not([aria-pressed=true],.selected,.primary,[data-pane]){background:transparent!important;box-shadow:none!important;border-color:transparent!important;color:#bcd8e4!important}
-body main :is(.veins,.paths,.regions) button[aria-pressed=true]:not(.tile,.mapPin){background:#12515c!important;color:var(--foam)!important;box-shadow:inset 4px 0 #43e7c7!important}
+body main :is(.veins,.paths,.regions) button[aria-pressed=true]:not(.tile,.mapPin){background:#49534b!important;color:var(--foam)!important;box-shadow:inset 4px 0 #43e7c7!important}
 body main :is(.veins,.paths,.regions) button[aria-pressed=true]:not(.tile,.mapPin) :is(small,b){color:var(--snow)!important}
 body .mineLayout .veins{padding:5px 9px 10px;gap:7px}
 body #bagGrid{background:var(--deep);box-shadow:var(--well);border:0;border-radius:14px}
 body main .tile,body dialog .tile{border-radius:10px!important}
-body .gearPage .tile.blank,body #paperDoll .tile.tier0,body .wilds .battleGear .tile.tier0{background:#071d2de6;border-color:#305870;box-shadow:var(--well);filter:none}
+body .gearPage .tile.blank,body #paperDoll .tile.tier0,body .wilds .battleGear .tile.tier0{background:#1a1f1ae6;border-color:#505a51;box-shadow:var(--well);filter:none}
 body .market .marketList{gap:5px;padding:6px;background:var(--base)}
 body .market .marketRow{border-radius:12px}
 body .market .questCard{box-shadow:0 3px #0003}
-body dialog::backdrop{background:#021522ce}
-body #toast{background:#133d50;color:#fff4bb;border-color:#429a9e}
+body dialog::backdrop{background:#131713ce}
+body #toast{background:#373f38;color:#fff4bb;border-color:#429a9e}
 /* Persistent HUD */
 body header,body footer,body #rail,body #quick{color:var(--snow);--dim:#aeced9;--gold:var(--sun);--ink:var(--snow);--teal:var(--foam);--line:#ffffff20}
-body:not([data-theme=parchment]) :is(header,footer),body header,body footer,body:not([data-theme=parchment]) #rail,body #rail{background:#121928;border:0;box-shadow:0 0 0 1px #2a384e,0 4px 12px #01121e55}
+body:not([data-theme=parchment]) :is(header,footer),body header,body footer,body:not([data-theme=parchment]) #rail,body #rail{background:#161b17;border:0;box-shadow:0 0 0 1px #323a34,0 4px 12px #10141055}
 body header .brand{color:var(--snow);letter-spacing:3px;font-size:26px;-webkit-text-stroke:1px;gap:9px}
 body header .brand img{width:37px;height:37px}
 body #skillHud{border:0;background:none}
 body #skillHud .track{height:9px}
 body #hudSkill{color:var(--foam)}
-body #rank{background:conic-gradient(var(--foam) var(--arc),#275469 0);color:var(--sun);box-shadow:0 0 0 3px #061b2b}
-body #rank:before{background:#131d30}
+body #rank{background:conic-gradient(var(--foam) var(--arc),#4c564e 0);color:var(--sun);box-shadow:0 0 0 3px #181d19}
+body #rank:before{background:#1a1f1a}
 body #wallet{background:var(--deep);border:0;border-radius:24px;color:var(--sun);box-shadow:var(--well);font-weight:700}
 body header .tools,.shortcuts{align-items:center;gap:4px}
 .shortcuts{display:none}
 body header :is(.tools,.shortcuts) button{padding:3px 8px;min-width:60px;height:53px;display:flex;flex-direction:column;gap:1px;background:none;border:0;box-shadow:none;color:#c3dfeb;font-size:12px;border-radius:12px}
 body header [data-icon] .emblem38{width:26px!important;height:26px!important}
-body header :is(.tools,.shortcuts) button:hover,body[data-page=inventory] .shortcuts [data-page=inventory],body[data-page=equipment] .shortcuts [data-page=equipment]{background:#1b5166;color:var(--foam)}
+body header :is(.tools,.shortcuts) button:hover,body[data-page=inventory] .shortcuts [data-page=inventory],body[data-page=equipment] .shortcuts [data-page=equipment]{background:#49534b;color:var(--foam)}
 body header .square{padding:7px;width:39px;height:39px}
 body #nav button{color:#d8eaf1;border:1px solid transparent;letter-spacing:0;border-radius:11px;padding:5px 8px;gap:9px;min-height:39px;margin:2px 0}
-body #nav button:hover{background:#203046}
-body #nav button.active,body #quick button.active{background:linear-gradient(105deg,#1e4649,#193643);box-shadow:inset 3px 0 var(--foam);border-color:#29787b;color:var(--foam)}
+body #nav button:hover{background:#2b322c}
+body #nav button.active,body #quick button.active{background:linear-gradient(105deg,#3f4841,#313832);box-shadow:inset 3px 0 var(--foam);border-color:#29787b;color:var(--foam)}
 body #nav .navSkill i{height:3px;bottom:3px;left:45px;border-radius:3px;background:linear-gradient(90deg,var(--foam) var(--earned),#86cce329 var(--earned))}
 body #nav .training:after{left:2px}
 body #nav h3{margin:16px 9px 6px;font-size:11px;color:#84bdce;letter-spacing:1.55px}
 body #nav h3:before{display:none}
-body #nav #profile{padding:9px 7px;background:#1d2b40;border:1px solid #354660;box-shadow:var(--inlay);margin-bottom:9px}
-body .portraitMini{border-radius:13px;border:1px solid #3e7687;background-color:#081e2c}
+body #nav #profile{padding:9px 7px;background:#272d27;border:1px solid #3f4841;box-shadow:var(--inlay);margin-bottom:9px}
+body .portraitMini{border-radius:13px;border:1px solid #3e7687;background-color:#1b201b}
 body #nav button small{font-size:12px;color:#add2dd}
 body #nav .active small{color:#9dfde6}
-body footer .running{background:#0b1321!important;border:0!important;box-shadow:var(--well)!important;padding:4px 10px}
+body footer .running{background:#111511!important;border:0!important;box-shadow:var(--well)!important;padding:4px 10px}
 body footer #pause{padding:5px 9px}
 #quick,.battleTabs{display:none}
 @media(min-width:1250px){.shortcuts{display:flex}}
@@ -90,20 +90,20 @@ body footer #pause{padding:5px 9px}
 /* Battle theatre and tactical readouts */
 body .wilds{--pane:var(--panel-face)}
 body .wilds .plate:after,.wilds .nameplate:before,.wilds .nameplate:after{display:none}
-body .wilds .theatre{padding:0;background:#172334;border-radius:20px;--honey:var(--sun)}
-body .wilds .clearing:after{background:linear-gradient(#00182a66,transparent 37%,transparent 80%,#072436aa)}
-body .wilds .crest button{background:#071d2de8!important;border-color:#96ebf555!important;border-radius:22px!important}
-body .wilds .nameplate{background:#131e30ed;border:1px solid #6ab3bf88;box-shadow:0 4px #00172955;border-radius:0 0 19px 19px;color:var(--snow)}
+body .wilds .theatre{padding:0;background:#1f2520;border-radius:20px;--honey:var(--sun)}
+body .wilds .clearing:after{background:linear-gradient(#151a1666,transparent 37%,transparent 80%,#202621aa)}
+body .wilds .crest button{background:#1a1f1ae8!important;border-color:#96ebf555!important;border-radius:22px!important}
+body .wilds .nameplate{background:#1b201bed;border:1px solid #6ab3bf88;box-shadow:0 4px #14191555;border-radius:0 0 19px 19px;color:var(--snow)}
 body .nameplate small{color:var(--foam)}
 body .wilds .nameplate h1{color:#fff7d9;letter-spacing:0;font-size:clamp(20px,2vw,30px)}
-body .wilds .warband{background:linear-gradient(#22354b,#162436);border:0;box-shadow:inset 0 1px #ffffff20;padding-block:10px}
+body .wilds .warband{background:linear-gradient(#303731,#202621);border:0;box-shadow:inset 0 1px #ffffff20;padding-block:10px}
 body .wilds .vitals h2{color:#f1f5ff;letter-spacing:0}
-body .wilds .vitals .between>b,body .wilds #huntStatus{border-radius:20px;background:#061e30;padding:3px 9px;color:var(--sun);font-weight:bold;font-size:12px}
-body .wilds .hp .redBar{border:0;border-radius:16px;background:#0e1520}
+body .wilds .vitals .between>b,body .wilds #huntStatus{border-radius:20px;background:#1b201b;padding:3px 9px;color:var(--sun);font-weight:bold;font-size:12px}
+body .wilds .hp .redBar{border:0;border-radius:16px;background:#131713}
 body .wilds .hp .redBar i{background:linear-gradient(#ff9393,#ff596c 36%,#dc3c5a)}
 body .wilds .hp strong{color:white;text-shadow:0 1px 3px #370c22,0 1px #390c17}
 body .wilds .blueBar i{background:linear-gradient(#7eeeff,#32adef)}
-body .wilds .numbers{background:#071f30;box-shadow:var(--well);padding:5px;border-radius:13px}
+body .wilds .numbers{background:#1c211c;box-shadow:var(--well);padding:5px;border-radius:13px}
 body .wilds .numbers small{color:#b6d6e5;font-size:10px}
 body .wilds .numbers strong{color:var(--foam);font-size:21px}
 body .wilds .numbers #hitPlayer{color:#ff8790}
@@ -113,14 +113,14 @@ body .wilds .rule,body .wilds .logTitle h3{display:flex;align-items:center;gap:7
 body .wilds .rule:before{display:none}
 body .wilds .rule:after{background:var(--line)}
 body .wilds .details>.between,body .wilds .register :is(.killEstimate,.tally){padding:4px 8px;border-radius:7px}
-body .wilds .details>.between:nth-child(even),body .wilds .register .killEstimate{background:#00162938}
+body .wilds .details>.between:nth-child(even),body .wilds .register .killEstimate{background:#14181438}
 body .wilds .details>.between b,body .wilds .register .between>b{color:var(--gold)}
-body .wilds :is(#combatLog,.battleLoot){background:#031c2b66;border-radius:11px;padding-inline:8px;border:0}
+body .wilds :is(#combatLog,.battleLoot){background:#191e1a66;border-radius:11px;padding-inline:8px;border:0}
 body .wilds .logTitle{margin-bottom:4px}
 body .wilds .battleGear{gap:5px}
 body .wilds .special small{color:var(--sun)}
-body .mapPin span{background:#082738f2;border-radius:10px;border-color:#5599a5}
-body .mapPin[aria-pressed=true] span{background:#10565e;border-color:var(--foam)}
+body .mapPin span{background:#232924f2;border-radius:10px;border-color:#5599a5}
+body .mapPin[aria-pressed=true] span{background:#4e584f;border-color:var(--foam)}
 @media(max-width:1060px) and (min-width:901px){
  body header .tools button[data-command=guide]{display:none}
  body header .tools button{padding-inline:3px}
@@ -128,9 +128,9 @@ body .mapPin[aria-pressed=true] span{background:#10565e;border-color:var(--foam)
 }
 @media(max-width:900px){
  :root{--dock-size:calc(61px + env(safe-area-inset-bottom));--foot:calc(48px + var(--dock-size))}
- body #quick{position:fixed;inset:auto 0 0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);background:#111b2c;border-top:1px solid #315166;height:var(--dock-size);padding:3px 6px env(safe-area-inset-bottom);gap:3px}
+ body #quick{position:fixed;inset:auto 0 0;z-index:6;display:grid;grid-template-columns:repeat(5,1fr);background:#181d19;border-top:1px solid #49534b;height:var(--dock-size);padding:3px 6px env(safe-area-inset-bottom);gap:3px}
  body #quick button{margin:0;padding:2px;color:#c4dfec;border-radius:12px;background:none;border:none;box-shadow:none;font-size:11px;gap:1px}
- body #quick button.active,body #quick button:hover{background:#185064;color:var(--foam)}
+ body #quick button.active,body #quick button:hover{background:#48524a;color:var(--foam)}
  body #quick:has(#quickMap.active) button[data-page=hunts]{background:none;color:#c4dfec}
  body #quick :is(.emblem38,svg){width:29px!important;height:29px!important}
  body footer{bottom:var(--dock-size);height:48px}
@@ -162,10 +162,10 @@ body .mapPin[aria-pressed=true] span{background:#10565e;border-color:var(--foam)
  body header{gap:4px;padding-inline:5px}
 }
 body:not([data-theme=parchment]) .fight.wilds{--pane:var(--panel-face);--brass:var(--rim)}
-body .wilds .battleLoot,body .mineLayout .veins{scrollbar-color:#3d536e #101825}
+body .wilds .battleLoot,body .mineLayout .veins{scrollbar-color:#4b554d #151a16}
 body .wilds .register .plate{padding-block:10px}
 body main :is(.veins,.paths,.regions) button[aria-pressed=true]:not(.tile,.mapPin,.plain,.award) :is(small,b,span){color:var(--snow)!important}
-body main :is(.veins,.paths,.regions) button[aria-pressed=true]:not(.tile,.mapPin,.plain,.award){background:#12515c!important;color:var(--foam)!important;box-shadow:inset 4px 0 #43e7c7!important}
+body main :is(.veins,.paths,.regions) button[aria-pressed=true]:not(.tile,.mapPin,.plain,.award){background:#49534b!important;color:var(--foam)!important;box-shadow:inset 4px 0 #43e7c7!important}
 body main .battleTabs button[data-pane]{background:transparent!important;box-shadow:none!important;border-color:transparent!important}
 body[data-battle-pane=hero] main .battleTabs [data-pane=hero],body[data-battle-pane=foe] main .battleTabs [data-pane=foe],body:not([data-battle-pane=foe],[data-battle-pane=hero]) main .battleTabs [data-pane=log]{background:var(--polished)!important;color:var(--deep)!important;text-shadow:none}
 body #quick button{flex-direction:column;justify-content:center}
@@ -179,7 +179,7 @@ body[data-theme=parchment] :is(.mineTitle,.sectionTitle,.cap,.toolbar,.character
 body #dungeons .dungeonBanner{padding-block:clamp(23px,5vh,65px)}
 .dungeonBanner p{max-width:38ch;color:var(--snow);line-height:1.35;margin:5px 0 9px;text-shadow:0 1px 3px #000}
 body .roomStrip>div{background:var(--night);border:1px solid var(--rim);border-radius:11px;min-width:0}
-body .roomStrip .currentRoom{background:#154f56;border-color:var(--foam);box-shadow:inset 0 -2px var(--foam)}
+body .roomStrip .currentRoom{background:#475149;border-color:var(--foam);box-shadow:inset 0 -2px var(--foam)}
 body .roomStrip .currentRoom small{color:var(--foam)}
 @media(max-width:760px){
  body .roomStrip{display:grid;grid-template-columns:repeat(auto-fit,minmax(28%,1fr));gap:4px}
@@ -193,8 +193,8 @@ body .roomStrip .currentRoom small{color:var(--foam)}
 /* Nightfall • shared controls, profession headers and navigation */
 body header .brand{font-size:23px;letter-spacing:3px;-webkit-text-stroke:0}
 body header .brand img{width:34px;height:34px}
-body #nav #finder{background:#0b1220;border-color:var(--rim);color:#c6d5e7;font-size:14px}
-#finder kbd{font:13px monospace;border:1px solid #3c5167;border-radius:5px;margin-left:auto;padding:2px 6px}
+body #nav #finder{background:#101410;border-color:var(--rim);color:#c6d5e7;font-size:14px}
+#finder kbd{font:13px monospace;border:1px solid #49534b;border-radius:5px;margin-left:auto;padding:2px 6px}
 body #nav #profile{margin:0 0 6px;font-size:15px;box-shadow:none;padding-block:6px}
 body #nav #profile>span:nth-child(2){min-width:0;flex:1}
 body #nav #profile small{overflow:hidden;text-overflow:ellipsis}
@@ -208,13 +208,13 @@ body #nav .navSkill i{height:2px;bottom:2px}
 }
 body #nav .training:after{top:calc(50% - 3px);background:var(--foam)}
 body :is(main,dialog) button:not(:disabled,.tile,.mapPin):hover{filter:brightness(1.13)}
-body :is(main,dialog) button.primary:disabled:not(.tile,.plain,.mapPin){background:#263449!important;color:#aab8ca!important;box-shadow:none!important;border-color:#3a4960!important;opacity:1;filter:none}
-body:not([data-theme=parchment]) main .mineLayout section.frame{background:var(--panel-face);border:1px solid var(--rim);box-shadow:0 9px 24px #02061738}
+body :is(main,dialog) button.primary:disabled:not(.tile,.plain,.mapPin){background:#2f3630!important;color:#aab8ca!important;box-shadow:none!important;border-color:#424b43!important;opacity:1;filter:none}
+body:not([data-theme=parchment]) main .mineLayout section.frame{background:var(--panel-face);border:1px solid var(--rim);box-shadow:0 9px 24px #05080538}
 body:not([data-theme=parchment]) .mineLayout .mineTitle{background:none;box-shadow:none;border:0;padding:16px}
 body:not([data-theme=parchment]) .mineLayout .mineTitle h2{color:var(--ink)}
 body .mineLayout .mineTitle b{font-size:13px;color:var(--dim)}
-body main .mineLayout .veins button[aria-pressed]:not(.tile,.mapPin){background:#202f43!important;border-color:#33455c!important;box-shadow:none!important;text-shadow:none}
-body main .mineLayout .veins button[aria-pressed=true]:not(.tile,.mapPin){background:#183c42!important;border-color:#50cbb4!important;box-shadow:inset 3px 0 var(--foam)!important;color:var(--foam)!important}
+body main .mineLayout .veins button[aria-pressed]:not(.tile,.mapPin){background:#2a312b!important;border-color:#3e4740!important;box-shadow:none!important;text-shadow:none}
+body main .mineLayout .veins button[aria-pressed=true]:not(.tile,.mapPin){background:#363e37!important;border-color:#50cbb4!important;box-shadow:inset 3px 0 var(--foam)!important;color:var(--foam)!important}
 body main .mineLayout .veins button[aria-pressed] small{color:#b4c6da!important}
 body main .mineLayout .veins button[aria-pressed=true] :is(span,small){color:#e2fff7!important}
 body .mineLayout .veins button{gap:9px;min-width:0;line-height:1.28}
@@ -223,7 +223,7 @@ body .mineLayout .veins button :is(img,svg){flex:none}
 body .mineLayout .veins button small{font-size:12px;margin-top:3px}
 body .mineLayout .forgeTabs{margin:0 9px 7px}
 body .mineLayout .forgeTabs button{font-size:14px}
-body main .mineLayout .forgeTabs button[aria-pressed=true]:not(.tile,.mapPin){background:#284356!important;color:#93f5dc!important;box-shadow:none!important;border-color:#3f726f!important}
+body main .mineLayout .forgeTabs button[aria-pressed=true]:not(.tile,.mapPin){background:#3c453e!important;color:#93f5dc!important;box-shadow:none!important;border-color:#3f726f!important}
 body .mineLayout .mineInfo h2{font-size:17px}
 body .mineLayout .mineInfo .wide{min-height:42px}
 .workHeading{display:flex;align-items:center;justify-content:space-between;gap:14px;max-width:1180px;margin:auto}
@@ -231,7 +231,7 @@ body main .workHeading h1{display:flex;align-items:center;gap:12px;font-size:cla
 body main .workHeading button:not(.tile,.plain,.mapPin){display:grid;grid-template-columns:1fr auto;gap:1px 14px;padding:7px 12px;text-align:left;background:var(--box)!important;color:var(--ink)!important;border-color:var(--line)!important;font-size:14px;box-shadow:none!important}
 .workHeading button small{color:var(--dim);font-size:12px;font-weight:400}
 .workHeading button svg{grid-column:2;grid-row:1/3;color:var(--teal)}
-body:not([data-theme=parchment]) .school .mentor{color:var(--ink);background:#101a2b;border:1px solid #304156;box-shadow:none;border-radius:11px;padding:12px}
+body:not([data-theme=parchment]) .school .mentor{color:var(--ink);background:#171c18;border:1px solid #3b433c;box-shadow:none;border-radius:11px;padding:12px}
 body:not([data-theme=parchment]) .school .mentor b{color:var(--accent,var(--gold))}
 body:not([data-theme=parchment]) .school .mentor small{color:#c7d3e2;line-height:1.38}
 #classes .rosterTools:empty{display:none}
@@ -272,7 +272,7 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
 .toolGrid h2{font-size:19px}
 .toolGrid .between{gap:6px;font-size:14px}
 .toolGrid strong{white-space:nowrap}
-.toolHero{padding:18px 12px;border-radius:12px;background:radial-gradient(circle at 15%,#286064,#142236 72%);color:#eafffa}
+.toolHero{padding:18px 12px;border-radius:12px;background:radial-gradient(circle at 15%,#576259,#1e241f 72%);color:#eafffa}
 .toolHero small{color:#86ecd2}
 .toolHero h2{margin:4px 0;color:#ffdb91}
 .toolPath [aria-current],.toolBench p{color:var(--teal)}
@@ -315,13 +315,17 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
 }
 
 /* Profession mastery */
-#guild{max-width:1180px;margin:auto}
+/* Center in the playable area, excluding the fixed navigation rail. */
+#hall,#guild,#workshop{
+  margin-inline-start:max(var(--rail),calc((100% + var(--rail) - 1220px)/2));
+  max-width:1220px;padding:14px clamp(10px,1.6vw,20px) 28px;
+}
 .guildTabs,.guildHero,.guildTabs button{display:flex;align-items:center;gap:8px}
 .guildTabs{flex-wrap:wrap;margin:10px 0 14px}
 .guildTabs button{flex:auto;justify-content:center;padding:9px;font-size:14px}
 .guildLayout{display:grid;grid-template-columns:minmax(265px, .75fr) minmax(0,1.45fr);gap:14px;align-items:start}
 .guildRanks,.guildBook{padding:16px}
-.guildHero{background:linear-gradient(125deg,#26485b,#142234);border-radius:11px;color:#effbf9;padding:16px 10px}
+.guildHero{background:linear-gradient(125deg,#414a42,#1e241f);border-radius:11px;color:#effbf9;padding:16px 10px}
 .guildHero h2,.guildBook h2{margin:3px 0;font-size:20px}
 .guildHero h2,.guildRow strong{color:var(--sun)}
 .guildLayout p,.guildLayout small{font-size:13px;font-weight:400;line-height:1.45;color:var(--dim);display:block}
@@ -335,7 +339,7 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
 .starStrip{text-align:right;color:var(--dim);white-space:nowrap;letter-spacing:1px}
 .starStrip small{letter-spacing:normal}
 .guildBar,.guildBonus{grid-column:2/-1}
-.guildBar{height:5px;border-radius:5px;background:#0a1326;overflow:hidden}
+.guildBar{height:5px;border-radius:5px;background:#111511;overflow:hidden}
 .guildBar i{display:block;height:100%;background:var(--teal)}
 @media(max-width:850px){
  .guildLayout{grid-template-columns:minmax(0,1fr)}
@@ -345,3 +349,139 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
  #guild .guildRow{gap:5px;font-size:14px;padding:8px}
  .starStrip{letter-spacing:0;font-size:13px}
 }
+
+
+#hall .guildTabs [aria-pressed=true]{color:var(--teal);border-color:var(--teal)!important;box-shadow:inset 0 -3px var(--teal)!important}
+.hallRow{border-top:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 0}
+.hallItem,.hallOps{display:flex;align-items:center;gap:8px}
+.hallRow>.hallItem{flex:1 1 215px}
+.hallOps{flex-wrap:wrap;gap:6px}
+.hallOps button{padding:9px;font-size:14px}
+.hallRow strong{color:var(--teal)}
+#hall .guildBook,#hall .guildRanks{min-width:0}
+@media(max-width:680px){
+ #hall .guildTabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ #hall .guildTabs button{flex-direction:column;font-size:12px;padding:7px 1px}
+ #hall .guildLayout{grid-template-columns:minmax(0,1fr)}
+ #hall .guildLayout>.guildBook{grid-row:1}
+ #hall .hallOps{width:100%}
+ #hall .hallOps button{flex:auto}
+}
+.homePlans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:12px}
+.homePlans .guildBook{display:flex;flex-direction:column;gap:12px}
+.homePlans .between{margin-top:auto;flex-wrap:wrap;gap:6px}
+.homePlans strong{color:var(--teal)}
+.buildCosts{display:grid;gap:6px}
+.buildCosts>*{display:flex;align-items:center;justify-content:flex-start;text-align:left;gap:8px;padding:7px;font-size:14px}
+.buildCosts span{flex:1;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.buildCosts small{white-space:nowrap}
+#hall .buildCosts button small{color:var(--teal);font-weight:700}
+#hall .homePlans .hallItem{min-height:60px}
+#hall .guildBook small,#hall>p,#hall .guildBook p{display:block;color:var(--dim);font-size:14px;line-height:1.45}
+#hall p{margin:12px 0}
+#hall .guildHero small{color:#abe5da}
+#hall .guildHero .coins,#hall .hallRow .coins{display:inline-flex;flex-wrap:wrap;align-items:center}
+#hall .guildHero{gap:16px;padding:14px 18px}
+#hall .guildHero h2{margin:2px 0 4px;color:var(--sun)}
+#hall .guildHero>div{min-width:0}
+#hall .guildHero .coins{vertical-align:middle}
+#hall .hallItem>span,#hall .hallItem>img{flex-shrink:0}
+#hall .hallRow .hallPayout{display:grid;gap:4px;justify-items:end}
+#hall .hallRow .hallPayout strong{font-size:14px}
+#hall .guildTabs:not(.hallWings){display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+#hall .guildTabs:not(.hallWings) button{flex-direction:column;gap:4px;font-size:13px}
+#hall .hallWings{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
+#hall .hallWings button{min-width:0}
+#hall .charterPrice{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap}
+#hall .charterPrice button{min-width:150px}
+@media(max-width:1220px){
+ #hall .guildTabs:not(.hallWings){grid-template-columns:repeat(3,minmax(0,1fr))}
+ #hall .guildTabs:not(.hallWings) button{flex-direction:row;gap:8px}
+}
+@media(max-width:680px){
+ #hall .charterPrice{width:100%}
+ #hall .guildTabs:not(.hallWings) button{flex-direction:column;gap:4px;font-size:12px}
+}
+#hall .guildTabs:not(.hallWings) button{padding:8px 2px;min-width:0}
+@media(min-width:901px) and (max-width:1210px){
+ #hall .guildLayout{grid-template-columns:245px minmax(0,1fr)}
+ #hall .guildRanks{padding:10px}
+ #hall .guildHero{padding:10px;gap:8px}
+}
+@media(max-width:680px){
+ #hall .guildTabs:not(.hallWings) button{padding:6px 1px;overflow-wrap:anywhere}
+ #hall .hallRow>.hallItem{flex-basis:160px}
+ #hall .guildHero{padding:12px;gap:10px}
+ #hall .guildHero>div{flex:1 1 155px}
+}
+.buildCosts small{display:block;color:var(--dim)}
+#hall .hallItem>svg,#hall .guildHero>svg{flex-shrink:0}
+#hall .hallItem>div{min-width:0;overflow-wrap:anywhere}
+#hall .hallRow .coins{white-space:nowrap}
+#hall .hallOps [aria-pressed=true]{color:var(--teal)}
+@media(max-width:680px){
+ #hall .hallWings{grid-template-columns:repeat(2,minmax(0,1fr))}
+ #hall .guildTabs button,#hall .hallOps button{min-height:42px}
+ #hall .guildHero>svg{max-width:64px}
+ #hall .guildHero{flex-wrap:wrap}
+}
+
+#enchanting{margin-left:var(--rail);padding:16px 2vw}
+.runeStores,.runeGrid{max-width:1080px;margin:12px auto;display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.runeGrid{grid-template-columns:1fr 1.1fr;align-items:start}
+.runeBench{display:grid;gap:12px;min-width:0}
+.runeGrid section{overflow:hidden;min-width:0}
+.runeGrid .mineTitle{padding:10px 14px}
+.runeHero,.runeStores button,#runeList button,#runeExtras button,.runeBound{display:flex;align-items:center;text-align:left;gap:10px}
+.runeHero{padding:20px;gap:18px;background:radial-gradient(ellipse at 18% 55%,#6f4a9877,transparent 65%),linear-gradient(130deg,#282746,#1b201b)}
+.runeHero h2{color:var(--sun);margin:3px 0}
+.runeGrid svg,.runeStores svg{flex:none}
+.runeGrid small,.runeStores small{display:block;font-size:13px}
+#runeList,#runeExtras{display:grid;gap:5px;max-height:62vh;padding:9px;overflow:auto;scrollbar-color:var(--rim) transparent}
+#runeExtras{max-height:200px;padding:0}
+#runeList button,#runeExtras button{padding:9px;width:100%;font-size:14px}
+#runeList button>small,#runeExtras button>small{margin-left:auto;white-space:nowrap}
+#runeExtras b{color:var(--tier)}
+#enchanting [aria-pressed=true]{border-color:#be9cf9;box-shadow:inset 3px 0 #c39bff;background:#413560}
+.runeBound{margin:8px 0;color:var(--foam)}
+#enchantingFill{width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(#e4caff,#9568e3)}
+@media(max-width:800px){
+ .runeGrid{grid-template-columns:minmax(0,1fr)}
+ #runeList{max-height:205px}
+ .runeStores{gap:5px}
+ .runeStores button{flex-direction:column;text-align:center;padding:6px 2px;font-size:13px;gap:4px}
+}
+
+.honourBanner,.honourRow{display:grid;align-items:center;gap:12px;grid-template-columns:auto minmax(0,1fr) auto}
+.honourBanner{padding:14px;background:linear-gradient(115deg,#403456,#2f3630);border:1px solid #665984;border-radius:12px}
+.honourBanner b,.honourBanner strong,.titleInk,body #nav #profile .titleInk{color:var(--sun)}
+.honourBanner strong{text-align:right;font-size:18px}
+.honourBanner small,.honourRow small{display:block;color:#b8c5dc;font-size:13px;line-height:1.35}
+.honourList{display:grid;gap:7px;margin-top:12px}
+.honourRow{border:1px solid var(--rim);border-radius:11px;background:var(--bay);padding:11px;font-size:15px;color:var(--snow)}
+.honourIcon{display:grid;place-items:center;background:var(--night);border-radius:10px;width:44px;height:44px}
+.honourRow:not(.won) .honourIcon{filter:saturate(.6)}
+.honourRow strong,.honourRow button,.titleInk{font-size:13px}
+.honourRow strong{color:var(--foam);font-variant-numeric:tabular-nums}
+.honourRow.wearing{border-color:var(--sun)}
+.honourTrack{border-radius:6px;background:#141814;height:5px;margin:7px 0 3px;overflow:hidden}
+.honourTrack i{display:block;height:100%;background:var(--foam)}
+.won .honourTrack i{background:var(--sun)}
+@media(max-width:480px){
+ .honourRow,.honourBanner{gap:7px;padding:8px}
+ .honourRow strong{max-width:68px;text-align:right}
+ .honourIcon{width:34px;height:38px}
+ .honourRow button{padding:6px}
+ .honourTabs button{font-size:12px;padding:4px}
+}
+
+.runModes,.runCheck{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:12px 14px}
+.runModes .bookTabs{margin:0;display:flex;gap:5px}
+.runModes button[aria-pressed=true]{background:#51ddc2;color:#202621}
+.runModes [data-difficulty=heroic][aria-pressed=true]{background:#ffd38b}
+.runCheck{margin:8px;border:1px solid #e8bb6745;border-radius:12px;background:#120f2426;font-size:13px}
+.runCheck b{color:#ffda99}
+.runCheck small{width:100%;line-height:1.45}
+.tile .temperRank{position:absolute;top:2px;right:2px;pointer-events:none;color:#ffc96f;background:#181d19f2;border-radius:4px;padding:1px 3px;font-size:12px;font-weight:800}
+button[data-temper],button[data-break-gear]{margin:4px 0}
+button[data-temper][aria-pressed=true]{border-color:#6ce4d1;color:#6ce4d1;background:#163736}

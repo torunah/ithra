@@ -8,7 +8,7 @@ function pageTitle(name){
 export function journal(s,data) {
   const n=v=>fmt(v,s.options.compact)
   function milestones(id,skill){
-    const targets=skill.cap?[5,10,20,30,40,50,skill.cap]:[2,5,10,25,50,75,balance.maxLevel,...(s.options.virtual?[balance.virtualMax]:[])]
+    const targets=skill.cap?[2,5,10,20,30,40,50,skill.cap]:[2,5,10,25,50,75,balance.maxLevel,...(s.options.virtual?[balance.virtualMax]:[])]
     return `<div><h2>${icon(skill.icon,24)}${skill.name}</h2><div class="panel records">${targets.map(rank=>{
       const goal=skillCurve(id)[rank],done=s.xp[id]>=goal
       return `<div class="milestone" title="${fmt(goal,false)} XP"><div class="between">Level ${rank}
@@ -35,7 +35,7 @@ export function settings(s) {
    ${select('theme','Theme',[['midnight','Midnight'],['parchment','Parchment']])}
    ${toggle('compact','Compact numbers')}
    ${toggle('confirmSell','Confirm sales in the city')}
-   ${toggle('virtual','Show virtual levels through '+balance.virtualMax)}
+
    ${select('autosave','Autosave interval',balance.saveChoices.map(n=>[n,n+' seconds']))}
    ${select('cap','Offline cap',Array.from({length:balance.capLimit+1},(_,n)=>[n,n?n+(n===1?' hour':' hours'):'Off']))}
    </div>

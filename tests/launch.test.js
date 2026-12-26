@@ -3,6 +3,7 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import vm from 'node:vm'
+import { earnTitles } from '../dist/js/systems/achievements.js'
 import '../dist/data/skills.js'
 import '../dist/data/classes.js'
 import '../dist/data/items.js'
@@ -19,7 +20,17 @@ import '../dist/data/world.js'
 import '../dist/data/alchemy.js'
 import '../dist/data/jewels.js'
 import '../dist/data/timber.js'
+import '../dist/data/frontier.js'
+import '../dist/data/marches.js'
+import '../dist/data/bellvault.js'
+import '../dist/data/tactics.js'
 import '../dist/data/equipment.js'
+import '../dist/data/enchanting.js'
+import '../dist/data/heroic.js'
+import '../dist/data/achievements.js'
+import '../dist/data/warfare.js'
+import '../dist/data/raids.js'
+import '../dist/data/legacy.js'
 import '../dist/data/patches.js'
 import { fresh,SAVE_KEY, decodeSave, encodeSave } from '../dist/js/core/save.js'
 
@@ -53,7 +64,7 @@ for(const mode of ['file','modules']){
     const {mock,element,click,run,handlers,read}=page()
     if(mode==='file'){
       const context=vm.createContext(mock)
-      for(const src of ['data/skills.js','data/classes.js','data/items.js','data/monsters.js','data/zones.js','data/actions.js','data/mining.js','data/recipes.js','data/dungeons.js','data/fishing.js','data/quests.js','data/cooking.js','data/world.js','data/alchemy.js','data/jewels.js','data/timber.js','data/equipment.js','data/patches.js','js/local.js']){
+      for(const src of ['data/skills.js','data/classes.js','data/items.js','data/monsters.js','data/zones.js','data/actions.js','data/mining.js','data/recipes.js','data/dungeons.js','data/fishing.js','data/quests.js','data/cooking.js','data/world.js','data/alchemy.js','data/jewels.js','data/timber.js','data/frontier.js','data/marches.js','data/bellvault.js','data/tactics.js','data/equipment.js','data/enchanting.js','data/heroic.js','data/achievements.js','data/warfare.js','data/raids.js','data/legacy.js','data/patches.js','js/local.js']){
         vm.runInContext(fs.readFileSync('dist/'+src,'utf8'),context)
       }
     }else{
@@ -64,7 +75,7 @@ for(const mode of ['file','modules']){
     click({route:'scout'})
     run(45000);click({},'pause')
     assert.equal(read().xp.wayfinding,180)
-    assert.equal(element('level').innerHTML,'2 <em>/ 99</em>')
+    assert.equal(element('level').innerHTML,'2 <em>/ 60</em>')
     click({page:'settings'})
     handlers.change({target:{dataset:{option:'cap'},value:'1'}})
     assert.equal(read().options.cap,1)
@@ -267,6 +278,7 @@ test('boss row, level gate, drop preview, active arena and return to pack',()=>{
 test('city purchase and confirmed sale persist during a hunt',()=>{
   const {mock,element,click,run,read}=page('arcanist','storm')
   vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({size:'1'})
   click({hunt:'vale'})
   run(120000)
   click({page:'city'})
@@ -417,6 +429,8 @@ test('debug edits reject invalid quantities and safely lower a skill during a lo
 
 test('Adventuring dungeon opens from routes and cycles through the combat screen',()=>{
   const {mock,element,click,run,read}=page('arcanist','storm',true)
+  const supplies=read();supplies.items.meal_carpRoll=1000;supplies.food='meal_carpRoll'
+  mock.localStorage.setItem(SAVE_KEY,JSON.stringify(supplies))
   vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
   click({page:'home'})
   assert.match(element('dungeonList').innerHTML,/Requires Adventuring 10/)
@@ -701,6 +715,7 @@ for(const first of ['vale','reach'])test('Bell Road starts at '+first+' and pres
     assert.ok(claimRegion(s,d,key))
     assert.equal(claimRegion(s,d,key),false)
     assert.equal(s.copper,before+c.purse)
+    earnTitles(s,d) // Mirror the UI save hook after a direct region claim.
     assert.deepEqual(decodeSave(encodeSave(s),d),s)
   }
   assert.equal(s.seals.length,7)
@@ -776,9 +791,9 @@ import { createBus as fieldBus } from '../dist/js/core/events.js'
 import { combatCurve,curve as thresholds } from '../dist/js/core/formulas.js'
 import { standing,investigate } from '../dist/js/systems/world.js'
 
-test('all seven local chains, clues, material gates and forge outputs',()=>{
+test('all fourteen local chains, clues, material gates and forge outputs',()=>{
   const d=globalThis.IthraData
-  assert.equal(Object.keys(d.provinces).length,7)
+  assert.equal(Object.keys(d.provinces).length,14)
   for(const [key,p] of Object.entries(d.provinces)){
     const s=fresh(d,0),game=fieldGame(s,d,fieldBus())
     s.xp.smithing=thresholds[60]
@@ -1226,4 +1241,329 @@ for(const width of [375,1440])test('timber previews and queued Ash Longbow at '+
   handlers.pagehide()
   assert.equal(read().items.bow_ash,1)
   assert.equal(read().queue.length,0)
+})
+
+for(const width of [375,1440])test('Guild Hall plans and delivers at '+width,()=>{
+  const {mock,element,click,run,read}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'mining'})
+  click({route:'copperOre'})
+  for(const [tradeskill,[name]] of Object.entries(mock.IthraData.hall.guilds)){
+    click({page:'hall',tradeskill})
+    assert.ok(element('hall').innerHTML.includes(name))
+  }
+  run(32000)
+  click({page:'hall',tradeskill:'mining'})
+  click({deliver:'copperOre',serial:'0'})
+  assert.equal(read().town.rep.mining,10)
+  assert.equal(read().running,true)
+})
+
+for(const width of [375,1440])test('view charters and cottage plans at '+width,()=>{
+  const {mock,element,click}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'hall',wing:'charters'})
+  assert.match(element('hall').innerHTML,/Export licence/)
+  click({page:'hall',wing:'house'})
+  assert.match(element('hall').innerHTML,/Lantern Cottage/)
+  assert.match(element('hall').innerHTML,/data-plan-batch="board_ash"/)
+  click({page:'city',stall:'goods'})
+  assert.match(element('city').innerHTML,/Market charters/)
+})
+
+for(const width of [375,1440])test('companions, building confirmation and report at '+width,()=>{
+  const {mock,element,click,run,read,handlers}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  const seed=fresh(mock.IthraData,mock.Date.now())
+  seed.town.wildSeed=7132
+  seed.copper=10000
+  seed.items.board_ash=20
+  seed.items.copperBar=12
+  mock.localStorage.setItem(SAVE_KEY,JSON.stringify(seed))
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'hall',wing:'house'})
+  click({review:'house'})
+  assert.match(element('dialog').innerHTML,/Confirm purchase/)
+  click({purchaseProject:'house'})
+  assert.deepEqual(read().town.built,['house'])
+  click({page:'mining'})
+  click({route:'copperOre'})
+  handlers.pagehide();run(6000);handlers.pageshow()
+  assert.match(element('dialog').innerHTML,/Chime joined you/)
+  click({page:'hall',wing:'pets'})
+  assert.match(element('hall').innerHTML,/1 in 512/)
+  click({followPet:'mining'})
+  assert.equal(read().town.follower,'mining')
+  click({folio:'pets'})
+  assert.match(element('dialog').innerHTML,/Amber bat/)
+  click({page:'mining'})
+  assert.match(element('mining').innerHTML,/Chime/)
+  assert.equal(read().running,true)
+})
+
+for(const width of [375,1440])test('ferry, map boundaries and local trading at '+width,()=>{
+  const {mock,element,click,run,read}=page('arcanist','storm')
+  mock.window.innerWidth=width
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({hunt:'vale'})
+  run(120000)
+  click({},'map')
+  const view=()=>element('hunts').innerHTML
+  assert.match(view(),/mapPin capital/)
+  assert.match(view(),/Ferry to Keelwick/)
+  for(const area of ['shoal','crag','nave']){
+    click({preview:area})
+    assert.doesNotMatch(view().split('</section>')[0],/mapPin capital|Briarwood Vale|data-page="city"/)
+    assert.match(view(),/Ferry to Rushlight/)
+    click({regionTab:'buy',area})
+    assert.match(view(),new RegExp(mock.IthraData.provinces[area].market.shop))
+    assert.doesNotMatch(view(),/undefined/)
+    const before=read()
+    click({trade:'ration',counter:area,side:'buy',count:'1'})
+    assert.equal(read().items.ration,before.items.ration+1)
+    assert.equal(read().copper,before.copper-6)
+    click({regionTab:'sell',area})
+    click({trade:'ration',counter:area,side:'sell',count:'1'})
+    assert.match(element('dialog').innerHTML,/Confirm sale/)
+    click({acceptTrade:'ration',counter:area,side:'sell',count:'1'})
+    assert.equal(read().items.ration,before.items.ration)
+    assert.equal(read().active,'vale')
+  }
+  click({preview:'fen'})
+  assert.match(view(),/Rushlight/)
+  assert.match(view(),/mapPin capital/)
+})
+
+for(const width of [375,1440])test('Bellvault guide, rewards and companion at '+width,()=>{
+  const {mock,element,click}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'dungeons'})
+  const view=element('dungeons').innerHTML
+  assert.match(view,/Finish Let It Rest/)
+  assert.match(view,/Thirteenth Toll/)
+  assert.match(view,/Vault records/)
+  assert.doesNotMatch(view,/undefined|NaN/)
+  click({loot:'bellvault'})
+  assert.match(element('dialog').innerHTML,/Whisperstring/)
+  click({quarter:'ranger'})
+  assert.match(element('dialog').innerHTML,/Reedstalker/)
+  click({page:'hall',wing:'pets'})
+  assert.match(element('hall').innerHTML,/Pell/)
+})
+
+for(const width of [375,1440])test('perfect gear, comparison and duplicate sale at '+width,()=>{
+  const {mock,element,click,read}=page()
+  mock.window.innerWidth=width
+  const s=fresh(globalThis.IthraData,1000000)
+  const id='vault_ranger_head'
+  s.items[id]=3
+  s.quality.bag[id]={25:1,80:1,100:1}
+  s.locked.push(id)
+  mock.localStorage.setItem(SAVE_KEY,JSON.stringify(s))
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'inventory'})
+  click({item:id})
+  assert.match(element('details').innerHTML,/Perfect 100%/)
+  assert.match(element('details').innerHTML,/Item level 42/)
+  assert.match(element('details').innerHTML,/Compare copies/)
+  assert.doesNotMatch(element('details').innerHTML,/data-spares/)
+  click({lock:id})
+  click({spares:id})
+  assert.match(element('dialog').innerHTML,/Sell 2/)
+  click({sellSpares:id,count:'2'})
+  assert.equal(read().items[id],1)
+  assert.deepEqual(read().quality.bag[id],{100:1})
+})
+
+for(const width of [375,1066])test('Ironjaw inspection separates active and inactive bonuses at '+width,()=>{
+  const {mock,element,click}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  const s=JSON.parse(mock.localStorage.getItem(SAVE_KEY))
+  s.xp.adventuring=5000000
+  s.equipped.shoulders='warpauldrons'
+  mock.localStorage.setItem(SAVE_KEY,JSON.stringify(s))
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'equipment'})
+  click({slot:'shoulders'})
+  const pane=element('slotDetails').innerHTML
+  assert.match(pane,/Ironjaw Pauldrons.*Item level 21.*Plate.*Combat 19/s)
+  assert.match(pane,/<dt>Armour<\/dt><dd>\+60<\/dd>/)
+  assert.match(pane,/Vanguard bonus.*Strength \(inactive\)/s)
+  assert.match(pane,/Ironwall<\/dt><dd>\+4% damage reduction/)
+  assert.match(pane,/Set<\/dt><dd>Ironjaw Legion/)
+  assert.match(pane,/<details><summary>Possible rolls/)
+  assert.match(element('paperDoll').innerHTML,/Agility   \+5&#10;Armour   \+60/)
+})
+
+for(const width of [375,1440])test('Enchanting from Veil Dust to a bound weapon at '+width,()=>{
+  const {mock,element,click,run,read}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'inventory'})
+  click({wear:'bow',where:'ranged'})
+  click({page:'enchanting'})
+  assert.match(element('enchanting').innerHTML,/Gather Veil Dust/)
+  click({route:'veilDust'})
+  run(15000)
+  click({resource:'sigil_edge1'})
+  click({route:'sigil_edge1'})
+  run(4000)
+  click({bindRune:'sigil_edge1'})
+  assert.match(element('dialog').innerHTML,/Bind permanently/)
+  click({runeConfirm:'yes'})
+  assert.equal(read().bindings.ranger.ranged,'sigil_edge1')
+  click({page:'equipment'})
+  click({slot:'ranged'})
+  assert.match(element('slotDetails').innerHTML,/Dawnstrike I/)
+})
+
+test('enchanting bench confirms the weakest copy and opens tools and guild orders',()=>{
+  const {mock,element,click,read}=page()
+  const s=fresh(globalThis.IthraData,1000000)
+  s.items.warpauldrons=2
+  s.quality.bag.warpauldrons={11:1,90:1}
+  mock.localStorage.setItem(SAVE_KEY,JSON.stringify(s))
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'enchanting'})
+  click({salvage:'warpauldrons'})
+  assert.match(element('dialog').innerHTML,/11% quality/)
+  assert.equal(read().items.warpauldrons,2)
+  click({runeConfirm:'yes'})
+  assert.equal(read().items.veilDust,35)
+  click({page:'workshop',prof:'enchanting'})
+  assert.match(element('workshop').innerHTML,/Stylus/)
+  click({page:'hall',tradeskill:'enchanting'})
+  assert.match(element('hall').innerHTML,/Veilbinders/)
+  click({page:'guild',discipline:'enchanting'})
+  assert.match(element('guild').innerHTML,/Dawnstrike/)
+})
+
+for(const width of [375,1440])test('Achievements, retroactive titles and records at '+width,()=>{
+  const {mock,element,click,read}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  const s=read()
+  s.counts.bellvault=50
+  s.counts.vale=1
+  delete s.honours
+  delete s.titles
+  mock.localStorage.setItem(SAVE_KEY,JSON.stringify(s))
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  const view=()=>element('dialog').innerHTML
+  click({folio:'awards'})
+  assert.match(view(),/Achievements &amp; Titles/)
+  assert.doesNotMatch(view(),/undefined|NaN/)
+  assert.ok(read().honours.silence)
+  click({folio:'awards',group:'Dungeons',missing:'1'})
+  assert.doesNotMatch(view(),/Voice Below/)
+  click({folio:'titles'})
+  assert.match(view(),/Keeper of the Keys/)
+  click({wearTitle:'silence',view:'titles'})
+  assert.equal(read().titles.ranger,'silence')
+  assert.match(element('profile').innerHTML,/Voice Below/)
+  click({wearTitle:'crowns'})
+  assert.equal(read().titles.ranger,'silence')
+  click({wearTitle:'',view:'titles'})
+  assert.doesNotMatch(element('profile').innerHTML,/Voice Below/)
+  click({folio:'log'})
+  assert.match(view(),/Bestiary/)
+})
+
+test('offline unlocks appear in the report only once',()=>{
+  const {mock,click,element,handlers,run,read}=page('ranger','marksman')
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({route:'veilDust'})
+  handlers.pagehide();run(120000);handlers.pageshow()
+  assert.match(element('dialog').innerHTML,/Titles unlocked · Apprentice/)
+  assert.ok(read().honours.craft)
+  handlers.pagehide();run(120000);handlers.pageshow()
+  assert.doesNotMatch(element('dialog').innerHTML,/Titles unlocked · Apprentice/)
+})
+for(const width of [375,1440])test('Heroic difficulty preview and chest at '+width,()=>{
+  const {mock,element,click,read}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'dungeons'})
+  const before=read().active
+  click({difficulty:'heroic'})
+  const view=()=>element('dungeons').innerHTML
+  assert.match(view(),/Clear Hollowdeep Mine on Normal/)
+  assert.match(view(),/Last Judgment/)
+  assert.doesNotMatch(view(),/undefined|NaN/)
+  click({loot:'heroic_bellvault'})
+  assert.match(element('dialog').innerHTML,/Thirteenth Bell/)
+  click({difficulty:'normal'})
+  assert.doesNotMatch(view(),/Last Judgment/)
+  assert.equal(read().active,before)
+})
+for(const width of [375,1440])test('combat forecast is read-only at '+width,()=>{
+  const {mock,element,click,read}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({hunt:'vale'})
+  const before=read()
+  click({forecast:'vale'})
+  assert.match(element('dialog').innerHTML,/Average kills/)
+  assert.deepEqual(read(),before)
+})
+for(const width of [375,1440])test('salvage, upgrade and reforge from Inventory at '+width,()=>{
+  const {mock,element,click,read}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  const s=read()
+  s.copper=20000
+  Object.assign(s.items,{vesperRing:2,copperBar:1,veilDust:2,lumenShard:1,cut_copper:1})
+  mock.localStorage.setItem(SAVE_KEY,JSON.stringify(s))
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'inventory'})
+  click({item:'vesperRing'})
+  assert.match(element('details').innerHTML,/Upgrade &amp; reforge/)
+  click({breakGear:'vesperRing'})
+  click({commitForge:'yes'})
+  assert.equal(read().items.forgeScale,5)
+  click({temper:'vesperRing'})
+  assert.match(element('dialog').innerHTML,/Confirm upgrade/)
+  click({commitForge:'yes'})
+  click({temper:'vesperRing',finish:'keen'})
+  click({commitForge:'yes'})
+  assert.equal(read().tempering.vesperRing.finish,'keen')
+  assert.doesNotMatch(element('dialog').innerHTML,/undefined|NaN/)
+})
+for(const width of [375,1440])test('Northroad map, encounters and Court guide at '+width,()=>{
+  const {mock,element,click}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  for(const p of mock.IthraData.frontier){
+    click({preview:p.key})
+    const view=()=>element('hunts').innerHTML
+    assert.match(view(),/northAtlas.png/)
+    assert.doesNotMatch(view(),/mapPin capital|undefined|NaN/)
+    assert.ok(view().includes(p.town))
+    for(const tab of ['work','explore','buy','rep','hunts']){
+      click({regionTab:tab,area:p.key})
+      assert.doesNotMatch(view(),/undefined|NaN/)
+    }
+    assert.ok(view().includes(p.hunts[5][1]))
+  }
+  click({page:'dungeons'})
+  assert.match(element('dungeons').innerHTML,/The Sunless Court/)
+  assert.match(element('dungeons').innerHTML,/A Sun Below/)
+  click({loot:'court'})
+  assert.match(element('dialog').innerHTML,/Heart of Totality/)
+})
+
+for(const width of [390,1440])test('portable endgame navigation at '+width,()=>{
+  const {mock,element,click,read}=page('ranger','marksman')
+  mock.window.innerWidth=width
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'journey'})
+  assert.match(element('journey').innerHTML,/Next objectives/)
+  click({page:'legacy'})
+  click({legacy:'tab',lgKey:'stable'})
+  assert.match(element('legacy').innerHTML,/Lantern pony/)
+  click({page:'raids'})
+  click({raid:'select',value:'flood'})
+  assert.match(element('raids').innerHTML,/The Mirefather/)
+  assert.equal(read().raids.focus,'flood')
 })

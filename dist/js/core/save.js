@@ -1,3 +1,8 @@
+import { freshLegacy,readLegacy } from '../systems/legacy.js'
+import { freshRaids,readRaids } from '../systems/raids.js'
+import { earnedMarks } from './formulas.js'
+import { earnTitles } from '../systems/achievements.js'
+import { newQuality,readQuality,returnGrade } from '../systems/quality.js'
 import { storeItem } from '../systems/bags.js'
 import { newOrganizer,readOrganizer } from '../systems/organizer.js'
 import { recoverLedger } from '../systems/collections.js'
@@ -7,7 +12,9 @@ import { newHunt,encounterSize } from '../systems/combat.js'
 import { workPeriod,missingClear,gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
 
 export const SAVE_KEY='ithra.wayfinding'
-export const VERSION=30
+export const VERSION=41
+const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
+const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
   return Object.fromEntries(Object.keys(source).map(k=>[k,0]))
 }
@@ -23,7 +30,7 @@ function startingItems(data){
   return items
 }
 export function fresh(data,now=Date.now()) {
-  return {version:VERSION,tools:{},trials:{},flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
+  return {version:VERSION,legacy:freshLegacy(),raids:freshRaids(),tempering:{},titles:{},honours:{},bindings:{},quality:newQuality(now),town:newTown(now),tools:{},trials:{},flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
     xp:emptyTable(data.skills),items:startingItems(data),equipped:emptySlots(data),counts:emptyTable(data.actions),copper:0,
     options:{theme:'midnight',compact:true,autosave:balance.autosave,cap:balance.defaultCap,
       virtual:false,confirmSell:true}}
@@ -72,7 +79,7 @@ const migrations={
     const hunt={...old.hunt}
     const room=data.dungeons[old.active]?.rooms?.[hunt.room]
     // Keep progress on the original enemy and honour already cleared rooms.
-    if(room && !room.boss)hunt.others=Array(2).fill(hunt.respawn?room.health:0)
+    if(room && !room.boss)hunt.others=Array(2).fill(hunt.respawn?(room.oldHealth??room.health):0)
     return {...old,version:12,hunt}
   },
   12: old=>({...old,version:13,deaths:old.deaths??0,defeat:old.defeat??null,autoEat:old.autoEat??50,
@@ -124,7 +131,27 @@ const migrations={
   26: old=>({...old,version:27,xp:{jewels:0,...old.xp}}),
   27: old=>({...old,version:28,flasks:{}}),
   28: old=>({...old,version:29,tools:{},trials:{}}),
-  29: (old,d)=>({...old,version:30,xp:{...Object.fromEntries(Object.keys(d.skills).map(k=>[k,0])),...old.xp}})
+  29: (old,d)=>({...old,version:30,xp:{...Object.fromEntries(Object.keys(d.skills).map(k=>[k,0])),...old.xp}}),
+  30: old=>({...old,version:31,town:newTown()}),
+  31: old=>({...old,version:32,town:{...old.town,charters:[]}}),
+  32: old=>({...old,version:33,town:{...old.town,built:[]}}),
+  33: old=>({...old,version:34,town:{...old.town,...wildlifeBook(old.savedAt)}}),
+  34: old=>({...old,version:35,hunt:{...old.hunt,enemyStep:0}}),
+  35: (old,d)=>{
+    const a=d.actions[old.active],h=old.hunt
+    const f=a?.rooms?.[h.room]||a?.foe
+    if(f?.oldHealth){
+      const scale=n=>Math.floor(number(n,f.oldHealth)*f.health/f.oldHealth)
+      h.wounds=scale(h.wounds)
+      h.others=h.others.map(scale)
+    }
+    return {...old,version:36}
+  },
+  36: old=>({...old,version:37,quality:newQuality(old.savedAt)}),
+  37: old=>({...old,version:38,bindings:{}}),
+  38: old=>({...old,version:39,titles:{},honours:{}}),
+  39: old=>({...old,version:40,tempering:{}}),
+  40: old=>({...old,version:41,legacy:freshLegacy(),raids:freshRaids()})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -138,6 +165,48 @@ export function restore(raw,data) {
   guard(v && Number.isInteger(v.version) && v.version>=1 && v.version<=VERSION)
   while(v.version<VERSION) v=migrations[v.version](v,data)
   const clean=fresh(data,number(v.savedAt,Number.MAX_SAFE_INTEGER))
+  guard(v.tempering&&typeof v.tempering==='object'&&!Array.isArray(v.tempering))
+  for(const [id,work] of Object.entries(v.tempering)){
+    guard(data.temper&&data.items[id]?.slot&&!data.items[id].starter&&work)
+    const rank=number(work.rank,data.temper.limit)
+    guard(rank>0&&(work.finish===null||typeof work.finish==='string'&&Object.hasOwn(data.temper.finishes,work.finish)))
+    clean.tempering[id]={rank,finish:work.finish}
+  }
+  for(const field of ['rep','deliveries']){
+    const records=v.town?.[field]
+    guard(records&&typeof records==='object'&&!Array.isArray(records))
+    for(const [key,n] of Object.entries(records)){
+      guard(Object.hasOwn(data.hall.guilds,key))
+      clean.town[field][key]=number(n)
+    }
+  }
+  const papers=v.town.charters
+  guard(Array.isArray(papers)&&new Set(papers).size===papers.length)
+  for(const id of papers){
+    guard(typeof id==='string'&&Object.hasOwn(data.hall.charters,id))
+    clean.town.charters.push(id)
+  }
+  guard(Array.isArray(v.town.built))
+  for(const id of v.town.built){
+    guard(typeof id==='string'&&Object.hasOwn(data.hall.buildings,id)&&!clean.town.built.includes(id))
+    const {requires}=data.hall.buildings[id]
+    guard(!requires||clean.town.built.includes(requires))
+    clean.town.built.push(id)
+  }
+  const {visits,pets,follower,wildSeed}=v.town
+  clean.town.wildSeed=number(wildSeed,4294967295)
+  guard(visits&&typeof visits==='object'&&!Array.isArray(visits))
+  for(const [key,n] of Object.entries(visits)){
+    guard(Object.hasOwn(data.wildlife.habitats,key))
+    clean.town.visits[key]=number(n)
+  }
+  guard(Array.isArray(pets)&&new Set(pets).size===pets.length)
+  for(const key of pets){
+    guard(typeof key==='string'&&Object.hasOwn(data.wildlife.habitats,key)&&clean.town.visits[key]>0)
+    clean.town.pets.push(key)
+  }
+  guard(follower===null||pets.includes(follower))
+  clean.town.follower=follower
   guard(v.active===null || (typeof v.active==='string' && Object.hasOwn(data.actions,v.active)))
   guard(typeof v.running==='boolean' && (!v.running || v.active!==null))
   guard(v.size===1||v.size===3)
@@ -224,10 +293,10 @@ export function restore(raw,data) {
   clean.elapsed=number(v.elapsed,action?.foe?stats.swing-1:(action?workPeriod(action,clean,data):1)-1)
   if(action?.foe){
     const room=number(v.hunt?.room,action.rooms? action.rooms.length-1 : 0)
-    clean.hunt=restoreHunt(v.hunt,action.rooms?.[room]||action.foe,stats,encounterSize(action,clean.size,room),technique(data,clean))
+    clean.hunt=restoreHunt({...v.hunt,injury:restoreInjury(v.hunt.injury,stats.health,v.xp.adventuring)},action.rooms?.[room]||action.foe,stats,encounterSize(action,clean.size,room),technique(data,clean))
     clean.hunt.room=room
   }else if(v.hunt?.injury||v.hunt?.foodClock){
-    clean.hunt.injury=number(v.hunt.injury,stats.health-1)
+    clean.hunt.injury=restoreInjury(v.hunt.injury,stats.health,v.xp.adventuring)
     clean.hunt.foodClock=number(v.hunt.foodClock,balance.foodDelay)
     clean.hunt.time=number(v.hunt.time,balance.regenPeriod-1)
     guard(clean.hunt.foodClock%balance.tick===0 && clean.hunt.time%balance.tick===0)
@@ -245,7 +314,7 @@ export function restore(raw,data) {
   guard(v.spentMarks && typeof v.spentMarks==='object' && !Array.isArray(v.spentMarks))
   for(const [id,n] of Object.entries(v.spentMarks)){
     guard(Object.hasOwn(data.dungeons,id))
-    clean.spentMarks[id]=number(n,clean.counts[id])
+    clean.spentMarks[id]=number(n,earnedMarks(clean,id))
   }
   for(const id of Object.keys(clean.overflow))guard(!clean.items[id])
   guard(v.quests && typeof v.quests==='object' && !Array.isArray(v.quests))
@@ -267,13 +336,13 @@ export function restore(raw,data) {
     if(item.recipe)guard(clean.items[id]<=1)
     if(item.starter)guard(clean.items[id]+(clean.overflow[id]||0)+Number(worn.has(id))<=1)
   }
-  for(const [key,skill] of Object.entries(data.skills))if(skill.cap)guard(clean.xp[key]<=curve[skill.cap])
+  for(const [key,skill] of Object.entries(data.skills))if(skill.cap && key!=='adventuring' && key!=='wayfinding')guard(clean.xp[key]<=curve[skill.cap])
   for(const [key,n] of Object.entries(clean.tools))guard(level(clean.xp[key])>=data.tools[key].tiers[n].level)
   guard(level(clean.xp.mining)>=data.mining.picks[clean.pick].level)
   if(action?.level)guard(level(clean.xp[action.skill],false,action.skill)>=action.level)
   if(clean.target){
     const target=data.actions[clean.target]
-    if(target.rooms)guard(!missingClear(clean,target)&&clean.active===clean.target && level(clean.xp[target.gate],false,target.gate)>=target.required)
+    if(target.rooms)guard((!target.story||clean.quests[target.story]==='done')&&!missingClear(clean,target)&&clean.active===clean.target && level(clean.xp[target.gate],false,target.gate)>=target.required)
     else guard(level(clean.xp.adventuring,false,'adventuring')>=target.foe.level)
   }
   const opts=v.options
@@ -292,7 +361,7 @@ export function restore(raw,data) {
   }
   for(const [id,a] of Object.entries(data.dungeons||{})){
     a.rooms.forEach((f,i)=>{
-      if(f.boss)return
+      if(f.boss&&!f.mini)return
       const k=id+'-'+i
       const n=v.roomKills===null?clean.counts[id]*3:number(v.roomKills?.[k]??0)
       if(n)clean.roomKills[k]=n
@@ -310,6 +379,18 @@ export function restore(raw,data) {
   }
   if(action?.foe?.rare&&clean.running)guard(clean.tracks[action.zone]===-1)
   readOrganizer(clean,v,data,guard)
+  readQuality(clean,v,data,guard)
+  guard(v.bindings&&typeof v.bindings==='object'&&!Array.isArray(v.bindings))
+  for(const [role,slots] of Object.entries(v.bindings)){
+    guard(Object.hasOwn(clean.training,role)&&slots&&typeof slots==='object'&&!Array.isArray(slots))
+    clean.bindings[role]={}
+    for(const [slot,id] of Object.entries(slots)){
+      guard(typeof id==='string'&&Object.hasOwn(data.enchanting.runes,id))
+      const target=data.enchanting.runes[id].slot
+      guard(slot===(target==='weapon'?(role==='ranger'?'ranged':'main'):target))
+      clean.bindings[role][slot]=id
+    }
+  }
   guard(v.reserves&&typeof v.reserves==='object'&&!Array.isArray(v.reserves))
   const inactive=Object.keys(v.training).filter(role=>role!==v.role)
   guard(Object.keys(v.reserves).length===inactive.length&&Object.keys(clean.loadouts).length===inactive.length)
@@ -319,7 +400,7 @@ export function restore(raw,data) {
     const xp=number(hero.xp)
     const view={...clean,role,job:clean.training[role].selected}
     const {health}=fightStats(null,xp,attributes(set,data,view))
-    clean.reserves[role]={xp,size:hero.size,injury:number(hero.injury,health-1),
+    clean.reserves[role]={xp,size:hero.size,injury:restoreInjury(hero.injury,health,xp),
       foodClock:number(hero.foodClock,balance.foodDelay),fed:number(hero.fed,data.cooking?.duration||0),power:number(hero.power,5)}
     guard(hero.foodClock%balance.tick===0)
     for(const id of Object.values(set)){
@@ -333,6 +414,7 @@ export function restore(raw,data) {
     let changed=false
     for(const [slot,id] of Object.entries(set)){
       if(!gearLock({role,xp:{adventuring:xp}},data,id))continue
+      returnGrade(clean,role,slot,id)
       set[slot]=null
       storeItem(clean,data,id,1)
       changed=true
@@ -344,12 +426,31 @@ export function restore(raw,data) {
   }
   checkOutfit(clean.role,clean.equipped,clean.hunt,clean.xp.adventuring)
   for(const role of inactive)checkOutfit(role,clean.loadouts[role],clean.reserves[role],clean.reserves[role].xp)
+  for(const field of ['honours','titles'])guard(v[field]&&typeof v[field]==='object'&&!Array.isArray(v[field]))
+  for(const [id,done] of Object.entries(v.honours)){
+    guard(done===true&&Object.hasOwn(data.achievements||{},id))
+    clean.honours[id]=true
+  }
+  if(data.legacy)clean.legacy=readLegacy(v.legacy,data)
+  if(data.raids)clean.raids=readRaids(v.raids,data)
+  guard(!clean.raids.active||(!clean.running&&!clean.scheduled))
+  earnTitles(clean,data)
+  for(const [role,id] of Object.entries(v.titles)){
+    guard(Object.hasOwn(clean.training,role)&&typeof id==='string'&&Object.hasOwn(clean.honours,id))
+    clean.titles[role]=id
+  }
   return clean
+}
+// Legacy levels 61–99 contributed 10 health each. Keep historic XP and leave at least 1 HP.
+function restoreInjury(value,health,xp){
+  const legacy=xp>=skillCurve('adventuring')[61]
+  return Math.min(health-1,number(value,health-1+(legacy?390:0)))
 }
 function restoreHunt(value,foe,stats,size,job){
   guard(value && Array.isArray(value.log) && value.log.length<=6)
   const h=newHunt()
   for(const k of ['time','dealt','taken'])h[k]=number(value[k])
+  h.enemyStep=number(value.enemyStep??0,(foe.move?.every||1)-1)
   h.enemyClock=number(value.enemyClock,foe.swing-1)
   h.injury=number(value.injury,stats.health-1)
   h.wounds=number(value.wounds,foe.health)
@@ -362,13 +463,14 @@ function restoreHunt(value,foe,stats,size,job){
   guard(h.cooldown%balance.tick===0)
   guard((h.wounds===foe.health && h.others.every(n=>n===foe.health))===(h.respawn>0))
   guard(h.enemyClock%balance.tick===0 && h.respawn%balance.tick===0)
-  h.log=value.log.map(({at,outgoing,kind,amount,actual,kill,kills,targets,special,variant,extra})=>{
+  h.log=value.log.map(({at,outgoing,kind,amount,actual,kill,kills,targets,special,variant,extra,charged})=>{
     guard(typeof outgoing==='boolean' && typeof kill==='boolean')
-    guard(['Hit','Critical','Miss','Dodge'].includes(kind))
+    guard(['Hit','Critical','Miss','Dodge','Block','Parry'].includes(kind))
     guard(typeof special==='boolean' && (!special || (job && outgoing)) && targets>=1)
     guard(variant===undefined||special&&job?.moves&&[1,2].includes(variant))
     if(extra!==undefined)guard(outgoing&&number(extra,amount)>0)
-    return {...(extra?{extra}:{}),...(variant?{variant}:{}),kills:number(kills,size),targets:number(targets,size),special,at:number(at,h.time),outgoing,kind,amount:number(amount),actual:number(actual,amount),kill}
+    guard(charged===undefined||charged===true&&!outgoing&&foe.move)
+    return {...(charged?{charged:true}:{}),...(extra?{extra}:{}),...(variant?{variant}:{}),kills:number(kills,size),targets:number(targets,size),special,at:number(at,h.time),outgoing,kind,amount:number(amount),actual:number(actual,amount),kill}
   })
   return h
 }

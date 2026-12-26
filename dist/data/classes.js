@@ -5,7 +5,7 @@ globalThis.IthraData.classes={
       marksman:{name:'Marksman',ability:'Piercing Shot',damage:200,cooldown:4800,targets:1,effect:'pierce'},
       volley:{name:'Skirmisher',ability:'Arrow Rain',damage:115,cooldown:4800,targets:3,effect:'rain'}
     }},
-  vanguard:{passive:{name:'Iron Grip',text:'Each Strength adds 1 damage to your melee hits, including special attacks.'},name:'Vanguard',style:'Melee',attack:'Sword strike',icon:'gear-knife',weapon:{min:4,max:6,swing:1400},
+  vanguard:{passive:{name:'Iron Grip',text:'Each Strength adds 1 melee damage. Every 5 Strength above 10 grants 1 more, up to 15.',threshold:10,interval:5,maxBonus:15},name:'Vanguard',style:'Melee',attack:'Sword strike',icon:'gear-knife',weapon:{min:4,max:6,swing:1400},
     jobs:{
       duelist:{name:'Duelist',ability:'Sundering Blow',damage:210,cooldown:4200,targets:1,effect:'sunder'},
       reaver:{name:'Reaver',ability:'Blade Cyclone',damage:110,cooldown:4200,targets:3,effect:'cyclone'}

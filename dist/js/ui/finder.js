@@ -5,6 +5,10 @@ import { level,skillCurve,craftLimit } from '../core/formulas.js'
 
 // A destination only opens a preview. Starting an action always takes another click.
 const destinations=[
+  ['journey','Journey · Next objectives','compass'],
+  ['raids','Raids · World bosses · Ember Spire','ui-dungeons'],
+  ['legacy','Legacy · Factions · Legendary weapons · Mounts · Specializations','ui-trophy'],
+  ['hall','Guild Hall · Crafting orders','ui-quest'],
   ['guild','Profession mastery','ui-trophy'],
   ['workshop','Profession tools','anvil'],
   ['hunts','Combat','ui-adventuring'],['inventory','Inventory','ui-inventory'],
@@ -22,16 +26,22 @@ export function finderResults(s,d,query){
     if(!words.every(w=>text.includes(w)))return
     rows.push({name,detail,art,attr,priority:name.toLowerCase().startsWith(words[0])?0:1})
   }
+  add('Achievements &amp; Titles','Hero milestones','ui-trophy','data-folio="awards"','collections')
+  add('Titles','Equip a title','seal','data-folio="titles"')
+  add('Completion log','Records and Bestiary','book','data-folio="log"','collections')
+  add('Market charters','Highmere','shop','data-page="hall" data-wing="charters"')
+  add('Profession pets · Companions','Highmere','pet-fishing','data-page="hall" data-wing="pets"')
+  add('My home · Lantern Cottage','Highmere','ui-city','data-page="hall" data-wing="house"')
   for(const [page,name,art,stall] of destinations)add(name,stall?'Highmere':'Open page',art,'data-page="'+page+'"'+(stall?' data-stall="'+stall+'"':''))
   for(const [key,skill] of Object.entries(d.skills)){
-    if(skill.cap)add(skill.name,'Level '+level(s.xp[key])+' / '+skill.cap,skill.icon,'data-page="'+key+'"')
+    if(d.tools[key])add(skill.name,'Level '+level(s.xp[key])+' / '+skill.cap,skill.icon,'data-page="'+key+'"')
   }
   for(const [key,z] of Object.entries(d.zones))add(z.name,'World Zones · Lv. '+z.range.join('–'),'ui-world','data-area-key="'+key+'"',d.provinces[key]?.town)
   for(const [id,a] of Object.entries(d.actions)){
     if(a.foe){
       const label=a.rooms?a.name:a.foe.name
-      add(label,(a.rooms?'Dungeon':d.zones[a.zone].name)+' · Lv. '+a.foe.level,a.foe.art+'.png',a.rooms?'data-page="dungeons"':'data-hunts-key="'+a.zone+'"',a.foe.name)
-    }else if(d.skills[a.skill].cap){
+      add(label,(a.rooms?'Dungeon':d.zones[a.zone].name)+' · Lv. '+a.foe.level,a.foe.art+'.png',a.rooms?'data-page="dungeons" data-mode="'+(a.heroic?'heroic':'normal')+'"':'data-hunts-key="'+a.zone+'"',a.foe.name)
+    }else if(d.tools[a.skill]){
       const info=a.inputs?' · '+craftLimit(s,a,id)+' ready':''
       add(a.label||a.name,d.skills[a.skill].name+' · Lv. '+a.level+info,a.icon,'data-resource="'+id+'"',a.name+' '+Object.keys(a.inputs||{}).map(k=>d.items[k].name).join(' '))
     }
@@ -50,7 +60,18 @@ export function professionHeading(s,d,skill){
   const next=Object.values(d.actions).filter(a=>a.skill===skill&&a.level>rank).sort((a,b)=>a.level-b.level)[0]
   const target=next?.level||info.cap
   const gap=skillCurve(skill)[target]-s.xp[skill]
-  return `<div class="workHeading"><h1>${icon(info.icon,32)}${info.name}</h1>${toolShortcut(s,d,skill)}${rankButton(s,d,skill)}
+  const trades=Object.keys(d.tools||{}).filter(key=>d.skills[key])
+  const links=trades.map(key=>`<button data-page="${key}" aria-label="${d.skills[key].name}" title="${d.skills[key].name}" aria-pressed="${key===skill}">${icon('ui-'+key,26)}<span>${d.skills[key].name}</span></button>`).join('')
+  return `<div class="tradeRail" role="group" aria-label="Change profession">${links}</div><div class="workHeading"><h1>${icon(info.icon,32)}${info.name}</h1>${toolShortcut(s,d,skill)}${rankButton(s,d,skill)}
+   ${petShortcut(s,d,skill)}
    <button data-command="unlocks"><span>${next?'Next · '+(next.label||next.name):gap?'Next · Max level':'Max level reached'}</span>
    <small>Lv. ${target}${gap>0?' · '+fmt(gap,false)+' XP left':''}</small>${icon('right',14)}</button></div>`
+}
+
+function petShortcut(s,d,key){
+  const pet=s.town.follower,w=d.wildlife
+  if(!pet&&!w.habitats[key])return ''
+  const caption=w.habitats[key]?'Encounter · 1 / '+w.encounter:'Companion'
+  return `<button data-page="hall" data-wing="pets"><span>${pet?w.habitats[pet].name:'Companions'}</span>
+    <small>${caption}</small>${icon('pet-'+(pet||key),34)}</button>`
 }

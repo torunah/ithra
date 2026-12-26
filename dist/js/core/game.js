@@ -1,10 +1,17 @@
+import { legacyPay } from '../systems/legacy.js'
+import { advanceRaids } from '../systems/raids.js'
+import { temperGear } from '../systems/tempering.js'
+import { salvageGear } from '../systems/enchanting.js'
+import { earnTitles } from '../systems/achievements.js'
+import { bindRune,disenchant } from '../systems/enchanting.js'
+import { trimGrades,returnGrade } from '../systems/quality.js'
 import { changeLoadout,protectedItem,sellOffer } from '../systems/organizer.js'
 import { standing,gatherRegion } from '../systems/world.js'
 import { storeItem,roomFor,purchaseBag,collectStack } from '../systems/bags.js'
 import { trainingAction } from '../systems/training.js'
 import { recoverAtRest,eatRation,newHunt,advanceHunt,encounterSize } from '../systems/combat.js'
 import { redeemGear,swapGear,outfitChange } from '../systems/equipment.js'
-import { professionPay,toolExtras,toolOffer,paidCrafts,workPeriod,apothecaryYield,missingClear,combatGain, invest,masteryLevel,trainKills,fishingDrops,fightStats,craftLimit,craftBatch,curve, miningPeriod, miningDrops, attributes, tradePrice, tradeLimit, rollLoot, balance, duration, level, rewards } from './formulas.js'
+import { wildlifeReward,professionPay,toolExtras,toolOffer,paidCrafts,workPeriod,apothecaryYield,missingClear,combatGain, invest,masteryLevel,trainKills,fishingDrops,fightStats,craftLimit,craftBatch,skillCurve, miningPeriod, miningDrops, attributes, tradePrice, tradeLimit, rollLoot, balance, duration, level, rewards } from './formulas.js'
 import { consumeTicks } from './tick.js'
 
 export function createGame(state,data,bus) {
@@ -29,13 +36,14 @@ export function createGame(state,data,bus) {
     if(hunt?.inputs&&!craftLimit(state,hunt))return false
     if(hunt?.level && level(state.xp[hunt.skill],false,hunt.skill)<hunt.level)return false
     if(hunt?.foe){
-      if(missingClear(state,hunt))return false
+      if(missingClear(state,hunt)||hunt.story&&state.quests[hunt.story]!=="done")return false
       if(hunt.rooms ? level(state.xp[hunt.gate],false,hunt.gate)<hunt.required : level(state.xp[hunt.skill],false,hunt.skill)<hunt.foe.level)return false
       state.zone=hunt.zone
       state.target=id
     }else if(data.dungeons[state.zone]){
       state.zone=state.target=null
     }
+    if(state.raids.active){state.raids.active=null;state.raids.result='interrupted'}
     if(id!==state.active) {
       const previous=state.hunt
       state.hunt=newHunt(encounterSize(hunt,state.size))
@@ -66,10 +74,15 @@ export function createGame(state,data,bus) {
     return size===state.size||applyStyle(role,job,size)
   }
   function applyStyle(role,job,size){
+    if(!state.role&&state.quality.worn.null){
+      state.quality.worn[role]=state.quality.worn.null
+      delete state.quality.worn.null
+    }
     size=changeLoadout(state,data,role,size)
     for(const [slot,id] of Object.entries(state.equipped)){
       const owner=data.items[id]?.weaponRole||data.items[id]?.role
       if(owner&&owner!==role){
+        returnGrade(state,role,slot,id)
         state.equipped[slot]=null
         storeItem(state,data,id,1)
       }
@@ -84,6 +97,7 @@ export function createGame(state,data,bus) {
     return true
   }
   function pause() {
+    if(state.raids.active){state.raids.active=null;state.raids.result='interrupted'}
     state.running=false
     bus.emit('change',state.active)
   }
@@ -94,6 +108,7 @@ export function createGame(state,data,bus) {
     return true
   }
   function advance(ms,report){
+    if(state.raids?.active)return advanceRaids(state,data,ms)
     if(!state.running)return null
     let time=Math.max(0,Math.floor(ms)),last=null
     while(time>0&&state.running){
@@ -204,29 +219,41 @@ export function createGame(state,data,bus) {
       pay.profession=mastery
     }
     const before=level(state.xp[key],state.options.virtual,key)
-    const cap=curve[data.skills[key].cap]??balance.xpLimit
-    pay.xp=Math.min(pay.xp,cap-state.xp[key])
+    const cap=skillCurve(key)[data.skills[key].cap]??balance.xpLimit
+    pay.xp=Math.min(pay.xp,Math.max(0,cap-state.xp[key]))
     if(key==='herbalism')pay.items[state.active]=apothecaryYield(data,state.counts[state.active],count)
     if(key==='fishing')fishingDrops(state,data,count,pay.items)
     if(key==='mining')miningDrops(state,data,count,pay.items)
-    if(['mining','herbalism','alchemy','cooking','woodcutting'].includes(key)){
+    if(['mining','herbalism','alchemy','cooking','woodcutting','enchanting'].includes(key)){
       const output=action.outputs?.[0]||state.active
       pay.items[output]+=toolExtras(state,key,state.counts[state.active],count)
     }
     if(mastery?.extra)pay.items[action.outputs?.[0]||state.active]+=mastery.extra
     if(action.inputs)pay.consumed=paidCrafts(state,action,state.active,count)
     state.xp[key]+=pay.xp
+    const visit=wildlifeReward(state,data,action,count)
+    if(visit){
+      pay.wildlife=visit
+      pay.copper+=visit.copper
+    }
     state.copper+=pay.copper
     if(action.region)gatherRegion(state,data,action.region,count,pay)
     if(action.foe?.rare)state.tracks[action.zone]=0
     state.counts[state.active]+=count
-    if(action.foe)rollLoot(state,action.foe,count,pay.items,data)
+    if(action.foe){
+      const grades={}
+      rollLoot(state,action.foe,count,pay.items,data,grades)
+      if(Object.keys(grades).length)pay.grades=grades
+    }
+    if(data.legacy)legacyPay(state,data,state.active,count,pay)
     for(const [id,n] of Object.entries(pay.items)){
       if(!split)storeItem(state,data,id,n)
       if(n&&state.overflow[id])pay.overflow=true
     }
     const after=level(state.xp[key],state.options.virtual,key)
     const result={...pay,count,id:state.active,before,after}
+    const awards=earnTitles(state,data)
+    if(awards.length)result.honours=awards
     bus.emit('reward',result)
     if(after>before) bus.emit('level',{skill:key,rank:after})
     if(state.defeat)bus.emit('defeat',state.defeat)
@@ -234,13 +261,13 @@ export function createGame(state,data,bus) {
   }
   function trade(vendor,id,side,n){
     if(side==='sell'&&protectedItem(state,id))return false
-    const price=tradePrice(data,vendor,id,side)
+    const price=tradePrice(data,vendor,id,side,state)
     if(!price || !Number.isSafeInteger(n) || n<1 || n>tradeLimit(state,price,id,side))return false
     if(data.items[id].recipe&&(state.items[id]||n!==1))return false
     if(side==='buy'&&(!roomFor(state,data,id)||state.overflow[id]))return false
     const delta=side==='buy'?n:-n
     if(side==='buy')storeItem(state,data,id,n)
-    else state.items[id]+=delta
+    else {state.items[id]+=delta;trimGrades(state,id,state.items[id])}
     const active=data.actions[state.active]
     if(active?.inputs&&!craftLimit(state,active))state.running=false
     state.copper-=price*delta
@@ -278,7 +305,7 @@ export function createGame(state,data,bus) {
     return true
   }
   function manage(kind,index,expected){
-    const edit={redeem:redeemGear,outfit:outfitChange,talent:invest,bag:purchaseBag,collect:collectStack}
+    const edit={temper:temperGear,salvageGear,bind:bindRune,disenchant,redeem:redeemGear,outfit:outfitChange,talent:invest,bag:purchaseBag,collect:collectStack}
     if(!Object.hasOwn(edit,kind)||!edit[kind](state,data,index,expected))return false
     gear=attributes(state.equipped,data,state)
     bus.emit('change',state.active)

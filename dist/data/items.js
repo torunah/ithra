@@ -180,7 +180,7 @@ for(const id of Object.keys(globalThis.IthraData.city.vendors.forge.stock)){
 
 // Provisions are sold alongside supplies at Highmere's Trading Post.
 globalThis.IthraData.items.ration={name:'Trail ration',icon:'bag',rarity:1,starting:15,
-  description:'Restores 35% of maximum health. Shared 4s eating cooldown.'}
+  description:'Restores 8 HP. Shared 4s eating cooldown.'}
 globalThis.IthraData.city.vendors.goods.stock={ration:6,...globalThis.IthraData.city.vendors.goods.stock}
 
 globalThis.IthraData.bags={base:24,tiers:[

@@ -104,3 +104,27 @@ body[data-theme=parchment] .item .lootLabel{padding:3px 6px;background:#171614}
 .weaponGuide summary{cursor:pointer;padding:12px;color:var(--teal);background:#77e9cb0d;font-weight:bold}
 .weaponGuide .codexRow span{min-width:0;overflow-wrap:anywhere}
 .weaponGuide .codexRow b{color:var(--tier)}
+
+.gearPage .tile.perfect,.gradePanel.perfect{border:2px solid #ffd66b!important;box-shadow:inset 0 0 12px #edae3438,0 0 5px #f4bd474d!important}
+.gradePanel{display:grid;gap:6px;border:1px solid var(--trim);background:#090f1666;border-radius:10px;padding:10px;margin:8px 0;font-size:13px;line-height:1.45}
+.gradePanel b,.gradePanel summary{color:var(--gold)}
+.gradePanel meter{width:100%;height:9px}
+.gradePanel summary{cursor:pointer;padding:5px 0}
+.gradePanel details small{display:block;border-top:1px solid var(--line);padding:6px 0}
+.gradePanel details{max-height:230px;overflow:auto}
+.gearPage .tile .gradeBadge{position:absolute;bottom:2px;left:2px;background:#0a141cf2;border-radius:4px;padding:2px;color:#ffe192;font:bold 10px/1.2 sans-serif}
+
+/* Item inspection shares a compact two-column rhythm at all panel widths. */
+.inspect .gearMeta{display:flex;flex-wrap:wrap;gap:4px 6px;margin:0 0 12px}
+.inspect .gearMeta span{background:var(--lagoon);color:var(--snow);padding:3px 8px;border-radius:6px;font-size:12px;font-weight:700}
+.inspect .gearFacts{margin:10px 0 12px;font-size:14px;line-height:1.35}
+.inspect .gearFacts h4{display:flex;gap:9px;align-items:center;margin:0 0 4px;color:var(--sun);font-size:12px;text-transform:uppercase;letter-spacing:.07em}
+.inspect .gearFacts h4:after{content:"";height:1px;background:var(--rim);flex:1}
+.inspect .gearFacts dl,.inspect .gearFacts dd{margin:0}
+.inspect .gearFacts dl>div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);gap:10px;align-items:baseline;padding:3px 0;overflow-wrap:anywhere}
+.inspect .gearFacts dt{color:var(--snow)}
+.inspect .gearFacts dd{text-align:right;font-weight:700;font-variant-numeric:tabular-nums;color:var(--foam)}
+.inspect .gearFacts .inactiveTrait :is(dt,dd){color:#afbed3;font-weight:400}
+.inspect .gradePanel{gap:2px}
+.inspect .gradePanel summary{color:var(--foam)}
+.inspect .itemHeader>div:last-child{min-width:0;overflow-wrap:anywhere}

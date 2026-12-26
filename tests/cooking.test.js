@@ -270,3 +270,22 @@ test('new potion choice waits for current dose to expire and pauses with the her
   assert.equal(slot.remaining,179900)
   assert.equal(s.items.flask_valeGuard,0)
 })
+
+import {foodHealing} from '../dist/js/core/formulas.js'
+test('fixed food heals scale by recipe, never by hero level, and empty stacks fall back to 8 HP',()=>{
+  const s=fresh(d,42)
+  for(const hp of [50,1000,2500])assert.equal(foodHealing(s,d,hp),8)
+  const fish=[]
+  for(const [id,a] of Object.entries(d.actions))if(a.skill==='cooking'){
+    s.food=id
+    assert.equal(foodHealing(s,d,1000),8)
+    s.items[id]=1
+    const amount=foodHealing(s,d,1000)
+    assert.ok(amount>8)
+    assert.equal(foodHealing(s,d,2500),amount)
+    assert.equal(foodHealing(s,d,50),Math.min(50,amount))
+    if(a.category==='Fish')fish.push(amount)
+  }
+  assert.ok(fish.every((n,i)=>!i||n>fish[i-1]))
+  assert.equal(fish.at(-1),420)
+})

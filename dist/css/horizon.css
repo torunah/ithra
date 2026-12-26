@@ -1,0 +1,103 @@
+/* Horizon · slate shell, sea-glass focus, gold objectives. Keep the pixels crisp. */
+body:not([data-theme=parchment]){
+ --night:#121612;--deep:#0d110d;--bay:#1c211c;--lagoon:#272d27;--rim:#353d36;
+ --foam:#75ead3;--sun:#ffda95;--snow:#eef4fc;--dim:#b3c2d7;
+ --panel-face:linear-gradient(130deg,#242a25,#1a1f1a 80%);--inlay:0 3px 14px #070a0735,inset 0 1px #fff1;
+ --polished:linear-gradient(115deg,#81f3d9,#51d5cb);--danger-face:linear-gradient(110deg,#ff918c,#fe677d);
+ background:radial-gradient(ellipse at 68% 0,#32393366,transparent 65%),var(--deep);background-attachment:fixed
+}
+body:not([data-theme=parchment]) :is(h1,h2,h3,.rule,.brand,button,#hudSkill,#rank){-webkit-text-stroke:0}
+body :is(button,input,select){transition:background-color .13s,border-color .13s,filter .13s}
+body :is(button,a):focus-visible{outline:2px solid #ffcf7e;outline-offset:1px}
+body :is(main,dialog) button:not(.tile,.plain,.link,.award,.mapPin,.chartKey):not(.primary,.stop,.danger,.selected,[aria-pressed=true],[data-trade],#fightToggle){
+ background:linear-gradient(130deg,#323a34,#282f29)!important;border-color:#94bce12f!important;box-shadow:none!important
+}
+body :is(main,dialog) button:disabled{opacity:.62}
+body :is(main,dialog) button:not(:disabled):hover{filter:brightness(1.13)}
+body:not([data-theme=parchment])>header,body>header,body:not([data-theme=parchment])>footer,body>footer,body:not([data-theme=parchment]) #rail,body #rail{
+ background:#151a16;box-shadow:0 0 0 1px #91b4d620
+}
+body>header .brand{letter-spacing:.18em;color:#ffe1a3}
+body>header #wallet{border:1px solid #ffda951a;border-radius:12px;padding:6px 10px}
+body>header .square{border-radius:12px!important;background:#252b26!important}
+body>header #skillHud .track{height:6px;margin-top:6px}
+body #nav #profile{background:linear-gradient(112deg,#353d36,#252b26);border-color:#465048;padding:8px;min-height:60px;border-radius:14px}
+body #nav #profile>svg{max-width:31px}
+body #nav #finder{margin-top:8px;margin-bottom:6px}
+body #nav h3{margin:8px 0 1px}
+body #nav h3:after{display:none}
+body #nav h3 button{margin:0;min-height:30px;text-transform:uppercase;letter-spacing:1.55px;font-size:10px;color:#90a8c6;gap:8px}
+body #nav h3 button:before{content:'';height:5px;width:5px;border-right:1.5px solid;border-bottom:1.5px solid;transform:rotate(-45deg)}
+body #nav h3 button[aria-expanded=true]:before{transform:rotate(45deg) translateY(-2px)}
+body #nav h3 button:after{content:'';height:1px;background:#a0bddc22;flex:1}
+body #nav button.active{background:linear-gradient(110deg,#18413f,#2b322c);border-color:#3ea7a160;box-shadow:inset 3px 0 #75ead3}
+body #nav .navSkill:not(.active,.training) i{background:linear-gradient(90deg,#67c4bd var(--earned),#88bddd12 var(--earned))}
+body #nav button small{font-variant-numeric:tabular-nums;color:#afbdd2}
+body #nav #raidNav{position:relative}
+body #nav button[data-page=legacy]:not(.active){color:var(--sun)}
+body #nav #group-character #navCount{letter-spacing:0}
+body footer #follow{background:#101410!important;border-radius:10px!important}
+body .wilds.fight{--pane:var(--panel-face);gap:14px}
+body .wilds .theatre.plate{border-radius:18px;border:1px solid #91b9d036;box-shadow:0 6px 20px #0002}
+body .wilds .theatre .nameplate{background:#131713ed;border:1px solid #b2cbdf44;border-radius:0 0 18px 18px}
+body .wilds .theatre .nameplate h1{font-size:clamp(17px,2vw,28px);letter-spacing:.01em}
+body .wilds .warband{background:linear-gradient(120deg,#252b26,#1b201b 55%,#212722);border-top:1px solid #93abc336}
+body .wilds .register .plate{border-radius:16px;border-color:#90b3d42c;box-shadow:0 4px 16px #0609061c}
+body .wilds .register .attributes{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;padding-block:6px}
+body .wilds .register .attributes span{background:#1014104a;padding:3px 2px;border-radius:6px;font-size:12px}
+body .wilds .register .attributes b{font-size:14px}
+body .wilds .register .rule{font-size:14px;text-transform:none;letter-spacing:0}
+body .wilds .register .between{font-variant-numeric:tabular-nums}
+body .wilds .warband .hp{border-radius:9px}
+body .wilds .warband #fightToggle{min-height:40px}
+body:not([data-theme=parchment]) main :is(.frame,.panel,.roster>div,.dungeonCard,.profession,.questCard,.regionView,.fieldBook,.market,.inspect){
+ border-color:#93b5da29;box-shadow:0 3px 14px #070a0724
+}
+body main :is(.skillHead,.sectionTitle) h1{font-size:clamp(22px,2.1vw,30px)}
+body main :is(.switch,.forgeTabs,.categories,.folioTabs,.bookTabs,.placeTabs,.stalls,.battleTabs,.lgTabs){border-radius:14px}
+body dialog{border:1px solid #42617e;box-shadow:0 20px 85px #0009}
+body dialog::backdrop{background:#080b08c4}
+body main :is(.switch,.forgeTabs,.categories,.folioTabs,.bookTabs,.placeTabs,.stalls,.battleTabs,.lgTabs,.rd-tabs) button[aria-pressed=true]{
+ border-color:#79dcd999!important;box-shadow:inset 0 -2px #282f2920!important
+}
+:is(#raids,#legacy,#journey){margin-left:var(--rail);padding:clamp(12px,2vw,32px);min-height:var(--field)}
+:is(#raids,#legacy,#journey)>div{max-width:1220px;margin:auto}
+.journeyArt{border-radius:19px;border:1px solid #94b9d445;background-position:center 55%;background-size:cover;padding:clamp(20px,3vw,42px);color:#e8effa;image-rendering:pixelated}
+.journeyArt small{font-size:11px;letter-spacing:2px;color:#9cf4db;font-weight:bold}
+.journeyArt h1{color:#ffdc99;font-size:clamp(29px,3vw,42px);margin:7px 0 2px}
+.journeyArt p{color:#f3f5ff;margin:0 0 15px}
+.journeyArt button{padding-inline:22px}
+.journeyGrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:16px}
+.journeyGrid section{border:1px solid var(--line);border-radius:17px;background:var(--box);padding:16px;min-width:0}
+.journeyGrid h2{display:flex;justify-content:space-between;font-size:18px;margin:0 0 12px;color:var(--gold)}
+.journeyGrid button{position:relative;overflow:hidden;width:100%;margin-top:5px;text-align:left;justify-content:start;padding:9px 12px;gap:12px;min-height:46px;font-size:15px}
+.journeyGrid button small{display:block;color:#b5c8de;font-size:12px}
+.journeyGrid button :is(b,svg:last-child){margin-left:auto;color:var(--foam)}
+.journeyGrid button i{height:2px;position:absolute;bottom:0;left:0;background:#73decc}
+.journeyGrid .portraitMini{display:inline-block;flex:none;border-radius:10px;height:36px;width:36px}
+.journeyTrades{display:grid;grid-template-columns:1fr 1fr;column-gap:5px}
+.journeyTrades button{font-size:13px;gap:6px;min-height:37px;padding:5px 8px}
+body[data-theme=parchment] :is(#raids,#legacy){--ink:#eef4fc;--box:#202621;--dim:#c7d2e1;--line:#829db947;--gold:#ffda95;--teal:#75ead3;--panel-face:#202621;color:var(--ink)}
+@media(max-width:1050px){.journeyTrades{grid-template-columns:1fr}body>header #wallet{padding:4px}}
+@media(max-width:760px){.journeyGrid{grid-template-columns:minmax(0,1fr);gap:10px}.journeyGrid section{padding:12px}
+ .journeyTrades{grid-template-columns:repeat(auto-fit,minmax(155px,1fr))}
+ body #nav h3 button{min-height:39px}
+ body .wilds .theatre .nameplate h1{font-size:15px}
+ body .wilds .warband #fightToggle{min-height:34px}}
+@media(max-width:520px){body>header #wallet{padding:0;border:0}body .wilds .register .attributes{gap:3px}}
+@media(prefers-reduced-motion:reduce){body *,body *:before,body *:after{animation-duration:0s!important;transition-duration:0s!important}}
+.exitTrial{display:block;color:var(--sun);text-align:center;font-size:12px;padding:5px;border:1px solid #ffc96c3a;border-radius:10px;background:#ffca720a;text-decoration:none}
+body .rd .rd-fight.frame{background:linear-gradient(115deg,#151a16e6,#171c18c2),var(--raid-scene) center/cover;isolation:isolate;color:#f0f7ff}
+body .rd-fight .rd-boss svg{filter:drop-shadow(0 5px 0 #070a0760)}
+.rd-route{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.rd-route>span{display:flex;align-items:center;gap:6px;border-radius:10px;border:1px solid #c8d6ed1c;background:#111511bb;color:#c4cde1;padding:8px;font-size:13px;font-weight:700}
+.rd-route>span svg{width:30px;flex-shrink:0}
+.rd-route>span small{font-size:11px}
+.rd-route .current{border-color:#f8cc7599;background:#3c2920cc;color:#ffe1a3}
+.rd-route .won{color:var(--foam);background:#14423ac7}
+#legacy .lgTasks button:not(:disabled){background:transparent!important;border:0!important;color:var(--ink)!important;text-align:left;justify-content:start;padding:5px 2px}
+#legacy .lgTasks button:hover{color:var(--teal)!important}
+body[data-battle-pane=hero] main .battleTabs [data-pane=hero],body[data-battle-pane=foe] main .battleTabs [data-pane=foe],body:not([data-battle-pane=foe],[data-battle-pane=hero]) main .battleTabs [data-pane=log]{background:var(--polished)!important;color:#222823!important}
+@media(max-width:1150px){.rd-route>span{flex-direction:column;text-align:center;padding:5px;line-height:1.2;font-size:12px}}
+@media(max-width:520px){.rd-route>span{font-size:11px}.rd-route>span small{font-size:10px}.rd-route>span svg{width:22px}}
+.recordLine[data-expedition] svg{width:36px;height:34px}

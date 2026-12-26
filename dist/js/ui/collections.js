@@ -1,9 +1,12 @@
+import { raidPortrait } from './raids.js'
+import { gradePlan,wornGrade } from '../systems/quality.js'
+import { honourBook,honourTabs } from './achievements.js'
 import { fieldRecords } from '../systems/collections.js'
 import { bestOutfit } from '../systems/equipment.js'
 import { armoryStatsView } from './armory.js'
 import { el,icon,modal,fmt } from './common.js'
 
-const folios={log:'Completion log',beasts:'Bestiary',items:'Items',quests:'Quests',seals:'Seals',secrets:'Discoveries'}
+const folios={log:'Completion log',beasts:'Bestiary',items:'Items',quests:'Quests',seals:'Seals',secrets:'Discoveries',pets:'Companions'}
 function recordBar(name,rows,key){
   const n=rows.filter(r=>r.done).length
   const tag=key?'button':'div'
@@ -17,6 +20,7 @@ function recordLine(src,name,detail,status,done,attrs='',style=''){
     ${icon(src,36)}<span><b class="${style}">${name}</b><small>${detail}</small></span><strong>${status}</strong></${tag}>`
 }
 export function collectionBook(s,d,tab='log',missing=false,group='all',pageNo=0){
+  if(tab==='awards'||tab==='titles')return honourBook(s,d,tab,group,missing)
   const lists=fieldRecords(s,d),all=Object.values(lists).flat()
   const link=(title,key,active,filter=false,category='all',num=0)=>
     `<button data-folio="${key}" data-missing="${+filter}" data-group="${category}" data-num="${num}" aria-pressed="${active}">${title}</button>`
@@ -30,6 +34,7 @@ export function collectionBook(s,d,tab='log',missing=false,group='all',pageNo=0)
     const rows=lists[tab]
     content=recordBar(folios[tab],rows)+'<div class="folioTabs">'+link('All',tab,!missing,false,group)+link('Missing',tab,missing,true,group)+'</div>'
     const category=r=>r.item?.slot?'gear':r.item?.heal?'food':'goods'
+    if(tab==='pets')content+='<button class="wide" data-page="hall" data-wing="pets">View odds &amp; choose companion</button>'
     if(tab==='items')content+='<div class="folioTabs">'+Object.entries({all:'Everything',gear:'Equipment',food:'Food',goods:'Other'}).map(([key,title])=>link(title,tab,key===group,missing,key)).join('')+'</div>'
     const filtered=rows.filter(r=>(!missing||!r.done)&&(group==='all'||category(r)===group))
     if(!filtered.length)content+='<p>Nothing missing here.</p>'
@@ -40,25 +45,30 @@ export function collectionBook(s,d,tab='log',missing=false,group='all',pageNo=0)
       content+=pager+filtered.slice(num*16,num*16+16).map(({item,from,done})=>recordLine(item.icon,item.name,from,done?'Found':'Missing',done,'','tier'+(item.rarity??1))).join('')+pager
     }else if(tab==='beasts'){
       let area=''
-      for(const {id,f,kills,group:zone,done} of filtered){
+      for(const {id,f,kills,group:zone,done,expedition} of filtered){
         if(area!==zone){area=zone;content+='<h3>'+area+'</h3>'}
         const stats='Lv. '+f.level+(f.boss?' · Boss':f.rare?' · Rare':'')+' · '+f.health+' HP · '+f.min+'–'+f.max+' damage'
+        if(expedition){
+          content+='<button class="recordLine '+(done?'logged':'undiscovered')+'" data-expedition="'+id+'">'+raidPortrait(f.art)+'<span><b>'+f.name+'</b><small>'+stats+' · '+f.move.element+' ›</small></span><strong>'+fmt(kills,false)+' clears</strong></button>'
+          continue
+        }
         content+=recordLine(f.art+'.png',f.name,stats+(f.loot?' · Loot ›':' · '+f.title),fmt(kills,false)+(kills===1?' kill':' kills'),done,f.loot?'data-loot="'+id+'" data-codex="beasts'+(+missing)+'"':'')
       }
     }else content+=filtered.map(r=>recordLine(r.icon,r.name,r.detail,r.done?'Complete':'Missing',r.done)).join('')
   }
-  modal('Collections','<div class="folioTabs">'+tabs+'</div><section class="fieldBook">'+content+'</section>')
+  modal('Achievements &amp; Titles',honourTabs('log')+'<div class="folioTabs">'+tabs+'</div><section class="fieldBook">'+content+'</section>')
   el('dialog').scrollTop=0
 }
 
 export function outfitPreview(s,d,mode){
   const next=bestOutfit(s,d,mode),before=armoryStatsView(s,d),after=armoryStatsView(s,d,next)
-  const changes=Object.keys(next).filter(k=>s.equipped[k]!==next[k])
+  const grades=gradePlan(s,next,true).worn
+  const changes=Object.keys(next).filter(k=>s.equipped[k]!==next[k]||wornGrade(s,k)!==(grades[k]||0))
   const tabs=Object.entries({balanced:'Balanced',damage:'Damage',survival:'Survival'}).map(([id,label])=>
     `<button data-best="${id}" aria-pressed="${id===mode}">${label}</button>`).join('')
   const rows=changes.map(k=>{
     const item=d.items[next[k]]
-    return recordLine(item.icon,item.name,'Replaces '+(d.items[s.equipped[k]]?.name||'empty slot'),d.slots[k],true,'','tier'+item.rarity)
+    return recordLine(item.icon,item.name+(grades[k]?' · '+grades[k]+'%':''),'Replaces '+(d.items[s.equipped[k]]?.name||'empty slot'),d.slots[k],true,'','tier'+item.rarity)
   }).join('')
   modal('Equip Best',`<div class="folioTabs">${tabs}</div>
     <p>${mode==='balanced'?'Balances estimated damage and effective health.':mode==='damage'?'Prioritizes estimated single-target damage.':'Prioritizes effective health against physical damage.'} Uses equipped gear and inventory, including set bonuses. Overflow stays in storage.</p>
