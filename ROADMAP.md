@@ -1,10 +1,16 @@
 # Development roadmap
 
+## Update 89 • Court of three
+
+The 15 Sunless Court pieces below the helmet have a separate design for each class, and Tollbreaker no longer borrows The Bellbreaker's picture. Every equipment item now has a unique sprite, checked by a test. Item IDs, stats, drops and the save schema (41) are unchanged.
+
+Proposed next: show the equipped weapon in the character's hands.
+
 ## Update 88 • Named steel
 
 The 11 swords and 4 axes that shared one sword and one axe picture have their own sprites, colored to match the staff or wand from the same foe. They use their item ID as icon key. Item IDs, stats, drops and the save schema (41) are unchanged.
 
-Proposed next: Tollbreaker shares The Bellbreaker's hammer picture, and the Sunless Court armour looks the same for all three classes apart from the helmets and the arcanist coat.
+At this release Tollbreaker still shared The Bellbreaker's picture and most Sunless Court armour looked the same for all three classes.
 
 ## Update 87 • Shield and staff
 

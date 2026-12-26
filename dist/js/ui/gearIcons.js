@@ -54,7 +54,6 @@ for(const role of ['vanguard','ranger','arcanist']){
       armoryGlyphs[role+'_'+slot]=rows
       armoryGlyphs['vault_'+role+'_'+slot]=rows
     }
-    armoryGlyphs['court_'+role+'_'+slot]=rows
     const sun=rows.slice()
     if(slot==='chest')sun[6]='..kragwggwgark..'
     armoryGlyphs['sunrise_'+role+'_'+slot]=sun
@@ -96,7 +95,6 @@ export function armoryGlyph(id,size){
   if(id.startsWith('sunrise_vanguard'))Object.assign(colors,{a:'#782a34',b:'#f86448',g:'#ffd77a'})
   if(id.startsWith('sunrise_ranger'))Object.assign(colors,{a:'#145e60',b:'#59e8b3',g:'#ffca75'})
   if(id.startsWith('sunrise_arcanist'))Object.assign(colors,{a:'#723f87',b:'#f789de',g:'#91ebff'})
-  if(id.startsWith('court_'))Object.assign(colors,{a:'#39335d',b:'#a69af5',g:'#ffe698',r:'#bd547b'})
   if(['knellHammer','tideStaff'].includes(id))Object.assign(colors,{a:'#16838c',b:'#69ffe1'})
   return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${Object.entries(colors).map(([key,color])=>{
     let path=''

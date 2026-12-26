@@ -29,6 +29,12 @@ const wornTiles={
   plank:'..hhhhhh/.hllxllx/.hllxllx/.htttttt/.hllxllx/.hllxlll/.hlmxlhh/.hlmxlhh/.hllxlll/.htttttt/.hllxllx/..hlxllx/..hlxllx/...hhllx/.....hhh',
   bastion:'hh.hh.hh/hhhhhhhh/htttttth/.hlllllm/.hllllhh/.hlllhcc/.hllhccc/.hllhcww/.hllhccc/.hlllhcc/.hllllhh/.htttttt/..hllllm/...hlllm/....hhll/......hh',
   facet:'......hh/....hhll/..hhllll/.hllllll/.hllllhh/.hlllhcc/.hllhccw/.hllhccc/.hllhcce/.hlllhcc/.hllllhh/..hlllll/...hllll/....hlll/.....hhl/.......h',
+  robe:'..hh/.hhlh/.llmhh/lllmmhh/lllmmmhc/llmlmmht/lm.lmmht/hh.lmmmt/...hhhhe/...lmmmt/..llcmmt/..llmmmt/.lllmmct/.llmmmmt/lllmmmmt/hhhhhhht',
+  straps:'..ll/.lllmh/.hllmmh/.hhllmmh/..thllmm/..lthlmm/..llthlm/..lllthc/..lllmth/..rrrrrc/..llmmmx/.lllmmmx/.llmmm/.lmm/.hh',
+  skirt:'.hhhhhhh/.tttttcc/.lllmmht/.lllmmht/.llmmmht/llllmmht/lllmcmht/lllmmmht/llmmmmht/lllmmmht/lcllmmht/llmmmmht/hhhhhhht/.t.t.t.t',
+  eclipseguard:'h/hh..hhh/.hhhlllh/..hllccm/.hllcxcm/hlllmccm/hhhhttt/llllmm/hhhtt/lllm/hht',
+  featherguard:'......hh/....hhll/..hhllmm/.lllmmmr/lllhmmrc/llhlmm.r/lhllm/hllhm/.lhlm/..hl/...h',
+  capelet:'.....hhh/...hhllh/..hlllmh/.hllcmmh/.lllmmht/hllmmmhc/hlcmm.he/hllmm..h/hhhtt/c.c.c'
 }
 const wornMarks={
   heart:['.....cc/....cccc/....cccc/.....cce/......ce/.......e',3],sun:['.....h.h/......hc/....hhcc/......hc/.....h.h',3],
@@ -39,6 +45,7 @@ const wornMarks={
   chevron:['.......c/......cc/.....cc/....cc/...cc..c/......cc/.....cc',4],boss:['......hh/.....hcc/.....hcc/......hh',5],
   studs:['..h..h..',1],gate:['...h.h.h/..tttttt/...h.h.h/...h.h.h/..tttttt/...h.h.h/...h.h.h',3],wings:['h/hh/hhh/.hh/..h',2],
   runes:['....c/...cc/....c....',5],
+  eclipse:['......hh/.....hcc/....hccx/....hcxx/....hcxx/....hccx/.....hcc/......hh',3]
 }
 const bootTiles={
   trail:'.hhhhh/.lllmm/.llmmd/.rrrrr/.llmmd/.llmmd/.lllmmm/.llllmmd/.lllmmmd/.xxxxxxx',
@@ -54,6 +61,9 @@ const bootTiles={
   scale:'.l.l.l/.lmlml/.mlmlm/.lmlmd/.hhttt/.lmlmd/.mlmlmm/.lmlmlmd/.mlmlmlw/.hhhhhtt',
   tall:'.hhhhh/.hhttt/.lllmm/.lllmm/.llmmd/.llmmd/.llmmd/.lllmm/.llllmmm/.llllmmd/.xxxxxxx',
   deck:'.wwwww/.ttttt/.lwlmm/.lllmm/.lwmmd/.llmmd/.llmmd/.llllmmm/.lwllmmd/.hhhhhhh',
+  court:'.h...h/.hhchh/.lllmm/.hhttt/.llcmd/.lllmmd/.hhhttt/.lllmmmd/.hllmmhh/.uuuuuuu',
+  strider:'hhhhhh/hlhlht/.tttt/.llmmd/.rrrrc/.llmmd/.rrrrc/.lllmmm/.llllmmd/.xxxxxxx',
+  slipper:'.h.h.h/.hhhhh/.llmmd/.lcmmd/.llmmd/..llmm.h/.lllmm.h/.llllmmh/.hhhhttt'
 }
 const gloveTiles={
   glove:'....ll.ll/.ll.ll.ll.ll/.lm.lm.lm.lm/.lm.lm.lm.lm/.lm.lm.lm.lm/.lllmllmllmm/.llllllmmmmm.ll/.lllllmmmmmdllm/.llllmmmmmmmmm/..lllmmmmmmmd/...lllmmmmd/...rrrrrrr/...llllmmm/...hhhtttt',
@@ -63,7 +73,7 @@ const gloveTiles={
   silk:'.....l.l/...l.l.l.l/...l.l.l.l/...l.l.l.m/...lllllmm..l/...lllmmmm.lm/...llmmmmmlm/....lllmmmm/.....llmm/.....hhtt/....lllmmm/....llcemm/...lllmmmmm/...hhhhtttt',
   grip:'....rr.rr/.rr.rr.rr.rr/.rr.rr.rr.rr/.hh.hh.tt.tt/.lm.lm.lm.lm/.lllmllmllmm/.lhlhlmtmtmm.rr/.lllllmmmmmdllm/.lllhhhttmmmmm/..lllmmmmmmd/...hhhhttt/...llllmmm/...hhhhttt',
   reed:'....rr.rr/.rr.rr.rr.rr/.rr.rr.rr.rr/.llllllmmmmm/.hlhlhlhtmtm.rr/.lhlhlhmtmtrrr/.hlhlhlhtmtrr/.lhlhlhmtmt/..rrrrrrrr/..hlhlhtmt/..lhlhlmtm/..hlhlhtmt/..rrrrrrrr',
-  claw:'....w..w/.w..w..w..w/.wh.wh.wh.wh/.ll.ll.mm.mm/.lm.lm.lm.lm/.lllmllmllmm.w/.lllccllmmmm.wh/.llcceelmmmdllm/.lllceemmmmmmm/..lllmmmmmmd/...rrrrrr/..hllhlmtm/.hlhlhtmtmt/..h..h..t',
+  claw:'....w..w/.w..w..w..w/.wh.wh.wh.wh/.ll.ll.mm.mm/.lm.lm.lm.lm/.lllmllmllmm.w/.lllccllmmmm.wh/.llcceelmmmdllm/.lllceemmmmmmm/..lllmmmmmmd/...rrrrrr/..hllhlmtm/.hlhlhtmtmt/..h..h..t'
 }
 // Shape, body, trim, gem and marks for each item.
 const wornDesigns={
@@ -78,6 +88,12 @@ const wornDesigns={
   guard:['spaulder','#94683c','#d0c0a0'],bones:['garrison','#6c6478','#b0a48c'],tempest:['storm','#4c6090','#a8b8dc','#ffec70'],warpauldrons:['jaw','#6c7080','#b05038'],outfit_briarwild:['briar','#6c5038','#68a050','#f05870'],
   shield:['plank','#a06c40','#8c98a4','#ffffff'],buckler:['dented','#8c8c90','#b0b4b8','#d8d8d8'],cavern:['crag','#64748c','#a890d8','#70e8ff','gem'],bulwark:['bastion','#5c7ca8','#f0c050','#fff0a0'],
   rushguard:['crag','#b45038','#e0a060','#ffc070','chevron'],pyreguard:['kite','#5c3c40','#e08838','#ffa030','flame'],watchshield:['tower','#507098','#b0b4bc','#ffffff','gate'],brasswall4:['tower','#a86c38','#f0c458','#5ae0c0','boss','studs'],
+  court_vanguard_chest:['cuirass','#4c4680','#ffe698','#c8b0ff','eclipse','pads'],court_vanguard_hands:['plated','#4c4680','#ffe698','#c8b0ff','backgem'],court_vanguard_feet:['court','#4c4680','#ffe698','#c8b0ff'],
+  court_vanguard_legs:['greaves','#4c4680','#ffe698','#c8b0ff','knees','beltgem'],court_vanguard_shoulders:['eclipseguard','#4c4680','#ffe698','#c8b0ff'],
+  court_ranger_chest:['straps','#443c70','#a69af5','#ffe698'],court_ranger_hands:['grip','#443c70','#a69af5','#ffe698','backgem'],court_ranger_feet:['strider','#443c70','#a69af5','#ffe698'],
+  court_ranger_legs:['hide','#443c70','#a69af5','#ffe698','beltgem'],court_ranger_shoulders:['featherguard','#443c70','#a69af5','#ffe698'],
+  court_arcanist_chest:['robe','#5c4c98','#ffe698','#ff9ac0'],court_arcanist_hands:['silk','#5c4c98','#ffe698','#ff9ac0','backgem'],court_arcanist_feet:['slipper','#5c4c98','#ffe698','#ff9ac0'],
+  court_arcanist_legs:['skirt','#5c4c98','#ffe698','#ff9ac0'],court_arcanist_shoulders:['capelet','#5c4c98','#ffe698','#ff9ac0']
 }
 // Crafted quality adds colored trim, then a gem and finally a crest.
 ;['#7a4b32','#4f9c58','#4d8fd6','#e8b84a'].forEach((trim,i)=>{

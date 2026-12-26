@@ -38,7 +38,8 @@ const armTiles={
   dragonaxe:'......l..ll/......ll.lll/.......llllll/.......lllllm/........llmmm/.........lmm/.........tct/trrrrrrrrtcetrw/.........uuu/.........w.w/........w.w',
   candleaxe:'......llll/......lllll/......llllm/.......lmmm/........lmm.c/........ttt.ccc/trrrrrrrttthlwwc/........uuu.cce/........mm..e/.........mm/..........m',
   glassaxe:'.......ccccc/......cccccce/......cwccccce/......cccccee/.......hcceh/........hhh/........ttt/trrrrrrrttctrh/........uuu/.........h',
-  frostaxe:'......ccccccc/......cwlllllc/.......clllllc/........llllm/.........lmm/.........ttt/trrrrrrrrtettrw/.........uuu/.........mmm/........mmmmd/.......eddddde/......eeddddde/.......eeeeee'
+  frostaxe:'......ccccccc/......cwlllllc/.......clllllc/........llllm/.........lmm/.........ttt/trrrrrrrrtettrw/.........uuu/.........mmm/........mmmmd/.......eddddde/......eeddddde/.......eeeeee',
+  maul:'.......hhhh/.......hhhh/.......llmm/.......llmm/.......hhtt/.......llmm/.......lcem/.......lcem/trrrrrrlcwemth/.......lcem/.......lcem/.......mmmd/.......tttu/.......mmmd/.......mmmd/.......tttu/.......tttu'
 }
 // Helmets are left halves, mirrored in shade.
 const helmTiles={
@@ -102,7 +103,8 @@ const armDesigns={
   drakeAxe:['dragonaxe','#c0483c','#e0ac4c','#ffa040','#6c3834'],
   koboldAxe:['candleaxe','#98a0a8','#a87840','#ffa838','#7c5838'],
   witchAxe:['glassaxe','#5c8050','#a88850','#80e060','#5c5038'],
-  lichAxe:['frostaxe','#c8ccd0','#6888a8','#60d8ff','#505468']
+  lichAxe:['frostaxe','#c8ccd0','#6888a8','#60d8ff','#505468'],
+  vault_vanguard:['maul','#a8583c','#f0c888','#ff9a50','#5c4038']
 }
 // Shape, body, trim, gem and crests.
 const helmDesigns={
