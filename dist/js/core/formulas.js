@@ -210,13 +210,13 @@ export function combatScale(a,rank){
   return gap<=5 ? 1 : gap<=10 ? .6 : gap<=15 ? .3 : .1
 }
 // Batch up to each level boundary so idle and live kills pay identically.
-export function combatGain(a,start,count=1){
+export function combatGain(a,start,count=1,bonus=0){
   const base=Math.round(a.xp*balance.xpRate)
   if(!base)return 0
   let total=0
   while(count>0){
     const rank=level(start+total,false,'adventuring')
-    const per=Math.max(1,Math.round(base*combatScale(a,rank)))
+    const per=Math.max(1,Math.round(base*combatScale(a,rank)*(100+bonus)/100))
     const batch=rank>=60?count:Math.min(count,Math.ceil((combatCurve[rank+1]-start-total)/per))
     total+=batch*per
     count-=batch
@@ -392,9 +392,17 @@ export function miningDrops(s,data,count,items){
 export function craftLimit(s,a,id=s.active){
   if(a.quest&&s.quests[a.quest]!=='done'||a.plan&&!s.items[a.plan])return 0
   const stock=Math.min(...Object.entries(a.inputs).map(([id,n])=>Math.floor(s.items[id]/n)))
-  const step=['smithing','jewels','carpentry'].includes(a.skill)&&toolInterval(s,a.skill)
+  if(!stock||!freeSteps(s,a).length)return stock
   // Even a preserved craft needs a full set on hand to start.
-  return stock&&step?stock+Math.floor((stock-1+(s.counts[id]||0)%step)/(step-1)):stock
+  const enough=n=>paidCrafts(s,a,id,n-1)<stock
+  let low=stock,high=stock*2+2
+  while(enough(high)){low=high;high*=2}
+  while(high-low>1){
+    const middle=Math.floor((low+high)/2)
+    if(enough(middle))low=middle
+    else high=middle
+  }
+  return low
 }
 export function qualityWeights(count,d){
   const rank=d.forge.mastery.filter(n=>n<=count).length-1
@@ -465,7 +473,7 @@ export function rationHealing(hp){
 }
 export function foodHealing(s,d,hp){
   const id=readyFood(s,d)
-  return Math.min(hp,id==='ration'?rationHealing(hp):d.items[id].heal)
+  return Math.min(hp,id==='ration'?rationHealing(hp):Math.round(d.items[id].heal*(100+fortPerk(s,'kitchen'))/100))
 }
 
 // Process whole encounters identically during live and offline play.
@@ -561,6 +569,7 @@ export function toolRank(s,key){
   return key==='mining'?s.pick:s.tools?.[key]||0
 }
 export function workPeriod(a,s,d){
+  if(a.fort)return duration(a)
   if(a.skill==='mining')return miningPeriod(a,s,d)
   const speed=d.tools?.[a.skill]?.tiers[toolRank(s,a.skill)].speed||0
   return Math.max(1,Math.round(duration(a)*(100-speed)/100/balance.tick))*balance.tick
@@ -574,8 +583,25 @@ export function toolExtras(s,key,done,n){
   return step?Math.floor((done%step+n)/step):0
 }
 export function paidCrafts(s,a,id,count,offset=0){
-  if(!['smithing','jewels','carpentry'].includes(a.skill))return count
-  return count-toolExtras(s,a.skill,(s.counts[id]||0)+offset,count)
+  const done=(s.counts[id]||0)+offset,[x,y]=freeSteps(s,a)
+  if(!x)return count
+  // A craft that both the tool and the Workshop would spare is only free once.
+  const both=y&&x*y/commonFactor(x,y)
+  const free=n=>Math.floor(n/x)+(y?Math.floor(n/y)-Math.floor(n/both):0)
+  return count-free(done+count)+free(done)
+}
+const commonFactor=(a,b)=>b?commonFactor(b,a%b):a
+// Every nth craft that uses no materials: from the profession tool, and from the Workshop at Larkhold.
+function freeSteps(s,a){
+  return [['smithing','jewels','carpentry'].includes(a.skill)&&toolInterval(s,a.skill),fortPerk(s,'shop')].filter(Boolean)
+}
+// Bonuses of the finished levels at Larkhold. The Workshop holds the interval between free crafts.
+export const fortPerks={barracks:[2,4,6],kitchen:[2,4,6],store:[4,8,12],shop:[50,25,17]}
+export const fortRank=(s,key)=>s.fort?.ranks?.[key]||0
+export const fortPerk=(s,key)=>fortPerks[key]?.[fortRank(s,key)-1]||0
+// Steps left on a paid building level, or none.
+export function fortSteps(s,d,a){
+  return s.fort.paid.includes(a.fort)&&fortRank(s,a.fort)===a.rank-1?d.fort.stages[a.rank-1].steps-s.counts['fort_'+a.fort+a.rank]:0
 }
 export function toolOffer(s,d,key){
   if(!Object.hasOwn(d.tools,key))return null

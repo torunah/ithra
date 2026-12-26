@@ -15,7 +15,7 @@ export function milestones(s,d){
       progress.kills+=n
       if(n&&a.foe.boss)bosses.add(a.zone)
       if(n&&a.foe.rare)progress.rare++
-    }else if(d.tools[a.skill])progress.work+=n
+    }else if(d.tools[a.skill]&&!a.fort)progress.work+=n
   }
   progress.bosses=bosses.size
   progress.regent=s.counts.lastRegent||0

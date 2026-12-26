@@ -1,10 +1,14 @@
 # Development roadmap
 
+## Update 108 • The fort at Larkhold
+
+data/fort.js, systems/fort.js and ui/fort.js add a shared fort with six buildings, three levels each, and the first three quests.
+
+Next: Update 109 adds fort battles against the Unlit through the Watchtower, their own loot and the final quest that relights the tower. Then XP in the older dungeons.
+
 ## Update 107 • Red means look
 
 markAlerts in ui/sidebar.js puts one red mark on better gear, a full bag, waiting quests and finished trials. Every guide uses the short sections in ui/guides.js.
-
-Next to consider: more Highmere building levels as a late use for coins, then XP in the older dungeons.
 
 ## Update 106 • A readable guide
 

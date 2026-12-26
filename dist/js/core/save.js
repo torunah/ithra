@@ -1,3 +1,4 @@
+import { freshFort,readFort } from '../systems/fort.js'
 import { freshLegacy,readLegacy } from '../systems/legacy.js'
 import { freshRaids,readRaids } from '../systems/raids.js'
 import { earnedMarks } from './formulas.js'
@@ -12,7 +13,7 @@ import { newHunt,encounterSize,longestRest } from '../systems/combat.js'
 import { earlierCurves,longRoadCurves,workPeriod,missingClear,gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
 
 export const SAVE_KEY='ithra.wayfinding'
-export const VERSION=45
+export const VERSION=46
 const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
 const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
@@ -30,8 +31,8 @@ function startingItems(data){
   return items
 }
 export function fresh(data,now=Date.now()) {
-  return {version:VERSION,legacy:freshLegacy(),raids:freshRaids(),tempering:{},titles:{},honours:{},bindings:{},quality:newQuality(now),town:newTown(now),tools:{},trials:{},flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter&&!data.items[id].recruit||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
-    xp:emptyTable(data.skills),items:startingItems(data),equipped:emptySlots(data),counts:emptyTable(data.actions),copper:0,
+  return {version:VERSION,legacy:freshLegacy(),raids:freshRaids(),fort:freshFort(),tempering:{},titles:{},honours:{},bindings:{},quality:newQuality(now),town:newTown(now),tools:{},trials:{},flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter&&!data.items[id].recruit||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
+    xp:emptyTable(data.skills),items:startingItems(data),equipped:emptySlots(data),counts:{...emptyTable(data.actions),...emptyTable(data.fort?.steps||{})},copper:0,
     options:{theme:'midnight',compact:true,autosave:balance.autosave,cap:balance.defaultCap,
       virtual:false,confirmSell:true}}
 }
@@ -213,7 +214,8 @@ const migrations={
       if(found)found[id]=true
     }
     return {...old,version:45,items,overflow,found}
-  }
+  },
+  45: old=>({...old,version:46,fort:freshFort()})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -389,6 +391,8 @@ export function restore(raw,data) {
     const q=data.quests[id]
     if(q.requires)guard(q.requires.some(key=>clean.quests[key]==='done'))
   }
+  if(data.fort)clean.fort=readFort(v.fort,clean,data,guard)
+  guard(!action?.fort||clean.fort.paid.includes(action.fort)&&action.rank===(clean.fort.ranks[action.fort]||0)+1)
   guard(Array.isArray(v.seals))
   for(const key of v.seals){
     guard(typeof key==='string'&&Object.hasOwn(data.campaign||{},key)&&!clean.seals.includes(key)&&regionProgress(clean,data,key).complete)

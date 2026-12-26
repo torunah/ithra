@@ -1,7 +1,7 @@
 import { riskLabel } from './survival.js'
 import { setView,compareView } from './armory.js'
 import { itemLevel } from '../systems/quality.js'
-import { combatPhase,readyFood,balance,attributes,specialPower,fightStats,dungeonMarks,missingClear,combatGain, level } from '../core/formulas.js'
+import { combatPhase,readyFood,balance,attributes,specialPower,fightStats,dungeonMarks,missingClear,combatGain,fortPerk,level } from '../core/formulas.js'
 import { modal,icon,coins,fmt } from './common.js'
 
 export function moveInfo(f){
@@ -72,7 +72,7 @@ export function dungeonCards(s,data){
       ${a.rooms.some(f=>f.move)?`<details class="vaultRecord"><summary>Enemy abilities · ${[...new Set(a.rooms.filter(f=>f.move).map(f=>f.move.element))].join(' · ')}</summary>
         <p>These replace a normal attack. Matching resistances reduce the entire special by up to 50%.</p>
         ${a.rooms.filter(f=>f.move).map(f=>`<p><b>${f.name}</b> · ${moveInfo(f)}</p>`).join('')}</details>`:''}
-      <div class="dungeonPay">+${combatGain(a,s.xp[a.skill])} ${data.skills[a.skill].name} XP ${coins(a.copper)} <span>${heroic?'1 exclusive item + 2 marks':'1 item + 1 mark'} per clear</span>${locked?'':'1 min without food · '+riskLabel(s,data,a)}</div>
+      <div class="dungeonPay">+${combatGain(a,s.xp[a.skill],1,fortPerk(s,'barracks'))} ${data.skills[a.skill].name} XP ${coins(a.copper)} <span>${heroic?'1 exclusive item + 2 marks':'1 item + 1 mark'} per clear</span>${locked?'':'1 min without food · '+riskLabel(s,data,a)}</div>
       ${locked?'':'<button class="wide" data-forecast="'+id+'">Simulate 1 hour</button>'}
       <div class="dungeonActions"><button data-loot="${id}">${icon('bag')} Chest odds</button>
       <button data-quarter="${s.role||'vanguard'}">${icon('seal')} Quartermaster · ${fmt(dungeonMarks(s,a.heroic||id),false)} marks</button>

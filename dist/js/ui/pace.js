@@ -1,4 +1,4 @@
-import { professionRank,workXP,workPeriod } from '../core/formulas.js'
+import { fortPerk,fortSteps,professionRank,workXP,workPeriod } from '../core/formulas.js'
 import { combatGain, xpProgress,attributes,rewards,miningPeriod,duration,craftLimit } from '../core/formulas.js'
 import { killPeriod } from '../systems/combat.js'
 import { el,fmt,timeText,modal,icon } from './common.js'
@@ -29,13 +29,13 @@ export function paceTracker(){
     if(node.hidden)return
     const key=a.skill,xp=s.xp[key],{rank,goal}=xpProgress(xp,s.options.virtual,key)
     const cap=!goal||rank>=d.skills[key].cap
-    const t=samples.get(scoped(s.active,key,s.role)),points=a.foe?combatGain(a,xp):d.tools[key]?workXP(a,professionRank(s,d,key).current):rewards(a).xp
+    const t=samples.get(scoped(s.active,key,s.role)),points=a.foe?combatGain(a,xp,1,fortPerk(s,'barracks')):d.tools[key]&&!a.fort?workXP(a,professionRank(s,d,key).current):rewards(a).xp
     const ms=a.foe?killPeriod(a,s.xp[key],attributes(s.equipped,d,s),s.size):workPeriod(a,s,d)
     const live=t?.total>0&&t.time>0
     const rate=cap?0:live?t.total*3600000/Math.min(300000,t.time):points*3600000/ms
     const need=Math.ceil((goal-xp)/points)
     const eta=a.foe?(goal-xp)*3600000/rate:ms*need-s.elapsed-s.remainder
-    const short=a.inputs&&craftLimit(s,a)<need||a.foe?.rare&&need>1||s.scheduled&&s.queue[0].left<need
+    const short=a.inputs&&craftLimit(s,a)<need||a.fort&&fortSteps(s,d,a)<need||a.foe?.rare&&need>1||s.scheduled&&s.queue[0].left<need
     const label=cap?'Max level':'Lv. '+(rank+1)+' in '+timeText(Math.max(1000,Math.ceil(eta/1000)*1000))+(short?' *':'')
     node.innerHTML='<b>'+(live||cap?'':'~')+fmt(Math.round(rate),s.options.compact)+' XP/h</b><small>'+label+'</small>'
     node.title=d.skills[key].name+' · '+(live?'Measured over '+timeText(Math.min(300000,t.time))+' of active play':'Projected until first reward')+' · '+fmt(Math.round(rate),false)+' XP/h · '+(short?'* Requires more actions or supplies at this pace':label)

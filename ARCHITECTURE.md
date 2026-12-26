@@ -11,7 +11,7 @@ The runtime is entirely in dist. index.html loads data scripts in order into glo
 
 ## Persistence
 
-js/core/save.js stores version 45 at ithra.wayfinding. VERSION in that file is the source of truth. Older saves run through one migration per version, then restore validates every field. An unreadable save is kept for recovery and blocks writing. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
+js/core/save.js stores version 46 at ithra.wayfinding. VERSION in that file is the source of truth. Older saves run through one migration per version, then restore validates every field. An unreadable save is kept for recovery and blocks writing. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
 
 ## Assets and validation
 
@@ -118,3 +118,13 @@ When a pack falls and the hero cannot eat, combat.js adds the time needed to hea
 ## Attack effects
 
 ui/hitArt.js draws the sword arc, fireball and arrow in code on one canvas over the scene. stage.js calls playBlow when a new blow appears in the combat log or a raid boss loses health. The weapon type picks the effect. paintBlow only depends on the time and positions, so tests can run it without a browser. The effects never touch game state or its random numbers, and stay off with reduced motion. Delays in stage.css keep the flinch in step with blowLands.
+
+## Larkhold (v46)
+
+dist/data/fort.js defines the buildings, the cost of each level and one activity per building level, fort_<building><level>. Those activities are non-enumerable properties of d.actions: d.actions[id] works everywhere, but recipe lists, mastery and records never show them. Load the file last, before patches.js.
+
+fort.ranks in the save holds finished levels and fort.paid the buildings under construction. Progress is the activity count, so it runs through the ordinary live and offline path. finishFort in js/systems/fort.js opens the level on the last step and clears the activity. Restore checks ranks, counts and the Great hall rule together. Migration 45 adds an empty fort.
+
+fortPerk in js/core/formulas.js reads every bonus. The Workshop's free crafts share paidCrafts and craftLimit with the profession tools, and a craft both would spare is only free once. Quests marked whole count all work on a building, including work from before the quest.
+
+tools/atlas/fort.py draws all fort artwork and prints the boxes used in data/fort.js. Each building sheet has seven frames: ruin, then a building site and a finished picture per level.

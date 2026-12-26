@@ -1,3 +1,4 @@
+import { finishFort } from '../systems/fort.js'
 import { legacyPay } from '../systems/legacy.js'
 import { advanceRaids } from '../systems/raids.js'
 import { temperGear } from '../systems/tempering.js'
@@ -11,7 +12,7 @@ import { storeItem,roomFor,purchaseBag,collectStack } from '../systems/bags.js'
 import { trainingAction } from '../systems/training.js'
 import { recoverAtRest,eatRation,newHunt,advanceHunt,encounterSize } from '../systems/combat.js'
 import { redeemGear,swapGear,outfitChange } from '../systems/equipment.js'
-import { wildlifeReward,professionPay,toolExtras,toolOffer,paidCrafts,workPeriod,apothecaryYield,missingClear,combatGain, invest,masteryLevel,trainKills,fishingDrops,fightStats,craftLimit,craftBatch,skillCurve, miningPeriod, miningDrops, attributes, tradePrice, tradeLimit, rollLoot, balance, duration, level, rewards } from './formulas.js'
+import { fortPerk,fortSteps,wildlifeReward,professionPay,toolExtras,toolOffer,paidCrafts,workPeriod,apothecaryYield,missingClear,combatGain, invest,masteryLevel,trainKills,fishingDrops,fightStats,craftLimit,craftBatch,skillCurve, miningPeriod, miningDrops, attributes, tradePrice, tradeLimit, rollLoot, balance, duration, level, rewards } from './formulas.js'
 import { consumeTicks } from './tick.js'
 
 export function createGame(state,data,bus) {
@@ -34,6 +35,7 @@ export function createGame(state,data,bus) {
     if(hunt?.foe?.rare&&state.tracks[hunt.zone]!==-1)return false
     if(hunt?.province&&standing(state,data,hunt.province).rank<2)return false
     if(hunt?.inputs&&!craftLimit(state,hunt))return false
+    if(hunt?.fort&&!fortSteps(state,data,hunt))return false
     if(hunt?.level && level(state.xp[hunt.skill],false,hunt.skill)<hunt.level)return false
     if(hunt?.foe){
       if(missingClear(state,hunt)||hunt.story&&state.quests[hunt.story]!=="done")return false
@@ -118,9 +120,9 @@ export function createGame(state,data,bus) {
     while(time>0&&state.running){
       const id=state.active,a=data.actions[id],order=state.scheduled&&state.queue[0]
       let slice=time
-      if(!a.foe&&(order||a.inputs)){
+      if(!a.foe&&(order||a.inputs||a.fort)){
         const period=workPeriod(a,state,data)
-        const n=Math.min(order?order.left:Infinity,a.inputs?craftLimit(state,a):Infinity)
+        const n=Math.min(order?order.left:Infinity,a.inputs?craftLimit(state,a):a.fort?fortSteps(state,data,a):Infinity)
         if(!n){state.running=false;bus.emit('queue',id);break}
         slice=Math.min(time,n*period-state.elapsed-state.remainder)
       }
@@ -191,12 +193,13 @@ export function createGame(state,data,bus) {
         if(!count)bus.emit('change',state.active)
       }
     }
+    if(action.fort)count=Math.min(count,fortSteps(state,data,action))
     if(!count){
       if(state.defeat)bus.emit('defeat',state.defeat)
       return null
     }
     const pay=rewards(action,count)
-    if(action.foe)pay.xp=combatGain(action,state.xp[key],count)
+    if(action.foe)pay.xp=combatGain(action,state.xp[key],count,fortPerk(state,'barracks'))
     if(action.foe&&state.role)Object.assign(pay,trainKills(state,data,action,count))
     if(action.foe&&state.job){
       const end=state.mastery[state.job]||0
@@ -216,7 +219,7 @@ export function createGame(state,data,bus) {
         pay.items[id]=(pay.items[id]||0)+n
       }
     }else if(action.inputs)pay.items=craftBatch(state,action,count,data)
-    const mastery=data.tools?.[key]&&professionPay(state,data,state.active,count)
+    const mastery=!action.fort&&data.tools?.[key]&&professionPay(state,data,state.active,count)
     if(mastery){
       pay.xp=mastery.xp
       pay.copper+=mastery.copper
@@ -256,10 +259,23 @@ export function createGame(state,data,bus) {
     }
     const after=level(state.xp[key],state.options.virtual,key)
     const result={...pay,count,id:state.active,before,after}
+    if(action.fort){
+      const forge=level(state.xp.smithing,false,'smithing')
+      const gain=Math.min(rewards(action,count).xp,Math.max(0,skillCurve('smithing')[data.skills.smithing.cap]-state.xp.smithing))
+      state.xp.smithing+=gain
+      result.forge={xp:gain,before:forge,after:level(state.xp.smithing,false,'smithing')}
+      if(!fortSteps(state,data,action)){
+        result.built=finishFort(state,data,action)
+        state.active=null
+        state.running=state.scheduled=false
+        state.elapsed=state.remainder=0
+      }
+    }
     const awards=earnTitles(state,data)
     if(awards.length)result.honours=awards
     bus.emit('reward',result)
     if(after>before) bus.emit('level',{skill:key,rank:after})
+    if(result.forge?.after>result.forge?.before)bus.emit('level',{skill:'smithing',rank:result.forge.after})
     if(state.defeat)bus.emit('defeat',state.defeat)
     return result
   }

@@ -169,9 +169,10 @@ function armoryStats(totals,equipped,d,role,job){
 
 
 // systems/bags.js
+
 function stackCount(s){return Object.values(s.items).filter(Boolean).length}
 function capacity(s,d){
-  return s.bagBase+(s.town?.built?.includes('house')?d.hall.buildings.house.slots:0)+d.bags.tiers.slice(0,s.bagTier).reduce((sum,t)=>sum+t[1],0)
+  return s.bagBase+fortPerk(s,'store')+(s.town?.built?.includes('house')?d.hall.buildings.house.slots:0)+d.bags.tiers.slice(0,s.bagTier).reduce((sum,t)=>sum+t[1],0)
 }
 const bagIsFull=(s,d)=>stackCount(s)>=capacity(s,d)||Object.keys(s.overflow).length>0
 function roomFor(s,d,id){
@@ -425,13 +426,13 @@ function combatScale(a,rank){
   return gap<=5 ? 1 : gap<=10 ? .6 : gap<=15 ? .3 : .1
 }
 // Batch up to each level boundary so idle and live kills pay identically.
-function combatGain(a,start,count=1){
+function combatGain(a,start,count=1,bonus=0){
   const base=Math.round(a.xp*balance.xpRate)
   if(!base)return 0
   let total=0
   while(count>0){
     const rank=level(start+total,false,'adventuring')
-    const per=Math.max(1,Math.round(base*combatScale(a,rank)))
+    const per=Math.max(1,Math.round(base*combatScale(a,rank)*(100+bonus)/100))
     const batch=rank>=60?count:Math.min(count,Math.ceil((combatCurve[rank+1]-start-total)/per))
     total+=batch*per
     count-=batch
@@ -607,9 +608,17 @@ function miningDrops(s,data,count,items){
 function craftLimit(s,a,id=s.active){
   if(a.quest&&s.quests[a.quest]!=='done'||a.plan&&!s.items[a.plan])return 0
   const stock=Math.min(...Object.entries(a.inputs).map(([id,n])=>Math.floor(s.items[id]/n)))
-  const step=['smithing','jewels','carpentry'].includes(a.skill)&&toolInterval(s,a.skill)
+  if(!stock||!freeSteps(s,a).length)return stock
   // Even a preserved craft needs a full set on hand to start.
-  return stock&&step?stock+Math.floor((stock-1+(s.counts[id]||0)%step)/(step-1)):stock
+  const enough=n=>paidCrafts(s,a,id,n-1)<stock
+  let low=stock,high=stock*2+2
+  while(enough(high)){low=high;high*=2}
+  while(high-low>1){
+    const middle=Math.floor((low+high)/2)
+    if(enough(middle))low=middle
+    else high=middle
+  }
+  return low
 }
 function qualityWeights(count,d){
   const rank=d.forge.mastery.filter(n=>n<=count).length-1
@@ -680,7 +689,7 @@ function rationHealing(hp){
 }
 function foodHealing(s,d,hp){
   const id=readyFood(s,d)
-  return Math.min(hp,id==='ration'?rationHealing(hp):d.items[id].heal)
+  return Math.min(hp,id==='ration'?rationHealing(hp):Math.round(d.items[id].heal*(100+fortPerk(s,'kitchen'))/100))
 }
 
 // Process whole encounters identically during live and offline play.
@@ -776,6 +785,7 @@ function toolRank(s,key){
   return key==='mining'?s.pick:s.tools?.[key]||0
 }
 function workPeriod(a,s,d){
+  if(a.fort)return duration(a)
   if(a.skill==='mining')return miningPeriod(a,s,d)
   const speed=d.tools?.[a.skill]?.tiers[toolRank(s,a.skill)].speed||0
   return Math.max(1,Math.round(duration(a)*(100-speed)/100/balance.tick))*balance.tick
@@ -789,8 +799,25 @@ function toolExtras(s,key,done,n){
   return step?Math.floor((done%step+n)/step):0
 }
 function paidCrafts(s,a,id,count,offset=0){
-  if(!['smithing','jewels','carpentry'].includes(a.skill))return count
-  return count-toolExtras(s,a.skill,(s.counts[id]||0)+offset,count)
+  const done=(s.counts[id]||0)+offset,[x,y]=freeSteps(s,a)
+  if(!x)return count
+  // A craft that both the tool and the Workshop would spare is only free once.
+  const both=y&&x*y/commonFactor(x,y)
+  const free=n=>Math.floor(n/x)+(y?Math.floor(n/y)-Math.floor(n/both):0)
+  return count-free(done+count)+free(done)
+}
+const commonFactor=(a,b)=>b?commonFactor(b,a%b):a
+// Every nth craft that uses no materials: from the profession tool, and from the Workshop at Larkhold.
+function freeSteps(s,a){
+  return [['smithing','jewels','carpentry'].includes(a.skill)&&toolInterval(s,a.skill),fortPerk(s,'shop')].filter(Boolean)
+}
+// Bonuses of the finished levels at Larkhold. The Workshop holds the interval between free crafts.
+const fortPerks={barracks:[2,4,6],kitchen:[2,4,6],store:[4,8,12],shop:[50,25,17]}
+const fortRank=(s,key)=>s.fort?.ranks?.[key]||0
+const fortPerk=(s,key)=>fortPerks[key]?.[fortRank(s,key)-1]||0
+// Steps left on a paid building level, or none.
+function fortSteps(s,d,a){
+  return s.fort.paid.includes(a.fort)&&fortRank(s,a.fort)===a.rank-1?d.fort.stages[a.rank-1].steps-s.counts['fort_'+a.fort+a.rank]:0
 }
 function toolOffer(s,d,key){
   if(!Object.hasOwn(d.tools,key))return null
@@ -953,7 +980,7 @@ function milestones(s,d){
       progress.kills+=n
       if(n&&a.foe.boss)bosses.add(a.zone)
       if(n&&a.foe.rare)progress.rare++
-    }else if(d.tools[a.skill])progress.work+=n
+    }else if(d.tools[a.skill]&&!a.fort)progress.work+=n
   }
   progress.bosses=bosses.size
   progress.regent=s.counts.lastRegent||0
@@ -2714,6 +2741,7 @@ function questStatus(s,id,q){
   const count=Math.min(q.goal,Math.max(0,questCount(s,q)-start))
   return {stage:count===q.goal?'ready':'active',count}
 }
+const questTally=(q,count)=>q.whole?Math.floor(100*count/q.goal)+'%':count+' / '+q.goal
 // The board offers work close to your level. Accepted quests stay visible at any level.
 function questNeeds(d,q){
   const a=d.actions[q.actions[0]]
@@ -2728,7 +2756,8 @@ function questAction(s,data,id,verb){
   if(!Object.hasOwn(data.quests,id))return false
   const {stage}=questStatus(s,id,q)
   if(verb==='accept'&&stage==='offer'){
-    s.quests[id]=questCount(s,q)
+    // Fort chapters count all work on their building, even from before the quest.
+    s.quests[id]=q.whole?0:questCount(s,q)
   }else if(verb==='claim'&&stage==='ready'){
     s.quests[id]='done'
     s.copper+=q.copper
@@ -3075,6 +3104,7 @@ function storyIssue(s,d,role){
 // the mastery boundary so idle batches pay exactly as individual actions do.
 function legacyPay(s,d,id,count,pay){
   if(!s.legacy||!d.legacy)return
+  if(d.actions[id].fort)return
   const a=d.actions[id],l=d.legacy,x=s.legacy,t=l.trade,p=x.disciplines[a.skill]
   const phase=x.stories[s.role],cfg=l.story
   if(phase?.stage===0&&id===l.stories[s.role].boss)phase.count=Math.min(cfg.kills,phase.count+count)
@@ -3680,6 +3710,67 @@ function forgeClick(b,s,d,game){
 }
 
 
+// systems/fort.js
+
+
+
+
+// ranks holds finished levels. paid marks the level under construction, whose progress is its activity count.
+const freshFort=()=>({ranks:{},paid:[]})
+function fortOpen(s,d){return !!d.fort&&s.quests[d.fort.quest]==='done'}
+function nextStage(s,d,key){
+  const rank=fortRank(s,key)+1,id='fort_'+key+rank,step=d.fort.steps[id]
+  return step?{id,rank,step,...d.fort.stages[rank-1],done:s.counts[id],paid:s.fort.paid.includes(key)}:null
+}
+function fortOffer(s,d,key){
+  if(!d.fort||!Object.hasOwn(d.fort.buildings,key))return null
+  const next=nextStage(s,d,key)
+  if(!next)return {issue:'Finished'}
+  const skill=['carpentry','smithing'].find(id=>level(s.xp[id],false,id)<next.level)
+  const issue=!fortOpen(s,d)?'Find the fort first':next.paid?'Paid':
+    key!=='hall'&&fortRank(s,'hall')<next.rank?'Great hall '+next.rank+' first':
+    skill?d.skills[skill].name+' '+next.level:
+    s.copper<next.price?'Need more coin':
+    Object.entries(next.materials).some(([id,n])=>materialIssue(s,d,id,n))?'Check supplies':''
+  return {...next,issue}
+}
+function payFort(s,d,key,rank){
+  const offer=fortOffer(s,d,key)
+  if(!offer||offer.issue||offer.rank!==rank)return false
+  s.copper-=offer.price
+  for(const [id,n] of Object.entries(offer.materials))s.items[id]-=n
+  s.fort.paid.push(key)
+  return true
+}
+// The last step opens the level at once, on screen or while away.
+function finishFort(s,d,a){
+  s.fort.ranks[a.fort]=a.rank
+  s.fort.paid=s.fort.paid.filter(key=>key!==a.fort)
+  for(const id of Object.keys(s.overflow))collectStack(s,d,id)
+  return {name:d.fort.buildings[a.fort].name,rank:a.rank}
+}
+function readFort(v,s,d,guard){
+  guard(v&&typeof v==='object'&&v.ranks&&typeof v.ranks==='object'&&!Array.isArray(v.ranks)&&Array.isArray(v.paid))
+  const fort=freshFort(),{buildings,stages,steps}=d.fort
+  for(const [key,rank] of Object.entries(v.ranks)){
+    guard(Object.hasOwn(buildings,key)&&Number.isInteger(rank)&&rank>0&&rank<=stages.length)
+    fort.ranks[key]=rank
+  }
+  for(const key of v.paid){
+    guard(typeof key==='string'&&Object.hasOwn(buildings,key)&&!fort.paid.includes(key)&&(fort.ranks[key]||0)<stages.length)
+    fort.paid.push(key)
+  }
+  for(const [id,a] of Object.entries(steps)){
+    const rank=fort.ranks[a.fort]||0,goal=stages[a.rank-1].steps,building=a.rank===rank+1&&fort.paid.includes(a.fort)
+    if(a.rank<=rank)guard(s.counts[id]===goal)
+    else guard(building?s.counts[id]<goal:!s.counts[id])
+    if(a.fort!=='hall'&&(a.rank<=rank||building))guard((fort.ranks.hall||0)>=a.rank)
+  }
+  guard(!Object.keys(fort.ranks).length&&!fort.paid.length||s.quests[d.fort.quest]==='done')
+  return fort
+}
+
+
 // systems/world.js
 // Reputation is derived from lifetime progress. Old hunts count, but never replace local stories.
 function standing(s,d,key){
@@ -3932,7 +4023,7 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
           s.roomKills[key]=(s.roomKills[key]||0)+kills
         }
         if(!action.rooms || h.room===action.rooms.length-1){
-          earned+=combatGain(action,s.xp[action.skill]+earned,kills)
+          earned+=combatGain(action,s.xp[action.skill]+earned,kills,fortPerk(s,'barracks'))
           count+=kills
           // Apply thresholds at the kill itself so offline combat uses the same rotation.
           if(data&&s.job&&!preview){
@@ -4198,6 +4289,7 @@ function consumeTicks(state,ms) {
 
 
 
+
 function createGame(state,data,bus) {
   let gear=attributes(state.equipped,data,state)
   function equip(slot,id){
@@ -4218,6 +4310,7 @@ function createGame(state,data,bus) {
     if(hunt?.foe?.rare&&state.tracks[hunt.zone]!==-1)return false
     if(hunt?.province&&standing(state,data,hunt.province).rank<2)return false
     if(hunt?.inputs&&!craftLimit(state,hunt))return false
+    if(hunt?.fort&&!fortSteps(state,data,hunt))return false
     if(hunt?.level && level(state.xp[hunt.skill],false,hunt.skill)<hunt.level)return false
     if(hunt?.foe){
       if(missingClear(state,hunt)||hunt.story&&state.quests[hunt.story]!=="done")return false
@@ -4302,9 +4395,9 @@ function createGame(state,data,bus) {
     while(time>0&&state.running){
       const id=state.active,a=data.actions[id],order=state.scheduled&&state.queue[0]
       let slice=time
-      if(!a.foe&&(order||a.inputs)){
+      if(!a.foe&&(order||a.inputs||a.fort)){
         const period=workPeriod(a,state,data)
-        const n=Math.min(order?order.left:Infinity,a.inputs?craftLimit(state,a):Infinity)
+        const n=Math.min(order?order.left:Infinity,a.inputs?craftLimit(state,a):a.fort?fortSteps(state,data,a):Infinity)
         if(!n){state.running=false;bus.emit('queue',id);break}
         slice=Math.min(time,n*period-state.elapsed-state.remainder)
       }
@@ -4375,12 +4468,13 @@ function createGame(state,data,bus) {
         if(!count)bus.emit('change',state.active)
       }
     }
+    if(action.fort)count=Math.min(count,fortSteps(state,data,action))
     if(!count){
       if(state.defeat)bus.emit('defeat',state.defeat)
       return null
     }
     const pay=rewards(action,count)
-    if(action.foe)pay.xp=combatGain(action,state.xp[key],count)
+    if(action.foe)pay.xp=combatGain(action,state.xp[key],count,fortPerk(state,'barracks'))
     if(action.foe&&state.role)Object.assign(pay,trainKills(state,data,action,count))
     if(action.foe&&state.job){
       const end=state.mastery[state.job]||0
@@ -4400,7 +4494,7 @@ function createGame(state,data,bus) {
         pay.items[id]=(pay.items[id]||0)+n
       }
     }else if(action.inputs)pay.items=craftBatch(state,action,count,data)
-    const mastery=data.tools?.[key]&&professionPay(state,data,state.active,count)
+    const mastery=!action.fort&&data.tools?.[key]&&professionPay(state,data,state.active,count)
     if(mastery){
       pay.xp=mastery.xp
       pay.copper+=mastery.copper
@@ -4440,10 +4534,23 @@ function createGame(state,data,bus) {
     }
     const after=level(state.xp[key],state.options.virtual,key)
     const result={...pay,count,id:state.active,before,after}
+    if(action.fort){
+      const forge=level(state.xp.smithing,false,'smithing')
+      const gain=Math.min(rewards(action,count).xp,Math.max(0,skillCurve('smithing')[data.skills.smithing.cap]-state.xp.smithing))
+      state.xp.smithing+=gain
+      result.forge={xp:gain,before:forge,after:level(state.xp.smithing,false,'smithing')}
+      if(!fortSteps(state,data,action)){
+        result.built=finishFort(state,data,action)
+        state.active=null
+        state.running=state.scheduled=false
+        state.elapsed=state.remainder=0
+      }
+    }
     const awards=earnTitles(state,data)
     if(awards.length)result.honours=awards
     bus.emit('reward',result)
     if(after>before) bus.emit('level',{skill:key,rank:after})
+    if(result.forge?.after>result.forge?.before)bus.emit('level',{skill:'smithing',rank:result.forge.after})
     if(state.defeat)bus.emit('defeat',state.defeat)
     return result
   }
@@ -4760,8 +4867,9 @@ function fieldRecords(s,d){
 
 
 
+
 const SAVE_KEY='ithra.wayfinding'
-const VERSION=45
+const VERSION=46
 const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
 const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
@@ -4779,8 +4887,8 @@ function startingItems(data){
   return items
 }
 function fresh(data,now=Date.now()) {
-  return {version:VERSION,legacy:freshLegacy(),raids:freshRaids(),tempering:{},titles:{},honours:{},bindings:{},quality:newQuality(now),town:newTown(now),tools:{},trials:{},flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter&&!data.items[id].recruit||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
-    xp:emptyTable(data.skills),items:startingItems(data),equipped:emptySlots(data),counts:emptyTable(data.actions),copper:0,
+  return {version:VERSION,legacy:freshLegacy(),raids:freshRaids(),fort:freshFort(),tempering:{},titles:{},honours:{},bindings:{},quality:newQuality(now),town:newTown(now),tools:{},trials:{},flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter&&!data.items[id].recruit||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
+    xp:emptyTable(data.skills),items:startingItems(data),equipped:emptySlots(data),counts:{...emptyTable(data.actions),...emptyTable(data.fort?.steps||{})},copper:0,
     options:{theme:'midnight',compact:true,autosave:balance.autosave,cap:balance.defaultCap,
       virtual:false,confirmSell:true}}
 }
@@ -4962,7 +5070,8 @@ const migrations={
       if(found)found[id]=true
     }
     return {...old,version:45,items,overflow,found}
-  }
+  },
+  45: old=>({...old,version:46,fort:freshFort()})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -5138,6 +5247,8 @@ function restore(raw,data) {
     const q=data.quests[id]
     if(q.requires)guard(q.requires.some(key=>clean.quests[key]==='done'))
   }
+  if(data.fort)clean.fort=readFort(v.fort,clean,data,guard)
+  guard(!action?.fort||clean.fort.paid.includes(action.fort)&&action.rank===(clean.fort.ranks[action.fort]||0)+1)
   guard(Array.isArray(v.seals))
   for(const key of v.seals){
     guard(typeof key==='string'&&Object.hasOwn(data.campaign||{},key)&&!clean.seals.includes(key)&&regionProgress(clean,data,key).complete)
@@ -5616,6 +5727,7 @@ function guildPage(s,d,key){
 const destinations=[
   ['journey','Journey · Next objectives','compass'],
   ['raids','Raids · World bosses · Ember Spire','ui-dungeons'],
+  ['fort','Larkhold · Fort · Buildings','ui-carpentry'],
   ['legacy','Legacy · Factions · Legendary weapons · Mounts · Specializations','ui-trophy'],
   ['hall','Guild Hall · Crafting orders','ui-quest'],
   ['guild','Profession mastery','ui-trophy'],
@@ -5948,13 +6060,13 @@ function paceTracker(){
     if(node.hidden)return
     const key=a.skill,xp=s.xp[key],{rank,goal}=xpProgress(xp,s.options.virtual,key)
     const cap=!goal||rank>=d.skills[key].cap
-    const t=samples.get(scoped(s.active,key,s.role)),points=a.foe?combatGain(a,xp):d.tools[key]?workXP(a,professionRank(s,d,key).current):rewards(a).xp
+    const t=samples.get(scoped(s.active,key,s.role)),points=a.foe?combatGain(a,xp,1,fortPerk(s,'barracks')):d.tools[key]&&!a.fort?workXP(a,professionRank(s,d,key).current):rewards(a).xp
     const ms=a.foe?killPeriod(a,s.xp[key],attributes(s.equipped,d,s),s.size):workPeriod(a,s,d)
     const live=t?.total>0&&t.time>0
     const rate=cap?0:live?t.total*3600000/Math.min(300000,t.time):points*3600000/ms
     const need=Math.ceil((goal-xp)/points)
     const eta=a.foe?(goal-xp)*3600000/rate:ms*need-s.elapsed-s.remainder
-    const short=a.inputs&&craftLimit(s,a)<need||a.foe?.rare&&need>1||s.scheduled&&s.queue[0].left<need
+    const short=a.inputs&&craftLimit(s,a)<need||a.fort&&fortSteps(s,d,a)<need||a.foe?.rare&&need>1||s.scheduled&&s.queue[0].left<need
     const label=cap?'Max level':'Lv. '+(rank+1)+' in '+timeText(Math.max(1000,Math.ceil(eta/1000)*1000))+(short?' *':'')
     node.innerHTML='<b>'+(live||cap?'':'~')+fmt(Math.round(rate),s.options.compact)+' XP/h</b><small>'+label+'</small>'
     node.title=d.skills[key].name+' · '+(live?'Measured over '+timeText(Math.min(300000,t.time))+' of active play':'Projected until first reward')+' · '+fmt(Math.round(rate),false)+' XP/h · '+(short?'* Requires more actions or supplies at this pace':label)
@@ -6535,6 +6647,91 @@ function playBlow(scene,kind,hero,target,strong=false){
 }
 
 
+// ui/fort.js
+
+
+
+
+
+
+const fortArt=file=>new URL('art/fort-'+file+'.png',document.baseURI).href
+// Each sheet has seven frames: ruin, then a building site and a finished picture for every level.
+function fortFrame(s,key){
+  const rank=fortRank(s,key)
+  return s.fort.paid.includes(key)?rank*2+1:rank*2
+}
+function fortSprite(d,key,frame){
+  const [,,w,h]=d.fort.buildings[key].box
+  return `<i class="fortSprite" style="aspect-ratio:${w}/${h};background-image:url('${fortArt(key)}');background-position:${frame/6*100}% 0"></i>`
+}
+// Grey while the hall is a ruin, daylight while you build, and dusk with every lamp lit at the end.
+function fortLight(s){
+  const hall=fortFrame(s,'hall')
+  return hall>5?3:hall>2?2:hall?1:0
+}
+function fortLook(s,d){
+  return fortLight(s)+Object.keys(d.fort.buildings).map(key=>fortFrame(s,key)).join('')
+}
+// Percentages keep every piece in place at any width.
+function fortScene(s,d,labels=false){
+  const light=fortLight(s),place=([x,y,w,h])=>`left:${x/3.6}%;top:${y/1.6}%;width:${w/3.6}%;height:${h/1.6}%`
+  return `<div class="fortScene"><img src="${fortArt('back'+light)}" alt="">
+    ${Object.entries(d.fort.buildings).map(([key,b])=>`<span style="${place(b.box)}">${fortSprite(d,key,fortFrame(s,key))}</span>`).join('')}
+    <img src="${fortArt('front'+light)}" alt="">
+    ${labels?Object.entries(d.fort.buildings).map(([key,b])=>`<button data-fort-view="${key}" style="${place(b.box)}" aria-label="${b.name}, level ${fortRank(s,key)}" title="${b.name} · Level ${fortRank(s,key)}"></button>`).join(''):''}</div>`
+}
+function fortGain(d,key,rank){
+  const b=d.fort.buildings[key],n=fortPerks[key]?.[rank-1]
+  if(key==='hall')return rank?'Allows level '+rank+' buildings':'No bonus yet'
+  if(key==='tower')return rank?'Ready for fort battles':'No bonus yet'
+  if(!rank)return 'No bonus yet'
+  return key==='shop'?'Every '+n+'th craft is free':'+'+n+b.unit
+}
+const pips=rank=>`<span class="fortPips" aria-label="Level ${rank} of 3">${[1,2,3].map(n=>`<i class="${n<=rank?'on':''}"></i>`).join('')}</span>`
+function fortCard(s,d,key){
+  const b=d.fort.buildings[key],rank=fortRank(s,key),next=nextStage(s,d,key),offer=fortOffer(s,d,key)
+  const working=next&&s.active===next.id
+  const share=next?.paid?Math.floor(100*next.done/next.steps):0
+  const left=next&&timeText((next.steps-next.done)*d.fort.stepMs)
+  return `<article class="frame fortCard" id="fort-${key}">
+    <div class="fortHead"><span class="fortThumb">${fortSprite(d,key,fortFrame(s,key))}</span>
+      <div><h2>${b.name}</h2>${pips(rank)}<b>${fortGain(d,key,rank)}</b></div></div>
+    <p>${b.text}</p>
+    ${!next?'<strong class="fortDone">Finished</strong>':`<div class="fortNext"><small>Level ${rank+1}</small><b>${fortGain(d,key,rank+1)}</b></div>
+    ${next.paid?`<div class="between"><b>${share}% built</b><small>${left} of work left</small></div><div class="questTrack"><i style="width:${share}%"></i></div>
+      <button class="primary wide" data-fort-work="${next.id}">${icon(working&&s.running?'pause':'play',14)} ${working&&s.running?'Pause building':next.done?'Continue building':'Start building'}</button>`
+    :`${buildingCost(s,d,next,true)}
+      <div class="between fortPrice"><span>${coins(next.price,false)}<small>${left} of work</small></span><button class="${offer.issue?'':'primary'}" data-fort-review="${key}" ${offer.issue?'disabled':''}>${offer.issue||'Review'}</button></div>`}`}
+  </article>`
+}
+function fortPage(s,d){
+  const open=fortOpen(s,d),q=d.quests[d.fort.quest],{stage}=questStatus(s,d.fort.quest,q)
+  const total=Object.keys(d.fort.buildings).reduce((n,key)=>n+fortRank(s,key),0),most=Object.keys(d.fort.buildings).length*d.fort.stages.length
+  const rank=level(s.xp.wayfinding,false,'wayfinding')
+  if(!open)return `<div class="skillHead"><h1>Larkhold</h1></div>${fortScene(s,d)}
+    <section class="frame fortIntro"><h2>A ruin beyond Blackreed Fen</h2>
+    <p>Somewhere past the fen stands a border fort that nobody has kept for years. Find it, then rebuild it one building at a time. All your heroes share it.</p>
+    <p><b>${stage==='offer'?rank<d.fort.required?'Reach Adventuring '+d.fort.required+' to search for it. You are at '+rank+'.':'Bren in Highmere knows where to look.':stage==='ready'?'You found the gate. Tell Bren in Highmere.':'Gather in Blackreed Fen to search the old road.'}</b></p>
+    ${stage==='active'?`<button class="primary" data-objective="${d.fort.quest}">Search Blackreed Fen →</button>`:stage==='ready'||questInReach(s,d,q)&&rank>=d.fort.required?`<button class="primary" data-page="city" data-stall="quests">${q.title} →</button>`:'<button data-page="home">Go adventuring →</button>'}</section>`
+  return `<div class="skillHead"><h1>Larkhold</h1><b>${total} / ${most} levels built</b></div>${fortScene(s,d,true)}
+    <p class="fortHint">Pay for a level, then your hero builds it. This also works while you are away. Select a missing material to plan a batch.</p>
+    <div class="fortGrid">${['hall',...Object.keys(d.fort.buildings).filter(key=>key!=='hall')].map(key=>fortCard(s,d,key)).join('')}</div>`
+}
+function reviewFort(s,d,key){
+  const p=fortOffer(s,d,key)
+  if(!p||p.issue)return
+  modal(d.fort.buildings[key].name+' · Level '+p.rank,`<p>${fortGain(d,key,p.rank)}. ${timeText(p.steps*d.fort.stepMs)} of work.</p>${buildingCost(s,d,p,false)}
+    <p>Price ${coins(p.price,false)}</p><p>Remaining balance ${coins(s.copper-p.price,false,true)}</p>
+    <div class="buttons"><button data-close>Cancel</button><button class="primary" data-fort-pay="${key}" data-rank="${p.rank}">Pay and start building</button></div>`)
+}
+// Selecting a building in the picture shows its card.
+function showBuilding(key){
+  const card=el('fort-'+key)
+  card?.scrollIntoView?.({behavior:'smooth',block:'center'})
+  card?.classList.add('spot')
+}
+
+
 // ui/heroArt.js
 
 
@@ -6765,6 +6962,7 @@ function dressHeroes(s,d,root=globalThis.document?.documentElement){
 
 
 
+
 // The scene above every page always shows what the hero is doing right now,
 // so browsing a shop or another profession never hides the running activity.
 const workshops={smithing:'forge0.svg',jewels:'forge0.svg',carpentry:'forge0.svg',cooking:'hearth0.svg',enchanting:'belfry.png',mining:'mine.png'}
@@ -6773,6 +6971,7 @@ let staged='',lastBlow=null
 function sceneArt(s,d,a){
   if(!a)return (d.zones[s.zone]?.art||'vale-hunt')+'.png'
   if(a.foe)return (d.zones[a.zone]||a).art+'.png'
+  if(a.fort)return 'fort-back1.png'
   if(workshops[a.skill])return workshops[a.skill]
   if(a.skill==='fishing')return 'water'+a.water+'.svg'
   if(a.skill==='wayfinding')return a.region?d.zones[a.region].art+'.png':a.icon==='tower'?'tower.png':'vale-hunt.png'
@@ -6792,7 +6991,7 @@ function drawStage(s,d){
   const size=foe?encounterSize(a,s.size,s.hunt.room):1
   const gear=heldGear(d,s.role||'ranger',s.equipped),walking=a?.skill==='wayfinding'
   dressHeroes(s,d)
-  const key=[s.role,gear.id,gear.shield,s.job,raid,boss?.art,s.active,foe?.name,size].join('/')
+  const key=[s.role,gear.id,gear.shield,s.job,raid,boss?.art,s.active,foe?.name,size,a?.fort?fortLook(s,d):''].join('/')
   const scene=el('scene')
   scene.classList.toggle('resting',!s.running&&!raid)
   if(key!==staged){
@@ -6803,11 +7002,12 @@ function drawStage(s,d){
     const file=raid?d.zones[d.raids[raid].zone].art+'.png':sceneArt(s,d,a)
     const subject=boss?raidPortrait(boss.art)
       :foe?Array.from({length:size},(_,i)=>`<span id="mob${i}" class="creature mob${i}"></span>`).join('')
-      :a&&!walking?icon(a.icon,96):''
+      :a?.fort?icon(d.items[Object.keys(d.fort.stages[a.rank-1].materials)[0]].icon,96):a&&!walking?icon(a.icon,96):''
     scene.dataset.fx=fighting&&job?.effect||''
     scene.dataset.blow=fighting?blowKind(gear.kind):''
-    const frames=heroFrames(d,s.role,s.equipped,foe||boss?'':a?.skill)
+    const frames=heroFrames(d,s.role,s.equipped,foe||boss?'':a?.fort?'smithing':a?.skill)
     scene.innerHTML=`<div class="clearing${walking?' walking':''}" style="--region:url('${artURL(file)}')">
+      ${a?.fort?fortScene(s,d):''}
       ${walking?'<div class="passing"><i></i><i></i><i></i><i></i></div>':''}
       <div class="unit ${s.role||'hunter'}" id="playerBox"><span class="heroSprite ${fighting?'fighting':a?'working':''} poses${frames.split('<svg').length-1}">${frames}</span></div>
       ${subject?`<div class="unit ${foe?'wildMob'+(foe.boss?' bossPortrait':size===3?' pack':''):boss?'raidFoe':'workpiece'}" id="enemyBox" ${foe?`style="--creature:url('${artURL(foe.art+'.png')}')"`:''}>${subject}
@@ -7720,13 +7920,13 @@ function trainingQuarter(s,d){
 
 const questLabels={offer:'Available',active:'In progress',ready:'Return for reward',done:'Completed'}
 function questState(s,data){
-  const list=Object.entries(data.quests||{}).filter(([,q])=>!q.local).map(([id,q])=>({...questStatus(s,id,q),goal:q.goal,near:questInReach(s,data,q)}))
+  const list=Object.entries(data.quests||{}).filter(([,q])=>!q.local).map(([id,q])=>({...questStatus(s,id,q),goal:q.goal,whole:q.whole,near:questInReach(s,data,q)}))
   const active=list.filter(x=>x.stage==='active')
   return {ready:list.filter(x=>x.stage==='ready').length,active,offer:!active.length&&list.some(x=>x.stage==='offer'&&x.near)}
 }
 function questBadge(s,data){
   const {ready,active,offer}=questState(s,data)
-  el('questBadge').textContent=ready?ready+' ready':active.length>1?active.length+' active':active.length?active[0].count+'/'+active[0].goal:offer?'!':'✓'
+  el('questBadge').textContent=ready?ready+' ready':active.length>1?active.length+' active':active.length?questTally(active[0],active[0].count).replaceAll(' ',''):offer?'!':'✓'
 }
 // A quest can be handed in, or nothing is accepted and a new one is within reach.
 function questsWaiting(s,data){
@@ -7751,15 +7951,15 @@ function questCard(s,data,id,vendor,asking){
   const q=data.quests[id],{stage,count}=questStatus(s,id,q)
   const keeper=data.city.vendors[q.vendor],item=data.items[q.item],target=data.actions[q.actions[0]]
   const talk=asking===id
-  const chapter=q.zone?data.campaign[q.zone].steps:['copper','tinBell','ironBell']
-  const line=q.zone?data.zones[q.zone].name:id==='road'?'The Bell Road':'Bren’s forge'
+  const chapter=q.chapter||(q.zone?data.campaign[q.zone].steps:['copper','tinBell','ironBell'])
+  const line=q.line||(q.zone?data.zones[q.zone].name:id==='road'?'The Bell Road':'Bren’s forge')
   const step=id==='road'?'Prologue':(chapter.indexOf(id)+1)+' / '+chapter.length
   const action=stage==='offer'?'accept':stage==='ready'?'claim':''
   return `<article class="questCard ${stage}">
     <div class="between"><small>${line} · ${step}</small><b>${questLabels[stage]}</b></div>
     <div class="between">${icon(q.icon,40)}<div><h2>${q.title}</h2><small>${keeper.keeper} · ${keeper.name}</small></div></div>
     <blockquote>“${talk?q.answer:q[stage]}”</blockquote>
-    <div class="between"><strong>${q.objective}</strong><b>${count} / ${q.goal}</b></div>
+    <div class="between"><strong>${q.objective}</strong><b>${questTally(q,count)}</b></div>
     <small>${data.skills[target.skill].name} Lv. ${target.foe?.level||target.level}</small>
     <div class="questTrack"><i style="width:${100*count/q.goal}%"></i></div>
     <div class="questPay">${stage==='done'?'Received':'Reward'} ${coins(q.copper,false)} ${icon(item.icon,22)} ${q.quantity} × ${item.name}</div>
@@ -7777,7 +7977,7 @@ function questPanel(s,data,vendor,asking){
   const early=quests.filter(q=>q.stage==='offer'&&!questInReach(s,data,data.quests[q.id])).sort((a,b)=>questNeeds(data,data.quests[a.id]).level-questNeeds(data,data.quests[b.id]).level)
   const live=quests.filter(q=>q.stage!=='done'&&!early.includes(q)),done=quests.filter(q=>q.stage==='done')
   const cards=rows=>rows.map(q=>questCard(s,data,q.id,vendor,asking)).join('')
-  const later=early.length?`<section class="laterQuests"><h2>Later quests</h2>${early.map(({id})=>{const q=data.quests[id];return `<div>${icon(q.icon,28)}<b>${q.title}</b><small>${q.zone?data.zones[q.zone].name:data.city.name}</small><span>${questGate(data,q)}</span></div>`}).join('')}</section>`:''
+  const later=early.length?`<section class="laterQuests"><h2>Later quests</h2>${early.map(({id})=>{const q=data.quests[id];return `<div>${icon(q.icon,28)}<b>${q.title}</b><small>${q.line||(q.zone?data.zones[q.zone].name:data.city.name)}</small><span>${questGate(data,q)}</span></div>`}).join('')}</section>`:''
   if(vendor)return cards(live)
   return `${chapterMap(s,data)}<div class="questList">${cards(live)||'<p>No new quests at your level yet. Keep training and check back.</p>'}</div>
     ${later}
@@ -7930,6 +8130,11 @@ function drawHud(s,data,skill){
   el('zone').textContent=a?.place?a.place:a?.skill==='mining'?data.mining.locations[a.district]:a&&!a.foe?data.region:s.zone?(data.zones[s.zone]||data.dungeons[s.zone]).name:data.region
   if(!a || !s.running){
     el('rates').textContent=s.defeat?'Defeated · Retry when ready':a?'Activity paused':'No active training'
+    return
+  }
+  if(a.fort){
+    const left=fortSteps(s,data,a),goal=data.fort.stages[a.rank-1].steps
+    el('rates').textContent=Math.floor(100-100*left/goal)+'% built · '+timeText(left*a.durationMs-s.elapsed)+' left'
     return
   }
   if(a.foe?.rare){el('rates').textContent='Rare encounter · One victory per sighting';return}
@@ -8166,7 +8371,7 @@ function dungeonCards(s,data){
       ${a.rooms.some(f=>f.move)?`<details class="vaultRecord"><summary>Enemy abilities · ${[...new Set(a.rooms.filter(f=>f.move).map(f=>f.move.element))].join(' · ')}</summary>
         <p>These replace a normal attack. Matching resistances reduce the entire special by up to 50%.</p>
         ${a.rooms.filter(f=>f.move).map(f=>`<p><b>${f.name}</b> · ${moveInfo(f)}</p>`).join('')}</details>`:''}
-      <div class="dungeonPay">+${combatGain(a,s.xp[a.skill])} ${data.skills[a.skill].name} XP ${coins(a.copper)} <span>${heroic?'1 exclusive item + 2 marks':'1 item + 1 mark'} per clear</span>${locked?'':'1 min without food · '+riskLabel(s,data,a)}</div>
+      <div class="dungeonPay">+${combatGain(a,s.xp[a.skill],1,fortPerk(s,'barracks'))} ${data.skills[a.skill].name} XP ${coins(a.copper)} <span>${heroic?'1 exclusive item + 2 marks':'1 item + 1 mark'} per clear</span>${locked?'':'1 min without food · '+riskLabel(s,data,a)}</div>
       ${locked?'':'<button class="wide" data-forecast="'+id+'">Simulate 1 hour</button>'}
       <div class="dungeonActions"><button data-loot="${id}">${icon('bag')} Chest odds</button>
       <button data-quarter="${s.role||'vanguard'}">${icon('seal')} Quartermaster · ${fmt(dungeonMarks(s,a.heroic||id),false)} marks</button>
@@ -8322,8 +8527,10 @@ function welcome(result,data) {
   }
   const actions=log.map(g=>{
     const a=data.actions[g.id],local=g.readyQuest&&Object.values(data.quests||{}).find(q=>q.title===g.readyQuest)?.local
-    return `<section class="awayStep"><div class="between"><b>${a.foe&&!a.rooms?a.foe.name:a.name}</b> <span>${fmt(g.count,false)} ${a.rooms?'clears':a.foe?'defeated':'completed'}</span></div>
+    return `<section class="awayStep"><div class="between"><b>${a.foe&&!a.rooms?a.foe.name:a.name}</b> <span>${fmt(g.count,false)} ${a.rooms?'clears':a.foe?'defeated':a.fort?'steps built':'completed'}</span></div>
       <small>${data.skills[a.skill].name} +${fmt(g.xp,false)} XP ${g.after>g.before?' · Level '+g.before+' → '+g.after:''}</small>
+      ${g.forge?'<small>Blacksmithing +'+fmt(g.forge.xp,false)+' XP'+(g.forge.after>g.forge.before?' · Level '+g.forge.before+' → '+g.forge.after:'')+'</small>':''}
+      ${g.built?'<strong class="plus">'+g.built.name+' · Level '+g.built.rank+' finished</strong>':''}
       ${a.rooms&&g.count?'<small class="plus">+'+fmt(g.count*(a.heroic?2:1),false)+' dungeon marks</small>':''}
       ${g.classXP?'<small>'+g.className+' +'+fmt(g.classXP,false)+' XP'+(g.trialReady?' · Trial complete':'')+'</small>':''}
       ${g.profession?.stars?'<small class="plus">+'+g.profession.stars+' mastery ★ '+g.profession.unlocks.join(' · ')+'</small>':''}
@@ -8366,12 +8573,12 @@ const skillGroups=[
 ]
 const skillPages={adventuring:'hunts',wayfinding:'home'}
 const placeTabs={
-  world:[['data-world="yes"','ui-world','World zones','map'],['data-page="dungeons"','ui-dungeons','Dungeons','dungeons'],['data-page="raids"','boss-crown.png','Raids &amp; bosses','raids'],['data-page="hunts"','ui-adventuring','Battle','hunts'],['data-page="home"','compass','Adventuring','home']],
+  world:[['data-world="yes"','ui-world','World zones','map'],['data-page="dungeons"','ui-dungeons','Dungeons','dungeons'],['data-page="fort"','ui-carpentry','Larkhold','fort'],['data-page="raids"','boss-crown.png','Raids &amp; bosses','raids'],['data-page="hunts"','ui-adventuring','Battle','hunts'],['data-page="home"','compass','Adventuring','home']],
   bag:[['data-page="inventory"','ui-inventory','Inventory','inventory'],['data-page="equipment"','ui-equipment','Equipment','equipment'],['data-page="workshop"','anvil','Profession tools','workshop'],['data-page="armory"','book','Armory','armory'],['data-page="finds"','ui-quest','Loot history','finds']],
   town:[['data-page="city" data-stall="quests"','ui-quest','Quests','quests'],['data-page="city" data-stall="forge"','ui-smithing','Ember &amp; Anvil','forge'],['data-page="city" data-stall="goods"','ui-city','Trading Post','goods'],['data-page="city" data-stall="training"','ui-adventuring','Training Quarter','training'],['data-page="hall" data-wing="orders"','ui-quest','Guild Hall','orders'],['data-page="hall" data-wing="charters"','shop','Charters','charters'],['data-page="hall" data-wing="house"','ui-city','My home','house'],['data-page="hall" data-wing="pets"','pet-fishing','Companions','pets']],
   hero:[['data-page="journey"','compass','My journey','journey'],['data-page="beginner"','book','Beginner guide','beginner'],['data-page="classes"','helm','Heroes','classes'],['data-page="mastery"','ui-gem','Talents','mastery'],['data-page="guild"','ui-trophy','Profession mastery','guild'],['data-page="legacy"','ui-trophy','Legacy','legacy'],['data-page="awards"','seal','Achievements &amp; Titles','awards'],['data-page="journal"','ui-book','Journal','journal'],['data-page="stats"','ui-book','Statistics','stats'],['data-page="unlocks"','lock','Unlocks','unlocks'],['data-page="rates"','star','Session rates','rates']]
 }
-const placePages={dungeons:'world',raids:'world',inventory:'bag',equipment:'bag',workshop:'bag',city:'town',hall:'town',journey:'hero',beginner:'hero',classes:'hero',mastery:'hero',guild:'hero',legacy:'hero',journal:'hero',awards:'hero',stats:'hero',unlocks:'hero',rates:'hero',armory:'bag',finds:'bag',settings:'settings',skills:'skills'}
+const placePages={fort:'world',dungeons:'world',raids:'world',inventory:'bag',equipment:'bag',workshop:'bag',city:'town',hall:'town',journey:'hero',beginner:'hero',classes:'hero',mastery:'hero',guild:'hero',legacy:'hero',journal:'hero',awards:'hero',stats:'hero',unlocks:'hero',rates:'hero',armory:'bag',finds:'bag',settings:'settings',skills:'skills'}
 function placeOf(page,map){
   return page==='hunts'?(map?'world':'adventuring'):page==='home'?'wayfinding':placePages[page]||page
 }
@@ -8563,6 +8770,28 @@ const guidePages={
       'Normal pays one mark. Heroic pays two and has its own loot.',
       'Heroic boss specials hit harder when you are at half health or lower.',
       'Spend marks at the quartermaster on class armour for any of your heroes.'
+    ]]
+  ]],
+  fort:['Larkhold guide',[
+    ['ui-world','Finding it',[
+      'Reach Adventuring 20, then ask Bren in Highmere about The Fire That Went Out.',
+      'All your heroes share the fort.'
+    ]],
+    ['ui-carpentry','Building',[
+      'Pay the gold, planks and bars for a level. Your hero then builds it, even while you are away.',
+      'You can pause or do something else. Finished steps are kept.',
+      'Every step gives Carpentry and Blacksmithing XP.'
+    ]],
+    ['ui-city','What comes first',[
+      'The <b>Great hall</b> must reach a level before the other buildings can.',
+      'Level 1 needs Carpentry and Blacksmithing 20, level 2 needs 35 and level 3 needs 50.'
+    ]],
+    ['ui-trophy','What you get',[
+      '<b>Barracks:</b> 2, 4 or 6% more Combat XP from hunts and dungeons.',
+      '<b>Kitchen:</b> cooked meals heal 2, 4 or 6% more.',
+      '<b>Workshop:</b> every 50th, 25th or 17th craft of each recipe uses no materials.',
+      '<b>Storehouse:</b> 4, 8 or 12 more bag slots.',
+      '<b>Watchtower:</b> opens fort battles in the next update.'
     ]]
   ]],
   apothecary:['Herbalism and Alchemy',[
@@ -8815,7 +9044,7 @@ const guidePages={
     ]]
   ]]
 }
-const guideNames={dungeons:'dungeons',alchemy:'apothecary',herbalism:'apothecary',cooking:'cooking',fishing:'fishing',mining:'mining',woodcutting:'timber',carpentry:'timber',
+const guideNames={fort:'fort',dungeons:'dungeons',alchemy:'apothecary',herbalism:'apothecary',cooking:'cooking',fishing:'fishing',mining:'mining',woodcutting:'timber',carpentry:'timber',
   enchanting:'enchanting',jewels:'jewels',smithing:'smithing',hall:'hall',guild:'guild',city:'city',raids:'raids',legacy:'legacy',classes:'classes',inventory:'gear',equipment:'gear',home:'adventuring'}
 // Pages without their own guide show the one for the last skill you looked at.
 function guideFor(page,skill){
@@ -9119,7 +9348,7 @@ function huntRewards(action,data,s) {
   const reward=rewards(action),xp=s.xp[action.skill]
   const {rank,goal}=xpProgress(xp,false,action.skill)
   const scale=combatScale(action,rank)
-  return `<div class="rewards"><span class="xp" title="Fight within 5 levels for full Combat XP. Loot is unaffected.">${icon('star',18)}${goal?'+'+combatGain(action,xp)+' XP':'Max level'}${goal&&scale<1?' · '+Math.round(scale*100)+'% rate':''}</span>
+  return `<div class="rewards"><span class="xp" title="Fight within 5 levels for full Combat XP. Loot is unaffected.">${icon('star',18)}${goal?'+'+combatGain(action,xp,1,fortPerk(s,'barracks'))+' XP':'Max level'}${goal&&scale<1?' · '+Math.round(scale*100)+'% rate':''}</span>
     ${coins(reward.copper)}${Object.entries(reward.items).map(([id,n])=>
     `<span title="${data.items[id].description}">${icon(data.items[id].icon,21)}${data.items[id].name} ×${n}</span>`).join('')}</div>`
 }
@@ -9414,9 +9643,10 @@ function drawFishing(s,d,visible){
 
 
 
+// Building at Larkhold trains Carpentry too, but it is not a recipe on this page.
 const timberChoice={}
 function openTimber(s,d,skill,id){
-  const current=d.actions[s.active]?.skill===skill?s.active:null
+  const doing=d.actions[s.active],current=doing?.skill===skill&&!doing.fort?s.active:null
   timberChoice[skill]=id||current||timberChoice[skill]||Object.keys(d.actions).find(k=>d.actions[k].skill===skill)
 }
 function drawTimber(s,d,skill){
@@ -9583,6 +9813,8 @@ let hallSkill='mining',hallWing='orders'
 
 
 
+
+
 const data=globalThis.IthraData
 const bus=createBus()
 const pace=paceTracker()
@@ -9657,6 +9889,7 @@ function render() {
   if(page==='raids')drawExpedition()
   if(page==='legacy')el(page).innerHTML=legacyPage(state,data)
   if(page==='journey')el(page).innerHTML=journeyPage(state,data)
+  if(page==='fort')el(page).innerHTML=fortPage(state,data)
   if(page==='hall')drawHall(state,data,hallSkill,hallWing)
   if(page==='guild')guildPage(state,data,discipline)
   if(page==='workshop')drawTools(state,data,toolKey)
@@ -9725,7 +9958,7 @@ function go(next,stall,selection) {
   page=next
   document.body.dataset.page=page
   menu(false)
-  for(const key of ['skills','home','settings','journal','hunts','inventory','equipment','classes','mastery','city',...Object.keys(data.tools),'dungeons','workshop','guild','hall','legacy','raids','journey']) el(key).hidden=key!==page
+  for(const key of ['skills','home','settings','journal','hunts','inventory','equipment','classes','mastery','city',...Object.keys(data.tools),'dungeons','fort','workshop','guild','hall','legacy','raids','journey']) el(key).hidden=key!==page
   el('records').hidden=!Object.hasOwn(recordPages,page)
   if(page==='city'){
     shop=stall||Object.keys(data.city.vendors)[0]
@@ -9781,6 +10014,7 @@ function load(next) {
   game=createGame(state,data,bus)
   selectMap(false)
   if(data.actions[state.active]?.region){selectMap(true,data.actions[state.active].region,'work');go('hunts')}
+  else if(data.actions[state.active]?.fort)go('fort')
   else go(data.tools[data.actions[state.active]?.skill]?data.actions[state.active].skill:state.active&&!data.actions[state.active].foe&&state.zone?'home':'hunts')
   if(state.raids.active)go('raids')
   else if(!state.role)go('classes')
@@ -9847,6 +10081,7 @@ bus.on('reward',result=>{
     }
     if(result.sighting)toast('Rare tracks · '+result.sighting+' awaits in World Zones')
     if(result.readyQuest)toast('Quest ready · '+result.readyQuest)
+    if(result.built)toast(result.built.name+' · Level '+result.built.rank+' finished',4)
     if(result.overflow)toast(upgradeWaiting(state,data)?'Bag full · Better gear is waiting. Choose Equip Best.':'Bag full · Loot saved in Inventory overflow')
     if(result.profession?.stars){
       const a=data.actions[result.id],rank=result.profession.unlocks.at(-1)
@@ -10058,6 +10293,7 @@ document.addEventListener('click',event=>{
     selectMap(true,data.actions[state.active].region,'work')
     return go('hunts')
   }
+  if(b.id==='follow'&&data.actions[state.active]?.fort)return go('fort')
   if(b.id==='follow'){
     selectMap(false)
     return go(data.tools[data.actions[state.active]?.skill]?data.actions[state.active].skill:state.active&&!data.actions[state.active].foe?'home':'hunts')
@@ -10116,6 +10352,16 @@ document.addEventListener('click',event=>{
     return toast(ok?'Order delivered · '+data.items[b.dataset.deliver].name:'Order unavailable')
   }
   if(b.dataset.edit||b.dataset.adminTab||b.dataset.turn||b.dataset.qty)return adminCommand(b.dataset)
+  if(b.dataset.fortView)return showBuilding(b.dataset.fortView)
+  if(b.dataset.fortReview)return reviewFort(state,data,b.dataset.fortReview)
+  if(b.dataset.fortPay){
+    el('dialog').close()
+    const key=b.dataset.fortPay,ok=payFort(state,data,key,Number(b.dataset.rank))
+    if(ok)game.choose(nextStage(state,data,key).id)
+    else render()
+    return toast(ok?'Building started · '+data.fort.buildings[key].name:'Check your coin and supplies.')
+  }
+  if(b.dataset.fortWork)return toggleAction(b.dataset.fortWork)
   if(b.dataset.improve&&page==='workshop'){
     const k=b.dataset.improve
     if(game.upgradeTool(k,Number(b.dataset.rank),Number(b.dataset.stage)))toast(state.trials[k]?'Trial complete':data.tools[k].type+' equipped')
@@ -10254,6 +10500,11 @@ document.addEventListener('click',event=>{
       const ids=data.quests[b.dataset.objective].actions
       const here=ids.find(k=>data.actions[k].zone===state.zone)
       selectMap(true,data.actions[here||target].zone,'hunts')
+      return go('hunts')
+    }
+    if(data.actions[target].fort)return go('fort')
+    if(data.actions[target].region){
+      selectMap(true,data.actions[target].region,'work')
       return go('hunts')
     }
     go('mining')

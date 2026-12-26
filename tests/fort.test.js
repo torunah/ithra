@@ -1,0 +1,178 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+import { fresh,restore,VERSION } from '../dist/js/core/save.js'
+import { createGame } from '../dist/js/core/game.js'
+import { createBus } from '../dist/js/core/events.js'
+import { catchUp } from '../dist/js/systems/offline.js'
+import { capacity } from '../dist/js/systems/bags.js'
+import { milestones } from '../dist/js/systems/achievements.js'
+import { questAction,questStatus } from '../dist/js/systems/quests.js'
+import { fortOffer,nextStage,payFort } from '../dist/js/systems/fort.js'
+import { openTimber,drawTimber } from '../dist/js/ui/timber.js'
+import { fortPage } from '../dist/js/ui/fort.js'
+import { combatCurve,combatGain,craftLimit,foodHealing,fortPerks,paidCrafts,professionIds,routeCurve,skillCurve } from '../dist/js/core/formulas.js'
+for(const [,file] of fs.readFileSync('dist/index.html','utf8').matchAll(/src="(data\/[^"?]+)/g))await import('../dist/'+file)
+const d=globalThis.IthraData
+
+function builder(rank=50){
+  const s=fresh(d,7),game=createGame(s,d,createBus())
+  game.train('vanguard','learn')
+  s.xp.adventuring=combatCurve[rank];s.xp.wayfinding=routeCurve[rank]
+  for(const id of ['carpentry','smithing','mining'])s.xp[id]=skillCurve(id)[rank]
+  s.quests.fort1='done'
+  s.copper=20000000
+  for(const stage of d.fort.stages)for(const id in stage.materials)s.items[id]=5000
+  return {s,game}
+}
+function raise(s,game,key){
+  const next=nextStage(s,d,key)
+  assert.ok(payFort(s,d,key,next.rank),key+' '+fortOffer(s,d,key).issue)
+  game.choose(next.id)
+  game.advance(next.steps*d.fort.stepMs)
+}
+const reload=s=>restore(JSON.stringify(s),d)
+
+test('a building level costs its price once, takes its time and then stands',()=>{
+  const {s,game}=builder(),before=structuredClone(s)
+  assert.equal(fortOffer(s,d,'kitchen').issue,'Great hall 1 first')
+  assert.equal(game.choose('fort_hall1'),false)
+  assert.ok(payFort(s,d,'hall',1))
+  assert.equal(payFort(s,d,'hall',1),false)
+  assert.equal(before.copper-s.copper,30000)
+  assert.equal(before.items.board_pine-s.items.board_pine,60)
+  game.choose('fort_hall1')
+  game.advance(179*10000)
+  assert.equal(s.fort.ranks.hall,undefined)
+  assert.ok(s.running)
+  game.advance(10000)
+  assert.equal(s.fort.ranks.hall,1)
+  assert.deepEqual([s.active,s.running,s.fort.paid],[null,false,[]])
+  assert.equal(s.xp.carpentry-before.xp.carpentry,180*35)
+  assert.equal(s.xp.smithing-before.xp.smithing,180*35)
+  assert.equal(fortOffer(s,d,'kitchen').issue,'')
+  assert.equal(fortOffer(s,d,'kitchen').rank,1)
+  assert.deepEqual(reload(s),s)
+})
+
+test('building gives the same result live, in one step, across a reload and while away',()=>{
+  const {s,game}=builder()
+  payFort(s,d,'hall',1);game.choose('fort_hall1')
+  const whole=structuredClone(s),away=structuredClone(s),long=2000000
+  createGame(whole,d,createBus()).advance(long)
+  away.savedAt=0
+  const report=catchUp(away,long,createGame(away,d,createBus()).advance)
+  assert.deepEqual(report.log[0].built,{name:'Great hall',rank:1})
+  for(let n=0;n<6000;n++)game.advance(100)
+  const half=reload(s);assert.deepEqual(half,s)
+  const later=createGame(half,d,createBus())
+  for(let n=6000;n<long/100;n++)later.advance(100)
+  away.savedAt=half.savedAt
+  assert.deepEqual(whole,half)
+  assert.deepEqual(away,half)
+})
+
+test('work can stop for something else and carry on',()=>{
+  const {s,game}=builder()
+  payFort(s,d,'hall',1);game.choose('fort_hall1');game.advance(500000)
+  game.choose('copperOre');game.advance(60000)
+  assert.equal(s.counts.fort_hall1,50)
+  assert.deepEqual(reload(s),s)
+  game.choose('fort_hall1');game.advance(1300000)
+  assert.equal(s.fort.ranks.hall,1)
+})
+
+test('finished buildings give their bonuses and never break the hall rule',()=>{
+  const {s,game}=builder()
+  const slots=capacity(s,d),wolf=d.actions.vale
+  s.food='meal_ruby';s.items.meal_ruby=1
+  const meal=foodHealing(s,d,1000),kill=combatGain(d.actions.troll,s.xp.adventuring)
+  for(const rank of [1,2,3])for(const key of ['hall','tower','barracks','kitchen','shop','store']){
+    raise(s,game,key)
+    assert.equal(s.fort.ranks[key],rank)
+  }
+  assert.ok(wolf&&kill>0)
+  assert.equal(capacity(s,d),slots+12)
+  assert.equal(foodHealing(s,d,1000),Math.round(meal*1.06))
+  assert.equal(fortOffer(s,d,'hall').issue,'Finished')
+  assert.deepEqual(reload(s),s)
+  const hunter=structuredClone(s),plain=structuredClone(s)
+  plain.fort.ranks.barracks=0
+  for(const x of [hunter,plain]){x.xp.adventuring=combatCurve[12];createGame(x,d,createBus()).choose('vale')}
+  const per=combatGain(d.actions.vale,combatCurve[12]),more=combatGain(d.actions.vale,combatCurve[12],1,6)
+  assert.ok(more>=per)
+  const gain=x=>{const g=createGame(x,d,createBus()),start=x.counts.vale,xp=x.xp.adventuring;g.advance(600000);return [x.counts.vale-start,x.xp.adventuring-xp]}
+  const [n,xp]=gain(hunter),[m,base]=gain(plain)
+  assert.deepEqual([xp/n,base/m],[more,per])
+})
+
+test('free Workshop crafts work with the tool, and bulk crafting matches single crafts',()=>{
+  const {s}=builder(60)
+  for(const rank of [0,1,2,3])for(const tool of [0,4]){
+    const a=d.actions.board_ash,x=structuredClone(s)
+    x.fort.ranks={hall:rank,shop:rank}
+    x.tools.carpentry=tool
+    for(const done of [0,7,49,99])for(const stock of [1,2,3,40,333]){
+      x.counts.board_ash=done;x.items.log_ash=stock*2+1
+      // One at a time: every craft needs a full set, and a free one keeps it.
+      let left=x.items.log_ash,n=0
+      while(left>=2){left-=2*paidCrafts(x,a,'board_ash',1,n);n++}
+      assert.equal(craftLimit(x,a,'board_ash'),n,[rank,tool,done,stock].join())
+      assert.equal(paidCrafts(x,a,'board_ash',n)*2+left,x.items.log_ash)
+    }
+  }
+  const {s:one,game}=builder(60)
+  one.fort.ranks={hall:1,shop:1}
+  Object.assign(one.counts,Object.fromEntries(Object.entries(d.fort.steps).filter(([,a])=>a.rank===1&&['hall','shop'].includes(a.fort)).map(([id])=>[id,180])))
+  one.items.log_ash=501;game.choose('board_ash')
+  const bulk=structuredClone(one)
+  createGame(bulk,d,createBus()).advance(3600000)
+  for(let n=0;n<36000;n++)game.advance(100)
+  assert.deepEqual(bulk,one)
+  assert.equal(one.items.board_ash,255)
+  assert.equal(fortPerks.shop[0],50)
+})
+
+test('building steps stay out of recipe lists, professions and records',()=>{
+  const {s,game}=builder(),work=milestones(s,d).work
+  assert.ok(Object.keys(d.fort.steps).length===18&&d.actions.fort_hall1)
+  assert.ok(!Object.keys(d.actions).some(id=>id.startsWith('fort_')))
+  assert.ok(!professionIds(d,'carpentry').some(id=>id.startsWith('fort_')))
+  raise(s,game,'hall')
+  assert.equal(milestones(s,d).work,work)
+})
+
+test('the Carpentry page opens on a recipe while the hero builds',()=>{
+  const {s,game}=builder(),nodes={}
+  globalThis.document={baseURI:'https://ithra.example/',getElementById:id=>nodes[id]??={style:{setProperty(){}},classList:{toggle(){}},dataset:{}}}
+  payFort(s,d,'hall',1);game.choose('fort_hall1')
+  openTimber(s,d,'carpentry');drawTimber(s,d,'carpentry')
+  assert.match(nodes.carpentry.innerHTML,/plank/)
+  assert.match(fortPage(s,d),/Pause building/)
+  delete globalThis.document
+})
+
+test('the Larkhold quests count work done before they were accepted',()=>{
+  const {s,game}=builder()
+  raise(s,game,'hall')
+  assert.ok(questAction(s,d,'fort2','accept'))
+  assert.equal(questStatus(s,'fort2',d.quests.fort2).stage,'ready')
+  assert.deepEqual(reload(s),s)
+  assert.ok(questAction(s,d,'fort2','claim'))
+  assert.equal(s.items.board_cypress,5000+20)
+})
+
+test('older saves gain an empty fort and forged forts are refused',()=>{
+  const old=fresh(d,9);delete old.fort
+  for(const id in d.fort.steps)delete old.counts[id]
+  old.version=45
+  const next=reload(old)
+  assert.equal(next.version,VERSION)
+  assert.deepEqual(next.fort,{ranks:{},paid:[]})
+  const {s,game}=builder();raise(s,game,'hall')
+  for(const spoil of [x=>{x.fort.ranks.hall=3},x=>{x.fort.ranks.barracks=1},x=>{x.fort.paid=['hall','hall']},x=>{x.fort.ranks.castle=1},x=>{x.counts.fort_hall1=3},
+    x=>{delete x.quests.fort1},x=>{x.active='fort_hall2';x.running=true},x=>{x.fort=null}]){
+    const bad=structuredClone(s);spoil(bad)
+    assert.throws(()=>reload(bad))
+  }
+})

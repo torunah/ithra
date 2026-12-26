@@ -7,6 +7,7 @@ import { level,skillCurve,craftLimit } from '../core/formulas.js'
 const destinations=[
   ['journey','Journey · Next objectives','compass'],
   ['raids','Raids · World bosses · Ember Spire','ui-dungeons'],
+  ['fort','Larkhold · Fort · Buildings','ui-carpentry'],
   ['legacy','Legacy · Factions · Legendary weapons · Mounts · Specializations','ui-trophy'],
   ['hall','Guild Hall · Crafting orders','ui-quest'],
   ['guild','Profession mastery','ui-trophy'],

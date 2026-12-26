@@ -4,9 +4,10 @@ import { professionHeading } from './finder.js'
 import { summary } from './inventory.js'
 import { level,craftLimit,workPeriod,workXP,professionRank,activityStars } from '../core/formulas.js'
 
+// Building at Larkhold trains Carpentry too, but it is not a recipe on this page.
 const timberChoice={}
 export function openTimber(s,d,skill,id){
-  const current=d.actions[s.active]?.skill===skill?s.active:null
+  const doing=d.actions[s.active],current=doing?.skill===skill&&!doing.fort?s.active:null
   timberChoice[skill]=id||current||timberChoice[skill]||Object.keys(d.actions).find(k=>d.actions[k].skill===skill)
 }
 export function drawTimber(s,d,skill){

@@ -44,6 +44,8 @@ import { drawStage,updateStage } from './ui/stage.js'
 import { guideFor } from './ui/guides.js'
 import { beginnerPage,drawFirstSteps,hideSteps } from './ui/beginner.js'
 import { skillsPage } from './ui/board.js'
+import { fortPage,reviewFort,showBuilding } from './ui/fort.js'
+import { payFort,nextStage } from './systems/fort.js'
 import { quartermaster,dungeonCards,selectDifficulty } from './ui/dungeons.js'
 import { patchNotes, journal, settings, exportBox, importBox, resetBox } from './ui/pages.js'
 
@@ -130,6 +132,7 @@ function render() {
   if(page==='raids')drawExpedition()
   if(page==='legacy')el(page).innerHTML=legacyPage(state,data)
   if(page==='journey')el(page).innerHTML=journeyPage(state,data)
+  if(page==='fort')el(page).innerHTML=fortPage(state,data)
   if(page==='hall')drawHall(state,data,hallSkill,hallWing)
   if(page==='guild')guildPage(state,data,discipline)
   if(page==='workshop')drawTools(state,data,toolKey)
@@ -198,7 +201,7 @@ function go(next,stall,selection) {
   page=next
   document.body.dataset.page=page
   menu(false)
-  for(const key of ['skills','home','settings','journal','hunts','inventory','equipment','classes','mastery','city',...Object.keys(data.tools),'dungeons','workshop','guild','hall','legacy','raids','journey']) el(key).hidden=key!==page
+  for(const key of ['skills','home','settings','journal','hunts','inventory','equipment','classes','mastery','city',...Object.keys(data.tools),'dungeons','fort','workshop','guild','hall','legacy','raids','journey']) el(key).hidden=key!==page
   el('records').hidden=!Object.hasOwn(recordPages,page)
   if(page==='city'){
     shop=stall||Object.keys(data.city.vendors)[0]
@@ -254,6 +257,7 @@ function load(next) {
   game=createGame(state,data,bus)
   selectMap(false)
   if(data.actions[state.active]?.region){selectMap(true,data.actions[state.active].region,'work');go('hunts')}
+  else if(data.actions[state.active]?.fort)go('fort')
   else go(data.tools[data.actions[state.active]?.skill]?data.actions[state.active].skill:state.active&&!data.actions[state.active].foe&&state.zone?'home':'hunts')
   if(state.raids.active)go('raids')
   else if(!state.role)go('classes')
@@ -320,6 +324,7 @@ bus.on('reward',result=>{
     }
     if(result.sighting)toast('Rare tracks · '+result.sighting+' awaits in World Zones')
     if(result.readyQuest)toast('Quest ready · '+result.readyQuest)
+    if(result.built)toast(result.built.name+' · Level '+result.built.rank+' finished',4)
     if(result.overflow)toast(upgradeWaiting(state,data)?'Bag full · Better gear is waiting. Choose Equip Best.':'Bag full · Loot saved in Inventory overflow')
     if(result.profession?.stars){
       const a=data.actions[result.id],rank=result.profession.unlocks.at(-1)
@@ -531,6 +536,7 @@ document.addEventListener('click',event=>{
     selectMap(true,data.actions[state.active].region,'work')
     return go('hunts')
   }
+  if(b.id==='follow'&&data.actions[state.active]?.fort)return go('fort')
   if(b.id==='follow'){
     selectMap(false)
     return go(data.tools[data.actions[state.active]?.skill]?data.actions[state.active].skill:state.active&&!data.actions[state.active].foe?'home':'hunts')
@@ -589,6 +595,16 @@ document.addEventListener('click',event=>{
     return toast(ok?'Order delivered · '+data.items[b.dataset.deliver].name:'Order unavailable')
   }
   if(b.dataset.edit||b.dataset.adminTab||b.dataset.turn||b.dataset.qty)return adminCommand(b.dataset)
+  if(b.dataset.fortView)return showBuilding(b.dataset.fortView)
+  if(b.dataset.fortReview)return reviewFort(state,data,b.dataset.fortReview)
+  if(b.dataset.fortPay){
+    el('dialog').close()
+    const key=b.dataset.fortPay,ok=payFort(state,data,key,Number(b.dataset.rank))
+    if(ok)game.choose(nextStage(state,data,key).id)
+    else render()
+    return toast(ok?'Building started · '+data.fort.buildings[key].name:'Check your coin and supplies.')
+  }
+  if(b.dataset.fortWork)return toggleAction(b.dataset.fortWork)
   if(b.dataset.improve&&page==='workshop'){
     const k=b.dataset.improve
     if(game.upgradeTool(k,Number(b.dataset.rank),Number(b.dataset.stage)))toast(state.trials[k]?'Trial complete':data.tools[k].type+' equipped')
@@ -727,6 +743,11 @@ document.addEventListener('click',event=>{
       const ids=data.quests[b.dataset.objective].actions
       const here=ids.find(k=>data.actions[k].zone===state.zone)
       selectMap(true,data.actions[here||target].zone,'hunts')
+      return go('hunts')
+    }
+    if(data.actions[target].fort)return go('fort')
+    if(data.actions[target].region){
+      selectMap(true,data.actions[target].region,'work')
       return go('hunts')
     }
     go('mining')

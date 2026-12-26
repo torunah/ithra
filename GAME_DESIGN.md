@@ -4,12 +4,20 @@ Ithra is an original fantasy world. The current playable continent is Aelvar. Ai
 
 This file records design intent. The first sections describe the current game. The numbered update sections are kept as history, and ROADMAP.md has the notes for Updates 50–81.
 
-## Current limits (Update 107)
+## Current limits (Update 108)
 
 - All twelve skills cap at 60, including Combat and Adventuring. Excess XP on older characters stays on file.
 - The Combat level-gap XP reduction compares the player up to level 60.
 - Six dungeons have Normal and Heroic versions. The Ember Spire is a raid for all three heroes. The Rising Fen and Glassfall are solo boss events.
 - One activity runs at a time, including raids. Offline progress covers up to 12 hours.
+
+## Larkhold
+
+- A shared border fort and the main late use for coins. It opens at Adventuring 20 with one short quest.
+- Six buildings with three levels. A level costs 3, 30 or 120 gold plus planks and bars of level 20, 35 or 50, then 30 minutes, 3 hours or 10 hours of work. The whole fort costs 918 gold, about a third of what one hero earns from kills between Combat 20 and 60.
+- No other building may be a higher level than the Great hall. Bonuses stay small, so level 60 remains a long grind: at most 6% Combat XP, 6% meal healing, one free craft in 17 and 12 bag slots.
+- Building gives Carpentry and Blacksmithing XP at about 40% each of what crafting its planks from the tree would give.
+- Fort battles against the Unlit come next, through the Watchtower.
 
 ## Player loop
 

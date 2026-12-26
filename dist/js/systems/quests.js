@@ -12,6 +12,7 @@ export function questStatus(s,id,q){
   const count=Math.min(q.goal,Math.max(0,questCount(s,q)-start))
   return {stage:count===q.goal?'ready':'active',count}
 }
+export const questTally=(q,count)=>q.whole?Math.floor(100*count/q.goal)+'%':count+' / '+q.goal
 // The board offers work close to your level. Accepted quests stay visible at any level.
 export function questNeeds(d,q){
   const a=d.actions[q.actions[0]]
@@ -26,7 +27,8 @@ export function questAction(s,data,id,verb){
   if(!Object.hasOwn(data.quests,id))return false
   const {stage}=questStatus(s,id,q)
   if(verb==='accept'&&stage==='offer'){
-    s.quests[id]=questCount(s,q)
+    // Fort chapters count all work on their building, even from before the quest.
+    s.quests[id]=q.whole?0:questCount(s,q)
   }else if(verb==='claim'&&stage==='ready'){
     s.quests[id]='done'
     s.copper+=q.copper

@@ -1,8 +1,8 @@
-import { workPeriod } from '../core/formulas.js'
+import { fortSteps,workPeriod } from '../core/formulas.js'
 import { lootLabel,lootSource } from './loot.js'
 import { killPeriod } from '../systems/combat.js'
 import { duration,miningPeriod,attributes,rewards,xpProgress } from '../core/formulas.js'
-import { el,icon,fmt,coins,bar,modal } from './common.js'
+import { el,icon,fmt,coins,bar,modal,timeText } from './common.js'
 
 export function drawHud(s,data,skill){
   const n=v=>fmt(v,s.options.compact)
@@ -22,6 +22,11 @@ export function drawHud(s,data,skill){
   el('zone').textContent=a?.place?a.place:a?.skill==='mining'?data.mining.locations[a.district]:a&&!a.foe?data.region:s.zone?(data.zones[s.zone]||data.dungeons[s.zone]).name:data.region
   if(!a || !s.running){
     el('rates').textContent=s.defeat?'Defeated · Retry when ready':a?'Activity paused':'No active training'
+    return
+  }
+  if(a.fort){
+    const left=fortSteps(s,data,a),goal=data.fort.stages[a.rank-1].steps
+    el('rates').textContent=Math.floor(100-100*left/goal)+'% built · '+timeText(left*a.durationMs-s.elapsed)+' left'
     return
   }
   if(a.foe?.rare){el('rates').textContent='Rare encounter · One victory per sighting';return}

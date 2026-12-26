@@ -100,6 +100,28 @@ const guidePages={
       'Spend marks at the quartermaster on class armour for any of your heroes.'
     ]]
   ]],
+  fort:['Larkhold guide',[
+    ['ui-world','Finding it',[
+      'Reach Adventuring 20, then ask Bren in Highmere about The Fire That Went Out.',
+      'All your heroes share the fort.'
+    ]],
+    ['ui-carpentry','Building',[
+      'Pay the gold, planks and bars for a level. Your hero then builds it, even while you are away.',
+      'You can pause or do something else. Finished steps are kept.',
+      'Every step gives Carpentry and Blacksmithing XP.'
+    ]],
+    ['ui-city','What comes first',[
+      'The <b>Great hall</b> must reach a level before the other buildings can.',
+      'Level 1 needs Carpentry and Blacksmithing 20, level 2 needs 35 and level 3 needs 50.'
+    ]],
+    ['ui-trophy','What you get',[
+      '<b>Barracks:</b> 2, 4 or 6% more Combat XP from hunts and dungeons.',
+      '<b>Kitchen:</b> cooked meals heal 2, 4 or 6% more.',
+      '<b>Workshop:</b> every 50th, 25th or 17th craft of each recipe uses no materials.',
+      '<b>Storehouse:</b> 4, 8 or 12 more bag slots.',
+      '<b>Watchtower:</b> opens fort battles in the next update.'
+    ]]
+  ]],
   apothecary:['Herbalism and Alchemy',[
     ['ui-herbalism','Gather herbs',[
       'Each region has its own herbs. Pick one to see what it brews.'
@@ -350,7 +372,7 @@ const guidePages={
     ]]
   ]]
 }
-const guideNames={dungeons:'dungeons',alchemy:'apothecary',herbalism:'apothecary',cooking:'cooking',fishing:'fishing',mining:'mining',woodcutting:'timber',carpentry:'timber',
+const guideNames={fort:'fort',dungeons:'dungeons',alchemy:'apothecary',herbalism:'apothecary',cooking:'cooking',fishing:'fishing',mining:'mining',woodcutting:'timber',carpentry:'timber',
   enchanting:'enchanting',jewels:'jewels',smithing:'smithing',hall:'hall',guild:'guild',city:'city',raids:'raids',legacy:'legacy',classes:'classes',inventory:'gear',equipment:'gear',home:'adventuring'}
 // Pages without their own guide show the one for the last skill you looked at.
 export function guideFor(page,skill){

@@ -2,7 +2,7 @@ import { atlasScene } from './world.js'
 let placeTab='town'
 import { regionProgress,questStatus } from '../systems/quests.js'
 import { regionBanner } from './quests.js'
-import { combatPhase,combatGain,combatScale, masteryLevel } from '../core/formulas.js'
+import { fortPerk,combatPhase,combatGain,combatScale, masteryLevel } from '../core/formulas.js'
 import { technique } from '../core/formulas.js'
 import { slotTile,summary } from './inventory.js'
 import { riskLabel,recoveryPanel,refreshFood,defeatText } from './survival.js'
@@ -21,7 +21,7 @@ function huntRewards(action,data,s) {
   const reward=rewards(action),xp=s.xp[action.skill]
   const {rank,goal}=xpProgress(xp,false,action.skill)
   const scale=combatScale(action,rank)
-  return `<div class="rewards"><span class="xp" title="Fight within 5 levels for full Combat XP. Loot is unaffected.">${icon('star',18)}${goal?'+'+combatGain(action,xp)+' XP':'Max level'}${goal&&scale<1?' · '+Math.round(scale*100)+'% rate':''}</span>
+  return `<div class="rewards"><span class="xp" title="Fight within 5 levels for full Combat XP. Loot is unaffected.">${icon('star',18)}${goal?'+'+combatGain(action,xp,1,fortPerk(s,'barracks'))+' XP':'Max level'}${goal&&scale<1?' · '+Math.round(scale*100)+'% rate':''}</span>
     ${coins(reward.copper)}${Object.entries(reward.items).map(([id,n])=>
     `<span title="${data.items[id].description}">${icon(data.items[id].icon,21)}${data.items[id].name} ×${n}</span>`).join('')}</div>`
 }

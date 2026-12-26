@@ -79,6 +79,7 @@ export function storyIssue(s,d,role){
 // the mastery boundary so idle batches pay exactly as individual actions do.
 export function legacyPay(s,d,id,count,pay){
   if(!s.legacy||!d.legacy)return
+  if(d.actions[id].fort)return
   const a=d.actions[id],l=d.legacy,x=s.legacy,t=l.trade,p=x.disciplines[a.skill]
   const phase=x.stories[s.role],cfg=l.story
   if(phase?.stage===0&&id===l.stories[s.role].boss)phase.count=Math.min(cfg.kills,phase.count+count)

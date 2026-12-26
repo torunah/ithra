@@ -1,6 +1,7 @@
+import { fortPerk } from '../core/formulas.js'
 export function stackCount(s){return Object.values(s.items).filter(Boolean).length}
 export function capacity(s,d){
-  return s.bagBase+(s.town?.built?.includes('house')?d.hall.buildings.house.slots:0)+d.bags.tiers.slice(0,s.bagTier).reduce((sum,t)=>sum+t[1],0)
+  return s.bagBase+fortPerk(s,'store')+(s.town?.built?.includes('house')?d.hall.buildings.house.slots:0)+d.bags.tiers.slice(0,s.bagTier).reduce((sum,t)=>sum+t[1],0)
 }
 export const bagIsFull=(s,d)=>stackCount(s)>=capacity(s,d)||Object.keys(s.overflow).length>0
 export function roomFor(s,d,id){

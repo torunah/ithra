@@ -1,15 +1,15 @@
-import { questInReach,questNeeds,questStatus,regionProgress } from '../systems/quests.js'
+import { questTally,questInReach,questNeeds,questStatus,regionProgress } from '../systems/quests.js'
 import { icon,coins,el } from './common.js'
 
 const questLabels={offer:'Available',active:'In progress',ready:'Return for reward',done:'Completed'}
 function questState(s,data){
-  const list=Object.entries(data.quests||{}).filter(([,q])=>!q.local).map(([id,q])=>({...questStatus(s,id,q),goal:q.goal,near:questInReach(s,data,q)}))
+  const list=Object.entries(data.quests||{}).filter(([,q])=>!q.local).map(([id,q])=>({...questStatus(s,id,q),goal:q.goal,whole:q.whole,near:questInReach(s,data,q)}))
   const active=list.filter(x=>x.stage==='active')
   return {ready:list.filter(x=>x.stage==='ready').length,active,offer:!active.length&&list.some(x=>x.stage==='offer'&&x.near)}
 }
 export function questBadge(s,data){
   const {ready,active,offer}=questState(s,data)
-  el('questBadge').textContent=ready?ready+' ready':active.length>1?active.length+' active':active.length?active[0].count+'/'+active[0].goal:offer?'!':'✓'
+  el('questBadge').textContent=ready?ready+' ready':active.length>1?active.length+' active':active.length?questTally(active[0],active[0].count).replaceAll(' ',''):offer?'!':'✓'
 }
 // A quest can be handed in, or nothing is accepted and a new one is within reach.
 export function questsWaiting(s,data){
@@ -34,15 +34,15 @@ function questCard(s,data,id,vendor,asking){
   const q=data.quests[id],{stage,count}=questStatus(s,id,q)
   const keeper=data.city.vendors[q.vendor],item=data.items[q.item],target=data.actions[q.actions[0]]
   const talk=asking===id
-  const chapter=q.zone?data.campaign[q.zone].steps:['copper','tinBell','ironBell']
-  const line=q.zone?data.zones[q.zone].name:id==='road'?'The Bell Road':'Bren’s forge'
+  const chapter=q.chapter||(q.zone?data.campaign[q.zone].steps:['copper','tinBell','ironBell'])
+  const line=q.line||(q.zone?data.zones[q.zone].name:id==='road'?'The Bell Road':'Bren’s forge')
   const step=id==='road'?'Prologue':(chapter.indexOf(id)+1)+' / '+chapter.length
   const action=stage==='offer'?'accept':stage==='ready'?'claim':''
   return `<article class="questCard ${stage}">
     <div class="between"><small>${line} · ${step}</small><b>${questLabels[stage]}</b></div>
     <div class="between">${icon(q.icon,40)}<div><h2>${q.title}</h2><small>${keeper.keeper} · ${keeper.name}</small></div></div>
     <blockquote>“${talk?q.answer:q[stage]}”</blockquote>
-    <div class="between"><strong>${q.objective}</strong><b>${count} / ${q.goal}</b></div>
+    <div class="between"><strong>${q.objective}</strong><b>${questTally(q,count)}</b></div>
     <small>${data.skills[target.skill].name} Lv. ${target.foe?.level||target.level}</small>
     <div class="questTrack"><i style="width:${100*count/q.goal}%"></i></div>
     <div class="questPay">${stage==='done'?'Received':'Reward'} ${coins(q.copper,false)} ${icon(item.icon,22)} ${q.quantity} × ${item.name}</div>
@@ -60,7 +60,7 @@ export function questPanel(s,data,vendor,asking){
   const early=quests.filter(q=>q.stage==='offer'&&!questInReach(s,data,data.quests[q.id])).sort((a,b)=>questNeeds(data,data.quests[a.id]).level-questNeeds(data,data.quests[b.id]).level)
   const live=quests.filter(q=>q.stage!=='done'&&!early.includes(q)),done=quests.filter(q=>q.stage==='done')
   const cards=rows=>rows.map(q=>questCard(s,data,q.id,vendor,asking)).join('')
-  const later=early.length?`<section class="laterQuests"><h2>Later quests</h2>${early.map(({id})=>{const q=data.quests[id];return `<div>${icon(q.icon,28)}<b>${q.title}</b><small>${q.zone?data.zones[q.zone].name:data.city.name}</small><span>${questGate(data,q)}</span></div>`}).join('')}</section>`:''
+  const later=early.length?`<section class="laterQuests"><h2>Later quests</h2>${early.map(({id})=>{const q=data.quests[id];return `<div>${icon(q.icon,28)}<b>${q.title}</b><small>${q.line||(q.zone?data.zones[q.zone].name:data.city.name)}</small><span>${questGate(data,q)}</span></div>`}).join('')}</section>`:''
   if(vendor)return cards(live)
   return `${chapterMap(s,data)}<div class="questList">${cards(live)||'<p>No new quests at your level yet. Keep training and check back.</p>'}</div>
     ${later}

@@ -1,4 +1,4 @@
-import { combatPhase,victoryHealing,specialPower,drainHeal,potionHit,potionRegen,combatGain, masteryGoal,masteryLevel,technique,readyFood,foodHealing,balance, fightStats, rollHit, rewards, duration } from '../core/formulas.js'
+import { fortPerk,combatPhase,victoryHealing,specialPower,drainHeal,potionHit,potionRegen,combatGain, masteryGoal,masteryLevel,technique,readyFood,foodHealing,balance, fightStats, rollHit, rewards, duration } from '../core/formulas.js'
 
 // A boss is always alone. Preserve the player's pack preference for the next hunt.
 export function encounterSize(action,preferred,room=0){
@@ -149,7 +149,7 @@ export function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
           s.roomKills[key]=(s.roomKills[key]||0)+kills
         }
         if(!action.rooms || h.room===action.rooms.length-1){
-          earned+=combatGain(action,s.xp[action.skill]+earned,kills)
+          earned+=combatGain(action,s.xp[action.skill]+earned,kills,fortPerk(s,'barracks'))
           count+=kills
           // Apply thresholds at the kill itself so offline combat uses the same rotation.
           if(data&&s.job&&!preview){

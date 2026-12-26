@@ -4,6 +4,7 @@ import { raidBoss,raidTeam } from '../systems/raids.js'
 import { raidPortrait } from './raids.js'
 import { el,icon,fmt } from './common.js'
 import { blowKind,playBlow } from './hitArt.js'
+import { fortLook,fortScene } from './fort.js'
 import { dressHeroes,heldGear,heroFrames } from './heroArt.js'
 
 // The scene above every page always shows what the hero is doing right now,
@@ -14,6 +15,7 @@ let staged='',lastBlow=null
 export function sceneArt(s,d,a){
   if(!a)return (d.zones[s.zone]?.art||'vale-hunt')+'.png'
   if(a.foe)return (d.zones[a.zone]||a).art+'.png'
+  if(a.fort)return 'fort-back1.png'
   if(workshops[a.skill])return workshops[a.skill]
   if(a.skill==='fishing')return 'water'+a.water+'.svg'
   if(a.skill==='wayfinding')return a.region?d.zones[a.region].art+'.png':a.icon==='tower'?'tower.png':'vale-hunt.png'
@@ -33,7 +35,7 @@ export function drawStage(s,d){
   const size=foe?encounterSize(a,s.size,s.hunt.room):1
   const gear=heldGear(d,s.role||'ranger',s.equipped),walking=a?.skill==='wayfinding'
   dressHeroes(s,d)
-  const key=[s.role,gear.id,gear.shield,s.job,raid,boss?.art,s.active,foe?.name,size].join('/')
+  const key=[s.role,gear.id,gear.shield,s.job,raid,boss?.art,s.active,foe?.name,size,a?.fort?fortLook(s,d):''].join('/')
   const scene=el('scene')
   scene.classList.toggle('resting',!s.running&&!raid)
   if(key!==staged){
@@ -44,11 +46,12 @@ export function drawStage(s,d){
     const file=raid?d.zones[d.raids[raid].zone].art+'.png':sceneArt(s,d,a)
     const subject=boss?raidPortrait(boss.art)
       :foe?Array.from({length:size},(_,i)=>`<span id="mob${i}" class="creature mob${i}"></span>`).join('')
-      :a&&!walking?icon(a.icon,96):''
+      :a?.fort?icon(d.items[Object.keys(d.fort.stages[a.rank-1].materials)[0]].icon,96):a&&!walking?icon(a.icon,96):''
     scene.dataset.fx=fighting&&job?.effect||''
     scene.dataset.blow=fighting?blowKind(gear.kind):''
-    const frames=heroFrames(d,s.role,s.equipped,foe||boss?'':a?.skill)
+    const frames=heroFrames(d,s.role,s.equipped,foe||boss?'':a?.fort?'smithing':a?.skill)
     scene.innerHTML=`<div class="clearing${walking?' walking':''}" style="--region:url('${artURL(file)}')">
+      ${a?.fort?fortScene(s,d):''}
       ${walking?'<div class="passing"><i></i><i></i><i></i><i></i></div>':''}
       <div class="unit ${s.role||'hunter'}" id="playerBox"><span class="heroSprite ${fighting?'fighting':a?'working':''} poses${frames.split('<svg').length-1}">${frames}</span></div>
       ${subject?`<div class="unit ${foe?'wildMob'+(foe.boss?' bossPortrait':size===3?' pack':''):boss?'raidFoe':'workpiece'}" id="enemyBox" ${foe?`style="--creature:url('${artURL(foe.art+'.png')}')"`:''}>${subject}
