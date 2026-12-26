@@ -1,3 +1,4 @@
+@layer game{
 .tools [data-page] svg{width:26px;height:26px}
 body[data-page=equipment] .tools [data-page=equipment],body[data-page=inventory] .tools [data-page=inventory]{background:var(--soft);box-shadow:inset 0 -3px var(--gold);color:var(--gold)}
 .gearPage{width:min(980px,94vw - var(--rail));margin:clamp(12px,4vh,58px) auto;position:relative;left:calc(var(--rail)/2);background:var(--base);border:1px solid var(--trim);box-shadow:0 12px 42px #000b;padding:16px;border-radius:4px}
@@ -77,7 +78,6 @@ body[data-theme=parchment] .option .diff{color:#8ce4a2}
 }
 #dialog .item{flex-wrap:wrap}
 #searchBag::placeholder{color:var(--dim)}
-
 /* Rarity colors stay on a dark ground even in the parchment theme. */
 dialog:has(.lootSheet){width:min(530px,95vw)}
 .lootSheet,.prize{background:#171614;color:#eee8da;border:1px solid #554935;border-radius:4px;padding:0 15px}
@@ -99,13 +99,10 @@ body[data-theme=parchment] .item .lootLabel{padding:3px 6px;background:#171614}
  .lootRow b,.lootLabel{font-size:14px}
  .lootRow small{font-size:13px}
 }
-
 .weaponGuide{margin:8px 0 14px;border:1px solid #ffffff25;border-radius:12px;overflow:hidden}
 .weaponGuide summary{cursor:pointer;padding:12px;color:var(--teal);background:#77e9cb0d;font-weight:bold}
 .weaponGuide .codexRow span{min-width:0;overflow-wrap:anywhere}
 .weaponGuide .codexRow b{color:var(--tier)}
-
-.gearPage .tile.perfect,.gradePanel.perfect{border:2px solid #ffd66b!important;box-shadow:inset 0 0 12px #edae3438,0 0 5px #f4bd474d!important}
 .gradePanel{display:grid;gap:6px;border:1px solid var(--trim);background:#090f1666;border-radius:10px;padding:10px;margin:8px 0;font-size:13px;line-height:1.45}
 .gradePanel b,.gradePanel summary{color:var(--gold)}
 .gradePanel meter{width:100%;height:9px}
@@ -113,7 +110,6 @@ body[data-theme=parchment] .item .lootLabel{padding:3px 6px;background:#171614}
 .gradePanel details small{display:block;border-top:1px solid var(--line);padding:6px 0}
 .gradePanel details{max-height:230px;overflow:auto}
 .gearPage .tile .gradeBadge{position:absolute;bottom:2px;left:2px;background:#0a141cf2;border-radius:4px;padding:2px;color:#ffe192;font:bold 10px/1.2 sans-serif}
-
 /* Item inspection shares a compact two-column rhythm at all panel widths. */
 .inspect .gearMeta{display:flex;flex-wrap:wrap;gap:4px 6px;margin:0 0 12px}
 .inspect .gearMeta span{background:var(--lagoon);color:var(--snow);padding:3px 8px;border-radius:6px;font-size:12px;font-weight:700}
@@ -128,3 +124,7 @@ body[data-theme=parchment] .item .lootLabel{padding:3px 6px;background:#171614}
 .inspect .gradePanel{gap:2px}
 .inspect .gradePanel summary{color:var(--foam)}
 .inspect .itemHeader>div:last-child{min-width:0;overflow-wrap:anywhere}
+}
+@layer firm{
+.gearPage .tile.perfect,.gradePanel.perfect{border:2px solid #ffd66b;box-shadow:inset 0 0 12px #edae3438,0 0 5px #f4bd474d}
+}

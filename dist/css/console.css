@@ -1,3 +1,4 @@
+@layer game{
 /* A fixed ledger for the character and skills, shared by every activity. */
 :root{--edge:#91744880;--gilt:#ddb779}
 body[data-theme=parchment]{--gilt:#86551d}
@@ -166,4 +167,5 @@ header,footer,#rail{background:var(--base);border-color:var(--edge)}
  .fight .rule{margin:4px 0}
  .fight .duel .details .between{padding-block:2px}
  .fight .duel .details{font-size:13px}
+}
 }

@@ -37,18 +37,13 @@ function marketItem(s,data,id,stall,mode,batch,local){
 export function drawCity(s,data){
   const archiveOpen=el('city').querySelector?.('.chronicle')?.open
   const city=data.city,board=stall==='quests',shop=city.vendors[stall]||city.vendors.goods
-  for(const node of document.querySelectorAll('nav [data-stall]'))node.classList.toggle('active',node.dataset.stall===stall)
   const ids=mode==='buy'?Object.keys(shop.stock):Object.keys(s.items).filter(k=>s.items[k]&&tradePrice(data,stall,k,mode,s))
-  const vendors=Object.entries(city.vendors).map(([id,v])=>
-    `<button data-stall="${id}" aria-pressed="${stall===id}">${icon(v.icon,36)}
-    <span>${v.name}<small>${v.gear?'Equipment':'Food & materials'}</small></span></button>`).join('')
   const choices=['1','5','10','max'].map(q=>`<button data-batch="${q}" aria-pressed="${batch===q}">${q==='max'?'Max':'×'+q}</button>`).join('')
   const hint=mode==='sell'?'Worn items and starter gear stay with you.':'Prices below each item are per unit.'
   el('city').innerHTML=`<article class="frame market">
     <div class="cityArt" style="background-image:linear-gradient(transparent 46%,#0d0a08ed),url(art/${city.art}.png)">
       <button class="square" data-page="back" aria-label="Leave city">${icon('x')}</button>
       <h1>${city.name}</h1><span>${stall==="training"?"Training Quarter":"Market Square"}</span></div>
-    <button class="wide" data-page="hall" data-wing="charters">Market charters · ${s.town.charters.length} owned</button><div class="stalls"><button data-page="hall">${icon("ui-quest",30)}<span>Guild Hall<small>Orders</small></span></button><button data-page="hall" data-wing="house">${icon("ui-city",30)}<span>My home<small>Workshops</small></span></button>${vendors}<button data-page="city" data-stall="training" aria-pressed="${stall==="training"}">${icon("helm",30)}<span>Training<small>Class trainers</small></span></button><button data-page="city" data-stall="quests" aria-pressed="${board}">${icon('scroll',30)}<span>Quests<small>Market Square</small></span></button></div>
     ${stall==="training"?trainingQuarter(s,data):board?`${questPanel(s,data)}`:`
 
     ${questPanel(s,data,stall,asking)}

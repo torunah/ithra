@@ -1,10 +1,14 @@
 # Development roadmap
 
+## Update 90 • The open road
+
+One view for the whole game: scene, activity bar, skill menu and picture cards. Pages that lost their own menu entry became tabs under World, Bag & gear, Highmere and Hero. The profession strip was removed because the menu now lists every skill. Game rules, balance and the save schema (41) are unchanged.
+
+Proposed next: show the equipped weapon in the character's hands.
+
 ## Update 89 • Court of three
 
 The 15 Sunless Court pieces below the helmet have a separate design for each class, and Tollbreaker no longer borrows The Bellbreaker's picture. Every equipment item now has a unique sprite, checked by a test. Item IDs, stats, drops and the save schema (41) are unchanged.
-
-Proposed next: show the equipped weapon in the character's hands.
 
 ## Update 88 • Named steel
 

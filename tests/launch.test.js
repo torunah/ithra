@@ -218,7 +218,7 @@ test('previewing zones does not interrupt combat, and switching monsters updates
   run(20000)
   click({},'map')
   click({hunt:'kobold'})
-  assert.match(element('hunts').innerHTML,/art\/kobold.png/)
+  assert.match(element('scene').innerHTML,/art\/kobold.png/)
   assert.equal(read().zone,'downs')
   assert.equal(read().target,'kobold')
   assert.equal(read().counts.kobold,0)
@@ -267,7 +267,7 @@ test('boss row, level gate, drop preview, active arena and return to pack',()=>{
   assert.equal(read().active,'rimefang')
   assert.match(hunt(),/Zone boss · Solo/)
   assert.doesNotMatch(hunt(),/data-size="3"/)
-  assert.match(hunt(),/https:\/\/ithra.example\/game\/art\/rimefang.png/)
+  assert.match(element('scene').innerHTML,/https:\/\/ithra.example\/game\/art\/rimefang.png/)
   run(30000)
   click({},'map')
   click({hunt:'vale'})
@@ -644,7 +644,9 @@ test('Bronze Wilds keeps combat controls and reward feedback on a shared regiona
   const html=element('hunts').innerHTML
   assert.match(html,/class="theatre plate"/)
   assert.match(html,/vale-hunt.png/)
-  for(const key of ['playerBox','enemyBox','fightToggle','playerLife','enemy2Life','combatLog','rationCount','map']){
+  for(const key of ['playerBox','enemyBox','heroBar0','foeBar0'])assert.equal(element('scene').innerHTML.split('id="'+key+'"').length,2)
+  assert.doesNotMatch(html,/id="(playerBox|enemyBox|fieldGain)"/)
+  for(const key of ['fightToggle','playerLife','enemy2Life','combatLog','rationCount','map']){
     assert.equal(html.split('id="'+key+'"').length,2)
   }
   assert.match(element('fieldGain').innerHTML,/XP/)
@@ -1270,7 +1272,7 @@ for(const width of [375,1440])test('view charters and cottage plans at '+width,(
   assert.match(element('hall').innerHTML,/Lantern Cottage/)
   assert.match(element('hall').innerHTML,/data-plan-batch="board_ash"/)
   click({page:'city',stall:'goods'})
-  assert.match(element('city').innerHTML,/Market charters/)
+  assert.match(element('places').innerHTML,/data-wing="charters"/)
 })
 
 for(const width of [375,1440])test('companions, building confirmation and report at '+width,()=>{
@@ -1566,4 +1568,73 @@ for(const width of [390,1440])test('portable endgame navigation at '+width,()=>{
   click({raid:'select',value:'flood'})
   assert.match(element('raids').innerHTML,/The Mirefather/)
   assert.equal(read().raids.focus,'flood')
+})
+
+test('every destination from the old menu is still one or two clicks away',()=>{
+  const {mock,element,click}=page('ranger','marksman')
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  let shown=element('nav').innerHTML
+  for(const place of [{page:'dungeons'},{page:'inventory'},{page:'city',stall:'quests'},{page:'journey'}]){
+    click(place)
+    assert.equal(element('places').hidden,false)
+    assert.match(element('places').innerHTML,/aria-current="page"/)
+    shown+=element('places').innerHTML
+  }
+  for(const key of ['hunts','home','woodcutting','mining','fishing','herbalism','carpentry','smithing','cooking','alchemy','jewels','enchanting',
+    'dungeons','raids','inventory','equipment','workshop','journey','classes','mastery','guild','legacy','journal','settings'])assert.match(shown,new RegExp('data-page="'+key+'"'),key)
+  for(const key of ['quests','forge','goods','training'])assert.match(shown,new RegExp('data-stall="'+key+'"'),key)
+  for(const key of ['orders','charters','house','pets'])assert.match(shown,new RegExp('data-wing="'+key+'"'),key)
+  for(const key of ['log','guide','patches','admin'])assert.match(shown,new RegExp('data-command="'+key+'"'),key)
+  for(const text of ['id="zones"','id="saveNow"','data-find-game','data-book="bosses"','data-folio="awards"','data-pace'])assert.ok(shown.includes(text),text)
+  click({page:'mining'})
+  assert.equal(element('places').hidden,true)
+})
+
+test('the scene keeps showing the running activity while another page is open',()=>{
+  const {mock,element,click,run}=page('ranger','marksman')
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'woodcutting'})
+  click({route:'log_ash'})
+  run(1000)
+  assert.match(element('scene').innerHTML,/wood-tree_ash|workpiece/)
+  assert.equal(element('nowbar').dataset.hue,'woodcutting')
+  click({page:'fishing'})
+  assert.match(element('fishing').innerHTML,/workGrid/)
+  assert.equal(element('nowbar').dataset.hue,'woodcutting')
+  assert.match(element('current').textContent,/Chop Ash/)
+  click({page:'skills'})
+  assert.match(element('skills').innerHTML,/data-hue="woodcutting" class="training"/)
+})
+
+test('profession cards show rates, the next unlock and later unlocks',()=>{
+  const {mock,element,click}=page('ranger','marksman')
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  for(const [key,attr] of [['woodcutting','data-resource'],['mining','data-vein'],['fishing','data-shoal'],['herbalism','data-bench'],['smithing','data-pattern'],['cooking','data-dish'],['enchanting','data-resource']]){
+    click({page:key})
+    const html=element(key).innerHTML
+    assert.match(html,/workGrid/,key)
+    assert.match(html,/XP\/h/,key)
+    assert.match(html,/Unlocks at level/,key)
+    assert.ok(html.includes('class="workCard" '+attr),key)
+    assert.doesNotMatch(html,/NaN|undefined|Infinity/,key)
+  }
+})
+
+test('set amounts stop on their own or continue into the queue, and refuse what cannot run',()=>{
+  const {mock,element,click,run,read}=page('ranger','marksman')
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'woodcutting'})
+  click({runFor:'log_ash',times:'10'})
+  assert.equal(read().active,'log_ash')
+  assert.deepEqual(read().queue,[{id:'log_ash',left:10}])
+  run(60000)
+  assert.equal(read().counts.log_ash,10)
+  assert.equal(read().running,false)
+  assert.deepEqual(read().queue,[])
+  for(const x of [{runFor:'log_ember',times:'10'},{runFor:'log_ash',times:'0'},{runFor:'log_ash',times:'1.5'},{runFor:'nowhere',times:'5'}]){
+    click(x)
+    assert.deepEqual(read().queue,[])
+    assert.equal(read().running,false)
+  }
+  assert.ok(element('toast'))
 })

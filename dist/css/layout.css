@@ -1,3 +1,4 @@
+@layer game{
 :root{
  --head:68px;--foot:47px;--rail:60px;--field:calc(100dvh - var(--head) - var(--foot));
  --base:#191815;--bg:#30261e;--box:#26241fed;--soft:#383631;--ink:#fff8e4;--dim:#c7c1af;--line:#ffffff20;
@@ -116,3 +117,4 @@ main{padding:var(--head) 0 var(--foot)}
 #saved[data-warning=true]{display:block;position:fixed;bottom:var(--foot);right:0;background:var(--base);padding:5px 12px;color:var(--red)}
 @media(max-width:900px){#rail.open{z-index:10}.more button:first-child{margin-top:5px}}
 @media(max-width:390px){#wallet .coins{max-width:90px}#hudXP{font-size:12px}.running{min-width:0}#current{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}}
+}

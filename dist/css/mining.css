@@ -1,3 +1,4 @@
+@layer game{
 #mining{margin-left:var(--rail);padding:clamp(12px,3vh,36px) 2vw}
 .mineLayout{display:grid;grid-template-columns:1.13fr 1fr;gap:18px;align-items:start;max-width:1180px;margin:18px auto}
 .mineLayout section{background:var(--base);overflow:hidden}
@@ -72,7 +73,6 @@
 #jewelFill{background:linear-gradient(#a3ffec,#209b99)}
 .cutMaster{padding:10px 12px;border:1px solid #80d5ce44;border-radius:12px;background:#07514b33}
 .cutMaster progress{width:100%;height:10px;accent-color:var(--teal)}
-
 :is(#herbalism,#alchemy){margin-left:var(--rail);padding:clamp(12px,3vh,36px) 2vw}
 .botanical{max-height:64vh;overflow:auto}
 .botanical h3{grid-column:1/-1;color:var(--gold);font:600 16px Georgia,serif;padding:6px;border-bottom:1px solid var(--trim);white-space:nowrap}
@@ -83,7 +83,6 @@
 #herbalismFill,#alchemyFill{width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(#b1ed89,#268163)}
 #alchemyFill{background:linear-gradient(#debfff,#8455c5)}
 @media(max-width:720px){.botanical h3{display:none}.botanical button{min-width:145px}}
-
 :is(#woodcutting,#carpentry){margin-left:var(--rail);padding:clamp(12px,3vh,36px) 2vw}
 :is(#woodcutting,#carpentry) .mineInfo .between{flex-wrap:wrap;gap:6px}
 :is(#woodcutting,#carpentry) .mineInfo b{display:flex;align-items:center;gap:6px}
@@ -93,3 +92,4 @@
 .timberLinks button{flex:auto}
 #woodcuttingFill,#carpentryFill{width:100%;transform-origin:left;transform:scaleX(0);background:linear-gradient(#bce882,#268161)}
 #carpentryFill{background:linear-gradient(#ffdc89,#c17732)}
+}

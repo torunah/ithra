@@ -1,3 +1,4 @@
+@layer game{
 /* Lantern House — shared materials, type, scenery and interaction states */
 body[data-page]{
  --land:url(../art/vale.png);--goldleaf:#ebc77e;--bronze:#876c43;--edge-light:#e4c48a52;
@@ -23,14 +24,13 @@ body[data-page=dungeons],body[data-page=enchanting],body[data-page=alchemy]{--la
 body[data-page=raids],body[data-page=mastery]{--land:url(../art/reach.png)}
 body[data-page]:not([data-page=hunts]) main:before,body[data-page=hunts] #hunts:before{content:'';position:fixed;inset:var(--head) 0 0 var(--rail);background:linear-gradient(180deg,#0e181676,#0a120e63 34%,#0b100edf 98%),var(--surround,var(--land)) center/cover no-repeat;z-index:-1;pointer-events:none;image-rendering:pixelated}
 body[data-page] main{isolation:isolate}
-body[data-page] :is(h1,.brand #brandName,.classArt h2,.nameplate h1,.journeyArt h1,.vitals h2,.workHeading h1){
- font-family:'Cormorant Garamond',Georgia,serif!important;letter-spacing:.025em;font-weight:700;text-shadow:0 2px 4px #000a
+body[data-page] :is(h1,.brand #brandName,.classArt h2,.nameplate h1,.journeyArt h1,.vitals h2,.workHeading h1){letter-spacing:.025em;font-weight:700;text-shadow:0 2px 4px #000a
 }
 body[data-page] main :is(.skillHead,.sectionTitle,.workHeading) h1,body[data-page] .nameplate h1{font-size:clamp(26px,2.25vw,38px);color:#ffe5ac;line-height:1.04}
 body[data-page] .skillHead h1{display:flex;align-items:center;justify-content:center;gap:14px}
 body[data-page] .skillHead h1:before,body[data-page] .skillHead h1:after{content:'';width:clamp(18px,5vw,85px);height:1px;background:linear-gradient(90deg,transparent,#e7bd72);box-shadow:4px 0 #f8d794}
 body[data-page] .skillHead h1:after{transform:rotate(180deg)}
-body[data-page] :is(header,footer,#rail,#quick){--dim:#bfc7b8;--sun:#f6d395;--gold:var(--sun);--ink:var(--snow);color:var(--snow);background:linear-gradient(100deg,#181e1c,#101614 70%,#1d211c)!important;border-color:var(--bronze);box-shadow:0 1px #a8874f,0 4px 12px #0006}
+body[data-page] :is(header,footer,#rail,#quick){--dim:#bfc7b8;--sun:#f6d395;--gold:var(--sun);--ink:var(--snow);color:var(--snow);border-color:var(--bronze);box-shadow:0 1px #a8874f,0 4px 12px #0006}
 body[data-page] header .brand{gap:9px;justify-content:center;line-height:1;letter-spacing:0}
 body[data-page] .brand #brandName{font-size:30px;letter-spacing:.14em;color:#ffe0a2}
 body[data-page] .brand small{display:block;color:#caaa73;font:700 8px Tide,sans-serif;letter-spacing:.195em;white-space:nowrap}
@@ -40,7 +40,7 @@ body[data-page] header :is(.tools,.shortcuts) button:hover{background:#ffffff0b;
 body[data-page] header #wallet{background:#080c0bad;border:1px solid #73634180;border-radius:5px}
 body[data-page] #skillHud #rank{color:var(--sun);border-radius:50%;box-shadow:inset 0 0 0 2px #0e1612,0 0 0 1px var(--bronze)}
 body[data-page] #hudSkill{color:#f9dd9e}
-body[data-page] #rail{border-right:1px solid #87704b;box-shadow:4px 0 14px #0005;background:linear-gradient(115deg,#161f1cf7,#101413fa),url(../art/vale.png) center/cover!important}
+body[data-page] #rail{border-right:1px solid #87704b;box-shadow:4px 0 14px #0005;}
 body[data-page] #nav{padding:7px}
 body[data-page] #nav button{font-size:14px;min-height:33px;padding:4px 7px;border-radius:4px;gap:8px;color:#e4e6d9;margin:1px 0}
 body[data-page] #nav #profile{background:linear-gradient(90deg,#12221eef,#15291cc9),url(../art/trail.png) center/cover;border-color:#85724b;min-height:58px;border-radius:6px;color:#f5d490}
@@ -52,19 +52,9 @@ body[data-page] #nav button:hover{background:#f9e7ad10}
 body[data-page] #nav button.active,body[data-page] #quick button.active{background:linear-gradient(90deg,#284e3d,#23372b);border-color:#6e97634d;color:#ffe8b3;box-shadow:inset 3px 0 #eaba69}
 body[data-page] #nav .navSkill i{left:40px;height:2px;background:linear-gradient(90deg,#81c996 var(--earned),#ede2c515 var(--earned))}
 body[data-page] footer{border-top:1px solid #8a7144;box-shadow:0 -4px 18px #0006}
-body[data-page] :is(main,dialog,footer,header) button:not(.tile,.plain,.link,.award,.mapPin,.chartKey,.tools button,.shortcuts button,#menu){border-radius:5px!important}
-body[data-page] :is(main,dialog,footer,header) button:not(.tile,.plain,.link,.award,.mapPin,.chartKey,.tools button,.shortcuts button,#menu,.primary,.stop,.danger,.selected,[aria-pressed=true],[data-trade],#fightToggle){
- background:var(--enamel)!important;border-color:#72765c99!important;box-shadow:inset 0 1px #fff1,0 1px 2px #0004!important;color:var(--snow)!important
-}
-body[data-page] :is(main,dialog) button:is(.primary,[data-trade],.selected,[aria-pressed=true],#fightToggle):not(.tile,.mapPin,.stop,.danger){
- background:var(--polished)!important;border-color:#80aa74!important;box-shadow:inset 0 1px #ccffbc40,inset 0 -2px #082f2099,0 2px 5px #0003!important;color:#fff4d9!important;text-shadow:0 1px 2px #032615!important
-}
-body[data-page] :is(main,dialog) button:is(.primary,[aria-pressed=true]):not(.tile,.mapPin) :is(small,b){color:#f4ffdc!important}
-body[data-page] :is(main,dialog,footer) button:is(.stop,.danger,#fightToggle.stop){color:#ffebe1!important;box-shadow:inset 0 1px #ffc68644,0 2px 3px #0004!important;border-color:#ce8261!important}
 body[data-page] :is(input:not([type=checkbox]),textarea,select){border-radius:4px}
 body[data-page] :is(.track,.repBar,.questTrack,#skillHud .track){border-radius:3px;background:#090e0d;box-shadow:inset 0 1px 3px #0009,0 1px #fff1}
 body[data-page] :is(.track,#skillHud .track):not(.redBar,.blueBar)>i{background:linear-gradient(#a6dfa6,#50ac82);border-radius:2px}
-body[data-page] :is(.frame,.plate,.panel,.questCard,.market,.regionView,.dungeonCard,.profession,.fieldBook,.records,.optionsBook>div,.inspect,.bookTabs,.gearPage>.between,.journeyWrap>section,.journeyGrid>section,.lgTabs,.rd-tabs,dialog){border-radius:var(--cut)!important}
 body[data-page]:not([data-theme=parchment]) :is(main,dialog) :is(.frame,.plate,.panel,.questCard,.market,.regionView,.dungeonCard,.profession,.fieldBook,.records,.optionsBook>div,.inspect,.journeyWrap>section,.journeyGrid>section){
  background:var(--panel-face);border:1px solid #786745;box-shadow:var(--bevel)
 }
@@ -125,9 +115,8 @@ body[data-page] .workHeading button{font-size:13px}
  body[data-page=mining] .veinView{position:sticky;top:calc(var(--head) + 10px)}
  body[data-page=mining] #veinList{grid-template-columns:repeat(auto-fit,minmax(133px,1fr));max-height:none;overflow:visible}
  body[data-page=mining] #veinList button{display:flex;flex-direction:column;justify-content:center;text-align:center;gap:5px;padding:10px 4px;min-height:128px}
- body[data-page=mining] #veinList button>small{margin:auto auto 0;color:#e3c88e!important}
+ body[data-page=mining] #veinList button>small{margin:auto auto 0;}
  body[data-page=mining] #veinList button>img{width:56px;height:56px}
- body[data-page=mining] #veinList button[aria-pressed=true]{border-color:#e3c281!important;box-shadow:inset 0 0 16px #b5c86824!important}
 }
 body[data-page] #classes .school{border-color:var(--edge-light);box-shadow:0 8px 30px #0006}
 body[data-page] #classes .school.enrolled{border-color:#ebc77e}
@@ -148,7 +137,6 @@ body[data-page] .lgBook .lgBanner{background:linear-gradient(90deg,#131e1af5,#22
 body[data-page] .lgGrid .lgTitle{border-bottom:1px solid var(--edge-light);padding-bottom:10px}
 body[data-page] .lgBook .lgMeter{height:5px;border-radius:2px}
 body[data-page] .rd small{color:#c6cabc}
-body[data-page] main :is(.rd,.lgBook,.journeyWrap) button[aria-pressed=true] small{color:#f9f0cb!important}
 body[data-page] :is(.rd-tabs,.lgTabs,.battleTabs,.forgeTabs,.folioTabs,.bookTabs) button{font-size:14px}
 body[data-page] #nav .navSkill:not(.active,.training) i{background:linear-gradient(90deg,#97c591 var(--earned),#eee3b51f var(--earned))}
 body[data-page] #nav .training:after{background:#98e6ac;box-shadow:0 0 6px #87dbac}
@@ -186,12 +174,11 @@ body[data-page] .wilds .crest button{min-width:40px;min-height:40px}
  body[data-page] main>section:not([hidden]){animation:pageLight .16s ease-out}
  @keyframes pageLight{from{opacity:.74}to{opacity:1}}
 }
-
 /* The well-packed bag — item sheet, folded menu and compact pack controls */
 .sheetClose{display:none}
 .gearPage #bagSize{white-space:nowrap}
 .sellLinks{display:flex;gap:6px;margin:8px 0}
-body[data-page] #inventory #details .sellLinks button[data-trade]{background:linear-gradient(#303a33,#232b26)!important;color:var(--snow);border-color:var(--bronze);flex:1;min-height:40px;font-size:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px}
+body[data-page] #inventory #details .sellLinks button[data-trade]{color:var(--snow);border-color:var(--bronze);flex:1;min-height:40px;font-size:14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:4px 8px}
 .otherGear{margin-top:14px;border-top:1px solid var(--line)}
 .otherGear summary{cursor:pointer;padding:12px 0;color:var(--teal);font-weight:700}
 @media(max-width:900px){
@@ -201,8 +188,7 @@ body[data-page] #inventory #details .sellLinks button[data-trade]{background:lin
  body[data-page] #inventory .inspect:has(#details),body[data-page] #slotDetails{display:none}
  body[data-page] #inventory.sheetOpen .inspect:has(#details),body[data-page] #equipment.sheetOpen #slotDetails{
   display:block;position:fixed;inset:auto 6px var(--foot);z-index:5;max-height:min(52vh,52dvh);overflow:auto;overscroll-behavior:contain;margin:0;padding:0 13px 13px;
-  border:1px solid var(--bronze);border-radius:10px 10px 0 0;box-shadow:0 -10px 30px #000b;background-color:var(--box)!important
- }
+  border:1px solid var(--bronze);border-radius:10px 10px 0 0;box-shadow:0 -10px 30px #000b;}
  body[data-page] #inventory.sheetOpen .inspect>.between:first-child,body[data-page] #slotDetails>.between:first-child{position:sticky;top:0;z-index:2;margin:0 -13px;padding:6px 13px;background:#1b231f;color:var(--snow);border-bottom:1px solid var(--bronze)}
  body[data-page] .gearPage .inspect>.between:first-child h2{color:var(--sun);margin:0}
  body[data-page] .sheetClose{display:grid;place-items:center;min-width:40px;min-height:40px;padding:0}
@@ -218,7 +204,7 @@ body[data-page] #inventory #details .sellLinks button[data-trade]{background:lin
  body[data-page] .bagTools :is(input,select){min-height:40px}
  body[data-page] .gearPage .categories{margin:6px 0;padding:0}
  body[data-page] .categories .switch{display:flex;width:100%;gap:3px;padding:3px}
- body[data-page] .categories .switch button{flex:1 1 auto;min-height:38px;padding:4px!important}
+ body[data-page] .categories .switch button{flex:1 1 auto;min-height:38px;}
  body[data-page] :is(.runModes,.toolbar,.placeTabs) button{min-height:40px}
  body[data-page] .roadIndex button{min-height:40px}
  body[data-page] .tradeRail button{min-height:40px}
@@ -231,3 +217,25 @@ body[data-theme=parchment] .gearFacts :is(dt,h4){color:var(--ink)}
 body[data-theme=parchment] .gearFacts dd{color:#1d5b40}
 body[data-theme=parchment] .gearFacts .inactiveTrait :is(dt,dd){color:#6b6455}
 @media(min-width:851px){body[data-theme=parchment] #slotDetails>.between:first-child small{color:inherit}}
+}
+@layer firm{
+body[data-page] :is(h1,.brand #brandName,.classArt h2,.nameplate h1,.journeyArt h1,.vitals h2,.workHeading h1){font-family:'Cormorant Garamond',Georgia,serif}
+body[data-page] :is(header,footer,#rail,#quick){background:linear-gradient(100deg,#181e1c,#101614 70%,#1d211c)}
+body[data-page] #rail{background:linear-gradient(115deg,#161f1cf7,#101413fa),url(../art/vale.png) center/cover}
+body[data-page] :is(main,dialog,footer,header) button:not(.tile,.plain,.link,.award,.mapPin,.chartKey,.tools button,.shortcuts button,#menu){border-radius:5px}
+body[data-page] :is(main,dialog,footer,header) button:not(.tile,.plain,.link,.award,.mapPin,.chartKey,.tools button,.shortcuts button,#menu,.primary,.stop,.danger,.selected,[aria-pressed=true],[data-trade],#fightToggle){background:var(--enamel);border-color:#72765c99;box-shadow:inset 0 1px #fff1,0 1px 2px #0004;color:var(--snow)}
+body[data-page] :is(main,dialog) button:is(.primary,[data-trade],.selected,[aria-pressed=true],#fightToggle):not(.tile,.mapPin,.stop,.danger){background:var(--polished);border-color:#80aa74;box-shadow:inset 0 1px #ccffbc40,inset 0 -2px #082f2099,0 2px 5px #0003;color:#fff4d9;text-shadow:0 1px 2px #032615}
+body[data-page] :is(main,dialog) button:is(.primary,[aria-pressed=true]):not(.tile,.mapPin) :is(small,b){color:#f4ffdc}
+body[data-page] :is(main,dialog,footer) button:is(.stop,.danger,#fightToggle.stop){color:#ffebe1;box-shadow:inset 0 1px #ffc68644,0 2px 3px #0004;border-color:#ce8261}
+body[data-page] :is(.frame,.plate,.panel,.questCard,.market,.regionView,.dungeonCard,.profession,.fieldBook,.records,.optionsBook>div,.inspect,.bookTabs,.gearPage>.between,.journeyWrap>section,.journeyGrid>section,.lgTabs,.rd-tabs,dialog){border-radius:var(--cut)}
+@media(min-width:1020px){
+ body[data-page=mining] #veinList button>small{color:#e3c88e}
+ body[data-page=mining] #veinList button[aria-pressed=true]{border-color:#e3c281;box-shadow:inset 0 0 16px #b5c86824}
+}
+body[data-page] main :is(.rd,.lgBook,.journeyWrap) button[aria-pressed=true] small{color:#f9f0cb}
+body[data-page] #inventory #details .sellLinks button[data-trade]{background:linear-gradient(#303a33,#232b26)}
+@media(max-width:850px){
+ body[data-page] #inventory.sheetOpen .inspect:has(#details),body[data-page] #equipment.sheetOpen #slotDetails{background-color:var(--box)}
+ body[data-page] .categories .switch button{padding:4px}
+}
+}

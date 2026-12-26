@@ -5425,12 +5425,15 @@ function professionHeading(s,d,skill){
   const next=Object.values(d.actions).filter(a=>a.skill===skill&&a.level>rank).sort((a,b)=>a.level-b.level)[0]
   const target=next?.level||info.cap
   const gap=skillCurve(skill)[target]-s.xp[skill]
-  const trades=Object.keys(d.tools||{}).filter(key=>d.skills[key])
-  const links=trades.map(key=>`<button data-page="${key}" aria-label="${d.skills[key].name}" title="${d.skills[key].name}" aria-pressed="${key===skill}">${icon('ui-'+key,26)}<span>${d.skills[key].name}</span></button>`).join('')
-  return `<div class="tradeRail" role="group" aria-label="Change profession">${links}</div><div class="workHeading"><h1>${icon(info.icon,32)}${info.name}</h1>${toolShortcut(s,d,skill)}${rankButton(s,d,skill)}
-   ${petShortcut(s,d,skill)}
+  const cap=rank>=info.cap,curve=skillCurve(skill),span=cap?1:curve[rank+1]-curve[rank]
+  return `<div class="workHeading"><h1>${icon(info.icon,40)}${info.name}</h1>
+   <div class="workLevel"><div class="track" role="progressbar" aria-label="${info.name} experience" aria-valuemin="0" aria-valuemax="100"><i style="width:${cap?100:100*(s.xp[skill]-curve[rank])/span}%"></i></div>
+   <small>${cap?'Max level · '+fmt(s.xp[skill],false)+' XP':fmt(curve[rank+1]-s.xp[skill],false)+' XP to level '+(rank+1)}</small></div>
+   <strong class="workRank" title="Level ${rank} of ${info.cap}">${rank}<small> / ${info.cap}</small></strong>
+   <div class="workLinks">${toolShortcut(s,d,skill)}${rankButton(s,d,skill)}${petShortcut(s,d,skill)}
    <button data-command="unlocks"><span>${next?'Next · '+(next.label||next.name):gap?'Next · Max level':'Max level reached'}</span>
-   <small>Lv. ${target}${gap>0?' · '+fmt(gap,false)+' XP left':''}</small>${icon('right',14)}</button></div>`
+   <small>Lv. ${target}${gap>0?' · '+fmt(gap,false)+' XP left':''}</small>${icon('right',14)}</button>
+   <button data-command="stats"><span>Records</span><small>${info.name} totals</small>${icon('book',14)}</button></div></div>`
 }
 
 function petShortcut(s,d,key){
@@ -5551,7 +5554,17 @@ function toolClick(b,s,d,game,commit){
   const x=b.dataset
   const close=()=>el('dialog').close()
   const changed=()=>{commit();return true}
-  if(x.planBatch||x.appendBatch){
+  if(x.runFor){
+    // Put the counted step first. Anything already queued continues after it.
+    const id=x.runFor,left=Number(x.times)
+    if(!validOrder(d,id,left)||s.queue.length>=30){toast('Queue full · 30 steps maximum');return true}
+    const reason=blockReason(s,d,id)
+    if(reason){toast(reason);return true}
+    s.queue.unshift({id,left})
+    if(game.runQueue())toast(d.actions[id].name+' ×'+fmt(left,false)+(s.queue.length>1?' · Then the queue':' · Then stop'))
+    else{s.queue.shift();toast('Check your materials and skill level.')}
+    commit()
+  }else if(x.planBatch||x.appendBatch){
     batchPreview(s,d,x.planBatch||x.appendBatch,Number(x.amount||1),!!x.appendBatch,commit)
   }else if(x.orders){
     if(s.active){queueSkill=d.actions[s.active].skill;queueChoice=s.active}
@@ -6033,8 +6046,7 @@ function contractBook(s,d,key){
     ${ids.map(id=>contractRow(s,d,id)).join('')}</section></div>`
 }
 function drawHall(s,d,key,wing){
-  el('hall').innerHTML=`<div class="skillHead"><h1>Highmere · Guild Hall</h1></div>
-    <div class="guildTabs hallWings">${Object.entries({orders:'Crafting orders',charters:'Charters',house:'My home',pets:'Companions'}).map(([id,name])=>`<button data-page="hall" data-wing="${id}" aria-pressed="${wing===id}">${name}</button>`).join('')}</div>
+  el('hall').innerHTML=`<div class="skillHead"><h1>${{orders:'Guild Hall',charters:'Market charters',house:'My home',pets:'Companions'}[wing]}</h1></div>
     ${wing==='pets'?petGallery(s,d):wing==='house'?cottageView(s,d):wing==='charters'?marketCharters(s,d):contractBook(s,d,key)}`
 }
 
@@ -6119,6 +6131,174 @@ function talentPage(s,d){
 }
 
 
+// ui/stage.js
+
+
+
+
+
+
+// The scene above every page always shows what the hero is doing right now,
+// so browsing a shop or another profession never hides the running activity.
+const workshops={smithing:'forge0.svg',jewels:'forge0.svg',carpentry:'forge0.svg',cooking:'hearth0.svg',enchanting:'belfry.png',mining:'mine.png'}
+let staged='',lastBlow=null
+
+function sceneArt(s,d,a){
+  if(!a)return (d.zones[s.zone]?.art||'vale-hunt')+'.png'
+  if(a.foe)return (d.zones[a.zone]||a).art+'.png'
+  if(workshops[a.skill])return workshops[a.skill]
+  if(a.skill==='fishing')return 'water'+a.water+'.svg'
+  if(a.skill==='wayfinding')return a.region?d.zones[a.region].art+'.png':a.icon==='tower'?'tower.png':'vale-hunt.png'
+  const zone=a.skill==='woodcutting'?d.timber[a.wood].zone:d.actions[a.inputs?Object.keys(a.inputs)[0]:s.active].bed
+  return (d.zones[zone]?.art||'vale-hunt')+'.png'
+}
+const artURL=file=>new URL('art/'+file,document.baseURI).href
+function lifeBar(id,name,size){
+  return `<div class="stageLife ${id}Life"><b>${name}</b>${Array.from({length:size},(_,i)=>`<span class="track redBar"><i id="${id}Bar${i}"></i></span>`).join('')}</div>`
+}
+function foeOf(s,a){return a.rooms?.[s.hunt.room]||a.foe}
+
+function drawStage(s,d){
+  const raid=s.raids.active,a=raid?null:d.actions[s.active]
+  const boss=raid&&raidBoss(s.raids,d),foe=a?.foe&&foeOf(s,a)
+  const size=foe?encounterSize(a,s.size,s.hunt.room):1
+  const key=[s.role,s.job,raid,boss?.art,s.active,foe?.name,size].join('/')
+  const scene=el('scene')
+  scene.classList.toggle('resting',!s.running&&!raid)
+  if(key!==staged){
+    staged=key
+    lastBlow=s.hunt.log[0]
+    const fighting=foe||boss,job=technique(d,s)
+    const file=raid?d.zones[d.raids[raid].zone].art+'.png':sceneArt(s,d,a)
+    const subject=boss?raidPortrait(boss.art)
+      :foe?Array.from({length:size},(_,i)=>`<span id="mob${i}" class="creature mob${i}"></span>`).join('')
+      :a?icon(a.skill==='wayfinding'?d.items[Object.keys(a.items)[0]].icon:a.icon,96):''
+    scene.dataset.fx=fighting&&job?.effect||''
+    scene.innerHTML=`<div class="clearing" style="--region:url('${artURL(file)}')">
+      <div class="unit ${s.role||'hunter'}" id="playerBox"><span class="heroSprite"></span></div>
+      ${subject?`<div class="unit ${foe?'wildMob'+(foe.boss?' bossPortrait':size===3?' pack':''):boss?'raidFoe':'workpiece'}" id="enemyBox" ${foe?`style="--creature:url('${artURL(foe.art+'.png')}')"`:''}>${subject}
+        <div class="castFX"><i></i><i></i><i></i></div></div>`:''}
+      ${a&&!foe?`<span class="workTool">${icon(d.skills[a.skill].icon,48)}</span>`:''}
+      ${fighting?lifeBar('hero',job?.name||d.classes[s.role]?.name||'Wayfarer',1)+lifeBar('foe',(foe||boss).name+(size>1?' ×'+size:''),size):''}
+    </div>`
+  }
+  updateStage(s,d)
+  drawUpNext(s,d)
+}
+function setLife(id,ratio){
+  el(id).style.width=100*Math.max(0,Math.min(1,ratio))+'%'
+}
+function updateStage(s,d){
+  if(s.raids.active){
+    const boss=raidBoss(s.raids,d)
+    setLife('foeBar0',1-s.raids.wounds/boss.health)
+    const hero=raidTeam(s,d).find(h=>h.role===s.role)
+    if(hero?.stats)setLife('heroBar0',1-hero.unit.wounds/hero.stats.health)
+    return
+  }
+  const a=d.actions[s.active]
+  if(!a?.foe||!staged)return
+  const foe=foeOf(s,a),h=s.hunt
+  const {health}=fightStats(foe,s.xp.adventuring,attributes(s.equipped,d,s))
+  const slain=foe.rare&&s.tracks[a.zone]!==-1
+  setLife('heroBar0',1-h.injury/health)
+  for(let i=0;i<encounterSize(a,s.size,h.room);i++){
+    const wounds=slain?foe.health:i?h.others[i-1]:h.wounds
+    setLife('foeBar'+i,1-wounds/foe.health)
+    el('mob'+i).classList.toggle('down',wounds>=foe.health)
+  }
+  if(lastBlow===h.log[0])return
+  const previous=lastBlow
+  lastBlow=h.log[0]
+  const fresh=e=>e&&e.at>(previous?.at??-1)&&h.time-e.at<400
+  const beat=(node,name)=>{node.dataset[name]=node.dataset[name]==='a'?'b':'a'}
+  for(const outgoing of [true,false]){
+    const blow=h.log.find(e=>e.outgoing===outgoing)
+    if(blow?.amount&&fresh(blow))beat(el(outgoing?'enemyBox':'playerBox'),'pulse')
+  }
+  if(fresh(h.log.find(e=>e.special)))beat(el('enemyBox'),'cast')
+}
+function drawUpNext(s,d){
+  const waiting=s.queue.slice(s.scheduled&&s.running?1:0)
+  const left=s.scheduled&&s.queue[0]?fmt(s.queue[0].left)+' left':''
+  const picture=id=>{const a=d.actions[id];return a.foe?a.foe.art+'.png':a.skill==='wayfinding'?d.items[Object.keys(a.items)[0]].icon:a.icon}
+  el('queueFoot').innerHTML=`<span class="queueLabel">${waiting.length?'Up next':'Queue'}<small>${left||(waiting.length?waiting.length+(waiting.length===1?' step':' steps'):'Empty')}</small></span>
+    ${waiting.slice(0,3).map(q=>`<span class="queued" title="${d.actions[q.id].name} ×${q.left}">${icon(picture(q.id),30)}</span>`).join('')}`
+}
+
+// Quick counts for the selected activity. They use the ordinary queue, so they also work offline.
+function countButtons(s,d,id,points,goal){
+  const a=d.actions[id],limit=a.inputs?craftLimit(s,a,id):Infinity
+  if(!limit)return ''
+  const counts=(a.inputs?[1,10,50]:[10,100,1000]).filter(n=>n<=limit).map(n=>[n,fmt(n,false)])
+  if(a.inputs&&limit<Infinity&&!counts.some(([n])=>n===limit))counts.push([Math.min(limit,999999),'All '+fmt(limit)])
+  const need=goal&&points?Math.ceil(goal.left/points):0
+  if(need&&need<=Math.min(limit,999999))counts.push([need,'To level '+goal.level])
+  return `<div class="countRow"><small>Do a set number, then stop or continue the queue</small><div>${counts.map(([n,label])=>`<button data-run-for="${id}" data-times="${n}" title="${fmt(n,false)} actions">${label}</button>`).join('')}</div></div>`
+}
+
+
+// ui/board.js
+
+
+
+
+// One card layout for every profession. Selecting a card previews it.
+// The round button starts, pauses or resumes that activity straight away.
+function pointsFor(s,d,skill,a){
+  const guild=d.tools[skill]?professionRank(s,d,skill).current:null
+  return guild?workXP(a,guild):a.xp
+}
+function workBoard(s,d,skill,{entries,attr,selected,blocked=()=>'',note=()=>''}){
+  const rank=level(s.xp[skill],false,skill),capped=rank>=d.skills[skill].cap
+  const list=entries.slice().sort((x,y)=>(x[1].level||1)-(y[1].level||1))
+  const info=list.map(([id,a])=>{
+    const ms=workPeriod(a,s,d),points=pointsFor(s,d,skill,a),limit=a.inputs?craftLimit(s,a,id):Infinity
+    const picture=skill==='wayfinding'?d.items[Object.keys(a.items)[0]].icon:a.icon
+    return {id,a,ms,limit,picture,name:a.label||d.items[id]?.name||a.name,need:a.level||1,why:blocked(id,a),rate:capped?0:points*3600000/ms}
+  })
+  const open=info.filter(x=>x.need<=rank),shut=info.filter(x=>x.need>rank)
+  const best=open.filter(x=>!x.why&&x.limit>0&&x.rate).sort((x,y)=>y.rate-x.rate)[0]
+  const steps=d.professionMastery.stars
+  const card=x=>{
+    const {id,a}=x,running=s.running&&s.active===id,paused=!s.running&&s.active===id
+    const stars=activityStars(d,s.counts[id]),base=steps[stars-1]||0,goal=steps[stars]
+    const progress=goal?100*(s.counts[id]-base)/(goal-base):100
+    const stock=note(id)||(a.inputs?(x.why||(x.limit?fmt(x.limit)+' ready':'Missing items')):fmt(s.items[Object.keys(a.items||{})[0]||id]||0)+' in bag')
+    const idle=!running&&(x.why||!x.limit)
+    return `<div class="workCell${running?' going':''}${idle?' short':''}">
+      <button class="workCard" ${attr(id)} aria-pressed="${id===selected}">
+        <span class="workArt">${icon(x.picture,64)}${x===best&&open.length>1?'<em>Best XP</em>':''}</span>
+        <span class="workText"><b>${x.name}</b><span>${x.rate?fmt(Math.round(x.rate))+' XP/h · ':''}${+(x.ms/1000).toFixed(1)}s</span><small>${stock}</small></span>
+        <span class="workStars" title="${stars} of ${steps.length} mastery stars · ${fmt(s.counts[id],false)} done"><i style="width:${progress}%"></i><small>${stars}★</small></span>
+      </button>
+      ${idle?'':`<button class="workGo${running?' stop':''}" data-route="${id}" title="${running?'Pause':paused?'Resume':'Start'} · ${x.name}" aria-label="${running?'Pause':paused?'Resume':'Start'} ${x.name}">${icon(running?'pause':'play',16)}</button>`}
+    </div>`
+  }
+  const next=shut[0],curve=skillCurve(skill)
+  const upcoming=next?`<div class="workCell locked"><button class="workCard" ${attr(next.id)} aria-pressed="${next.id===selected}">
+      <span class="workArt">${icon(next.picture,64)}</span>
+      <span class="workText"><b>${next.name}</b><span>Unlocks at level ${next.need}</span><small>${fmt(curve[next.need]-s.xp[skill])} XP to go</small></span>
+      <span class="workStars"><i style="width:${100*s.xp[skill]/curve[next.need]}%"></i></span></button></div>`:''
+  const later=shut.slice(1).map(x=>`<button class="laterTile" ${attr(x.id)} aria-pressed="${x.id===selected}" title="${x.name} · Level ${x.need}" aria-label="${x.name}, level ${x.need}">${icon(x.picture,34)}<small>Lv. ${x.need}</small></button>`).join('')
+  return `<div class="workGrid">${open.map(card).join('')}${upcoming}</div>${later?`<div class="laterRow"><small>Later</small>${later}</div>`:''}`
+}
+function workCounts(s,d,skill,id){
+  const a=d.actions[id],rank=level(s.xp[skill],false,skill)
+  if(rank<(a.level||1))return ''
+  const goal=rank<d.skills[skill].cap?{level:rank+1,left:skillCurve(skill)[rank+1]-s.xp[skill]}:null
+  return countButtons(s,d,id,pointsFor(s,d,skill,a),goal)
+}
+// The phone's first tab: every skill on one screen instead of a long menu.
+function skillsPage(s,d,groups){
+  el('skills').innerHTML=`<div class="skillHead"><h1>Skills</h1></div>${groups.map(([title,ids])=>`<h2 class="skillGroup">${title}</h2><div class="skillTiles">${ids.filter(id=>d.skills[id]).map(id=>{
+    const rank=level(s.xp[id],false,id),curve=skillCurve(id),cap=rank>=d.skills[id].cap
+    const running=s.running&&d.actions[s.active]?.skill===id
+    return `<button data-page="${{adventuring:'hunts',wayfinding:'home'}[id]||id}" data-hue="${id}" class="${running?'training':''}">${icon('ui-'+id,44)}<b>${d.skills[id].name}</b><strong>${rank}</strong><i style="width:${cap?100:100*(s.xp[id]-curve[rank])/(curve[rank+1]-curve[rank])}%"></i></button>`
+  }).join('')}</div>`).join('')}`
+}
+
+
 // ui/scenery.js
 function scenery(type,water=0){
   return `<img class="backdrop" alt="" src="art/${type}${water}.svg">`
@@ -6126,6 +6306,7 @@ function scenery(type,water=0){
 
 
 // ui/enchanting.js
+
 
 
 
@@ -6176,25 +6357,23 @@ function runeClick(b,s,d,game){
 function drawRunes(s,d,page){
   if(!d.enchanting)return
   const rank=level(s.xp.enchanting)
-  el('enchantingNav').textContent=rank+' / 60'
   if(page!=='enchanting')return
   const id=inscription,a=d.actions[id],book=d.enchanting,rune=book.runes[id]
   const running=s.active===id&&s.running,short=a.inputs&&!craftLimit(s,a,id)
   const reason=rank<a.level?'Requires level '+a.level:short?'Missing materials':''
   const title=d.classes[s.role]?.name||'Choose a hero'
-  const rows=Object.keys(book.runes).sort((x,y)=>d.actions[x].level-d.actions[y].level).map(k=>{
-    const v=d.actions[k],r=book.runes[k],slot=runeSlot(s.role,r)
-    const bound=s.bindings[s.role]?.[slot]===k
-    return `<button data-resource="${k}" aria-pressed="${id===k}">${icon(v.icon,32)}<span><b>${v.label}</b>
-      <small>${d.slots[slot]} · ${runeLabel(s.role,r)}</small></span><small>${bound?'Bound':rank<v.level?'Lv. '+v.level:'×'+s.items[k]}</small></button>`
-  }).join('')
+  const purpose=k=>{
+    const r=book.runes[k]
+    if(!r)return ''
+    const place=runeSlot(s.role,r)
+    return (s.bindings[s.role]?.[place]===k?'Bound':'×'+fmt(s.items[k]))+' · '+d.slots[place]
+  }
+  const rows=workBoard(s,d,'enchanting',{entries:Object.entries(d.actions).filter(([,v])=>v.skill==='enchanting'),attr:k=>`data-resource="${k}" title="${book.runes[k]?runeLabel(s.role,book.runes[k]):d.items[k].name}"`,selected:id,note:purpose})
   const slot=rune&&runeSlot(s.role,rune),issue=rune&&bindingIssue(s,d,id)
-  const old=el('runeList'),scroll=old?.scrollTop||0
   const salvage=Object.keys(s.items).filter(k=>salvageOffer(s,d,k)).sort((a,b)=>s.items[b]-s.items[a])
   const prior=el('runeExtras'),top=prior?.scrollTop||0
   el('enchanting').innerHTML=`${professionHeading(s,d,'enchanting')}
-    <div class="runeStores">${book.materials.map(k=>`<button data-resource="${k}" aria-pressed="${id===k}">${icon(d.items[k].icon,30)}<span>${d.items[k].name}<small>${fmt(s.items[k])} owned</small></span></button>`).join('')}</div>
-    <div class="runeGrid"><section class="frame"><div class="between mineTitle"><h2>Runes</h2><b>${title}</b></div><div id="runeList">${rows}</div></section>
+    <div class="mineLayout"><section class="workList">${rows}</section>
     <div class="runeBench"><section class="frame">
       <div class="runeHero">${icon(a.icon,62)}<div><small>Enchanting ${a.level} · ${activityStars(d,s.counts[id])} ★</small><h2>${a.label}</h2>
       ${rune?d.slots[slot]+' · '+runeLabel(s.role,rune):'Highmere · Veilwell'}</div></div>
@@ -6202,12 +6381,12 @@ function drawRunes(s,d,page){
       ${a.inputs?Object.entries(a.inputs).map(([k,n])=>`<button class="between wide" data-resource="${k}">${icon(d.items[k].icon,22)} ${d.items[k].name}<b class="${s.items[k]>=n?'plus':'minus'}">${s.items[k]} / ${n} ›</b></button>`).join(''):'<small>Gather freely or disenchant spare gear below. Five dust makes your first weapon rune.</small>'}
       <div class="track" role="progressbar" aria-label="Enchanting progress"><i id="enchantingFill" data-recipe="${id}"></i></div>
       <button class="wide ${running?'stop':'primary'}" data-route="${id}" ${reason&&!running?'disabled':''}>${running?'Pause Enchanting':reason||a.name}</button>
+      ${workCounts(s,d,'enchanting',id)}
       <button class="wide" data-plan-batch="${id}">Plan batch</button>
       ${rune?`<small>Permanent on ${title} · ${d.slots[slot]}. Active while equipped.</small>${boundLabel(s,d,slot)}<button class="wide" data-bind-rune="${id}" ${issue?'disabled':''}>${issue||'Bind to '+d.slots[slot]}</button>`:''}</div></section>
       <section class="frame"><div class="between mineTitle"><h2>Disenchant</h2><button data-page="inventory">Inventory</button></div>
       <div class="mineInfo"><small>Uncommon to Epic bag gear. Locked stacks, reserved items and legendaries stay safe.</small>
       <div id="runeExtras">${salvage.map(k=>`<button data-salvage="${k}" class="tier${d.items[k].rarity}">${icon(d.items[k].icon,28)}<b>${d.items[k].name}</b><small>×${s.items[k]} ›</small></button>`).join('')||'No eligible gear yet.'}</div></div></section></div></div>`
-  el('runeList').scrollTop=scroll
   el('runeExtras').scrollTop=top
 }
 
@@ -6555,17 +6734,16 @@ function inventoryFilter(field){
 
 
 
+
 let pattern
 function openForge(s,d,skill){
   pattern=d.actions[s.active]?.skill===skill?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill===skill)
 }
 function selectPattern(id){pattern=id}
 function drawForge(s,d,skill){
-  el('smithNav').textContent=level(s.xp.smithing)+' / '+d.skills.smithing.cap
-  el('jewelNav').textContent=level(s.xp.jewels)+' / '+d.skills.jewels.cap
   if(!['smithing','jewels'].includes(skill))return
   const guild=professionRank(s,d,skill).current
-  const jewels=skill==='jewels',listId=jewels?'jewelList':'forgeList'
+  const jewels=skill==='jewels'
   const rank=level(s.xp[skill]),{cap,name}=d.skills[skill]
   const a=d.actions[pattern],running=s.running&&s.active===pattern
   const restricted=a.province&&standing(s,d,a.province).rank<2
@@ -6575,8 +6753,8 @@ function drawForge(s,d,skill){
     const first=recipes.find(([,r])=>r.category===group)[0]
     return `<button data-pattern="${first}" aria-pressed="${group===a.category}">${group}</button>`
   }).join('')
-  const list=recipes.filter(([,r])=>r.category===a.category).sort((x,y)=>x[1].level-y[1].level).map(([id,r])=>
-    `<button data-pattern="${id}" aria-pressed="${pattern===id}">${icon(r.icon,35)}<span>${r.label}<small>Lv. ${r.level} · ${workPeriod(r,s,d)/1000}s</small></span><small>${rank<r.level||r.province&&standing(s,d,r.province).rank<2||r.plan&&!s.items[r.plan]?icon('lock',15):s.active===id&&s.running?icon('play',16):'×'+craftLimit(s,r)}</small></button>`).join('')
+  const closed=(id,r)=>r.province&&standing(s,d,r.province).rank<2?'Trusted required':r.plan&&!s.items[r.plan]?'Plans required':''
+  const list=workBoard(s,d,skill,{entries:recipes.filter(([,r])=>r.category===a.category),attr:id=>`data-pattern="${id}"`,selected:pattern,blocked:closed})
   const ingredients=Object.entries(a.inputs).map(([id,n])=>`<div class="between"><span title="${d.items[id].description}">${icon(d.items[id].icon,26)}${d.items[id].name}</span><b class="${s.items[id]<n?'short':''}">${s.items[id]} / ${n}</b></div>`).join('')
   const mastery=d.forge.mastery.filter(n=>s.counts[pattern]>=n).length-1
   const weights=qualityWeights(s.counts[pattern],d)
@@ -6586,11 +6764,9 @@ function drawForge(s,d,skill){
   }).join('')
   const boss=a.plan&&Object.values(d.monsters).find(f=>f.plan?.id===a.plan)
   const missing=boss&&!s.items[a.plan]
-  const before=el(listId),top=before?.scrollTop||0,left=before?.scrollLeft||0
   el(skill).innerHTML=`${professionHeading(s,d,skill)}
     <div class="mineLayout">
-    <section class="frame"><div class="between mineTitle"><h2>Recipes</h2><b>Level ${rank} / ${cap}</b></div>
-      <div class="forgeTabs">${tabs}</div><div class="veins" id="${listId}">${list}</div></section>
+    <section class="workList"><div class="forgeTabs">${tabs}</div>${list}</section>
     <section class="frame">
       <div class="illustration anvilScene">${scenery('forge')}${icon(a.icon,74)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:workXP(a,guild)} XP · ${workPeriod(a,s,d)/1000}s</span></div>
       <div class="mineInfo"><div class="between"><h2>Materials</h2><small>${limit} available crafts</small></div>
@@ -6599,6 +6775,7 @@ function drawForge(s,d,skill){
       ${ingredients}
       <div class="track" role="progressbar" aria-label="Craft progress"><i id="${jewels?'jewelFill':'smithFill'}" data-recipe="${pattern}"></i></div>
       <button class="wide ${running?'stop':'primary'}" data-route="${pattern}" ${!running&&(locked||!limit)?'disabled':''}>${running?'Pause crafting':locked?'Requires '+name+' '+a.level:restricted?'Requires Trusted':missing?'Plans required':!limit?'Missing materials':a.name}</button>
+      ${workCounts(s,d,skill,pattern)}
       <button class="wide" data-plan-batch="${pattern}">Plan batch</button>
       ${a.cutting?cutNote(s,d,pattern):''}
       <div class="between"><h2>Result</h2><small>${a.outputs.length>1?'Mastery '+mastery+' / 5 · ':''}${s.counts[pattern]} crafted</small></div>
@@ -6607,8 +6784,6 @@ function drawForge(s,d,skill){
       <small>Repeats until materials run out.</small>
       <div class="between"><button data-page="mining">Mining</button><button data-page="city">Highmere</button></div>
       </div></section></div>`
-  el(listId).scrollTop=top
-  el(listId).scrollLeft=left
 }
 
 function cutNote(s,d,id){
@@ -6741,6 +6916,7 @@ function paintTimers(offset){
 
 
 
+
 let vein,previousMine
 function openMine(s,data){
   if(data.actions[s.active]?.skill==='mining')vein=s.active
@@ -6755,27 +6931,19 @@ function pickShop(s,data){
 }
 function drawMine(s,data,visible){
   const rank=level(s.xp.mining),cap=data.skills.mining.cap
-  el('mineNav').textContent=rank+' / '+cap
   if(!visible)return
   const guild=professionRank(s,data,'mining').current
-  const key=[vein,guild.name,s.active,s.running,rank,s.pick,s.counts[vein],s.items[vein],s.items.pebble,s.xp.mining].join('/')
+  const key=[vein,guild.name,s.active,s.running,rank,s.pick,s.counts[vein],s.items[vein],s.items.pebble,s.xp.mining,s.town.follower].join('/')
   if(previousMine===key)return
-  const list=previousMine&&el('veinList')
-  const left=list?.scrollLeft||0,top=list?.scrollTop||0
   previousMine=key
   const a=data.actions[vein],active=s.active===vein,working=active&&s.running
   const locked=rank<a.level,ms=miningPeriod(a,s,data),m=veinMastery(s.counts[vein],data)
   const pick=data.mining.picks[s.pick],place=data.mining.locations[a.district]
-  const veins=Object.entries(data.actions).filter(([,v])=>v.skill==='mining').map(([id,v])=>{
-    const gated=rank<v.level,selected=id===vein
-    return `<button data-vein="${id}" aria-pressed="${selected}" title="${data.mining.locations[v.district]}">
-      ${icon(v.icon,46)}<span>${data.items[id].name}<small>${(miningPeriod(v,s,data)/1000).toFixed(1)}s · +${rank===cap?0:workXP(v,guild)} XP</small></span>
-      <small>${gated?icon('lock',13):s.active===id&&s.running?icon('play',14):''} Lv. ${v.level}</small></button>`
-  }).join('')
+  const veins=workBoard(s,data,'mining',{entries:Object.entries(data.actions).filter(([,v])=>v.skill==='mining'),attr:id=>`data-vein="${id}" title="${data.mining.locations[data.actions[id].district]}"`,selected:vein})
   const finds=Object.entries(data.mining.finds).map(([id,w])=>`<span title="${data.items[id].description}">${icon(data.items[id].icon,31)}${data.items[id].name} <b>${s.items[id]&&data.items[id].bound?'Found':w/100+'%'}</b></span>`).join('')
   el('mining').innerHTML=`${professionHeading(s,data,'mining')}
     <div class="mineLayout">
-      <section class="frame"><div class="between mineTitle"><h2>Ore veins</h2><b>Level ${rank} / ${cap}</b></div><div class="veins" id="veinList">${veins}</div></section>
+      <section class="workList">${veins}</section>
       <section class="frame veinView">
         <div class="mineScene district${a.district}">${icon(a.icon,150)}${s.items.pebble?'<span class="mole" title="Pebble">'+icon(data.items.pebble.icon,48)+'</span>':''}<h2>${place}</h2></div>
         <div class="mineInfo">
@@ -6783,6 +6951,8 @@ function drawMine(s,data,visible){
           <div class="between"><span>1 ore · +${rank===cap?0:workXP(a,guild)} XP</span><span>${(ms/1000).toFixed(1)}s per swing</span></div>
           <div class="track" role="progressbar" aria-label="Mining progress" aria-valuenow="0"><i id="mineFill" data-vein-id="${vein}"></i></div>
           <button class="wide ${working?'stop':'primary'}" data-route="${vein}" ${locked?'disabled':''}>${locked?'Requires Mining '+a.level:working?'Pause mining':active?'Resume mining':a.name}</button>
+          ${workCounts(s,data,'mining',vein)}
+          <button class="wide" data-plan-batch="${vein}">Add to queue</button>
           <div class="between"><b>Mastery ${m.rank} / ${data.mining.mastery.length-1}</b><small>${m.next?s.counts[vein]+' / '+m.next+' swings':'Max mastery'}</small></div>
           <div class="track"><i style="width:${m.progress*100}%"></i></div>
           <small>${m.bonus}% double ore · +5% per mastery rank</small>
@@ -6791,8 +6961,6 @@ function drawMine(s,data,visible){
         </div>
       </section>
     </div>`
-  el('veinList').scrollTop=top
-  el('veinList').scrollLeft=left
 }
 function selectVein(id){vein=id}
 
@@ -7008,18 +7176,13 @@ function marketItem(s,data,id,stall,mode,batch,local){
 function drawCity(s,data){
   const archiveOpen=el('city').querySelector?.('.chronicle')?.open
   const city=data.city,board=stall==='quests',shop=city.vendors[stall]||city.vendors.goods
-  for(const node of document.querySelectorAll('nav [data-stall]'))node.classList.toggle('active',node.dataset.stall===stall)
   const ids=mode==='buy'?Object.keys(shop.stock):Object.keys(s.items).filter(k=>s.items[k]&&tradePrice(data,stall,k,mode,s))
-  const vendors=Object.entries(city.vendors).map(([id,v])=>
-    `<button data-stall="${id}" aria-pressed="${stall===id}">${icon(v.icon,36)}
-    <span>${v.name}<small>${v.gear?'Equipment':'Food & materials'}</small></span></button>`).join('')
   const choices=['1','5','10','max'].map(q=>`<button data-batch="${q}" aria-pressed="${batch===q}">${q==='max'?'Max':'×'+q}</button>`).join('')
   const hint=mode==='sell'?'Worn items and starter gear stay with you.':'Prices below each item are per unit.'
   el('city').innerHTML=`<article class="frame market">
     <div class="cityArt" style="background-image:linear-gradient(transparent 46%,#0d0a08ed),url(art/${city.art}.png)">
       <button class="square" data-page="back" aria-label="Leave city">${icon('x')}</button>
       <h1>${city.name}</h1><span>${stall==="training"?"Training Quarter":"Market Square"}</span></div>
-    <button class="wide" data-page="hall" data-wing="charters">Market charters · ${s.town.charters.length} owned</button><div class="stalls"><button data-page="hall">${icon("ui-quest",30)}<span>Guild Hall<small>Orders</small></span></button><button data-page="hall" data-wing="house">${icon("ui-city",30)}<span>My home<small>Workshops</small></span></button>${vendors}<button data-page="city" data-stall="training" aria-pressed="${stall==="training"}">${icon("helm",30)}<span>Training<small>Class trainers</small></span></button><button data-page="city" data-stall="quests" aria-pressed="${board}">${icon('scroll',30)}<span>Quests<small>Market Square</small></span></button></div>
     ${stall==="training"?trainingQuarter(s,data):board?`${questPanel(s,data)}`:`
 
     ${questPanel(s,data,stall,asking)}
@@ -7089,6 +7252,7 @@ function drawHud(s,data,skill){
   el('hudSkill').textContent=data.skills[skill].name
   if(rank!==data.skills[skill].cap)el('hudXP').textContent=n(xp)+(goal?' / '+n(goal):'')+' XP'
   el('rank').textContent=rank
+  el('nowbar').dataset.hue=skill
   el('rank').title='Level '+rank
   el('rank').style.setProperty('--arc',(rank===data.skills[skill].cap?360:ratio*360)+'deg')
   bar('hudFill',rank===data.skills[skill].cap?1:ratio)
@@ -7169,6 +7333,7 @@ function catchUp(state,now,advance) {
 
 
 
+
 const bench={}
 function openBench(s,d,skill,id){
   bench[skill]=id||(d.actions[s.active]?.skill===skill?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill===skill))
@@ -7189,20 +7354,12 @@ function potionPicker(s,d){
     </div><button class="wide" data-bench="alchemy">Open Alchemy</button>`)
 }
 function drawBench(s,d,skill){
-  for(const key of ['herbalism','alchemy'])el(key+'Nav').textContent=level(s.xp[key])+' / '+d.skills[key].cap
   if(!['herbalism','alchemy'].includes(skill))return
   const guild=professionRank(s,d,skill).current
   const brew=skill==='alchemy',id=bench[skill],a=d.actions[id],item=d.items[id]
   const rank=level(s.xp[skill]),{name,cap}=d.skills[skill],running=s.running&&s.active===id
-  const listId=skill+'List',old=el(listId),top=old?.scrollTop||0,left=old?.scrollLeft||0
   const recipes=Object.entries(d.actions).filter(([,r])=>r.skill===skill)
-  const groups=[...new Set(recipes.map(([,r])=>r.category||r.place))]
-  const list=groups.map(group=>{
-    const rows=recipes.filter(([,r])=>(r.category||r.place)===group)
-    return '<h3>'+group+'</h3>'+rows.map(([key,r])=>`<button data-bench="${key}" aria-pressed="${id===key}">
-      ${icon(r.icon,35)}<span>${r.label}<small>Lv. ${r.level} · ×${fmt(s.items[key],true)}</small></span>
-      <small>${rank<r.level?icon('lock',15):s.active===key&&s.running?icon('play',15):''}</small></button>`).join('')
-  }).join('')
+  const list=workBoard(s,d,skill,{entries:recipes,attr:key=>`data-bench="${key}" title="${d.actions[key].category||d.actions[key].place}"`,selected:id})
   const n=s.counts[id],{mastery,expertExtra,extra}=d.alchemy
   const interval=n>=mastery?expertExtra:extra
   const region=d.actions[brew?Object.keys(a.inputs)[0]:id].bed
@@ -7210,21 +7367,19 @@ function drawBench(s,d,skill){
   const materials=brew?Object.entries(a.inputs).map(([k,q])=>`<button class="wide between" data-bench="${k}">${icon(d.items[k].icon,28)}${d.items[k].name} · ${s.items[k]} / ${q} ›</button>`).join(''):
     Object.entries(d.actions).filter(([,r])=>r.skill==='alchemy'&&r.inputs[id]).map(([k,r])=>`<button class="wide between" data-bench="${k}">${icon(r.icon,28)}${r.label} · ${r.inputs[id]} needed ›</button>`).join('')
   el(skill).innerHTML=`${professionHeading(s,d,skill)}<div class="mineLayout">
-    <section class="frame"><div class="between mineTitle"><h2>${brew?'Potion recipes':'Gathering sites'}</h2><b>Level ${rank} / ${cap}</b></div>
-    <div class="veins botanical" id="${listId}">${list}</div></section>
+    <section class="workList">${list}</section>
     <section class="frame"><div class="botanicalScene" style="background-image:linear-gradient(#121a23a3,#07121ce6),url(art/${d.zones[region].art}.png)">
     <small>${d.zones[region].name}</small>${icon(item.icon,90)}<h2>${a.label}</h2>
     <span>Lv. ${a.level} · +${rank===cap?0:workXP(a,guild)} XP · ${workPeriod(a,s,d)/1000}s · ${s.items[id]} in bag</span></div>
     <div class="mineInfo"><b>${brew?item.description:'Gather one '+a.label+' per action.'}</b>
     <div class="track" role="progressbar" aria-label="${name} progress"><i id="${skill}Fill" data-recipe="${id}"></i></div>
     <button class="wide ${running?'stop':'primary'}" data-route="${id}" ${need&&!running?'disabled':''}>${running?'Pause':need||a.name}</button>
-    ${brew?`<button class="wide" data-plan-batch="${id}">Plan batch · ${craftLimit(s,a)} ready</button>
-    <button class="wide" data-command="potions">${potionLabel(s,d)} ▾</button>`:''}
+    ${workCounts(s,d,skill,id)}
+    <button class="wide" data-plan-batch="${id}">${brew?'Plan batch · '+craftLimit(s,a)+' ready':'Add to queue'}</button>
+    ${brew?`    <button class="wide" data-command="potions">${potionLabel(s,d)} ▾</button>`:''}
     <div class="cutMaster"><div class="between"><b>${n>=mastery?'Expert':'Apprentice'} · ${n} ${brew?'brews':'gathers'}</b><small>Bonus in ${interval-n%interval}</small></div>
     <progress max="${interval}" value="${n%interval}"></progress><small>+1 every ${interval} actions${n<mastery?' · Every '+expertExtra+' after '+mastery:''}</small></div>
     <h2>${brew?'Ingredients':'Used in Alchemy'}</h2>${materials}</div></section></div>`
-  el(listId).scrollTop=top
-  el(listId).scrollLeft=left
 }
 
 
@@ -7395,6 +7550,7 @@ function quartermaster(s,d,role,review){
 
 
 
+
 const cycles=a=>Math.floor(3600000/duration(a))
 function routeCards(data) {
   return Object.entries(data.actions).filter(([,a])=>a.skill==='wayfinding'&&!a.region).map(([id,a])=>`
@@ -7436,10 +7592,13 @@ function showAdventure(s,data,history,hourly=false) {
   const total=s.xp.wayfinding
   const {rank,goal,ratio}=xpProgress(total,s.options.virtual,'wayfinding')
   const limit=data.skills.wayfinding.cap
-  if(!el('home').hidden)el('dungeonList').innerHTML=dungeonCards(s,data)
+  if(!el('home').hidden){
+    el('dungeonList').innerHTML=dungeonCards(s,data)
+    el('regionWork').innerHTML=workBoard(s,data,'wayfinding',{entries:Object.entries(data.actions).filter(([,v])=>v.region),
+      attr:id=>`data-area-key="${data.actions[id].region}" data-gather-site="yes" title="${data.actions[id].place} · ${data.zones[data.actions[id].region].name}"`,selected:s.active})
+  }
   el('wallet').innerHTML=coins(s.copper,compact,true)
   el('level').innerHTML=rank+' <em>/ '+limit+'</em>'
-  el('levelNav').textContent=rank+' / '+limit
   el('xp').textContent=fmt(total,compact)+(goal?' / '+fmt(goal,compact):'')+' XP'
   el('xp').title=fmt(total,false)+' total XP'
   el('percent').textContent=Math.floor(100*ratio)+'%'
@@ -7525,54 +7684,64 @@ function welcome(result,data) {
 
 
 
-function navigation(data){
-  function skill(id,page,label){
-    const {name,icon:key}=data.skills[id]
-    return `<button title="${name}" aria-label="${name}" data-page="${page}" class="navSkill" id="nav-${id}">${icon('ui-'+id,28)}<span class="navLabel">${name}</span><small id="${label}"></small><i id="xp-${id}"></i></button>`
+// Skills by what you do, then four places. Everything else is a tab inside its place.
+const skillGroups=[
+  ['Fight',['adventuring','wayfinding']],
+  ['Gather',['woodcutting','mining','fishing','herbalism']],
+  ['Make',['carpentry','smithing','cooking','alchemy','jewels','enchanting']]
+]
+const skillPages={adventuring:'hunts',wayfinding:'home'}
+const placeTabs={
+  world:[['data-world="yes"','ui-world','World zones','map'],['data-page="dungeons"','ui-dungeons','Dungeons','dungeons'],['data-page="raids"','boss-crown.png','Raids &amp; bosses','raids'],['data-page="hunts"','ui-adventuring','Battle','hunts'],['data-page="home"','compass','Adventuring','home']],
+  bag:[['data-page="inventory"','ui-inventory','Inventory','inventory'],['data-page="equipment"','ui-equipment','Equipment','equipment'],['data-page="workshop"','anvil','Profession tools','workshop'],['data-book="bosses"','book','Armory'],['data-command="log"','ui-quest','Loot history']],
+  town:[['data-page="city" data-stall="quests"','ui-quest','Quests','quests'],['data-page="city" data-stall="forge"','ui-smithing','Ember &amp; Anvil','forge'],['data-page="city" data-stall="goods"','ui-city','Trading Post','goods'],['data-page="city" data-stall="training"','ui-adventuring','Training Quarter','training'],['data-page="hall" data-wing="orders"','ui-quest','Guild Hall','orders'],['data-page="hall" data-wing="charters"','shop','Charters','charters'],['data-page="hall" data-wing="house"','ui-city','My home','house'],['data-page="hall" data-wing="pets"','pet-fishing','Companions','pets']],
+  hero:[['data-page="journey"','compass','My journey','journey'],['data-page="classes"','helm','Heroes','classes'],['data-page="mastery"','ui-gem','Talents','mastery'],['data-page="guild"','ui-trophy','Profession mastery','guild'],['data-page="legacy"','ui-trophy','Legacy','legacy'],['data-folio="awards"','seal','Achievements &amp; Titles'],['data-page="journal"','ui-book','Journal','journal'],['data-pace="yes"','star','Session rates']]
+}
+const placePages={dungeons:'world',raids:'world',inventory:'bag',equipment:'bag',workshop:'bag',city:'town',hall:'town',journey:'hero',classes:'hero',mastery:'hero',guild:'hero',legacy:'hero',journal:'hero',settings:'settings',skills:'skills'}
+function placeOf(page,map){
+  return page==='hunts'?(map?'world':'adventuring'):page==='home'?'wayfinding':placePages[page]||page
+}
+function markPlace(page,{map,stall,wing}){
+  const place=placeOf(page,map),node=el('places'),tabs=placeTabs[place]
+  node.hidden=!tabs
+  document.body.dataset.place=place
+  if(tabs){
+    const here=page==='city'?stall:page==='hall'?wing:page==='hunts'?'map':page
+    const markup=tabs.map(([attr,key,name,id])=>`<button ${attr} ${id===here?'class="active" aria-current="page"':''}>${icon(key,22)}${name}</button>`).join('')
+    if(node.dataset.shown!==markup){
+      node.dataset.shown=markup
+      node.innerHTML=markup
+      node.querySelector?.('.active')?.scrollIntoView?.({block:'nearest',inline:'center'})
+    }
   }
-  return `<button id="profile" data-page="classes" title="Hero roster and specializations"></button>
+  for(const b of document.querySelectorAll('#nav button[data-group],#quick button')){
+    const group=b.dataset.group
+    b.classList.toggle('active',group===place||group==='skills'&&!tabs&&place!=='settings')
+  }
+}
+function navigation(data){
+  const skill=id=>{
+    const {name}=data.skills[id]
+    return `<button title="${name}" aria-label="${name}" data-page="${skillPages[id]||id}" data-group="${id}" class="navSkill" id="nav-${id}">${icon('ui-'+id,28)}<span class="navLabel">${name}</span><small id="lv-${id}"></small><i id="xp-${id}"></i></button>`
+  }
+  return `<div class="brand"><img src="art/compass.png" alt="" width="42" height="42"><div><span id="brandName">${data.title}</span><small>REALMS OF AELVAR</small></div></div>
+    <button id="profile" data-page="classes" title="Hero roster and specializations"></button>
     ${globalThis.document?.getElementById('trialLink')?.hidden?'<a class="exitTrial" href="./">Bellvault test · Exit ↗</a>':''}
     <button id="finder"  data-find-game="yes" title="Quick find (Ctrl + K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Quick find<kbd>/</kbd></button>
-    <button data-orders="yes">${icon('ui-quest',27)} Action queue <small id="queueBadge"></small></button>
-    <button data-page="journey">${icon('compass',25)} My journey</button>
-    <button data-page="legacy">${icon('ui-trophy',26)} Legacy</button>
-    <h3><button data-fold="expeditions" aria-controls="group-expeditions" aria-expanded="true">Expeditions</button></h3><div id="group-expeditions">
-    ${skill('adventuring','hunts','huntNav')}
-    <button id="zones" title="World Zones">${icon('ui-world',27)} World Zones</button>
-    <button data-page="dungeons">${icon('ui-dungeons',27)} Dungeons</button>
-    <button data-page="raids" id="raidNav">${icon('boss-crown.png',25)} Raids &amp; bosses</button>
-    ${skill('wayfinding','home','levelNav')}
+    ${skillGroups.map(([title,ids])=>`<h3>${title}</h3>`+ids.filter(id=>data.skills[id]).map(skill).join('')).join('')}
+    <h3>Places</h3>
+    <button id="zones" data-group="world" title="World zones, dungeons and raids">${icon('ui-world',27)} World</button>
+    <button data-page="inventory" data-group="bag" title="Inventory, equipment and tools">${icon('ui-inventory',27)} Bag &amp; gear <small id="navCount"></small></button>
+    <button data-page="city" data-stall="quests" data-group="town" title="Quests, shops, guild hall and home">${icon('ui-city',27)} Highmere <small id="questBadge"></small></button>
+    <button data-page="journey" data-group="hero" title="Journey, heroes, talents and records">${icon('helm',27)} Hero</button>
+    <div class="railTools">
+      <button id="saveNow" title="Save game" aria-label="Save game">${icon('save',20)}</button>
+      <button data-command="guide" title="Guide" aria-label="Guide">${icon('book',20)}</button>
+      <button id="patches" data-command="patches" title="Patch notes" aria-label="Patch notes">${icon('scroll',20)}</button>
+      <button data-command="admin" title="Admin panel · F8" aria-label="Admin panel">${icon('seal',20)}</button>
+      <button id="gear" data-page="settings" data-group="settings" title="Settings" aria-label="Settings">${icon('gear',20)}</button>
     </div>
-    <h3><button data-fold="professions" aria-controls="group-professions" aria-expanded="true">Professions</button></h3><div id="group-professions">
-    <button data-page="guild">${icon("ui-trophy",26)} Profession mastery</button>
-    <button data-page="workshop">${icon('anvil',26)} Profession tools</button>
-    ${skill('woodcutting','woodcutting','woodcuttingNav')}${skill('carpentry','carpentry','carpentryNav')}
-    ${skill('mining','mining','mineNav')}${skill('fishing','fishing','fishNav')}${skill('cooking','cooking','cookNav')}${skill('smithing','smithing','smithNav')}${skill('jewels','jewels','jewelNav')}
-    ${skill('herbalism','herbalism','herbalismNav')}${skill('alchemy','alchemy','alchemyNav')}
-    ${data.skills.enchanting?skill('enchanting','enchanting','enchantingNav'):''}
-    </div>
-    <h3><button data-fold="highmere" aria-controls="group-highmere" aria-expanded="true">Highmere</button></h3><div id="group-highmere">
-    <button data-page="hall" data-wing="house">${icon("ui-city",27)} My home</button>
-    <button data-page="hall">${icon('ui-quest',27)} Guild Hall</button>
-    <button data-page="city" data-stall="training">${icon('ui-adventuring',27)} Training Quarter</button>
-    <button data-page="city" data-stall="quests">${icon('ui-quest',27)} Quests <small id="questBadge"></small></button>
-    <button data-page="city" data-stall="forge">${icon('ui-smithing',27)} Ember &amp; Anvil</button>
-    <button data-page="city" data-stall="goods">${icon('ui-city',27)} Trading Post</button>
-    </div>
-    <h3><button data-fold="character" aria-controls="group-character" aria-expanded="true">Character</button></h3><div id="group-character">
-    <button data-page="mastery">${icon('ui-gem',27)} Mastery &amp; talents</button>
-    <button data-page="inventory">${icon('ui-inventory',27)} Inventory <small id="navCount"></small></button>
-    <button data-page="equipment">${icon('ui-equipment',27)} Equipment <small id="navWorn"></small></button>
-    <button data-book="bosses">${icon('ui-equipment',27)} Armory</button>
-    <button data-folio="awards">${icon('ui-trophy',27)} Achievements &amp; Titles</button>
-    <button data-pace="yes">${icon("star",22)} Session rates</button>
-    <button data-page="journal">${icon('ui-book',27)} Journal</button>
-    <button data-command="log">${icon('ui-quest',27)} Loot history</button>
-    </div><div class="more"><button data-command="unlocks">${icon('star')} Unlocks</button><button data-command="stats">${icon('book')} Statistics</button><button id="saveMobile">${icon('save')} Save game</button>
-    <button data-command="guide">${icon('book')} Guide</button>
-    <button data-command="patches">${icon('scroll')} Patch Notes</button>
-    <button data-command="admin" title="Admin panel · F8">${icon("seal")} Admin panel</button>
-    <button data-page="settings">${icon('gear')} Settings</button></div>`
+    <span id="saved" role="status">Starting…</span>`
 }
 function updateSidebar(s,d){
   const c=d.classes[s.role],job=c?.jobs[s.job]
@@ -7584,12 +7753,12 @@ function updateSidebar(s,d){
     const {rank,ratio,goal}=xpProgress(s.xp[id],s.options.virtual,id)
     const capped=rank===(skill.cap||(s.options.virtual?balance.virtualMax:balance.maxLevel))
     el('xp-'+id).style.setProperty('--earned',(capped?100:100*ratio)+'%')
+    el('lv-'+id).textContent=rank
     el('nav-'+id).classList.toggle('training',!!s.running&&d.actions[s.active]?.skill===id)
     el('nav-'+id).title=skill.name+' · '+(capped?'Max level':(goal-s.xp[id]).toLocaleString('en-US')+' XP to level '+(rank+1))
   }
-  el('raidNav').classList.toggle('training',!!s.raids.active)
+  el('zones').classList.toggle('training',!!s.raids.active)
   el('navCount').textContent=Object.values(s.items).filter(Boolean).length+'/'+capacity(s,d)+(Object.keys(s.overflow).length?' !':'')
-  el('navWorn').textContent=Object.values(s.equipped).filter(Boolean).length+' / '+Object.keys(d.slots).length
 }
 
 function skillReport(s,d,key,mode){
@@ -7800,6 +7969,7 @@ let placeTab='town'
 
 
 let choosing=false,huntView='',previewZone=null
+function viewingMap(s){return choosing||!s.zone}
 function selectMap(value,zone=null,tab="town"){placeTab=tab;choosing=value;previewZone=zone;huntView=''}
 const seconds=ms=>(ms/1000).toFixed(1)+'s'
 function huntRewards(action,data,s) {
@@ -7853,15 +8023,12 @@ function meter(id,label,cls){
   return `<div class="track ${cls}" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="100">
     <i id="${id}"></i></div>`
 }
-function combatant(id,name,art,attack,extra,link,size=1,scene=''){
-  const units=id==='enemy'?Array.from({length:size},(_,i)=>`<span id="mob${i}" class="creature mob${i}"></span>`).join(''):'<span class="heroSprite"></span>'
+function combatant(id,name,attack,extra,link,size=1){
   const bars=Array.from({length:size},(_,i)=>{
     const key=id+(i||'')
     return `<div class="hp">${meter(key+'Life',name+' '+(i+1)+' health','redBar')}<strong id="${key}HP"></strong></div>`
   }).join('')
   return {
-    unit:`<div class="unit ${art}" id="${id}Box" style="${scene}" role="img" aria-label="${name}">
-      ${units}<div class="castFX" aria-hidden="true"><i></i><i></i><i></i></div></div>`,
     vitals:`<section class="vitals" aria-label="${name}">
       <div class="between"><h2>${name}</h2><b id="${id}Level"></b></div>
       <div class="healthGroup">${bars}</div>
@@ -7881,7 +8048,7 @@ function battlefield(s,data){
     const item=data.items[id]
     return `<div class="dropLine tier${item.rarity}" title="${summary(data,item)||item.description||item.name}">${icon(item.icon,22)}<span>${item.name}</span><b>${lootChance(w)}</b></div>`
   }).join('')
-  const hero=combatant('player',job?.name||role?.name||'Wayfarer',s.role||'hunter',role?.attack||'Bow shot',`
+  const hero=combatant('player',job?.name||role?.name||'Wayfarer',role?.attack||'Bow shot',`
     <div class="details">
       <div class="rule">${icon('ui-equipment',24)}Offence &amp; defence</div>
       <div class="between">Damage <b id="damage"></b></div>
@@ -7899,8 +8066,7 @@ function battlefield(s,data){
         <button data-size="1" aria-pressed="${size===1}">Solo</button>
         <button data-size="3" aria-pressed="${size===3}">Pack ×3</button>
       </div>`
-  const imageURL=key=>new URL('art/'+key+'.png',document.baseURI).href
-  const enemy=combatant('enemy',f.name+(size>1?' ×3':''),'wildMob'+(f.boss?' bossPortrait':size===3?' pack':''),f.attack,`
+  const enemy=combatant('enemy',f.name+(size>1?' ×3':''),f.attack,`
     <div class="details">
       <div class="rule">${icon('ui-adventuring',24)}Encounter</div>
       ${combatPhase(f,0)?'<div id="warPhase" class="warPhase"></div>':''}
@@ -7912,19 +8078,15 @@ function battlefield(s,data){
       <div class="rule">${a.rooms?'Chest per clear':'Loot per kill'}</div>
       ${huntRewards(a,data,s)}
       <div class="battleLoot">${odds}</div>
-    </div>`,`<button data-loot="${s.target}">${icon('bag',18)} Full loot table</button>`,size,`--setting:url('${imageURL(z.art)}');--creature:url('${imageURL(f.art)}')`)
+    </div>`,`<button data-loot="${s.target}">${icon('bag',18)} Full loot table</button>`,size)
   return `<div class="fight wilds" data-fx="${job?.effect||''}">
     ${s.defeat?'<div class="loss" role="status">'+defeatText(s.defeat,data)+'</div>':''}
     ${a.rooms?roomStrip(a,s.hunt.room):''}
     <section class="theatre plate">
-      <div class="clearing" style="--region:url('${imageURL(z.art)}')">
-        <div class="crest">
+      <div class="crest" style="background-image:linear-gradient(90deg,#0c1512e6,#0c151299),url(art/${z.art}.png)">
           <button id="map" aria-label="Change zone" title="Change zone">${icon('ui-world',24)}Change zone</button>
           <div class="nameplate"><small>${a.rooms?'Dungeon':'World Zones'} &nbsp; ◆ &nbsp; ${data.region}</small><h1>${z.name}</h1></div>
           <button data-command="log" aria-label="Loot history" title="Loot history">${icon('ui-book',24)} Loot history</button>
-        </div>
-        ${hero.unit}${enemy.unit}
-        <div id="fieldGain" aria-hidden="true"></div>
       </div>
       <div class="warband">${hero.vitals}
         <div class="orders">
@@ -7958,17 +8120,10 @@ let lastHit=null
 const duelKey=s=>[s.target,s.role,s.training[s.role]?.rank,s.job,s.builds[s.job],masteryLevel(s.mastery[s.job]),s.size,s.hunt.room,s.defeat?.id,xpProgress(s.xp.adventuring,false,'adventuring').rank,...Object.values(s.equipped)].join('/')
 function renderHunts(s,data,visible){
   const {rank}=xpProgress(s.xp.adventuring,s.options.virtual,'adventuring')
-  el('huntNav').textContent=rank+' / '+data.skills.adventuring.cap
   if(!visible)return
-  el('zones').classList.toggle('active',choosing||!s.zone)
-  el('quickMap')?.classList.toggle('active',choosing||!s.zone)
-  el('nav-adventuring').classList.toggle('active',!choosing&&!!s.zone)
   const picker=choosing||!s.zone,gear=attributes(s.equipped,data,s)
   const view=picker?['pick',currentDifficulty(),s.secrets.length,Object.keys(s.quests).map(k=>s.quests[k]),s.seals.length,s.counts[s.active],s.active,s.running,rank,s.xp.wayfinding,gear.agility,gear.weapon.swing,duelKey(s)].join('/'):duelKey(s)
   if(view!==huntView){
-    // Keep the outside scenery tied to the selected region, including dungeon rooms.
-    const environment=picker?'aelvar':(data.zones[s.zone]||data.actions[s.target]).art
-    el('hunts').style?.setProperty?.('--surround',`url("${new URL('art/'+environment+'.png',document.baseURI).href}")`)
     el('hunts').innerHTML=picker?zonePicker(s,data):battlefield(s,data)
     huntView=view
     lastHit=null
@@ -8013,16 +8168,7 @@ function showHits(h,foe,role,job){
     const number=el(outgoing?'hitFoe':'hitPlayer')
     number.textContent=hitText(event)
     number.dataset.kind=event?.kind||''
-    const box=el(outgoing?'enemyBox':'playerBox')
-    if(event?.amount && event.at>(previous?.at??-1) && h.time-event.at<400){
-      const alternate=box.dataset.pulse==='a'?'b':'a'
-      box.dataset.pulse=number.dataset.pulse=alternate
-    }
-  }
-  const cast=h.log.find(e=>e.special)
-  if(cast && cast.at>(previous?.at??-1) && h.time-cast.at<400){
-    const box=el('enemyBox')
-    box.dataset.cast=box.dataset.cast==='a'?'b':'a'
+    if(event?.amount && event.at>(previous?.at??-1) && h.time-event.at<400)number.dataset.pulse=number.dataset.pulse==='a'?'b':'a'
   }
   el('combatLog').innerHTML=h.log.length?h.log.slice(0,5).map(e=>
     `<div title="${e.extra?'Weapon effect · +'+e.extra+' damage included':''}" class="logLine ${e.outgoing?'out':'in'}"><span>${e.charged?foe.move.name:e.variant?job.moves[e.variant]:e.special?job.ability:e.outgoing?(role?.attack||'Bow shot'):foe.attack}${e.targets>1?' ×'+e.targets:''}</span>
@@ -8061,11 +8207,9 @@ function updateFight(s,data){
   el('damageTotals').textContent=fmt(h.dealt,s.options.compact)+' dealt · '+fmt(h.taken,s.options.compact)+' taken'
   el('dealtDps').textContent=dps(h.dealt)
   el('takenDps').textContent=dps(h.taken)
-  el('mob0').classList.toggle('down',slain||h.wounds===foe.health)
   // Resting outside combat retains pack preference, even after a solo boss.
   for(let i=0;i<encounterSize(action,s.size,h.room)-1;i++){
     const value=active?h.others[i]:0
-    el('mob'+(i+1)).classList.toggle('down',value===foe.health)
     const id='enemy'+(i+1)
     el(id+'HP').textContent=(foe.health-value)+' / '+foe.health
     bar(id+'Life',1-value/foe.health)
@@ -8084,27 +8228,21 @@ function updateFight(s,data){
 
 
 
+
 let shoal
 function openFishing(s,d,id){
   shoal=id||(d.actions[s.active]?.skill==='fishing'?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill==='fishing'))
 }
 function drawFishing(s,d,visible){
   const rank=level(s.xp.fishing),cap=d.skills.fishing.cap
-  el('fishNav').textContent=rank+' / '+cap
   if(!visible)return
   const guild=professionRank(s,d,'fishing').current
   const a=d.actions[shoal],f=d.items[shoal],m=fishMastery(s.counts[shoal],d)
   const active=s.active===shoal,locked=rank<a.level
-  const old=el('waters'),top=old?.scrollTop||0,left=old?.scrollLeft||0
-  const list=d.fishing.waters.map((water,i)=>{
-    const entries=Object.entries(d.actions).filter(([,v])=>v.skill==='fishing'&&v.water===i)
-    return `<h3>${water}</h3>`+entries.map(([key,v])=>`<button data-shoal="${key}" aria-pressed="${key===shoal}" title="${water}">
-      ${icon(v.icon,44)}<span>${v.label}<small>${workPeriod(v,s,d)/1000}s · ${fmt(s.counts[key],false)} casts</small></span>
-      <small>${rank<v.level?icon('lock',13):key===s.active&&s.running?icon('play',14):''} Lv. ${v.level}</small></button>`).join('')
-  }).join('')
+  const list=workBoard(s,d,'fishing',{entries:Object.entries(d.actions).filter(([,v])=>v.skill==='fishing'),attr:key=>`data-shoal="${key}" title="${d.fishing.waters[d.actions[key].water]}"`,selected:shoal})
   el('fishing').innerHTML=`${professionHeading(s,d,'fishing')}
     <div class="mineLayout">
-      <section class="frame"><div class="between mineTitle"><h2>Fishing waters</h2><b>Level ${rank} / ${cap}</b></div><div class="veins" id="waters">${list}</div></section>
+      <section class="workList">${list}</section>
       <section class="frame veinView">
         <div class="illustration fishScene water${a.water}">${scenery('water',a.water)}${icon(f.icon,178)}<h2>${a.place}</h2></div>
         <div class="mineInfo">
@@ -8112,6 +8250,8 @@ function drawFishing(s,d,visible){
           <div class="between"><span>1 fish · +${rank===cap?0:workXP(a,guild)} XP</span><span>${workPeriod(a,s,d)/1000}s per cast</span></div>
           <div class="track" role="progressbar" aria-label="Fishing progress" aria-valuenow="0"><i id="fishFill" data-shoal="${shoal}"></i></div>
           <button class="wide ${active&&s.running?'stop':'primary'}" data-route="${shoal}" ${locked?'disabled':''}>${locked?'Requires Fishing '+a.level:active?s.running?'Pause fishing':'Resume fishing':'Cast line'}</button>
+          ${workCounts(s,d,'fishing',shoal)}
+          <button class="wide" data-plan-batch="${shoal}">Add to queue</button>
           <div class="between"><b>Mastery ${m.rank} / ${d.fishing.mastery.length-1}</b><small>${m.next?s.counts[shoal]+' / '+m.next+' casts':'Max mastery'}</small></div>
           <div class="track"><i style="width:${100*m.progress}%"></i></div>
           <small>${m.bonus}% double catch · +${d.fishing.doublePerRank}% per rank</small>
@@ -8121,12 +8261,11 @@ function drawFishing(s,d,visible){
         </div>
       </section>
     </div>`
-  el('waters').scrollTop=top
-  el('waters').scrollLeft=left
 }
 
 
 // ui/timber.js
+
 
 
 
@@ -8138,9 +8277,6 @@ function openTimber(s,d,skill,id){
   timberChoice[skill]=id||current||timberChoice[skill]||Object.keys(d.actions).find(k=>d.actions[k].skill===skill)
 }
 function drawTimber(s,d,skill){
-  for(const key of ['woodcutting','carpentry']){
-    if(d.skills[key])el(key+'Nav').textContent=level(s.xp[key])+' / '+d.skills[key].cap
-  }
   if(!['woodcutting','carpentry'].includes(skill))return
   const id=timberChoice[skill],a=d.actions[id],wood=d.timber[a.wood],zone=d.zones[wood.zone]
   const craft=!!a.inputs,item=d.items[id],running=s.running&&s.active===id
@@ -8150,14 +8286,7 @@ function drawTimber(s,d,skill){
     const first=all.find(([,v])=>v.category===group)[0]
     return `<button data-resource="${first}" aria-pressed="${group===a.category}">${group}</button>`
   }).join('')+'</div>':''
-  const listId=skill+'Rows',old=el(listId),same=old?.dataset.group===(a.category||'trees')
-  const top=same?old.scrollTop:0,left=same?old.scrollLeft:0
-  const list=all.filter(([,v])=>v.category===a.category).map(([k,v])=>{
-    const ready=craft?craftLimit(s,v,k):s.items[k]
-    return `<button data-resource="${k}" aria-pressed="${k===id}">
-      ${icon(v.icon,40)}<span>${v.label}<small>Lv. ${v.level} · ${fmt(ready)} ${craft?'ready':'logs'}</small></span>
-      <small>${rank<v.level?icon('lock',15):s.running&&s.active===k?icon('play',15):''}</small></button>`
-  }).join('')
+  const list=workBoard(s,d,skill,{entries:all.filter(([,v])=>v.category===a.category),attr:k=>`data-resource="${k}"`,selected:id})
   const limit=craft&&craftLimit(s,a,id)
   const need=rank<a.level?'Requires '+name+' '+a.level:craft&&!limit?'Missing materials':''
   const links=craft?Object.entries(a.inputs).map(([k,n])=>{
@@ -8168,9 +8297,7 @@ function drawTimber(s,d,skill){
     `<button data-resource="${k}">${icon(v.icon,28)}${v.label} · ×${v.inputs[id]}</button>`).join('')
   const done=s.counts[id],stars=activityStars(d,done),goal=d.professionMastery.stars[stars]
   el(skill).innerHTML=`${professionHeading(s,d,skill)}<div class="mineLayout">
-    <section class="frame"><div class="between mineTitle"><h2>${craft?'Woodshop':'Woodlands'}</h2><b>Level ${rank} / ${cap}</b></div>
-      ${tabs}<div class="veins botanical" id="${listId}" data-group="${a.category||'trees'}">${list}</div>
-    </section>
+    <section class="workList">${tabs}${list}</section>
     <section class="frame">
       <div class="botanicalScene timberScene" style="background-image:linear-gradient(#121a2366,#091521e6),url(art/${craft?'forge0.svg':zone.art+'.png'})">
         <small>${craft?'Highmere · Joiner’s Hall':zone.name+' · '+a.place}</small>
@@ -8183,17 +8310,17 @@ function drawTimber(s,d,skill){
         ${links}
         <div class="track" role="progressbar" aria-label="${name} progress"><i id="${skill}Fill" data-recipe="${id}"></i></div>
         <button class="wide ${running?'stop':'primary'}" data-route="${id}" ${need&&!running?'disabled':''}>${running?'Pause '+name:need||a.name}</button>
-        ${craft?`<button class="wide" data-plan-batch="${id}">Plan batch · ${limit} ready</button>`:''}
+        ${workCounts(s,d,skill,id)}
+        <button class="wide" data-plan-batch="${id}">${craft?'Plan batch · '+limit+' ready':'Add to queue'}</button>
         <button data-page="guild" data-discipline="${skill}">${stars} ★ · ${fmt(done,false)} ${craft?'crafted':'chops'} · ${goal?fmt(goal-done,false)+' to next star':'Complete'}</button>
         ${uses?'<h2>Used in Carpentry</h2><div class="timberLinks">'+uses+'</div>':''}
       </div>
     </section></div>`
-  el(listId).scrollTop=top
-  el(listId).scrollLeft=left
 }
 
 
 // ui/cooking.js
+
 
 
 
@@ -8218,7 +8345,6 @@ function mealPicker(s,d){
 }
 function drawKitchen(s,d,visible){
   const rank=level(s.xp.cooking),cap=d.skills.cooking.cap
-  el('cookNav').textContent=rank+' / '+cap
   if(!visible)return
   const guild=professionRank(s,d,'cooking').current
   const menu=cookbook(d),a=d.actions[dish],meal=d.items[dish],running=s.running&&s.active===dish
@@ -8228,18 +8354,15 @@ function drawKitchen(s,d,visible){
     const first=menu.find(([,r])=>r.category===group)[0]
     return `<button data-dish="${first}" aria-pressed="${group===a.category}">${group}</button>`
   }).join('')
-  const recipes=menu.filter(([,r])=>r.category===a.category).map(([id,r])=>
-    `<button data-dish="${id}" aria-pressed="${dish===id}">${icon(r.icon,35)}<span>${r.label}<small>Lv. ${r.level} · Heal ${d.items[id].heal} HP</small></span><small>${rank<r.level||needsBook(s,r)?icon('lock',15):s.active===id&&s.running?icon('play',16):'×'+craftLimit(s,r)}</small></button>`).join('')
+  const recipes=workBoard(s,d,'cooking',{entries:menu.filter(([,r])=>r.category===a.category),attr:id=>`data-dish="${id}" title="Heal ${d.items[id].heal} HP"`,selected:dish,blocked:(id,r)=>needsBook(s,r)?'Recipe locked':''})
   const inputs=Object.entries(a.inputs).map(([id,n])=>{
     const item=d.items[id]
     return `<div class="between"><span title="${item.description}">${icon(item.icon,30)}${item.name}</span><b class="${s.items[id]<n?'short':''}">${s.items[id]} / ${n}</b></div>
     <small>${d.actions[id]?.place||item.description.split('.')[0]}</small>`
   }).join('')
-  const old=el('cookList'),top=old?.scrollTop||0,left=old?.scrollLeft||0
   el('cooking').innerHTML=`${professionHeading(s,d,'cooking')}
     <div class="mineLayout">
-    <section class="frame"><div class="between mineTitle"><h2>Recipe book</h2><b>Level ${rank} / ${cap}</b></div>
-      <div class="forgeTabs">${tabs}</div><div class="veins" id="cookList">${recipes}</div></section>
+    <section class="workList"><div class="forgeTabs">${tabs}</div>${recipes}</section>
     <section class="frame">
       <div class="illustration hearth">${scenery('hearth')}${icon(a.icon,84)}<h2>${a.label}</h2><span>Lv. ${a.level} · +${rank===cap?0:workXP(a,guild)} XP · ${workPeriod(a,s,d)/1000}s</span></div>
       <div class="mineInfo"><div class="between"><h2>Ingredients</h2><small>${limit} available batches</small></div>
@@ -8247,6 +8370,7 @@ function drawKitchen(s,d,visible){
       ${inputs}
       <div class="track" role="progressbar" aria-label="Cooking progress" aria-valuenow="0"><i id="cookFill" data-recipe="${dish}"></i></div>
       <button class="wide ${running?'stop':'primary'}" data-route="${dish}" ${!running&&(rank<a.level||!limit)?'disabled':''}>${running?'Pause cooking':rank<a.level?'Requires Cooking '+a.level:missing?'Recipe locked':!limit?'Missing ingredients':a.name}</button>
+      ${workCounts(s,d,'cooking',dish)}
       <button class="wide" data-plan-batch="${dish}">Plan batch</button>
       <div class="between"><b>Mastery ${bonus/d.cooking.extra} / 5</b><small>${next?s.counts[dish]+' / '+next+' batches':'Max mastery'} · ${bonus}% extra serving</small></div>
       <div class="between"><h2>Servings ×${s.items[dish]}</h2><button data-food="${dish}" ${s.food===dish||!s.items[dish]?'disabled':''}>${s.food===dish?'Equipped':'Equip meal'}</button></div>
@@ -8254,8 +8378,6 @@ function drawKitchen(s,d,visible){
       <button data-command="meals">${icon(d.items[s.food].icon,24)} Food slot · ${d.items[s.food].name} ×${s.items[s.food]}</button>
       <div class="between"><button data-page="fishing">Fishing</button><button data-page="city" data-stall="goods">Trading Post</button></div>
       </div></section></div>`
-  el('cookList').scrollTop=top
-  el('cookList').scrollLeft=left
 }
 
 
@@ -8314,6 +8436,8 @@ let hallSkill='mining',hallWing='orders'
 
 
 
+
+
 const data=globalThis.IthraData
 const bus=createBus()
 const pace=paceTracker()
@@ -8327,13 +8451,18 @@ let hourly=false,rawSave=null,historyRows=[],page='home',dirty=true
 
 let discipline='mining'
 let toolKey='mining'
-let lastSkill='hunts'
+let lastSkill='hunts',shop='quests',held=0
 function hudSkillKey(){
   if(['raids','journey','legacy'].includes(page))return 'adventuring'
   if(page==='hall'&&hallWing==='orders')return hallSkill
   if(page==='guild')return discipline
   if(page==='dungeons'||page==='hunts'&&data.actions[state.active]?.region&&state.running)return 'wayfinding'
   return {hunts:'adventuring',home:'wayfinding'}[lastSkill]||lastSkill
+}
+// The bar under the scene follows the running activity, not the open page.
+function trainingSkill(){
+  if(state.raids.active)return 'adventuring'
+  return data.actions[state.active]?.skill||hudSkillKey()
 }
 let pendingGain=null
 // Level changes rebuild the scene. Show the reward only after the new nodes exist.
@@ -8382,14 +8511,15 @@ function render() {
   drawForge(state,data,page)
   drawFishing(state,data,page==='fishing')
   drawMine(state,data,page==='mining')
-  drawHud(state,data,hudSkillKey())
+  drawHud(state,data,trainingSkill())
+  if(page==='skills')skillsPage(state,data,skillGroups)
   pace.draw(state,data)
   updateOrders(state,data)
-  el('queueBadge').textContent=state.queue.length?(state.scheduled&&state.running?'▶ ':'')+state.queue.length:''
-  el('queueFoot').textContent=state.scheduled?'Queue · '+state.queue[0].left:'Queue'+(state.queue.length?' · '+state.queue.length:'')
   document.body.dataset.theme=state.options.theme
   showAdventure(state,data,historyRows,hourly)
   renderHunts(state,data,page==='hunts')
+  drawStage(state,data)
+  markPlace(page,{map:viewingMap(state),stall:shop,wing:hallWing})
   showFieldGain(pendingGain)
   pendingGain=null
   if(page==='city') drawCity(state,data)
@@ -8401,18 +8531,6 @@ function render() {
   dirty=false
 }
 function narrow(width){return !!window.matchMedia?.('(max-width:'+width+'px)').matches}
-function fold(name,open){
-  el('group-'+name).hidden=!open
-  document.querySelector?.('[data-fold='+name+']')?.setAttribute('aria-expanded',String(open))
-}
-// Phones start with long groups folded and always reveal the current page.
-function revealGroup(){
-  if(!narrow(900))return
-  for(const b of document.querySelectorAll('#nav button.active,#nav button.training')){
-    const group=b.closest('[id^=group-]')
-    if(group?.hidden)fold(group.id.slice(6),true)
-  }
-}
 // Keep the tapped tile visible above the details sheet.
 function clearSheet(){
   if(!narrow(850))return
@@ -8424,7 +8542,6 @@ function clearSheet(){
   if(covered>0)window.scrollBy(0,covered)
 }
 function menu(open) {
-  if(open)revealGroup()
   el('rail').classList.toggle('open',open)
   el('shade').hidden=!open
   el('menu').setAttribute('aria-expanded',String(open))
@@ -8443,9 +8560,11 @@ function go(next,stall,selection) {
   page=next
   document.body.dataset.page=page
   menu(false)
-  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city',...Object.keys(data.tools),'dungeons','workshop','guild','hall','legacy','raids','journey']) el(key).hidden=key!==page
-  for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page&&(page!=='hall'||(b.dataset.wing||'orders')===hallWing)&&(!b.dataset.stall||b.dataset.stall===(stall||'training')))
-  if(page==='city')openCity(data,stall)
+  for(const key of ['skills','home','settings','journal','hunts','inventory','equipment','classes','mastery','city',...Object.keys(data.tools),'dungeons','workshop','guild','hall','legacy','raids','journey']) el(key).hidden=key!==page
+  if(page==='city'){
+    shop=stall||Object.keys(data.city.vendors)[0]
+    openCity(data,shop)
+  }
   if(page==='settings') settings(state)
   render()
   window.scrollTo(0,0)
@@ -8518,13 +8637,15 @@ function step() {
       if(expedition?.losses)toast(data.raids[wasRaid].name+' · Defeat')
     }else if(second){
       expeditionHud(state,data)
+      updateStage(state,data)
       if(page==='raids')drawExpedition()
     }
   }
   if(second&&state.running&&!dirty)pace.draw(state,data)
   state.savedAt=lastFrame=now
-  if(dirty) render()
-  else if(state.running){updateTimer(state,data);if(page==='hunts')updateFight(state,data)}
+  // Do not rebuild the page under a finger or mouse button that is still down.
+  if(dirty&&now-held>700) render()
+  else if(state.running){updateTimer(state,data);updateStage(state,data);if(page==='hunts')updateFight(state,data)}
   if(wasRaid&&!state.raids.active || wasRunning&&!state.running || now-lastSave>=state.options.autosave*1000) save()
 }
 function frame() {
@@ -8551,7 +8672,7 @@ bus.on('defeat',()=>{
 })
 bus.on('room',()=>{dirty=true})
 bus.on('reward',result=>{
-  if(!recovering&&page==='hunts'&&data.actions[result.id].foe)pendingGain=result
+  if(!recovering)pendingGain=result
   result.readyQuest=newlyReady(state,data,result)
   if(!recovering){
     if(result.wildlife){
@@ -8748,10 +8869,6 @@ document.addEventListener('click',event=>{
     if(!state.raids.active)raidCommand(state,data,'select',b.dataset.expedition)
     return go('raids')
   }
-  if(b.dataset.fold){
-    fold(b.dataset.fold,el('group-'+b.dataset.fold).hidden)
-    return
-  }
   if(state.raids.active&&b.id==='follow')return go('raids')
   if(state.raids.active&&b.id==='pause'){
     step()
@@ -8793,7 +8910,7 @@ document.addEventListener('click',event=>{
     return go(data.tools[data.actions[state.active]?.skill]?data.actions[state.active].skill:state.active&&!data.actions[state.active].foe?'home':'hunts')
   }
   if(b.dataset.pane){document.body.dataset.battlePane=b.dataset.pane;return}
-  if(b.id==='zones'||b.id==='quickMap'){selectMap(true,data.actions[state.active]?.region);return go('hunts')}
+  if(b.id==='zones'||b.id==='quickMap'||b.dataset.world){selectMap(true,data.actions[state.active]?.region);return go('hunts')}
   if(b.id==='eachRate'||b.id==='hourRate'){
     hourly=b.id==='hourRate'
     el('eachRate').setAttribute('aria-pressed',String(!hourly))
@@ -8801,7 +8918,7 @@ document.addEventListener('click',event=>{
     render()
     return
   }
-  if(b.id==='menu'||b.id==='quickMenu') return menu(true)
+  if(b.id==='menu') return menu(true)
   if(b.id==='shade') return menu(false)
   if(b.dataset.localStory){selectMap(true,b.dataset.localStory);return go('hunts')}
   if(b.dataset.findGame){menu(false);return openFinder(state,data)}
@@ -9019,7 +9136,10 @@ document.addEventListener('click',event=>{
     setSheet(true)
     return clearSheet()
   }
-  if(page==='city'&&cityClick(b,state,data,game))return
+  if(page==='city'&&cityClick(b,state,data,game)){
+    if(b.dataset.stall)shop=b.dataset.stall
+    return
+  }
   if(page==='inventory'&&(b.dataset.trade||b.dataset.acceptTrade)){
     const item=data.items[b.dataset.trade||b.dataset.acceptTrade]
     tradeClick(b.dataset,state,data,game,item.slot?'forge':'goods','sell')
@@ -9037,7 +9157,7 @@ document.addEventListener('click',event=>{
     }
   }
   if(b.dataset.command){menu(false);return command(b.dataset.command)}
-  if(b.id==='saveNow'||b.id==='saveMobile'){menu(false);return save(true)}
+  if(b.id==='saveNow'){menu(false);return save(true)}
   if(page==='dungeons'){
     const {quarter,inspectMark,redeem}=b.dataset
     if(quarter)return quartermaster(state,data,quarter)
@@ -9123,12 +9243,10 @@ document.addEventListener('visibilitychange',()=>document.hidden?suspend():wake(
 window.addEventListener('pagehide',suspend)
 window.addEventListener('pageshow',wake)
 
+for(const type of ['pointerdown','pointerup','pointercancel'])document.addEventListener(type,()=>{held=type==='pointerdown'?Date.now():0},true)
 for(const node of document.querySelectorAll('[data-icon]')) node.innerHTML=icon(node.dataset.icon)
-el('brandName').textContent=data.title
 el('nav').innerHTML=navigation(data)
-if(narrow(900))for(const name of ['professions','highmere','character'])fold(name,false)
 el('routes').innerHTML=routeCards(data)
-el('zone').innerHTML=data.zone
 el('skill').textContent=Object.values(data.skills)[0].name
 try {rawSave=localStorage.getItem(saveKey)} catch { /* Leave export available. */ }
 let initial

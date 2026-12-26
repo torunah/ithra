@@ -5,54 +5,64 @@ import { capacity } from '../systems/bags.js'
 import { balance,xpProgress,skillCurve } from '../core/formulas.js'
 import { el,icon,fmt,modal } from './common.js'
 
-export function navigation(data){
-  function skill(id,page,label){
-    const {name,icon:key}=data.skills[id]
-    return `<button title="${name}" aria-label="${name}" data-page="${page}" class="navSkill" id="nav-${id}">${icon('ui-'+id,28)}<span class="navLabel">${name}</span><small id="${label}"></small><i id="xp-${id}"></i></button>`
+// Skills by what you do, then four places. Everything else is a tab inside its place.
+export const skillGroups=[
+  ['Fight',['adventuring','wayfinding']],
+  ['Gather',['woodcutting','mining','fishing','herbalism']],
+  ['Make',['carpentry','smithing','cooking','alchemy','jewels','enchanting']]
+]
+const skillPages={adventuring:'hunts',wayfinding:'home'}
+const placeTabs={
+  world:[['data-world="yes"','ui-world','World zones','map'],['data-page="dungeons"','ui-dungeons','Dungeons','dungeons'],['data-page="raids"','boss-crown.png','Raids &amp; bosses','raids'],['data-page="hunts"','ui-adventuring','Battle','hunts'],['data-page="home"','compass','Adventuring','home']],
+  bag:[['data-page="inventory"','ui-inventory','Inventory','inventory'],['data-page="equipment"','ui-equipment','Equipment','equipment'],['data-page="workshop"','anvil','Profession tools','workshop'],['data-book="bosses"','book','Armory'],['data-command="log"','ui-quest','Loot history']],
+  town:[['data-page="city" data-stall="quests"','ui-quest','Quests','quests'],['data-page="city" data-stall="forge"','ui-smithing','Ember &amp; Anvil','forge'],['data-page="city" data-stall="goods"','ui-city','Trading Post','goods'],['data-page="city" data-stall="training"','ui-adventuring','Training Quarter','training'],['data-page="hall" data-wing="orders"','ui-quest','Guild Hall','orders'],['data-page="hall" data-wing="charters"','shop','Charters','charters'],['data-page="hall" data-wing="house"','ui-city','My home','house'],['data-page="hall" data-wing="pets"','pet-fishing','Companions','pets']],
+  hero:[['data-page="journey"','compass','My journey','journey'],['data-page="classes"','helm','Heroes','classes'],['data-page="mastery"','ui-gem','Talents','mastery'],['data-page="guild"','ui-trophy','Profession mastery','guild'],['data-page="legacy"','ui-trophy','Legacy','legacy'],['data-folio="awards"','seal','Achievements &amp; Titles'],['data-page="journal"','ui-book','Journal','journal'],['data-pace="yes"','star','Session rates']]
+}
+const placePages={dungeons:'world',raids:'world',inventory:'bag',equipment:'bag',workshop:'bag',city:'town',hall:'town',journey:'hero',classes:'hero',mastery:'hero',guild:'hero',legacy:'hero',journal:'hero',settings:'settings',skills:'skills'}
+export function placeOf(page,map){
+  return page==='hunts'?(map?'world':'adventuring'):page==='home'?'wayfinding':placePages[page]||page
+}
+export function markPlace(page,{map,stall,wing}){
+  const place=placeOf(page,map),node=el('places'),tabs=placeTabs[place]
+  node.hidden=!tabs
+  document.body.dataset.place=place
+  if(tabs){
+    const here=page==='city'?stall:page==='hall'?wing:page==='hunts'?'map':page
+    const markup=tabs.map(([attr,key,name,id])=>`<button ${attr} ${id===here?'class="active" aria-current="page"':''}>${icon(key,22)}${name}</button>`).join('')
+    if(node.dataset.shown!==markup){
+      node.dataset.shown=markup
+      node.innerHTML=markup
+      node.querySelector?.('.active')?.scrollIntoView?.({block:'nearest',inline:'center'})
+    }
   }
-  return `<button id="profile" data-page="classes" title="Hero roster and specializations"></button>
+  for(const b of document.querySelectorAll('#nav button[data-group],#quick button')){
+    const group=b.dataset.group
+    b.classList.toggle('active',group===place||group==='skills'&&!tabs&&place!=='settings')
+  }
+}
+export function navigation(data){
+  const skill=id=>{
+    const {name}=data.skills[id]
+    return `<button title="${name}" aria-label="${name}" data-page="${skillPages[id]||id}" data-group="${id}" class="navSkill" id="nav-${id}">${icon('ui-'+id,28)}<span class="navLabel">${name}</span><small id="lv-${id}"></small><i id="xp-${id}"></i></button>`
+  }
+  return `<div class="brand"><img src="art/compass.png" alt="" width="42" height="42"><div><span id="brandName">${data.title}</span><small>REALMS OF AELVAR</small></div></div>
+    <button id="profile" data-page="classes" title="Hero roster and specializations"></button>
     ${globalThis.document?.getElementById('trialLink')?.hidden?'<a class="exitTrial" href="./">Bellvault test · Exit ↗</a>':''}
     <button id="finder"  data-find-game="yes" title="Quick find (Ctrl + K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Quick find<kbd>/</kbd></button>
-    <button data-orders="yes">${icon('ui-quest',27)} Action queue <small id="queueBadge"></small></button>
-    <button data-page="journey">${icon('compass',25)} My journey</button>
-    <button data-page="legacy">${icon('ui-trophy',26)} Legacy</button>
-    <h3><button data-fold="expeditions" aria-controls="group-expeditions" aria-expanded="true">Expeditions</button></h3><div id="group-expeditions">
-    ${skill('adventuring','hunts','huntNav')}
-    <button id="zones" title="World Zones">${icon('ui-world',27)} World Zones</button>
-    <button data-page="dungeons">${icon('ui-dungeons',27)} Dungeons</button>
-    <button data-page="raids" id="raidNav">${icon('boss-crown.png',25)} Raids &amp; bosses</button>
-    ${skill('wayfinding','home','levelNav')}
+    ${skillGroups.map(([title,ids])=>`<h3>${title}</h3>`+ids.filter(id=>data.skills[id]).map(skill).join('')).join('')}
+    <h3>Places</h3>
+    <button id="zones" data-group="world" title="World zones, dungeons and raids">${icon('ui-world',27)} World</button>
+    <button data-page="inventory" data-group="bag" title="Inventory, equipment and tools">${icon('ui-inventory',27)} Bag &amp; gear <small id="navCount"></small></button>
+    <button data-page="city" data-stall="quests" data-group="town" title="Quests, shops, guild hall and home">${icon('ui-city',27)} Highmere <small id="questBadge"></small></button>
+    <button data-page="journey" data-group="hero" title="Journey, heroes, talents and records">${icon('helm',27)} Hero</button>
+    <div class="railTools">
+      <button id="saveNow" title="Save game" aria-label="Save game">${icon('save',20)}</button>
+      <button data-command="guide" title="Guide" aria-label="Guide">${icon('book',20)}</button>
+      <button id="patches" data-command="patches" title="Patch notes" aria-label="Patch notes">${icon('scroll',20)}</button>
+      <button data-command="admin" title="Admin panel · F8" aria-label="Admin panel">${icon('seal',20)}</button>
+      <button id="gear" data-page="settings" data-group="settings" title="Settings" aria-label="Settings">${icon('gear',20)}</button>
     </div>
-    <h3><button data-fold="professions" aria-controls="group-professions" aria-expanded="true">Professions</button></h3><div id="group-professions">
-    <button data-page="guild">${icon("ui-trophy",26)} Profession mastery</button>
-    <button data-page="workshop">${icon('anvil',26)} Profession tools</button>
-    ${skill('woodcutting','woodcutting','woodcuttingNav')}${skill('carpentry','carpentry','carpentryNav')}
-    ${skill('mining','mining','mineNav')}${skill('fishing','fishing','fishNav')}${skill('cooking','cooking','cookNav')}${skill('smithing','smithing','smithNav')}${skill('jewels','jewels','jewelNav')}
-    ${skill('herbalism','herbalism','herbalismNav')}${skill('alchemy','alchemy','alchemyNav')}
-    ${data.skills.enchanting?skill('enchanting','enchanting','enchantingNav'):''}
-    </div>
-    <h3><button data-fold="highmere" aria-controls="group-highmere" aria-expanded="true">Highmere</button></h3><div id="group-highmere">
-    <button data-page="hall" data-wing="house">${icon("ui-city",27)} My home</button>
-    <button data-page="hall">${icon('ui-quest',27)} Guild Hall</button>
-    <button data-page="city" data-stall="training">${icon('ui-adventuring',27)} Training Quarter</button>
-    <button data-page="city" data-stall="quests">${icon('ui-quest',27)} Quests <small id="questBadge"></small></button>
-    <button data-page="city" data-stall="forge">${icon('ui-smithing',27)} Ember &amp; Anvil</button>
-    <button data-page="city" data-stall="goods">${icon('ui-city',27)} Trading Post</button>
-    </div>
-    <h3><button data-fold="character" aria-controls="group-character" aria-expanded="true">Character</button></h3><div id="group-character">
-    <button data-page="mastery">${icon('ui-gem',27)} Mastery &amp; talents</button>
-    <button data-page="inventory">${icon('ui-inventory',27)} Inventory <small id="navCount"></small></button>
-    <button data-page="equipment">${icon('ui-equipment',27)} Equipment <small id="navWorn"></small></button>
-    <button data-book="bosses">${icon('ui-equipment',27)} Armory</button>
-    <button data-folio="awards">${icon('ui-trophy',27)} Achievements &amp; Titles</button>
-    <button data-pace="yes">${icon("star",22)} Session rates</button>
-    <button data-page="journal">${icon('ui-book',27)} Journal</button>
-    <button data-command="log">${icon('ui-quest',27)} Loot history</button>
-    </div><div class="more"><button data-command="unlocks">${icon('star')} Unlocks</button><button data-command="stats">${icon('book')} Statistics</button><button id="saveMobile">${icon('save')} Save game</button>
-    <button data-command="guide">${icon('book')} Guide</button>
-    <button data-command="patches">${icon('scroll')} Patch Notes</button>
-    <button data-command="admin" title="Admin panel · F8">${icon("seal")} Admin panel</button>
-    <button data-page="settings">${icon('gear')} Settings</button></div>`
+    <span id="saved" role="status">Starting…</span>`
 }
 export function updateSidebar(s,d){
   const c=d.classes[s.role],job=c?.jobs[s.job]
@@ -64,12 +74,12 @@ export function updateSidebar(s,d){
     const {rank,ratio,goal}=xpProgress(s.xp[id],s.options.virtual,id)
     const capped=rank===(skill.cap||(s.options.virtual?balance.virtualMax:balance.maxLevel))
     el('xp-'+id).style.setProperty('--earned',(capped?100:100*ratio)+'%')
+    el('lv-'+id).textContent=rank
     el('nav-'+id).classList.toggle('training',!!s.running&&d.actions[s.active]?.skill===id)
     el('nav-'+id).title=skill.name+' · '+(capped?'Max level':(goal-s.xp[id]).toLocaleString('en-US')+' XP to level '+(rank+1))
   }
-  el('raidNav').classList.toggle('training',!!s.raids.active)
+  el('zones').classList.toggle('training',!!s.raids.active)
   el('navCount').textContent=Object.values(s.items).filter(Boolean).length+'/'+capacity(s,d)+(Object.keys(s.overflow).length?' !':'')
-  el('navWorn').textContent=Object.values(s.equipped).filter(Boolean).length+' / '+Object.keys(d.slots).length
 }
 
 export function skillReport(s,d,key,mode){

@@ -1,3 +1,4 @@
+@layer game{
 .coins{gap:13px;font-variant-numeric:tabular-nums;font-weight:600}
 .coins span{gap:5px}
 .coin{display:inline-block;width:13px;height:13px;border-radius:50%;border:1px solid var(--hi);
@@ -95,7 +96,6 @@ h2{font-size:16px}.switch button{padding:6px 8px;font-size:12px}
 .entry{gap:6px;font-size:13px}.entry time{display:none}
 #toast{width:max-content;max-width:92vw}.preferences,.records{padding:8px 14px}
 }
-
 #patches img{width:24px;height:24px}
 @media(max-width:630px){#patches{display:none}}
 #dialog:has(.patchList){width:min(630px,95vw);max-height:85dvh;padding:0;overflow:auto}
@@ -124,3 +124,4 @@ h2{font-size:16px}.switch button{padding:6px 8px;font-size:12px}
 .debugTools small{color:var(--dim)}
 #debugReport{color:var(--gold)}
 #debugBadge{position:fixed;right:10px;bottom:calc(var(--foot) + 6px);z-index:6;background:#462f19;border-color:#efbb64;color:#ffe4a0;padding:5px 10px;font-size:13px}
+}

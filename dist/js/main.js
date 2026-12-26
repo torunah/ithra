@@ -39,11 +39,13 @@ import { SAVE_KEY, fresh, restore, encodeSave, decodeSave } from './core/save.js
 import { catchUp } from './systems/offline.js'
 import { el, icon, toast, modal } from './ui/common.js'
 import { routeCards, updateTimer, showAdventure, welcome } from './ui/adventure.js'
-import { navigation,updateSidebar,skillReport } from './ui/sidebar.js'
+import { navigation,updateSidebar,skillReport,markPlace,skillGroups } from './ui/sidebar.js'
+import { drawStage,updateStage } from './ui/stage.js'
+import { skillsPage } from './ui/board.js'
 import { quartermaster,dungeonCards,selectDifficulty } from './ui/dungeons.js'
 import { patchNotes, journal, settings, exportBox, importBox, resetBox } from './ui/pages.js'
 
-import { renderHunts, updateFight, selectMap } from './ui/hunts.js'
+import { renderHunts, updateFight, selectMap, viewingMap } from './ui/hunts.js'
 
 import { questAction,claimRegion,newlyReady } from './systems/quests.js'
 import { questBadge } from './ui/quests.js'
@@ -65,13 +67,18 @@ let hourly=false,rawSave=null,historyRows=[],page='home',dirty=true
 
 let discipline='mining'
 let toolKey='mining'
-let lastSkill='hunts'
+let lastSkill='hunts',shop='quests',held=0
 function hudSkillKey(){
   if(['raids','journey','legacy'].includes(page))return 'adventuring'
   if(page==='hall'&&hallWing==='orders')return hallSkill
   if(page==='guild')return discipline
   if(page==='dungeons'||page==='hunts'&&data.actions[state.active]?.region&&state.running)return 'wayfinding'
   return {hunts:'adventuring',home:'wayfinding'}[lastSkill]||lastSkill
+}
+// The bar under the scene follows the running activity, not the open page.
+function trainingSkill(){
+  if(state.raids.active)return 'adventuring'
+  return data.actions[state.active]?.skill||hudSkillKey()
 }
 let pendingGain=null
 // Level changes rebuild the scene. Show the reward only after the new nodes exist.
@@ -120,14 +127,15 @@ function render() {
   drawForge(state,data,page)
   drawFishing(state,data,page==='fishing')
   drawMine(state,data,page==='mining')
-  drawHud(state,data,hudSkillKey())
+  drawHud(state,data,trainingSkill())
+  if(page==='skills')skillsPage(state,data,skillGroups)
   pace.draw(state,data)
   updateOrders(state,data)
-  el('queueBadge').textContent=state.queue.length?(state.scheduled&&state.running?'▶ ':'')+state.queue.length:''
-  el('queueFoot').textContent=state.scheduled?'Queue · '+state.queue[0].left:'Queue'+(state.queue.length?' · '+state.queue.length:'')
   document.body.dataset.theme=state.options.theme
   showAdventure(state,data,historyRows,hourly)
   renderHunts(state,data,page==='hunts')
+  drawStage(state,data)
+  markPlace(page,{map:viewingMap(state),stall:shop,wing:hallWing})
   showFieldGain(pendingGain)
   pendingGain=null
   if(page==='city') drawCity(state,data)
@@ -139,18 +147,6 @@ function render() {
   dirty=false
 }
 function narrow(width){return !!window.matchMedia?.('(max-width:'+width+'px)').matches}
-function fold(name,open){
-  el('group-'+name).hidden=!open
-  document.querySelector?.('[data-fold='+name+']')?.setAttribute('aria-expanded',String(open))
-}
-// Phones start with long groups folded and always reveal the current page.
-function revealGroup(){
-  if(!narrow(900))return
-  for(const b of document.querySelectorAll('#nav button.active,#nav button.training')){
-    const group=b.closest('[id^=group-]')
-    if(group?.hidden)fold(group.id.slice(6),true)
-  }
-}
 // Keep the tapped tile visible above the details sheet.
 function clearSheet(){
   if(!narrow(850))return
@@ -162,7 +158,6 @@ function clearSheet(){
   if(covered>0)window.scrollBy(0,covered)
 }
 function menu(open) {
-  if(open)revealGroup()
   el('rail').classList.toggle('open',open)
   el('shade').hidden=!open
   el('menu').setAttribute('aria-expanded',String(open))
@@ -181,9 +176,11 @@ function go(next,stall,selection) {
   page=next
   document.body.dataset.page=page
   menu(false)
-  for(const key of ['home','settings','journal','hunts','inventory','equipment','classes','mastery','city',...Object.keys(data.tools),'dungeons','workshop','guild','hall','legacy','raids','journey']) el(key).hidden=key!==page
-  for(const b of document.querySelectorAll('nav button')) b.classList.toggle('active',b.dataset.page===page&&(page!=='hall'||(b.dataset.wing||'orders')===hallWing)&&(!b.dataset.stall||b.dataset.stall===(stall||'training')))
-  if(page==='city')openCity(data,stall)
+  for(const key of ['skills','home','settings','journal','hunts','inventory','equipment','classes','mastery','city',...Object.keys(data.tools),'dungeons','workshop','guild','hall','legacy','raids','journey']) el(key).hidden=key!==page
+  if(page==='city'){
+    shop=stall||Object.keys(data.city.vendors)[0]
+    openCity(data,shop)
+  }
   if(page==='settings') settings(state)
   render()
   window.scrollTo(0,0)
@@ -256,13 +253,15 @@ function step() {
       if(expedition?.losses)toast(data.raids[wasRaid].name+' · Defeat')
     }else if(second){
       expeditionHud(state,data)
+      updateStage(state,data)
       if(page==='raids')drawExpedition()
     }
   }
   if(second&&state.running&&!dirty)pace.draw(state,data)
   state.savedAt=lastFrame=now
-  if(dirty) render()
-  else if(state.running){updateTimer(state,data);if(page==='hunts')updateFight(state,data)}
+  // Do not rebuild the page under a finger or mouse button that is still down.
+  if(dirty&&now-held>700) render()
+  else if(state.running){updateTimer(state,data);updateStage(state,data);if(page==='hunts')updateFight(state,data)}
   if(wasRaid&&!state.raids.active || wasRunning&&!state.running || now-lastSave>=state.options.autosave*1000) save()
 }
 function frame() {
@@ -289,7 +288,7 @@ bus.on('defeat',()=>{
 })
 bus.on('room',()=>{dirty=true})
 bus.on('reward',result=>{
-  if(!recovering&&page==='hunts'&&data.actions[result.id].foe)pendingGain=result
+  if(!recovering)pendingGain=result
   result.readyQuest=newlyReady(state,data,result)
   if(!recovering){
     if(result.wildlife){
@@ -486,10 +485,6 @@ document.addEventListener('click',event=>{
     if(!state.raids.active)raidCommand(state,data,'select',b.dataset.expedition)
     return go('raids')
   }
-  if(b.dataset.fold){
-    fold(b.dataset.fold,el('group-'+b.dataset.fold).hidden)
-    return
-  }
   if(state.raids.active&&b.id==='follow')return go('raids')
   if(state.raids.active&&b.id==='pause'){
     step()
@@ -531,7 +526,7 @@ document.addEventListener('click',event=>{
     return go(data.tools[data.actions[state.active]?.skill]?data.actions[state.active].skill:state.active&&!data.actions[state.active].foe?'home':'hunts')
   }
   if(b.dataset.pane){document.body.dataset.battlePane=b.dataset.pane;return}
-  if(b.id==='zones'||b.id==='quickMap'){selectMap(true,data.actions[state.active]?.region);return go('hunts')}
+  if(b.id==='zones'||b.id==='quickMap'||b.dataset.world){selectMap(true,data.actions[state.active]?.region);return go('hunts')}
   if(b.id==='eachRate'||b.id==='hourRate'){
     hourly=b.id==='hourRate'
     el('eachRate').setAttribute('aria-pressed',String(!hourly))
@@ -539,7 +534,7 @@ document.addEventListener('click',event=>{
     render()
     return
   }
-  if(b.id==='menu'||b.id==='quickMenu') return menu(true)
+  if(b.id==='menu') return menu(true)
   if(b.id==='shade') return menu(false)
   if(b.dataset.localStory){selectMap(true,b.dataset.localStory);return go('hunts')}
   if(b.dataset.findGame){menu(false);return openFinder(state,data)}
@@ -757,7 +752,10 @@ document.addEventListener('click',event=>{
     setSheet(true)
     return clearSheet()
   }
-  if(page==='city'&&cityClick(b,state,data,game))return
+  if(page==='city'&&cityClick(b,state,data,game)){
+    if(b.dataset.stall)shop=b.dataset.stall
+    return
+  }
   if(page==='inventory'&&(b.dataset.trade||b.dataset.acceptTrade)){
     const item=data.items[b.dataset.trade||b.dataset.acceptTrade]
     tradeClick(b.dataset,state,data,game,item.slot?'forge':'goods','sell')
@@ -775,7 +773,7 @@ document.addEventListener('click',event=>{
     }
   }
   if(b.dataset.command){menu(false);return command(b.dataset.command)}
-  if(b.id==='saveNow'||b.id==='saveMobile'){menu(false);return save(true)}
+  if(b.id==='saveNow'){menu(false);return save(true)}
   if(page==='dungeons'){
     const {quarter,inspectMark,redeem}=b.dataset
     if(quarter)return quartermaster(state,data,quarter)
@@ -861,12 +859,10 @@ document.addEventListener('visibilitychange',()=>document.hidden?suspend():wake(
 window.addEventListener('pagehide',suspend)
 window.addEventListener('pageshow',wake)
 
+for(const type of ['pointerdown','pointerup','pointercancel'])document.addEventListener(type,()=>{held=type==='pointerdown'?Date.now():0},true)
 for(const node of document.querySelectorAll('[data-icon]')) node.innerHTML=icon(node.dataset.icon)
-el('brandName').textContent=data.title
 el('nav').innerHTML=navigation(data)
-if(narrow(900))for(const name of ['professions','highmere','character'])fold(name,false)
 el('routes').innerHTML=routeCards(data)
-el('zone').innerHTML=data.zone
 el('skill').textContent=Object.values(data.skills)[0].name
 try {rawSave=localStorage.getItem(saveKey)} catch { /* Leave export available. */ }
 let initial

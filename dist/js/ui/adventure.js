@@ -1,3 +1,4 @@
+import { workBoard } from './board.js'
 import { workPeriod } from '../core/formulas.js'
 import { defeatText } from './survival.js'
 import { dungeonCards } from './dungeons.js'
@@ -47,10 +48,13 @@ export function showAdventure(s,data,history,hourly=false) {
   const total=s.xp.wayfinding
   const {rank,goal,ratio}=xpProgress(total,s.options.virtual,'wayfinding')
   const limit=data.skills.wayfinding.cap
-  if(!el('home').hidden)el('dungeonList').innerHTML=dungeonCards(s,data)
+  if(!el('home').hidden){
+    el('dungeonList').innerHTML=dungeonCards(s,data)
+    el('regionWork').innerHTML=workBoard(s,data,'wayfinding',{entries:Object.entries(data.actions).filter(([,v])=>v.region),
+      attr:id=>`data-area-key="${data.actions[id].region}" data-gather-site="yes" title="${data.actions[id].place} · ${data.zones[data.actions[id].region].name}"`,selected:s.active})
+  }
   el('wallet').innerHTML=coins(s.copper,compact,true)
   el('level').innerHTML=rank+' <em>/ '+limit+'</em>'
-  el('levelNav').textContent=rank+' / '+limit
   el('xp').textContent=fmt(total,compact)+(goal?' / '+fmt(goal,compact):'')+' XP'
   el('xp').title=fmt(total,false)+' total XP'
   el('percent').textContent=Math.floor(100*ratio)+'%'

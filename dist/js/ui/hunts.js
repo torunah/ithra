@@ -14,6 +14,7 @@ import { attributes,balance,lootChance, fightStats, rewards, xpProgress } from '
 import { el, icon, fmt, coins, bar } from './common.js'
 
 let choosing=false,huntView='',previewZone=null
+export function viewingMap(s){return choosing||!s.zone}
 export function selectMap(value,zone=null,tab="town"){placeTab=tab;choosing=value;previewZone=zone;huntView=''}
 const seconds=ms=>(ms/1000).toFixed(1)+'s'
 function huntRewards(action,data,s) {
@@ -67,15 +68,12 @@ function meter(id,label,cls){
   return `<div class="track ${cls}" role="progressbar" aria-label="${label}" aria-valuemin="0" aria-valuemax="100">
     <i id="${id}"></i></div>`
 }
-function combatant(id,name,art,attack,extra,link,size=1,scene=''){
-  const units=id==='enemy'?Array.from({length:size},(_,i)=>`<span id="mob${i}" class="creature mob${i}"></span>`).join(''):'<span class="heroSprite"></span>'
+function combatant(id,name,attack,extra,link,size=1){
   const bars=Array.from({length:size},(_,i)=>{
     const key=id+(i||'')
     return `<div class="hp">${meter(key+'Life',name+' '+(i+1)+' health','redBar')}<strong id="${key}HP"></strong></div>`
   }).join('')
   return {
-    unit:`<div class="unit ${art}" id="${id}Box" style="${scene}" role="img" aria-label="${name}">
-      ${units}<div class="castFX" aria-hidden="true"><i></i><i></i><i></i></div></div>`,
     vitals:`<section class="vitals" aria-label="${name}">
       <div class="between"><h2>${name}</h2><b id="${id}Level"></b></div>
       <div class="healthGroup">${bars}</div>
@@ -95,7 +93,7 @@ function battlefield(s,data){
     const item=data.items[id]
     return `<div class="dropLine tier${item.rarity}" title="${summary(data,item)||item.description||item.name}">${icon(item.icon,22)}<span>${item.name}</span><b>${lootChance(w)}</b></div>`
   }).join('')
-  const hero=combatant('player',job?.name||role?.name||'Wayfarer',s.role||'hunter',role?.attack||'Bow shot',`
+  const hero=combatant('player',job?.name||role?.name||'Wayfarer',role?.attack||'Bow shot',`
     <div class="details">
       <div class="rule">${icon('ui-equipment',24)}Offence &amp; defence</div>
       <div class="between">Damage <b id="damage"></b></div>
@@ -113,8 +111,7 @@ function battlefield(s,data){
         <button data-size="1" aria-pressed="${size===1}">Solo</button>
         <button data-size="3" aria-pressed="${size===3}">Pack ×3</button>
       </div>`
-  const imageURL=key=>new URL('art/'+key+'.png',document.baseURI).href
-  const enemy=combatant('enemy',f.name+(size>1?' ×3':''),'wildMob'+(f.boss?' bossPortrait':size===3?' pack':''),f.attack,`
+  const enemy=combatant('enemy',f.name+(size>1?' ×3':''),f.attack,`
     <div class="details">
       <div class="rule">${icon('ui-adventuring',24)}Encounter</div>
       ${combatPhase(f,0)?'<div id="warPhase" class="warPhase"></div>':''}
@@ -126,19 +123,15 @@ function battlefield(s,data){
       <div class="rule">${a.rooms?'Chest per clear':'Loot per kill'}</div>
       ${huntRewards(a,data,s)}
       <div class="battleLoot">${odds}</div>
-    </div>`,`<button data-loot="${s.target}">${icon('bag',18)} Full loot table</button>`,size,`--setting:url('${imageURL(z.art)}');--creature:url('${imageURL(f.art)}')`)
+    </div>`,`<button data-loot="${s.target}">${icon('bag',18)} Full loot table</button>`,size)
   return `<div class="fight wilds" data-fx="${job?.effect||''}">
     ${s.defeat?'<div class="loss" role="status">'+defeatText(s.defeat,data)+'</div>':''}
     ${a.rooms?roomStrip(a,s.hunt.room):''}
     <section class="theatre plate">
-      <div class="clearing" style="--region:url('${imageURL(z.art)}')">
-        <div class="crest">
+      <div class="crest" style="background-image:linear-gradient(90deg,#0c1512e6,#0c151299),url(art/${z.art}.png)">
           <button id="map" aria-label="Change zone" title="Change zone">${icon('ui-world',24)}Change zone</button>
           <div class="nameplate"><small>${a.rooms?'Dungeon':'World Zones'} &nbsp; ◆ &nbsp; ${data.region}</small><h1>${z.name}</h1></div>
           <button data-command="log" aria-label="Loot history" title="Loot history">${icon('ui-book',24)} Loot history</button>
-        </div>
-        ${hero.unit}${enemy.unit}
-        <div id="fieldGain" aria-hidden="true"></div>
       </div>
       <div class="warband">${hero.vitals}
         <div class="orders">
@@ -172,17 +165,10 @@ let lastHit=null
 const duelKey=s=>[s.target,s.role,s.training[s.role]?.rank,s.job,s.builds[s.job],masteryLevel(s.mastery[s.job]),s.size,s.hunt.room,s.defeat?.id,xpProgress(s.xp.adventuring,false,'adventuring').rank,...Object.values(s.equipped)].join('/')
 export function renderHunts(s,data,visible){
   const {rank}=xpProgress(s.xp.adventuring,s.options.virtual,'adventuring')
-  el('huntNav').textContent=rank+' / '+data.skills.adventuring.cap
   if(!visible)return
-  el('zones').classList.toggle('active',choosing||!s.zone)
-  el('quickMap')?.classList.toggle('active',choosing||!s.zone)
-  el('nav-adventuring').classList.toggle('active',!choosing&&!!s.zone)
   const picker=choosing||!s.zone,gear=attributes(s.equipped,data,s)
   const view=picker?['pick',currentDifficulty(),s.secrets.length,Object.keys(s.quests).map(k=>s.quests[k]),s.seals.length,s.counts[s.active],s.active,s.running,rank,s.xp.wayfinding,gear.agility,gear.weapon.swing,duelKey(s)].join('/'):duelKey(s)
   if(view!==huntView){
-    // Keep the outside scenery tied to the selected region, including dungeon rooms.
-    const environment=picker?'aelvar':(data.zones[s.zone]||data.actions[s.target]).art
-    el('hunts').style?.setProperty?.('--surround',`url("${new URL('art/'+environment+'.png',document.baseURI).href}")`)
     el('hunts').innerHTML=picker?zonePicker(s,data):battlefield(s,data)
     huntView=view
     lastHit=null
@@ -227,16 +213,7 @@ function showHits(h,foe,role,job){
     const number=el(outgoing?'hitFoe':'hitPlayer')
     number.textContent=hitText(event)
     number.dataset.kind=event?.kind||''
-    const box=el(outgoing?'enemyBox':'playerBox')
-    if(event?.amount && event.at>(previous?.at??-1) && h.time-event.at<400){
-      const alternate=box.dataset.pulse==='a'?'b':'a'
-      box.dataset.pulse=number.dataset.pulse=alternate
-    }
-  }
-  const cast=h.log.find(e=>e.special)
-  if(cast && cast.at>(previous?.at??-1) && h.time-cast.at<400){
-    const box=el('enemyBox')
-    box.dataset.cast=box.dataset.cast==='a'?'b':'a'
+    if(event?.amount && event.at>(previous?.at??-1) && h.time-event.at<400)number.dataset.pulse=number.dataset.pulse==='a'?'b':'a'
   }
   el('combatLog').innerHTML=h.log.length?h.log.slice(0,5).map(e=>
     `<div title="${e.extra?'Weapon effect · +'+e.extra+' damage included':''}" class="logLine ${e.outgoing?'out':'in'}"><span>${e.charged?foe.move.name:e.variant?job.moves[e.variant]:e.special?job.ability:e.outgoing?(role?.attack||'Bow shot'):foe.attack}${e.targets>1?' ×'+e.targets:''}</span>
@@ -275,11 +252,9 @@ export function updateFight(s,data){
   el('damageTotals').textContent=fmt(h.dealt,s.options.compact)+' dealt · '+fmt(h.taken,s.options.compact)+' taken'
   el('dealtDps').textContent=dps(h.dealt)
   el('takenDps').textContent=dps(h.taken)
-  el('mob0').classList.toggle('down',slain||h.wounds===foe.health)
   // Resting outside combat retains pack preference, even after a solo boss.
   for(let i=0;i<encounterSize(action,s.size,h.room)-1;i++){
     const value=active?h.others[i]:0
-    el('mob'+(i+1)).classList.toggle('down',value===foe.health)
     const id='enemy'+(i+1)
     el(id+'HP').textContent=(foe.health-value)+' / '+foe.health
     bar(id+'Life',1-value/foe.health)

@@ -29,8 +29,7 @@ function contractBook(s,d,key){
     ${ids.map(id=>contractRow(s,d,id)).join('')}</section></div>`
 }
 export function drawHall(s,d,key,wing){
-  el('hall').innerHTML=`<div class="skillHead"><h1>Highmere · Guild Hall</h1></div>
-    <div class="guildTabs hallWings">${Object.entries({orders:'Crafting orders',charters:'Charters',house:'My home',pets:'Companions'}).map(([id,name])=>`<button data-page="hall" data-wing="${id}" aria-pressed="${wing===id}">${name}</button>`).join('')}</div>
+  el('hall').innerHTML=`<div class="skillHead"><h1>${{orders:'Guild Hall',charters:'Market charters',house:'My home',pets:'Companions'}[wing]}</h1></div>
     ${wing==='pets'?petGallery(s,d):wing==='house'?cottageView(s,d):wing==='charters'?marketCharters(s,d):contractBook(s,d,key)}`
 }
 

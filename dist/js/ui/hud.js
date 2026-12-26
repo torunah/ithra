@@ -14,6 +14,7 @@ export function drawHud(s,data,skill){
   el('hudSkill').textContent=data.skills[skill].name
   if(rank!==data.skills[skill].cap)el('hudXP').textContent=n(xp)+(goal?' / '+n(goal):'')+' XP'
   el('rank').textContent=rank
+  el('nowbar').dataset.hue=skill
   el('rank').title='Level '+rank
   el('rank').style.setProperty('--arc',(rank===data.skills[skill].cap?360:ratio*360)+'deg')
   bar('hudFill',rank===data.skills[skill].cap?1:ratio)

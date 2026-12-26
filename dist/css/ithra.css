@@ -1,3 +1,4 @@
+@layer game{
 /* Bronze Wilds — shared tokens and game shell. */
 body{
  --brass:#ad8952;--honey:#f6d79a;--pine:#203d34;--slate:#171e1c;--paper:#efe5cc;
@@ -20,7 +21,6 @@ body #nav h3:before{content:'◆';font-size:8px}
 body #nav .navSkill i{background:linear-gradient(to right,#95c489 var(--earned),var(--line) var(--earned))}
 body #skillHud .track{height:8px;box-shadow:0 0 0 1px #88693c}
 body #hudFill{background:linear-gradient(#ffe197,#bc8043);transition:width .3s ease}
-
 /* Common controls and materials, including the alternate parchment theme. */
 body{--panel-face:var(--hammer),linear-gradient(115deg,#222924,#171c19);--page-face:var(--grain),linear-gradient(110deg,#f3e5bf,#d3bc8c);--soot:#332315;--polished:var(--hammer),linear-gradient(#437451,#24503e);--danger-face:var(--hammer),linear-gradient(#923f32,#59241d)}
 body[data-theme=parchment]{--panel-face:var(--grain),#ebdaba;--brass:#906e38;background:var(--grain),#cdbd9f;--inlay:inset 0 0 0 2px #c4ae80,inset 0 0 0 3px #8f6c4690,0 3px 6px #0004}
@@ -190,7 +190,6 @@ body[data-theme=parchment] .regionView p{color:var(--ink);text-shadow:none}
  body .pages .records{max-height:295px}
 }
 @media(prefers-reduced-motion:reduce){body #hudFill,body *{transition:none!important;animation:none!important}}
-
 /* Training Quarter */
 .market .stalls{grid-template-columns:repeat(4,minmax(0,1fr))}
 .market .roster{width:97%;margin:12px auto 18px}
@@ -225,7 +224,6 @@ body[data-theme=parchment] .regionView p{color:var(--ink);text-shadow:none}
  .market .school .classArt:before{background-size:auto 78%}
  .school .mentor{min-height:0}
 }
-
 /* Specialization ledger and training branches */
 #mastery{margin-left:var(--rail);padding:16px 2vw 65px}
 .pathLayout,.lockedPath{max-width:1100px;margin:12px auto}
@@ -268,7 +266,6 @@ body #mastery .invested{border-color:#9bb77b;background:var(--hammer),#243f32;op
  .branches button{font-size:14px}
  .bagOffer button{margin:0;width:100%}
 }
-
 /* The Bell Road */
 .roadMap,.sealBanner{padding:12px 16px;background:var(--hammer),var(--box);color:var(--ink);border-block:1px solid var(--brass)}
 .roadMap h2,.sealBanner strong{display:flex;align-items:center;gap:7px;color:var(--gold)}
@@ -307,7 +304,6 @@ body .option small{text-transform:none}
 .wilds .attributes{flex-wrap:wrap;gap:4px}
 .wilds .attributes span{display:grid;text-align:center}
 @media(max-width:540px){.option{gap:6px}.option>svg{width:28px}.bookTabs button{font-size:14px}}
-
 /* The field book uses compact ledger rows, with full colour for discoveries. */
 .folioTabs{display:flex;flex-wrap:wrap;gap:4px;margin:12px 0}
 .folioTabs button{flex:1 0 auto;font-size:14px;padding:7px}
@@ -322,7 +318,6 @@ body .option small{text-transform:none}
 .undiscovered :is(img,svg){filter:grayscale(1);opacity:.56}
 .gearPage .bestAction{margin:0 0 10px;width:100%}
 @media(max-width:480px){.fieldBook .recordLine{gap:6px;font-size:14px}.recordLine strong{max-width:71px}}
-
 /* Aelvar: brass pins on the chart, the selected settlement in the facing leaf. */
 .worldSpread{width:min(100%,1600px);display:grid;grid-template-columns:minmax(0,1.63fr) minmax(410px,1fr);align-items:start;gap:14px;margin:12px auto}
 .chart{position:sticky;top:82px;padding:5px}
@@ -382,7 +377,6 @@ body main .placeTabs button:not(.plain){font-size:14px;padding:8px 4px;flex:auto
  body main .placeTabs button:not(.plain){font-size:12px;padding:7px 3px}
  .localHunts .quarry.bossRow{display:flex}
 }
-
 /* Quartermaster tools */
 .outfitTools,.bankItem,.queueForm,.orderRow{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:8px 0}
 .outfitTools button,.bankItem button{flex:1}
@@ -419,3 +413,4 @@ footer #saved{white-space:nowrap}
 footer button#livePace{background:none;box-shadow:none;border:0;text-align:left;padding:2px 6px;font-size:14px}
 footer button#livePace[hidden]{display:none}
 @media(max-width:650px){footer button#livePace{font-size:11px;padding:0}}
+}

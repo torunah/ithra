@@ -1,3 +1,4 @@
+@layer game{
 body[data-page=city] .tools [data-page=city],.market button[aria-pressed=true]{background:var(--soft);box-shadow:inset 0 -3px var(--gold);color:var(--gold);border-color:var(--trim)}
 #city{margin-left:var(--rail);padding:22px 2vw}
 .market{max-width:1060px;margin:auto;background:var(--base);overflow:hidden}
@@ -62,3 +63,4 @@ body[data-theme=parchment] .marketRow b{color:var(--ink)}
  .localMarket .marketRow button{min-width:60px}
 }
 @media(max-width:620px){.localPage .placeTabs:has([data-region-tab="buy"]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr))}}
+}

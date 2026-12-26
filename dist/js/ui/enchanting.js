@@ -1,4 +1,5 @@
 import { el,icon,modal,toast,fmt } from './common.js'
+import { workBoard,workCounts } from './board.js'
 import { professionHeading } from './finder.js'
 import { craftLimit,workPeriod,workXP,professionRank,activityStars,level } from '../core/formulas.js'
 import { runeLabel,runeSlot,bindingIssue,salvageOffer } from '../systems/enchanting.js'
@@ -48,25 +49,23 @@ export function runeClick(b,s,d,game){
 export function drawRunes(s,d,page){
   if(!d.enchanting)return
   const rank=level(s.xp.enchanting)
-  el('enchantingNav').textContent=rank+' / 60'
   if(page!=='enchanting')return
   const id=inscription,a=d.actions[id],book=d.enchanting,rune=book.runes[id]
   const running=s.active===id&&s.running,short=a.inputs&&!craftLimit(s,a,id)
   const reason=rank<a.level?'Requires level '+a.level:short?'Missing materials':''
   const title=d.classes[s.role]?.name||'Choose a hero'
-  const rows=Object.keys(book.runes).sort((x,y)=>d.actions[x].level-d.actions[y].level).map(k=>{
-    const v=d.actions[k],r=book.runes[k],slot=runeSlot(s.role,r)
-    const bound=s.bindings[s.role]?.[slot]===k
-    return `<button data-resource="${k}" aria-pressed="${id===k}">${icon(v.icon,32)}<span><b>${v.label}</b>
-      <small>${d.slots[slot]} · ${runeLabel(s.role,r)}</small></span><small>${bound?'Bound':rank<v.level?'Lv. '+v.level:'×'+s.items[k]}</small></button>`
-  }).join('')
+  const purpose=k=>{
+    const r=book.runes[k]
+    if(!r)return ''
+    const place=runeSlot(s.role,r)
+    return (s.bindings[s.role]?.[place]===k?'Bound':'×'+fmt(s.items[k]))+' · '+d.slots[place]
+  }
+  const rows=workBoard(s,d,'enchanting',{entries:Object.entries(d.actions).filter(([,v])=>v.skill==='enchanting'),attr:k=>`data-resource="${k}" title="${book.runes[k]?runeLabel(s.role,book.runes[k]):d.items[k].name}"`,selected:id,note:purpose})
   const slot=rune&&runeSlot(s.role,rune),issue=rune&&bindingIssue(s,d,id)
-  const old=el('runeList'),scroll=old?.scrollTop||0
   const salvage=Object.keys(s.items).filter(k=>salvageOffer(s,d,k)).sort((a,b)=>s.items[b]-s.items[a])
   const prior=el('runeExtras'),top=prior?.scrollTop||0
   el('enchanting').innerHTML=`${professionHeading(s,d,'enchanting')}
-    <div class="runeStores">${book.materials.map(k=>`<button data-resource="${k}" aria-pressed="${id===k}">${icon(d.items[k].icon,30)}<span>${d.items[k].name}<small>${fmt(s.items[k])} owned</small></span></button>`).join('')}</div>
-    <div class="runeGrid"><section class="frame"><div class="between mineTitle"><h2>Runes</h2><b>${title}</b></div><div id="runeList">${rows}</div></section>
+    <div class="mineLayout"><section class="workList">${rows}</section>
     <div class="runeBench"><section class="frame">
       <div class="runeHero">${icon(a.icon,62)}<div><small>Enchanting ${a.level} · ${activityStars(d,s.counts[id])} ★</small><h2>${a.label}</h2>
       ${rune?d.slots[slot]+' · '+runeLabel(s.role,rune):'Highmere · Veilwell'}</div></div>
@@ -74,11 +73,11 @@ export function drawRunes(s,d,page){
       ${a.inputs?Object.entries(a.inputs).map(([k,n])=>`<button class="between wide" data-resource="${k}">${icon(d.items[k].icon,22)} ${d.items[k].name}<b class="${s.items[k]>=n?'plus':'minus'}">${s.items[k]} / ${n} ›</b></button>`).join(''):'<small>Gather freely or disenchant spare gear below. Five dust makes your first weapon rune.</small>'}
       <div class="track" role="progressbar" aria-label="Enchanting progress"><i id="enchantingFill" data-recipe="${id}"></i></div>
       <button class="wide ${running?'stop':'primary'}" data-route="${id}" ${reason&&!running?'disabled':''}>${running?'Pause Enchanting':reason||a.name}</button>
+      ${workCounts(s,d,'enchanting',id)}
       <button class="wide" data-plan-batch="${id}">Plan batch</button>
       ${rune?`<small>Permanent on ${title} · ${d.slots[slot]}. Active while equipped.</small>${boundLabel(s,d,slot)}<button class="wide" data-bind-rune="${id}" ${issue?'disabled':''}>${issue||'Bind to '+d.slots[slot]}</button>`:''}</div></section>
       <section class="frame"><div class="between mineTitle"><h2>Disenchant</h2><button data-page="inventory">Inventory</button></div>
       <div class="mineInfo"><small>Uncommon to Epic bag gear. Locked stacks, reserved items and legendaries stay safe.</small>
       <div id="runeExtras">${salvage.map(k=>`<button data-salvage="${k}" class="tier${d.items[k].rarity}">${icon(d.items[k].icon,28)}<b>${d.items[k].name}</b><small>×${s.items[k]} ›</small></button>`).join('')||'No eligible gear yet.'}</div></div></section></div></div>`
-  el('runeList').scrollTop=scroll
   el('runeExtras').scrollTop=top
 }

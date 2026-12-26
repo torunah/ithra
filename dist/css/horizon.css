@@ -1,3 +1,4 @@
+@layer game{
 /* Horizon · slate shell, sea-glass focus, gold objectives. Keep the pixels crisp. */
 body:not([data-theme=parchment]){
  --night:#121612;--deep:#0d110d;--bay:#1c211c;--lagoon:#272d27;--rim:#353d36;
@@ -9,9 +10,6 @@ body:not([data-theme=parchment]){
 body:not([data-theme=parchment]) :is(h1,h2,h3,.rule,.brand,button,#hudSkill,#rank){-webkit-text-stroke:0}
 body :is(button,input,select){transition:background-color .13s,border-color .13s,filter .13s}
 body :is(button,a):focus-visible{outline:2px solid #ffcf7e;outline-offset:1px}
-body :is(main,dialog) button:not(.tile,.plain,.link,.award,.mapPin,.chartKey):not(.primary,.stop,.danger,.selected,[aria-pressed=true],[data-trade],#fightToggle){
- background:linear-gradient(130deg,#323a34,#282f29)!important;border-color:#94bce12f!important;box-shadow:none!important
-}
 body :is(main,dialog) button:disabled{opacity:.62}
 body :is(main,dialog) button:not(:disabled):hover{filter:brightness(1.13)}
 body:not([data-theme=parchment])>header,body>header,body:not([data-theme=parchment])>footer,body>footer,body:not([data-theme=parchment]) #rail,body #rail{
@@ -19,7 +17,6 @@ body:not([data-theme=parchment])>header,body>header,body:not([data-theme=parchme
 }
 body>header .brand{letter-spacing:.18em;color:#ffe1a3}
 body>header #wallet{border:1px solid #ffda951a;border-radius:12px;padding:6px 10px}
-body>header .square{border-radius:12px!important;background:#252b26!important}
 body>header #skillHud .track{height:6px;margin-top:6px}
 body #nav #profile{background:linear-gradient(112deg,#353d36,#252b26);border-color:#465048;padding:8px;min-height:60px;border-radius:14px}
 body #nav #profile>svg{max-width:31px}
@@ -36,7 +33,6 @@ body #nav button small{font-variant-numeric:tabular-nums;color:#afbdd2}
 body #nav #raidNav{position:relative}
 body #nav button[data-page=legacy]:not(.active){color:var(--sun)}
 body #nav #group-character #navCount{letter-spacing:0}
-body footer #follow{background:#101410!important;border-radius:10px!important}
 body .wilds.fight{--pane:var(--panel-face);gap:14px}
 body .wilds .theatre.plate{border-radius:18px;border:1px solid #91b9d036;box-shadow:0 6px 20px #0002}
 body .wilds .theatre .nameplate{background:#131713ed;border:1px solid #b2cbdf44;border-radius:0 0 18px 18px}
@@ -57,9 +53,6 @@ body main :is(.skillHead,.sectionTitle) h1{font-size:clamp(22px,2.1vw,30px)}
 body main :is(.switch,.forgeTabs,.categories,.folioTabs,.bookTabs,.placeTabs,.stalls,.battleTabs,.lgTabs){border-radius:14px}
 body dialog{border:1px solid #42617e;box-shadow:0 20px 85px #0009}
 body dialog::backdrop{background:#080b08c4}
-body main :is(.switch,.forgeTabs,.categories,.folioTabs,.bookTabs,.placeTabs,.stalls,.battleTabs,.lgTabs,.rd-tabs) button[aria-pressed=true]{
- border-color:#79dcd999!important;box-shadow:inset 0 -2px #282f2920!important
-}
 :is(#raids,#legacy,#journey){margin-left:var(--rail);padding:clamp(12px,2vw,32px);min-height:var(--field)}
 :is(#raids,#legacy,#journey)>div{max-width:1220px;margin:auto}
 .journeyArt{border-radius:19px;border:1px solid #94b9d445;background-position:center 55%;background-size:cover;padding:clamp(20px,3vw,42px);color:#e8effa;image-rendering:pixelated}
@@ -95,9 +88,17 @@ body .rd-fight .rd-boss svg{filter:drop-shadow(0 5px 0 #070a0760)}
 .rd-route>span small{font-size:11px}
 .rd-route .current{border-color:#f8cc7599;background:#3c2920cc;color:#ffe1a3}
 .rd-route .won{color:var(--foam);background:#14423ac7}
-#legacy .lgTasks button:not(:disabled){background:transparent!important;border:0!important;color:var(--ink)!important;text-align:left;justify-content:start;padding:5px 2px}
-#legacy .lgTasks button:hover{color:var(--teal)!important}
-body[data-battle-pane=hero] main .battleTabs [data-pane=hero],body[data-battle-pane=foe] main .battleTabs [data-pane=foe],body:not([data-battle-pane=foe],[data-battle-pane=hero]) main .battleTabs [data-pane=log]{background:var(--polished)!important;color:#222823!important}
+#legacy .lgTasks button:not(:disabled){text-align:left;justify-content:start;padding:5px 2px}
 @media(max-width:1150px){.rd-route>span{flex-direction:column;text-align:center;padding:5px;line-height:1.2;font-size:12px}}
 @media(max-width:520px){.rd-route>span{font-size:11px}.rd-route>span small{font-size:10px}.rd-route>span svg{width:22px}}
 .recordLine[data-expedition] svg{width:36px;height:34px}
+}
+@layer firm{
+body :is(main,dialog) button:not(.tile,.plain,.link,.award,.mapPin,.chartKey):not(.primary,.stop,.danger,.selected,[aria-pressed=true],[data-trade],#fightToggle){background:linear-gradient(130deg,#323a34,#282f29);border-color:#94bce12f;box-shadow:none}
+body>header .square{border-radius:12px;background:#252b26}
+body footer #follow{background:#101410;border-radius:10px}
+body main :is(.switch,.forgeTabs,.categories,.folioTabs,.bookTabs,.placeTabs,.stalls,.battleTabs,.lgTabs,.rd-tabs) button[aria-pressed=true]{border-color:#79dcd999;box-shadow:inset 0 -2px #282f2920}
+#legacy .lgTasks button:not(:disabled){background:transparent;border:0;color:var(--ink)}
+#legacy .lgTasks button:hover{color:var(--teal)}
+body[data-battle-pane=hero] main .battleTabs [data-pane=hero],body[data-battle-pane=foe] main .battleTabs [data-pane=foe],body:not([data-battle-pane=foe],[data-battle-pane=hero]) main .battleTabs [data-pane=log]{background:var(--polished);color:#222823}
+}

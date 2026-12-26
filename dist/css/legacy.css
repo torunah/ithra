@@ -1,3 +1,4 @@
+@layer game{
 .lgBook{display:grid;gap:14px;min-width:0;grid-template-columns:minmax(0,1fr)}
 .lgBook .lgBanner,.lgBook .lgTitle,.lgTasks>div,.lgTabs{display:flex;align-items:center;gap:12px}
 .lgBanner,.lgGrid article{background:var(--box);border:1px solid var(--line);border-radius:16px;box-shadow:0 3px 8px #0001}
@@ -32,3 +33,4 @@
 .lgPath{padding:11px;background:var(--base);border:1px solid transparent;border-radius:10px}
 .lgPath small{display:block;margin-top:8px}
 .lgGrid .lgActive{border-color:var(--teal);background:linear-gradient(#38a79615,#38a79615),var(--base)}
+}

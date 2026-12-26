@@ -60,12 +60,15 @@ export function professionHeading(s,d,skill){
   const next=Object.values(d.actions).filter(a=>a.skill===skill&&a.level>rank).sort((a,b)=>a.level-b.level)[0]
   const target=next?.level||info.cap
   const gap=skillCurve(skill)[target]-s.xp[skill]
-  const trades=Object.keys(d.tools||{}).filter(key=>d.skills[key])
-  const links=trades.map(key=>`<button data-page="${key}" aria-label="${d.skills[key].name}" title="${d.skills[key].name}" aria-pressed="${key===skill}">${icon('ui-'+key,26)}<span>${d.skills[key].name}</span></button>`).join('')
-  return `<div class="tradeRail" role="group" aria-label="Change profession">${links}</div><div class="workHeading"><h1>${icon(info.icon,32)}${info.name}</h1>${toolShortcut(s,d,skill)}${rankButton(s,d,skill)}
-   ${petShortcut(s,d,skill)}
+  const cap=rank>=info.cap,curve=skillCurve(skill),span=cap?1:curve[rank+1]-curve[rank]
+  return `<div class="workHeading"><h1>${icon(info.icon,40)}${info.name}</h1>
+   <div class="workLevel"><div class="track" role="progressbar" aria-label="${info.name} experience" aria-valuemin="0" aria-valuemax="100"><i style="width:${cap?100:100*(s.xp[skill]-curve[rank])/span}%"></i></div>
+   <small>${cap?'Max level · '+fmt(s.xp[skill],false)+' XP':fmt(curve[rank+1]-s.xp[skill],false)+' XP to level '+(rank+1)}</small></div>
+   <strong class="workRank" title="Level ${rank} of ${info.cap}">${rank}<small> / ${info.cap}</small></strong>
+   <div class="workLinks">${toolShortcut(s,d,skill)}${rankButton(s,d,skill)}${petShortcut(s,d,skill)}
    <button data-command="unlocks"><span>${next?'Next · '+(next.label||next.name):gap?'Next · Max level':'Max level reached'}</span>
-   <small>Lv. ${target}${gap>0?' · '+fmt(gap,false)+' XP left':''}</small>${icon('right',14)}</button></div>`
+   <small>Lv. ${target}${gap>0?' · '+fmt(gap,false)+' XP left':''}</small>${icon('right',14)}</button>
+   <button data-command="stats"><span>Records</span><small>${info.name} totals</small>${icon('book',14)}</button></div></div>`
 }
 
 function petShortcut(s,d,key){

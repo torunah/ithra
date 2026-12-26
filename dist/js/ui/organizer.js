@@ -106,7 +106,17 @@ export function toolClick(b,s,d,game,commit){
   const x=b.dataset
   const close=()=>el('dialog').close()
   const changed=()=>{commit();return true}
-  if(x.planBatch||x.appendBatch){
+  if(x.runFor){
+    // Put the counted step first. Anything already queued continues after it.
+    const id=x.runFor,left=Number(x.times)
+    if(!validOrder(d,id,left)||s.queue.length>=30){toast('Queue full · 30 steps maximum');return true}
+    const reason=blockReason(s,d,id)
+    if(reason){toast(reason);return true}
+    s.queue.unshift({id,left})
+    if(game.runQueue())toast(d.actions[id].name+' ×'+fmt(left,false)+(s.queue.length>1?' · Then the queue':' · Then stop'))
+    else{s.queue.shift();toast('Check your materials and skill level.')}
+    commit()
+  }else if(x.planBatch||x.appendBatch){
     batchPreview(s,d,x.planBatch||x.appendBatch,Number(x.amount||1),!!x.appendBatch,commit)
   }else if(x.orders){
     if(s.active){queueSkill=d.actions[s.active].skill;queueChoice=s.active}

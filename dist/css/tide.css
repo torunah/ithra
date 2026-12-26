@@ -1,3 +1,4 @@
+@layer game{
 /* Tideglass • common palette, type and surfaces */
 @font-face{font-family:Tide;src:url(../fonts/Nunito_400Regular.ttf);font-display:swap}
 @font-face{font-family:Tide;src:url(../fonts/Nunito_700Bold.ttf);font-weight:700;font-display:swap}
@@ -12,8 +13,7 @@ body:not([data-theme=parchment]){
  --ink:var(--snow);--dim:#afbed2;--gold:var(--sun);--gilt:#9db4cd;--teal:var(--foam);--red:#ff9799;
  --panel-face:linear-gradient(145deg,#252b26,#1e231e 75%);background:radial-gradient(ellipse at 42% 0,#2d342e,transparent 72%),var(--deep);background-attachment:fixed
 }
-body,body :is(button,input,select,small,b,strong,span,h1,h2,h3,h4,label,p,.rule,.brand,.between,.entry,.logLine,.cap,.recordLine,.coins,.reportRow,.metric){font-family:Tide,sans-serif!important}
-body :is(h1,h2,h3,.brand,button,b,strong,.rule){font-weight:700!important;font-variant:normal}
+body :is(h1,h2,h3,.brand,button,b,strong,.rule){font-variant:normal}
 body :is(h1,h2,h3,.brand,.rule,#hudSkill,#rank,.numbers strong,.primary){-webkit-text-stroke:.36px;letter-spacing:0}
 body :focus-visible{outline:3px solid #ffc658;outline-offset:2px}
 body *{scrollbar-color:#4b554d #151a16;scrollbar-width:thin}
@@ -23,15 +23,9 @@ body :is(.profession,.route,.roster>div,.dungeonCard,.mapArt,.market,.theatre){o
 body :is(.scene,.classArt,.vista,.dungeonBanner,.cityArt,.illustration,.mineScene,.character>.between,.inspect>h2,.pages h2){border-radius:16px 16px 0 0}
 body :is(.counter,.compare,.itemHeader,.attributes,.metric,.special,.orderRow,.recordLine,.bookTabs,.talentNode,.questTrack,.localTalk,.roomStrip,.option,.tradeTools,.reportRow,.reportTop,.toolbar,.cap,.mineTitle,.sectionTitle,.repBar,.questCard,#toast,#paperDoll,#bonuses div){border-radius:12px}
 body :is(.gearPage,#settings,#journal)>.between:first-child{border-radius:16px}
-body :is(main,dialog) button:not(.tile,.plain,.link,.award,.mapPin,.chartKey),body header .square,body footer button{
- background:linear-gradient(#343c35,#303731)!important;color:var(--snow)!important;border:1px solid #49534b!important;
- border-radius:11px!important;box-shadow:inset 0 1px #ffffff08!important;text-shadow:0 1px 1px #151a1680
+body :is(main,dialog) button:not(.tile,.plain,.link,.award,.mapPin,.chartKey),body header .square,body footer button{text-shadow:0 1px 1px #151a1680
 }
-body :is(main,dialog) button:is(.primary,[data-trade],[aria-pressed=true],.selected,:where(#fightToggle)):not(.tile,.mapPin),body[data-battle-pane=hero] [data-pane=hero],body[data-battle-pane=foe] [data-pane=foe],body:not([data-battle-pane=foe],[data-battle-pane=hero]) [data-pane=log]{
- background:var(--polished)!important;border-color:#79ffdf!important;color:#2b322c!important;box-shadow:inset 0 -2px #239e8e,0 2px 2px #14191590!important;text-shadow:none!important
-}
-body :is(main,dialog) button:is(.primary,[aria-pressed=true]):not(.tile,.mapPin) :is(small,b){color:#343c35!important}
-body :is(main,dialog,footer) button:is(.stop,.danger,#fightToggle.stop){background:var(--danger-face)!important;border-color:#ffaba3!important;box-shadow:inset 0 -3px #be394d!important;color:#38101d!important;text-shadow:none}
+body :is(main,dialog,footer) button:is(.stop,.danger,#fightToggle.stop){text-shadow:none}
 body button:disabled{filter:saturate(.55)}
 body :is(input:not([type=checkbox]),textarea,select){border-radius:10px;background:var(--deep);color:var(--snow);border-color:#49534b}
 body input[type=checkbox]{accent-color:#14bca2}
@@ -42,12 +36,8 @@ body .skillHead h1:before,body .skillHead h1:after{display:none}
 body .skillHead:before,body .skillHead:after{height:2px;max-width:120px}
 body .skillHead:after{transform:rotate(180deg)}
 body :is(.switch,.forgeTabs,.categories,.folioTabs,.bookTabs,.placeTabs,.stalls,.battleTabs){gap:5px;padding:5px;background:#121612de;border-radius:14px}
-body :is(main,dialog) :is(.switch,.forgeTabs,.categories,.folioTabs,.bookTabs,.placeTabs,.stalls,.battleTabs) button:not([aria-pressed=true],.selected,.primary,[data-pane]){background:transparent!important;box-shadow:none!important;border-color:transparent!important;color:#bcd8e4!important}
-body main :is(.veins,.paths,.regions) button[aria-pressed=true]:not(.tile,.mapPin){background:#49534b!important;color:var(--foam)!important;box-shadow:inset 4px 0 #43e7c7!important}
-body main :is(.veins,.paths,.regions) button[aria-pressed=true]:not(.tile,.mapPin) :is(small,b){color:var(--snow)!important}
 body .mineLayout .veins{padding:5px 9px 10px;gap:7px}
 body #bagGrid{background:var(--deep);box-shadow:var(--well);border:0;border-radius:14px}
-body main .tile,body dialog .tile{border-radius:10px!important}
 body .gearPage .tile.blank,body #paperDoll .tile.tier0,body .wilds .battleGear .tile.tier0{background:#1a1f1ae6;border-color:#505a51;box-shadow:var(--well);filter:none}
 body :is(#paperDoll,.wilds .battleGear) .tile.tier0 svg[viewBox="0 0 18 18"]{filter:grayscale(1) brightness(.55);opacity:.7}
 body .market .marketList{gap:5px;padding:6px;background:var(--base)}
@@ -69,7 +59,6 @@ body #wallet{background:var(--deep);border:0;border-radius:24px;color:var(--sun)
 body header .tools,.shortcuts{align-items:center;gap:4px}
 .shortcuts{display:none}
 body header :is(.tools,.shortcuts) button{padding:3px 8px;min-width:60px;height:53px;display:flex;flex-direction:column;gap:1px;background:none;border:0;box-shadow:none;color:#c3dfeb;font-size:12px;border-radius:12px}
-body header [data-icon] .emblem38{width:26px!important;height:26px!important}
 body header :is(.tools,.shortcuts) button:hover,body[data-page=inventory] .shortcuts [data-page=inventory],body[data-page=equipment] .shortcuts [data-page=equipment]{background:#49534b;color:var(--foam)}
 body header .square{padding:7px;width:39px;height:39px}
 body #nav button{color:#d8eaf1;border:1px solid transparent;letter-spacing:0;border-radius:11px;padding:5px 8px;gap:9px;min-height:39px;margin:2px 0}
@@ -83,7 +72,7 @@ body #nav #profile{padding:9px 7px;background:#272d27;border:1px solid #3f4841;b
 body .portraitMini{border-radius:13px;border:1px solid #3e7687;background-color:#1b201b}
 body #nav button small{font-size:12px;color:#add2dd}
 body #nav .active small{color:#9dfde6}
-body footer .running{background:#111511!important;border:0!important;box-shadow:var(--well)!important;padding:4px 10px}
+body footer .running{padding:4px 10px}
 body footer #pause{padding:5px 9px}
 #quick,.battleTabs{display:none}
 @media(min-width:1250px){.shortcuts{display:flex}}
@@ -93,7 +82,6 @@ body .wilds{--pane:var(--panel-face)}
 body .wilds .plate:after,.wilds .nameplate:before,.wilds .nameplate:after{display:none}
 body .wilds .theatre{padding:0;background:#1f2520;border-radius:20px;--honey:var(--sun)}
 body .wilds .clearing:after{background:linear-gradient(#151a1666,transparent 37%,transparent 80%,#202621aa)}
-body .wilds .crest button{background:#1a1f1ae8!important;border-color:#96ebf555!important;border-radius:22px!important}
 body .wilds .nameplate{background:#1b201bed;border:1px solid #6ab3bf88;box-shadow:0 4px #14191555;border-radius:0 0 19px 19px;color:var(--snow)}
 body .nameplate small{color:var(--foam)}
 body .wilds .nameplate h1{color:#fff7d9;letter-spacing:0;font-size:clamp(20px,2vw,30px)}
@@ -133,7 +121,6 @@ body .mapPin[aria-pressed=true] span{background:#4e584f;border-color:var(--foam)
  body #quick button{margin:0;padding:2px;color:#c4dfec;border-radius:12px;background:none;border:none;box-shadow:none;font-size:11px;gap:1px}
  body #quick button.active,body #quick button:hover{background:#48524a;color:var(--foam)}
  body #quick:has(#quickMap.active) button[data-page=hunts]{background:none;color:#c4dfec}
- body #quick :is(.emblem38,svg){width:29px!important;height:29px!important}
  body footer{bottom:var(--dock-size);height:48px}
  body #rail.open{top:0;bottom:0;transform:none;max-height:100dvh;border-radius:0 18px 18px 0}
  body #nav .navLabel{display:block}
@@ -154,7 +141,7 @@ body .mapPin[aria-pressed=true] span{background:#4e584f;border-color:var(--foam)
  body .wilds .nameplate h1{font-size:17px}
 }
 @media(max-width:560px){
- body .wilds .crest button{font-size:0!important;width:39px;padding:6px;gap:0}
+ body .wilds .crest button{width:39px;padding:6px;gap:0}
  body .wilds .nameplate{max-width:65%;padding:6px 9px}
  body .wilds .vitals .between>b{padding:2px 4px;font-size:10px}
  body .wilds .vitals h2{font-size:14px}
@@ -165,10 +152,7 @@ body .mapPin[aria-pressed=true] span{background:#4e584f;border-color:var(--foam)
 body:not([data-theme=parchment]) .fight.wilds{--pane:var(--panel-face);--brass:var(--rim)}
 body .wilds .battleLoot,body .mineLayout .veins{scrollbar-color:#4b554d #151a16}
 body .wilds .register .plate{padding-block:10px}
-body main :is(.veins,.paths,.regions) button[aria-pressed=true]:not(.tile,.mapPin,.plain,.award) :is(small,b,span){color:var(--snow)!important}
-body main :is(.veins,.paths,.regions) button[aria-pressed=true]:not(.tile,.mapPin,.plain,.award){background:#49534b!important;color:var(--foam)!important;box-shadow:inset 4px 0 #43e7c7!important}
-body main .battleTabs button[data-pane]{background:transparent!important;box-shadow:none!important;border-color:transparent!important}
-body[data-battle-pane=hero] main .battleTabs [data-pane=hero],body[data-battle-pane=foe] main .battleTabs [data-pane=foe],body:not([data-battle-pane=foe],[data-battle-pane=hero]) main .battleTabs [data-pane=log]{background:var(--polished)!important;color:var(--deep)!important;text-shadow:none}
+body[data-battle-pane=hero] main .battleTabs [data-pane=hero],body[data-battle-pane=foe] main .battleTabs [data-pane=foe],body:not([data-battle-pane=foe],[data-battle-pane=hero]) main .battleTabs [data-pane=log]{text-shadow:none}
 body #quick button{flex-direction:column;justify-content:center}
 body #quick button+button{margin:0}
 body .repBar i{background:var(--foam)}
@@ -190,7 +174,6 @@ body .roomStrip .currentRoom small{color:var(--foam)}
  body .roomStrip small{letter-spacing:0;font-size:10px}
  body .dungeonActions{flex-wrap:wrap}
 }
-
 /* Nightfall • shared controls, profession headers and navigation */
 body header .brand{font-size:23px;letter-spacing:3px;-webkit-text-stroke:0}
 body header .brand img{width:34px;height:34px}
@@ -205,31 +188,26 @@ body #nav .navSkill i{height:2px;bottom:2px}
  body #nav button{min-height:34px;margin:1px 0;padding:4px 8px;gap:8px;font-size:14px}
  body #nav button small{font-size:11px}
  body #nav .navSkill i{left:40px}
- body #nav .emblem38{width:24px!important;height:24px!important}
 }
 body #nav .training:after{top:calc(50% - 3px);background:var(--foam)}
 body :is(main,dialog) button:not(:disabled,.tile,.mapPin):hover{filter:brightness(1.13)}
-body :is(main,dialog) button.primary:disabled:not(.tile,.plain,.mapPin){background:#2f3630!important;color:#aab8ca!important;box-shadow:none!important;border-color:#424b43!important;opacity:1;filter:none}
+body :is(main,dialog) button.primary:disabled:not(.tile,.plain,.mapPin){opacity:1;filter:none}
 body:not([data-theme=parchment]) main .mineLayout section.frame{background:var(--panel-face);border:1px solid var(--rim);box-shadow:0 9px 24px #05080538}
 body:not([data-theme=parchment]) .mineLayout .mineTitle{background:none;box-shadow:none;border:0;padding:16px}
 body:not([data-theme=parchment]) .mineLayout .mineTitle h2{color:var(--ink)}
 body .mineLayout .mineTitle b{font-size:13px;color:var(--dim)}
-body main .mineLayout .veins button[aria-pressed]:not(.tile,.mapPin){background:#2a312b!important;border-color:#3e4740!important;box-shadow:none!important;text-shadow:none}
-body main .mineLayout .veins button[aria-pressed=true]:not(.tile,.mapPin){background:#363e37!important;border-color:#50cbb4!important;box-shadow:inset 3px 0 var(--foam)!important;color:var(--foam)!important}
-body main .mineLayout .veins button[aria-pressed] small{color:#b4c6da!important}
-body main .mineLayout .veins button[aria-pressed=true] :is(span,small){color:#e2fff7!important}
+body main .mineLayout .veins button[aria-pressed]:not(.tile,.mapPin){text-shadow:none}
 body .mineLayout .veins button{gap:9px;min-width:0;line-height:1.28}
 body .mineLayout .veins button span{min-width:0;overflow-wrap:anywhere}
 body .mineLayout .veins button :is(img,svg){flex:none}
 body .mineLayout .veins button small{font-size:12px;margin-top:3px}
 body .mineLayout .forgeTabs{margin:0 9px 7px}
 body .mineLayout .forgeTabs button{font-size:14px}
-body main .mineLayout .forgeTabs button[aria-pressed=true]:not(.tile,.mapPin){background:#3c453e!important;color:#93f5dc!important;box-shadow:none!important;border-color:#3f726f!important}
 body .mineLayout .mineInfo h2{font-size:17px}
 body .mineLayout .mineInfo .wide{min-height:42px}
 .workHeading{display:flex;align-items:center;justify-content:space-between;gap:14px;max-width:1180px;margin:auto}
 body main .workHeading h1{display:flex;align-items:center;gap:12px;font-size:clamp(22px,2.1vw,30px);margin:0;letter-spacing:-.4px}
-body main .workHeading button:not(.tile,.plain,.mapPin){display:grid;grid-template-columns:1fr auto;gap:1px 14px;padding:7px 12px;text-align:left;background:var(--box)!important;color:var(--ink)!important;border-color:var(--line)!important;font-size:14px;box-shadow:none!important}
+body main .workHeading button:not(.tile,.plain,.mapPin){display:grid;grid-template-columns:1fr auto;gap:1px 14px;padding:7px 12px;text-align:left;font-size:14px;}
 .workHeading button small{color:var(--dim);font-size:12px;font-weight:400}
 .workHeading button svg{grid-column:2;grid-row:1/3;color:var(--teal)}
 body:not([data-theme=parchment]) .school .mentor{color:var(--ink);background:#171c18;border:1px solid #3b433c;box-shadow:none;border-radius:11px;padding:12px}
@@ -245,7 +223,6 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
 #findList button,.recipeLinks button{display:flex;align-items:center;justify-content:flex-start;gap:12px;width:100%;text-align:left;margin-bottom:5px;padding:10px 12px}
 #findList button span,.recipeLinks button span{flex:1;min-width:0}
 #findList button small,.recipeLinks button small{display:block;color:#bbcfe2;font-size:12px;font-weight:400}
-#findList button:first-child{border-color:var(--teal)!important}
 .recipeLinks h3{font-size:15px;margin-bottom:8px}
 .recipeLinks{max-height:34vh;overflow:auto}
 @media(max-width:720px){
@@ -258,7 +235,6 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
  body .mineLayout .forgeTabs{overflow-x:auto}
  body .mineLayout .forgeTabs button{font-size:12px;min-width:max-content;padding:8px 6px}
 }
-
 /* Highmere toolwright */
 .toolGrid{display:grid;grid-template-columns:minmax(208px, .85fr) minmax(290px,1.35fr) minmax(222px,1fr);gap:14px;align-items:start}
 .toolGrid :is(.toolBench,.toolPath){display:grid;gap:12px;padding:18px;min-width:0}
@@ -266,7 +242,6 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
 .toolRack button,.toolHero,.toolGrid .between span{display:flex;align-items:center;text-align:left;gap:10px}
 .toolRack button{padding:10px}
 .toolRack b{margin-left:auto;font-size:12px}
-.toolRack button[aria-pressed=true]{border-color:var(--teal)!important;box-shadow:inset 3px 0 var(--teal)!important}
 .toolGrid svg{flex-shrink:0}
 .toolGrid small{display:block;color:var(--dim);line-height:1.45}
 .toolGrid :is(h2,h3,p){margin:0}
@@ -284,7 +259,6 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
  .toolRack button{flex:none}
 }
 @media(max-width:670px){.toolGrid{grid-template-columns:minmax(0,1fr)}.toolGrid .toolBench{padding:13px}}
-
 /* Local save editor */
 #dialog:has(.edPanel){width:min(880px,96vw);max-height:94dvh;padding:18px;overflow:auto}
 .edPanel{display:grid;gap:10px;margin-top:12px;min-width:0}
@@ -293,7 +267,6 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
 .edPanel input[type=number]{width:88px}
 .edPanel #ed-wallet-{width:142px}
 .edTabs button{flex:1}
-.edPanel .edTabs button[aria-pressed=true]{color:var(--teal)!important;box-shadow:inset 0 -3px var(--teal)!important}
 #edScroll{overflow:auto;overscroll-behavior:contain;height:min(530px,58dvh);padding-right:6px}
 .edPanel p,.edPanel small{color:var(--dim);font-size:13px;line-height:1.45;margin:4px 0}
 #edMessage{font-size:14px;color:var(--teal);background:#0002;border-radius:8px;padding:9px}
@@ -309,12 +282,11 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
  .edPanel{gap:6px}
  .edRow{grid-template-columns:32px minmax(0,1fr)}
  .edRow .edControls{grid-column:1/-1}
- .edTabs{display:grid!important;grid-template-columns:repeat(4,1fr)}
+ .edTabs{grid-template-columns:repeat(4,1fr)}
  .edPanel button{padding:6px;font-size:12px}
  #edSearch{flex-basis:100%}
  #edScroll{height:48dvh}
 }
-
 /* Profession mastery */
 /* Center in the playable area, excluding the fixed navigation rail. */
 #hall,#guild,#workshop{
@@ -333,10 +305,8 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
 .guildHero small{color:#abe5da}
 .guildStep,#guild .guildRow{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;text-align:left;gap:6px 12px;padding:12px 8px}
 .guildStep{border-bottom:1px solid var(--line)}
-.guildStep strong,.guildBonus{color:var(--teal)!important}
 .guildStep.upNext{background:#75c7bf12;border-radius:6px;box-shadow:inset 3px 0 var(--teal)}
 #guild .guildRow{width:100%;margin-top:7px;min-height:78px;padding:12px}
-#guild .guildRow[aria-current],#guild .guildTabs [aria-pressed=true]{border-color:var(--teal)!important;box-shadow:inset 0 -3px var(--teal)!important}
 .starStrip{text-align:right;color:var(--dim);white-space:nowrap;letter-spacing:1px}
 .starStrip small{letter-spacing:normal}
 .guildBar,.guildBonus{grid-column:2/-1}
@@ -350,9 +320,7 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
  #guild .guildRow{gap:5px;font-size:14px;padding:8px}
  .starStrip{letter-spacing:0;font-size:13px}
 }
-
-
-#hall .guildTabs [aria-pressed=true]{color:var(--teal);border-color:var(--teal)!important;box-shadow:inset 0 -3px var(--teal)!important}
+#hall .guildTabs [aria-pressed=true]{color:var(--teal);}
 .hallRow{border-top:1px solid var(--line);display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 0}
 .hallItem,.hallOps{display:flex;align-items:center;gap:8px}
 .hallRow>.hallItem{flex:1 1 215px}
@@ -426,7 +394,6 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
  #hall .guildHero>svg{max-width:64px}
  #hall .guildHero{flex-wrap:wrap}
 }
-
 #enchanting{margin-left:var(--rail);padding:16px 2vw}
 .runeStores,.runeGrid{max-width:1080px;margin:12px auto;display:grid;gap:12px;grid-template-columns:repeat(3,minmax(0,1fr))}
 .runeGrid{grid-template-columns:1fr 1.1fr;align-items:start}
@@ -452,7 +419,6 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
  .runeStores{gap:5px}
  .runeStores button{flex-direction:column;text-align:center;padding:6px 2px;font-size:13px;gap:4px}
 }
-
 .honourBanner,.honourRow{display:grid;align-items:center;gap:12px;grid-template-columns:auto minmax(0,1fr) auto}
 .honourBanner{padding:14px;background:linear-gradient(115deg,#403456,#2f3630);border:1px solid #665984;border-radius:12px}
 .honourBanner b,.honourBanner strong,.titleInk,body #nav #profile .titleInk{color:var(--sun)}
@@ -475,7 +441,6 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
  .honourRow button{padding:6px}
  .honourTabs button{font-size:12px;padding:4px}
 }
-
 .runModes,.runCheck{grid-column:1/-1;display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;padding:12px 14px}
 .runModes .bookTabs{margin:0;display:flex;gap:5px}
 .runModes button[aria-pressed=true]{background:#51ddc2;color:#202621}
@@ -486,3 +451,48 @@ body #findGame{width:100%;padding:13px;margin:8px 0 12px;font-size:16px}
 .tile .temperRank{position:absolute;top:2px;right:2px;pointer-events:none;color:#ffc96f;background:#181d19f2;border-radius:4px;padding:1px 3px;font-size:12px;font-weight:800}
 button[data-temper],button[data-break-gear]{margin:4px 0}
 button[data-temper][aria-pressed=true]{border-color:#6ce4d1;color:#6ce4d1;background:#163736}
+}
+@layer firm{
+body,body :is(button,input,select,small,b,strong,span,h1,h2,h3,h4,label,p,.rule,.brand,.between,.entry,.logLine,.cap,.recordLine,.coins,.reportRow,.metric){font-family:Tide,sans-serif}
+body :is(h1,h2,h3,.brand,button,b,strong,.rule){font-weight:700}
+body :is(main,dialog) button:not(.tile,.plain,.link,.award,.mapPin,.chartKey),body header .square,body footer button{background:linear-gradient(#343c35,#303731);color:var(--snow);border:1px solid #49534b;border-radius:11px;box-shadow:inset 0 1px #ffffff08}
+body :is(main,dialog) button:is(.primary,[data-trade],[aria-pressed=true],.selected,:where(#fightToggle)):not(.tile,.mapPin),body[data-battle-pane=hero] [data-pane=hero],body[data-battle-pane=foe] [data-pane=foe],body:not([data-battle-pane=foe],[data-battle-pane=hero]) [data-pane=log]{background:var(--polished);border-color:#79ffdf;color:#2b322c;box-shadow:inset 0 -2px #239e8e,0 2px 2px #14191590;text-shadow:none}
+body :is(main,dialog) button:is(.primary,[aria-pressed=true]):not(.tile,.mapPin) :is(small,b){color:#343c35}
+body :is(main,dialog,footer) button:is(.stop,.danger,#fightToggle.stop){background:var(--danger-face);border-color:#ffaba3;box-shadow:inset 0 -3px #be394d;color:#38101d}
+body :is(main,dialog) :is(.switch,.forgeTabs,.categories,.folioTabs,.bookTabs,.placeTabs,.stalls,.battleTabs) button:not([aria-pressed=true],.selected,.primary,[data-pane]){background:transparent;box-shadow:none;border-color:transparent;color:#bcd8e4}
+body main :is(.veins,.paths,.regions) button[aria-pressed=true]:not(.tile,.mapPin){background:#49534b;color:var(--foam);box-shadow:inset 4px 0 #43e7c7}
+body main :is(.veins,.paths,.regions) button[aria-pressed=true]:not(.tile,.mapPin) :is(small,b){color:var(--snow)}
+body main .tile,body dialog .tile{border-radius:10px}
+body header [data-icon] .emblem38{width:26px;height:26px}
+body footer .running{background:#111511;border:0;box-shadow:var(--well)}
+body .wilds .crest button{background:#1a1f1ae8;border-color:#96ebf555;border-radius:22px}
+@media(max-width:900px){
+ body #quick :is(.emblem38,svg){width:29px;height:29px}
+}
+@media(max-width:560px){
+ body .wilds .crest button{font-size:0}
+}
+body main :is(.veins,.paths,.regions) button[aria-pressed=true]:not(.tile,.mapPin,.plain,.award) :is(small,b,span){color:var(--snow)}
+body main :is(.veins,.paths,.regions) button[aria-pressed=true]:not(.tile,.mapPin,.plain,.award){background:#49534b;color:var(--foam);box-shadow:inset 4px 0 #43e7c7}
+body main .battleTabs button[data-pane]{background:transparent;box-shadow:none;border-color:transparent}
+body[data-battle-pane=hero] main .battleTabs [data-pane=hero],body[data-battle-pane=foe] main .battleTabs [data-pane=foe],body:not([data-battle-pane=foe],[data-battle-pane=hero]) main .battleTabs [data-pane=log]{background:var(--polished);color:var(--deep)}
+@media(min-width:901px){
+ body #nav .emblem38{width:24px;height:24px}
+}
+body :is(main,dialog) button.primary:disabled:not(.tile,.plain,.mapPin){background:#2f3630;color:#aab8ca;box-shadow:none;border-color:#424b43}
+body main .mineLayout .veins button[aria-pressed]:not(.tile,.mapPin){background:#2a312b;border-color:#3e4740;box-shadow:none}
+body main .mineLayout .veins button[aria-pressed=true]:not(.tile,.mapPin){background:#363e37;border-color:#50cbb4;box-shadow:inset 3px 0 var(--foam);color:var(--foam)}
+body main .mineLayout .veins button[aria-pressed] small{color:#b4c6da}
+body main .mineLayout .veins button[aria-pressed=true] :is(span,small){color:#e2fff7}
+body main .mineLayout .forgeTabs button[aria-pressed=true]:not(.tile,.mapPin){background:#3c453e;color:#93f5dc;box-shadow:none;border-color:#3f726f}
+body main .workHeading button:not(.tile,.plain,.mapPin){background:var(--box);color:var(--ink);border-color:var(--line);box-shadow:none}
+#findList button:first-child{border-color:var(--teal)}
+.toolRack button[aria-pressed=true]{border-color:var(--teal);box-shadow:inset 3px 0 var(--teal)}
+.edPanel .edTabs button[aria-pressed=true]{color:var(--teal);box-shadow:inset 0 -3px var(--teal)}
+@media(max-width:720px){
+ .edTabs{display:grid}
+}
+.guildStep strong,.guildBonus{color:var(--teal)}
+#guild .guildRow[aria-current],#guild .guildTabs [aria-pressed=true]{border-color:var(--teal);box-shadow:inset 0 -3px var(--teal)}
+#hall .guildTabs [aria-pressed=true]{border-color:var(--teal);box-shadow:inset 0 -3px var(--teal)}
+}

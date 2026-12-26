@@ -1,3 +1,4 @@
+@layer game{
 .wilds.fight{padding:14px clamp(10px,1.3vw,24px);gap:12px;--pane:var(--hammer),linear-gradient(115deg,#222924,#171c19);font-variant-numeric:tabular-nums}
 .wilds>*{width:min(100%,1500px)}
 .wilds .plate{position:relative;min-width:0;border:1px solid var(--brass);box-shadow:var(--inlay);background:var(--pane)}
@@ -208,4 +209,5 @@ body[data-theme=parchment] .wilds .theatre{--teal:#a9f2bb;--red:#ffac99;--line:#
 @media(prefers-reduced-motion:no-preference){
  body #toast:not([hidden]){animation:unseal .23s ease-out}
  @keyframes unseal{from{opacity:0;translate:0 6px}}
+}
 }

@@ -1,0 +1,269 @@
+/* The game view: scene and activity bar on top, skills on the left, cards below.
+   Older sheets sit in @layer game (and firm for their overrides), so rules here always win. */
+:root{--head:0px;--foot:0px;--rail:0px;--dock-size:0px;--side:236px;--bar:62px;--field:calc(100dvh - 330px);--hue:155}
+@media(max-width:900px){:root{--side:0px;--dock-size:calc(62px + env(safe-area-inset-bottom));--foot:var(--dock-size);--bar:58px}}
+
+[data-hue=adventuring],body[data-page=hunts]{--hue:22}
+[data-hue=wayfinding],body[data-page=home]{--hue:90}
+[data-hue=woodcutting],body[data-page=woodcutting]{--hue:155}
+[data-hue=mining],body[data-page=mining]{--hue:205}
+[data-hue=fishing],body[data-page=fishing]{--hue:240}
+[data-hue=herbalism],body[data-page=herbalism]{--hue:130}
+[data-hue=carpentry],body[data-page=carpentry]{--hue:70}
+[data-hue=smithing],body[data-page=smithing]{--hue:38}
+[data-hue=cooking],body[data-page=cooking]{--hue:52}
+[data-hue=alchemy],body[data-page=alchemy]{--hue:330}
+[data-hue=jewels],body[data-page=jewels]{--hue:5}
+[data-hue=enchanting],body[data-page=enchanting]{--hue:295}
+body,#nowbar,#nav button,#places button,#quick button,.skillTiles button{
+ --tone:oklch(.8 .13 var(--hue));--tone-deep:oklch(.5 .1 var(--hue));--tone-wash:oklch(.36 .05 var(--hue));
+ --card:#1f2622;--card-top:#29322d;--card-line:#3d4941;--ground:#131815
+}
+body[data-theme=parchment],body[data-theme=parchment] :is(#places button,.skillTiles button){--tone:oklch(.5 .12 var(--hue));--tone-deep:oklch(.62 .11 var(--hue));--tone-wash:oklch(.87 .05 var(--hue));--card:#f6ebd4;--card-top:#fff8e8;--card-line:#cdb993;--ground:#ddcdae}
+
+body[data-page]{padding:0 0 0 var(--side);background:var(--ground)}
+body[data-page] main{padding:0 0 calc(var(--dock-size) + 28px);position:relative;color:var(--ink)}
+body[data-page]:not([data-page=hunts]) main:before,body[data-page=hunts] #hunts:before{content:none}
+body[data-page] main>section{width:auto;max-width:1240px;min-height:0;margin:0 auto;left:auto;padding:16px clamp(10px,1.6vw,24px) 0}
+#toast{bottom:calc(var(--dock-size) + 14px);z-index:12}
+#debugBadge{bottom:calc(var(--dock-size) + 8px)}
+
+/* ---- Left rail ---- */
+body[data-page] #rail{position:fixed;inset:0 auto 0 0;width:var(--side);height:auto;max-height:none;transform:none;padding:12px 10px 10px;overflow:auto;scrollbar-width:thin;border:0;border-right:1px solid #2f3a33;border-radius:0;background:#171d1a;box-shadow:none;z-index:9;color:#f1f5ff;--ink:#f1f5ff;--dim:#aab8ae;--gold:#f6cf84}
+body[data-page] #nav{display:flex;flex-direction:column;gap:1px;min-height:100%}
+#nav .brand{display:flex;gap:10px;margin:0 0 8px;padding:0 4px;letter-spacing:0;text-transform:none}
+#nav .brand img{width:38px;height:38px}
+body[data-page] #nav .brand #brandName{display:block;font-size:30px;line-height:.95;color:#f6d395}
+body[data-page] #nav .brand small{display:block;font-size:9px;letter-spacing:1.6px;color:#a5b3a8;line-height:1.5}
+body[data-page] #nav button{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:9px;width:100%;min-height:32px;margin:0;padding:2px 9px;font-size:15px;font-weight:700;text-align:left;border:0;border-radius:9px;background:none;box-shadow:none;color:#dfe7e0}
+body[data-page] #nav button :is(.emblem38,img,svg){flex:none}
+body[data-page] #nav button small{margin-left:auto;font-size:13px;font-weight:700;color:#aab8ae}
+body[data-page] #nav button:hover{background:#242c27;filter:none}
+body[data-page] #nav button.active{background:var(--tone-wash);color:#fff;box-shadow:inset 3px 0 var(--tone)}
+body[data-page] #nav button.active small{color:#fff}
+body[data-page] #nav button:not(.navSkill){--hue:85}
+#nav .navSkill{position:relative;overflow:hidden}
+#nav .navSkill .navLabel{display:block}
+body[data-page] #nav .navSkill i{position:absolute;left:46px;right:9px;bottom:2px;top:auto;height:2px;width:auto;border-radius:2px;background:linear-gradient(90deg,var(--tone) var(--fill,0%),#ffffff14 0)}
+body[data-page] #nav .navSkill.training small{color:var(--tone)}
+body[data-page] #nav .navSkill.training small:before{content:'▶';font-size:9px;margin-right:5px;vertical-align:1px}
+body[data-page] #nav h3{margin:6px 9px 1px;padding:0;border:0;background:none;font-size:12px;line-height:1.4;color:#8f9f94;letter-spacing:.02em;text-transform:none}
+body[data-page] #nav #profile{min-height:50px;background:#212925;padding:5px 9px;margin-bottom:4px}
+body[data-page] #nav #finder{min-height:34px;background:#101512;color:#aab8ae;font-weight:400;font-size:14px}
+#finder kbd{margin-left:auto;border:1px solid #435047;border-radius:5px;padding:0 6px;font:12px/18px Tide,sans-serif}
+#nav .railTools{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:auto;padding-top:10px}
+body[data-page] #nav .railTools button{justify-content:center;padding:0;min-height:36px;background:#212925}
+body[data-page] #nav #saved{display:block;position:static;margin:5px 0 0;padding:0;background:none;text-align:center;font-size:12px;color:#8f9f94}
+body[data-page] #nav #saved[data-warning=true]{color:#ff9799}
+#nav .exitTrial{color:#f6cf84;font-size:13px;padding:4px 9px}
+
+/* ---- Scene ---- */
+#stage{position:relative;color:#fff}
+#stage #menu{display:none}
+body[data-page] #scene .clearing{height:clamp(150px,23vh,216px);overflow:hidden}
+#scene .clearing:before{background-position:center 68%}
+body[data-page] #scene .clearing:after{background:linear-gradient(#0b111466,transparent 34% 70%,#0c1110b0)}
+body[data-page] #scene .unit{bottom:7%;width:clamp(100px,17vw,200px);height:74%}
+body[data-page] #scene #playerBox{left:auto;right:calc(50% + 10px)}
+body[data-page] #scene #enemyBox{right:auto;left:calc(50% + 10px)}
+body[data-page] #scene .unit.pack{width:clamp(150px,24vw,270px)}
+body[data-page] #scene #playerBox:only-child{right:auto;left:50%;transform:translateX(-50%)}
+#scene.resting .clearing{filter:saturate(.55) brightness(.82)}
+#scene .workpiece{display:grid;place-items:end center}
+#scene .workpiece :is(img,svg,.emblem38){width:clamp(60px,9vh,86px);height:clamp(60px,9vh,86px);image-rendering:pixelated;filter:drop-shadow(0 4px 0 #0006)}
+#scene .raidFoe :is(img,svg){position:absolute;inset:0;width:100%;height:100%;object-fit:contain;object-position:center bottom;image-rendering:pixelated}
+#scene .workTool{position:absolute;left:50%;bottom:30%;margin-left:-24px;filter:drop-shadow(0 3px 0 #0007);transform-origin:20% 90%;z-index:2}
+.stageLife{position:absolute;top:12px;width:min(27%,260px);display:grid;gap:4px;padding:7px 11px 9px;border-radius:12px;background:#0f1512d9}
+.stageLife b{font-size:14px;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body .stageLife .track{height:8px}
+.foeLife:has(.track+.track){grid-template-columns:repeat(3,1fr)}.foeLife b{grid-column:1/-1}
+.heroLife{right:calc(50% + 14px)}.foeLife{left:calc(50% + 14px)}
+#stage #wallet{position:absolute;top:12px;right:14px;padding:6px 12px;border-radius:12px;background:#0f1512d9;color:#fff;font-weight:700;z-index:2}
+#stage #wallet .coins{flex-wrap:nowrap;max-width:none}
+#stage #fieldGain{z-index:3;bottom:10px;border:0;border-radius:12px;font:700 15px Tide,sans-serif}
+
+/* ---- Activity bar ---- */
+#nowbar{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:auto minmax(150px,1.2fr) minmax(170px,1.2fr) auto auto auto;align-items:center;gap:0 14px;min-height:var(--bar);padding:7px clamp(10px,1.6vw,24px) 6px;background:#1b221e;color:#f1f5ff;border-bottom:1px solid #35413a;--ink:#f1f5ff;--dim:#aab8ae;--teal:oklch(.8 .13 var(--hue))}
+#nowbar .beat{position:absolute;inset:0 0 auto;height:4px;border:0;border-radius:0;background:#0c100e}
+body #nowbar :is(#progress,#hudFill){background:var(--tone);border-radius:0 3px 3px 0}
+#nowbar #pause{width:42px;height:42px;padding:0;border-radius:50%;border:0;background:var(--tone);color:#101512;box-shadow:none}
+body[data-page] #nowbar #follow{grid-column:2;display:grid;width:auto;max-width:none;min-width:0;height:auto;min-height:0;line-height:1.3;padding:0;border:0;background:none;box-shadow:none;text-align:left;color:inherit;justify-content:stretch;justify-items:start;gap:0}
+#nowbar #pause[hidden]+#follow{grid-column:1/3}
+#nowbar #follow :is(b,small){max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#nowbar #current{font-size:17px;line-height:1.25}
+#nowbar #follow small{font-size:13px;color:var(--dim);font-weight:400}
+#nowbar #zone{display:inline;width:auto;padding:0;border:0;color:inherit;font-weight:400}
+#nowbar #timer:not(:empty)+#zone:before{content:' · '}
+body[data-page] #nowbar #skillHud{width:auto;height:auto;margin:0;padding:0;border:0;background:none;gap:9px;min-width:0;box-shadow:none}
+#nowbar #hudIcon{display:none}
+#nowbar .grow{flex:1;min-width:0}
+#nowbar #skillHud .between{display:flex;gap:8px;line-height:1.3}
+#nowbar #hudSkill{font-size:14px}#nowbar #hudXP{font-size:13px;margin:0;white-space:nowrap}
+#nowbar #skillHud .track{height:9px;margin-top:3px}
+#nowbar #rank{width:auto;min-width:34px;aspect-ratio:auto;background:none;box-shadow:none;font-size:24px;color:var(--tone);line-height:1}
+#nowbar #rank:before{content:none}
+body[data-page] #nowbar #livePace{padding:0;border:0;background:none;box-shadow:none;color:var(--tone);font-size:14px;text-align:left;white-space:nowrap}
+#nowbar #rates{font-size:13px;gap:10px;color:var(--dim)}
+#nowbar #rates>span{border:0;padding:0}
+#nowbar #rates .plain{padding:4px}
+body[data-page] #nowbar #queueFoot{grid-column:-2;display:flex;gap:7px;padding:4px 10px;min-height:42px;border:1px solid #3c4941;border-radius:11px;background:#252e29;color:inherit;box-shadow:none}
+.queueLabel{display:grid;text-align:left;font-size:13px;line-height:1.2}.queueLabel small{color:var(--dim);font-size:12px;font-weight:400}
+
+/* ---- Tabs inside World, Bag, Highmere and Hero ---- */
+#places:not([hidden]){display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:1240px;margin:0 auto;padding:12px clamp(10px,1.6vw,24px) 0}
+body[data-page] #places button{--hue:85;flex:none;flex-direction:row;width:auto;margin:0;gap:7px;min-height:38px;padding:5px 12px;border:1px solid transparent;border-radius:11px;background:none;box-shadow:none;color:var(--dim);font-size:15px}
+body[data-page] #places button:hover{color:var(--ink);background:var(--card)}
+body[data-page] #places button.active{background:var(--tone-wash);color:var(--ink);border-color:var(--tone-deep)}
+
+body[data-page] main .skillHead h1{font-size:clamp(24px,2vw,32px)}
+body[data-page] main .picker{min-height:0;padding:0}
+body[data-page] main .picker{max-width:none}
+body[data-page] main .workbench{width:100%;margin-top:14px}
+
+/* The tabs above already lead to these pages. */
+#inventory>.between [data-page=equipment],#equipment>.between [data-page=inventory],.outfitTools [data-page=workshop],#mastery>[data-page=guild],#places:not([hidden])~main [data-page=back]{display:none}
+@media(min-width:901px){body[data-page] main .guildTabs{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px}body[data-page] main .guildTabs button{min-width:0;padding:7px 2px;font-size:13px;flex-direction:column;gap:2px}}
+
+/* ---- Profession header ---- */
+body[data-page] main .workHeading{max-width:none;display:grid;grid-template-columns:auto minmax(120px,1fr) auto;gap:8px 18px;align-items:center;margin:0;padding:0 0 12px;border:0;border-radius:0;background:none;box-shadow:none;color:var(--ink)}
+body[data-page] main .workHeading h1{width:auto;margin:0;gap:10px;font-size:clamp(28px,2.4vw,36px);color:var(--ink);text-shadow:none}
+body[data-page] main .workHeading h1 :is(img,svg,.emblem38){width:40px;height:40px}
+.workLevel{display:grid;gap:4px}.workLevel small{color:var(--dim);font-size:13px;line-height:1.2}
+body[data-page] .workLevel .track{height:16px;border-radius:9px}
+body[data-page] .workLevel .track i{background:linear-gradient(var(--tone),var(--tone-deep))}
+.workRank{font-size:38px;line-height:1;color:var(--tone)}.workRank small{font-size:15px;color:var(--dim)}
+.workLinks button>:last-child:not(small){grid-column:2;grid-row:1/3;align-self:center}
+.workLinks{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:6px}
+body[data-page] main .workLinks button{min-height:0;padding:5px 11px;border:1px solid var(--card-line);border-radius:11px;background:var(--card);color:var(--ink);box-shadow:none;text-shadow:none;font-size:13px}
+
+/* ---- Cards ---- */
+body[data-page] main .mineLayout{display:grid;grid-template-columns:minmax(0,1fr) minmax(310px,350px);gap:16px;max-width:none;margin:0;align-items:start}
+body[data-page] main .mineLayout section.workList{background:none;border:0;box-shadow:none;overflow:visible;border-radius:0}
+.workGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px}
+.workCell{position:relative;min-width:0}
+body[data-page] main button.workCard{position:relative;display:flex;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;width:100%;height:100%;padding:8px 8px 10px;border:2px solid var(--card-line);border-radius:14px;background:var(--card);color:var(--ink);box-shadow:none;text-shadow:none;text-align:left;font-weight:400}
+body[data-page] main button.workCard:hover{border-color:var(--tone-deep);filter:none}
+body[data-page] main button.workCard[aria-pressed=true]{border-color:var(--tone);background:var(--card)}
+.workCell.going .workCard{background:var(--tone-wash)}
+.workArt{position:relative;display:grid;place-items:center;height:88px;border-radius:9px;background:radial-gradient(circle at 50% 40%,var(--tone-wash),var(--ground) 85%)}
+.workArt :is(img,svg,.emblem38){width:64px;height:64px;image-rendering:pixelated}
+.workArt em{position:absolute;left:5px;top:5px;padding:1px 7px;border-radius:7px;background:#f6cf84;color:#2b2110;font:700 11px/1.5 Tide,sans-serif}
+.workText{display:grid;gap:1px;min-width:0;line-height:1.3;padding-right:4px}
+body[data-page] main .workText b{font-size:15px;color:var(--ink);overflow-wrap:anywhere}
+.workText span{font-size:13px;color:var(--tone);font-weight:700}
+body[data-page] main .workText small{font-size:13px;color:var(--dim);font-weight:400;margin:0}
+.workStars{position:relative;height:6px;margin-top:auto;border-radius:4px;background:#0006;display:block}
+body[data-theme=parchment] .workStars{background:#0002}
+.workStars i{display:block;height:100%;border-radius:4px;background:#f6cf84}
+.locked .workStars i{background:var(--tone)}
+body[data-page] main .workStars small{position:absolute;right:0;bottom:8px;font-size:12px;font-weight:700;color:#f6cf84}
+body[data-theme=parchment][data-page] main .workStars small{color:#7b501e}
+body[data-page] main button.workGo{position:absolute;right:9px;top:62px;width:38px;height:38px;min-height:0;padding:0;border-radius:50%;border:3px solid var(--card);background:var(--tone);color:#101512;box-shadow:none}
+body[data-theme=parchment][data-page] main button.workGo{color:#fff}
+body[data-page] main button.workGo.stop{background:#f6cf84;color:#2b2110}
+body[data-page] main button.workGo:hover{filter:brightness(1.12)}
+.workCell.short .workArt :is(img,svg){filter:grayscale(.75) opacity(.65)}
+.workCell.locked .workArt :is(img,svg){filter:brightness(.55) saturate(.6)}
+.workCell.locked .workCard{border-style:dashed}
+.laterRow{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin-top:14px}
+.laterRow>small{color:var(--dim);margin-right:4px}
+body[data-page] main .laterTile{flex-direction:column;gap:0;width:62px;padding:6px 2px 3px;border:1px solid var(--card-line);border-radius:11px;background:var(--card);box-shadow:none}
+body[data-page] main .laterTile small{font-size:11px;color:var(--dim)}
+.laterTile :is(img,svg){filter:brightness(0) opacity(.6)}
+body:not([data-theme=parchment]) .laterTile :is(img,svg){filter:brightness(0) invert(.38)}
+body[data-page] main .laterTile[aria-pressed=true]{border-color:var(--tone)}
+.countRow{display:grid;gap:6px}.countRow>div{display:flex;flex-wrap:wrap;gap:6px}
+body[data-page] main .countRow button{flex:1 1 auto;min-height:36px;padding:5px 9px;font-size:14px}
+
+/* ---- Detail panel ---- */
+body[data-page] main .mineLayout section.frame{position:static;border:1px solid var(--card-line);border-radius:16px;background:var(--card);box-shadow:none}
+@media(min-width:901px){body[data-page] main .mineLayout>section.frame{position:sticky;top:calc(var(--bar) + 12px);max-height:calc(100dvh - var(--bar) - 24px);overflow:auto;scrollbar-width:thin}}
+
+/* ---- Combat: the fight itself plays in the scene ---- */
+body[data-page] .fight.wilds .crest{align-items:center;padding:8px 10px;background-size:cover;background-position:center 60%}
+body[data-page] .wilds .nameplate{position:static;transform:none;width:auto;max-width:none;padding:0 8px;border:0;background:none;box-shadow:none;color:#fff}
+body[data-page] .wilds .nameplate h1{color:#ffe5ac;text-shadow:0 2px 4px #000}
+body[data-page] .wilds .nameplate :is(small,h1):after,body[data-page] .wilds .nameplate:is(:before,:after){content:none}
+
+body[data-theme=parchment][data-page] .wilds #combatLog{background:#fff6}
+
+/* ---- Highmere: a slim banner, because the scene already fills the top ---- */
+body[data-page] .cityArt{height:clamp(76px,11vh,108px);padding-bottom:10px}
+body[data-page] .cityArt{flex-direction:row;align-items:flex-end;justify-content:center;gap:12px}
+body[data-page] .cityArt :is(h1,span){margin:0;text-shadow:0 2px 3px #000,0 0 12px #000;line-height:1}
+body[data-page] .cityArt h1{font-size:30px}
+body[data-page] .cityArt button{display:none}
+body[data-page] .market{max-width:none}
+body:not([data-theme=parchment]) .market .questCard,body:not([data-theme=parchment]) .market .questCard :is(small,.coins){color:var(--ink)}
+body:not([data-theme=parchment]) .market .questCard :is(h2,b){color:var(--gold)}
+
+/* ---- Skills page ---- */
+body[data-page] .skillGroup{font-size:18px;color:var(--ink);margin:18px 0 8px}
+.skillTiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:9px}
+body[data-page] main .skillTiles button{position:relative;display:grid;grid-template-columns:44px 1fr;grid-template-rows:1fr 1fr;gap:0 10px;justify-items:start;align-items:center;padding:9px 11px 13px;border:1px solid var(--card-line);border-radius:14px;background:var(--card);color:var(--ink);box-shadow:none;text-align:left}
+.skillTiles button>:first-child{grid-row:1/3}
+.skillTiles b{font-size:14px;align-self:end}.skillTiles strong{font-size:20px;line-height:1;color:var(--tone);align-self:start}
+.skillTiles i{position:absolute;left:0;bottom:0;height:4px;background:var(--tone)}
+.skillTiles button{overflow:hidden}
+body[data-page] main .skillTiles .training{border-color:var(--tone)}
+
+@media(prefers-reduced-motion:no-preference){
+ #scene:not(.resting) .workTool{animation:stageSwing 1.1s steps(6) infinite alternate}
+ @keyframes stageSwing{from{transform:rotate(-34deg)}to{transform:rotate(22deg)}}
+}
+@media(max-width:1180px){
+ #nowbar{grid-template-columns:auto minmax(120px,1.2fr) minmax(140px,1.2fr) auto auto}
+ #nowbar #rates{display:none}
+ body[data-page] main .mineLayout{grid-template-columns:minmax(0,1fr) 300px}
+}
+@media(max-width:900px){
+ body[data-page] #rail{display:none;width:min(290px,84vw);padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+ body[data-page] #rail.open{display:block;z-index:11}
+ #shade:not([hidden]){z-index:10}
+ body[data-page] #nav button{min-height:40px}
+ #stage #menu{display:grid;position:absolute;left:10px;top:10px;z-index:3;width:42px;height:42px;padding:0;place-items:center;border:0;border-radius:12px;background:#0f1512d9;color:#f6cf84}
+ #stage #wallet{top:10px;right:10px;font-size:14px}
+ body[data-page] #scene .clearing{height:clamp(132px,18vh,170px)}
+ body[data-page] #scene .unit{height:66%}
+ .stageLife{top:auto;bottom:6px;width:calc(50% - 14px);padding:4px 9px 7px}
+ .stageLife b{font-size:12px}
+ .heroLife{right:calc(50% + 4px)}.foeLife{left:calc(50% + 4px)}
+ body[data-page] #scene:has(.stageLife) .unit{bottom:28%;height:58%}
+ #nowbar{grid-template-columns:auto minmax(0,1fr) auto;gap:3px 10px;padding:11px 10px 7px}
+ #nowbar #pause{grid-row:1/3}
+ body[data-page] #nowbar #skillHud{grid-column:2;grid-row:2}
+ #nowbar #skillHud .between{display:none}
+ #nowbar #skillHud .track{margin:0;height:7px}
+ #nowbar #rank{font-size:17px;min-width:22px}
+ #nowbar #current{font-size:15px}
+ body[data-page] #nowbar #livePace{grid-column:3;grid-row:2;font-size:12px}
+ body[data-page] #nowbar #livePace small{display:none}
+ body[data-page] #nowbar #queueFoot{grid-column:3;grid-row:1;min-height:30px;padding:2px 9px}
+ .queueLabel small{display:none}
+ .queued:nth-of-type(n+3){display:none}
+ .queued :is(img,svg){width:22px;height:22px}
+ body[data-page] #quick{position:fixed;inset:auto 0 0;z-index:8;display:grid;grid-template-columns:repeat(5,1fr);gap:3px;height:var(--dock-size);padding:4px 6px env(safe-area-inset-bottom);border:0;border-top:1px solid #35413a;background:#171d1a;box-shadow:none}
+ body[data-page] #quick button{flex-direction:column;gap:0;margin:0;padding:2px;border:0;border-radius:12px;background:none;box-shadow:none;color:#c3cfc6;font-size:12px}
+ body[data-page] #quick button :is(.emblem38,img,svg){width:28px!important;height:28px!important}
+ body[data-page] #quick button.active{--hue:85;background:#38432f;color:#fff}
+ body[data-page] main .workHeading{grid-template-columns:1fr auto;gap:6px 10px;padding-bottom:10px}
+ body[data-page] main .workHeading h1{font-size:26px}
+ body[data-page] main .workHeading h1 :is(img,svg,.emblem38){width:32px;height:32px}
+ .workRank{font-size:30px;grid-column:2;grid-row:1}
+ .workLevel{grid-column:1/-1;grid-row:2}
+ .workLinks{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+ body[data-page] main .workLinks button{flex:none}
+}
+@media(max-width:760px){
+ body[data-page] main>section{padding-top:12px}
+ body[data-page] main .mineLayout{display:flex;flex-direction:column;gap:14px}
+ body[data-page] main .mineLayout>section{width:100%}
+ .workGrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ body[data-page] main button.workCard{padding:5px 6px 8px;border-radius:12px;gap:4px}
+ .workArt{height:66px}
+ .workArt :is(img,svg,.emblem38){width:48px;height:48px}
+ body[data-page] main button.workGo{top:42px;right:5px;width:36px;height:36px}
+ body[data-page] main .workText b{font-size:13px;line-height:1.2}
+ .workText span,body[data-page] main .workText small{font-size:12px}
+ .skillTiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
