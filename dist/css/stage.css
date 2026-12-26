@@ -111,6 +111,7 @@ body[data-page] #nowbar #queueFoot{grid-column:-2;display:flex;gap:7px;padding:4
 
 /* ---- Tabs inside World, Bag, Highmere and Hero ---- */
 #places:not([hidden]){display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;max-width:1240px;margin:0 auto;padding:12px clamp(10px,1.6vw,24px) 0}
+@media(min-width:901px){#places:not([hidden]){flex-wrap:wrap}}
 body[data-page] #places button{--hue:85;flex:none;flex-direction:row;width:auto;margin:0;gap:7px;min-height:38px;padding:5px 12px;border:1px solid transparent;border-radius:11px;background:none;box-shadow:none;color:var(--dim);font-size:15px}
 body[data-page] #places button:hover{color:var(--ink);background:var(--card)}
 body[data-page] #places button.active{background:var(--tone-wash);color:var(--ink);border-color:var(--tone-deep)}
