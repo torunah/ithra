@@ -1,10 +1,14 @@
 # Development roadmap
 
+## Update 99 • First steps
+
+New characters follow nine first steps and everyone can read a Beginner guide. The quest board offers quests up to two levels above the hero and lists the rest by level. Tools and one-sided axes lead with the working edge, and arms keep one length while the hero leans into the work.
+
+Next to consider: late uses for coins, then XP in the older dungeons.
+
 ## Update 98 • Hands on
 
 Heroes hold their equipped weapon or shield everywhere they appear, and use a tool for each profession instead of standing beside a floating one. Armour does not change how a hero looks. Saves and balance are unchanged.
-
-Next to consider: late uses for coins, then XP in the older dungeons.
 
 ## Update 97 • New maps of Aelvar
 

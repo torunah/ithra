@@ -124,3 +124,10 @@ test('each hero holds the equipped weapon and has a work animation for every pro
   assert.equal(heroPortrait(d,'ranger',{}),heroPortrait(d,'ranger',{ranged:'bow'}))
   assert.equal(count(heroFrames(d,null,{})),2)
 })
+test('arms keep their length while working',async()=>{
+  const {heroWork}=await import('../dist/js/ui/heroArt.js')
+  for(const [skill,[,poses]] of Object.entries(heroWork))for(const [x,y] of poses){
+    const reach=Math.hypot(x,y)
+    assert.ok(reach>=5&&reach<=6.75,skill+' reach '+reach)
+  }
+})

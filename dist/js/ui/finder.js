@@ -16,7 +16,7 @@ const destinations=[
   ['dungeons','Dungeons','ui-dungeons'],['home','Adventuring','compass'],
   ['city','Trading Post','ui-city','goods'],['city','Quests','ui-quest','quests'],
   ['city','Training Quarter','ui-adventuring','training'],['city','Ember & Anvil','anvil','forge'],
-  ['stats','Statistics','ui-book'],['unlocks','Unlocks','lock'],['rates','Session rates','star'],
+  ['beginner','Beginner guide · How to play','book'],['stats','Statistics','ui-book'],['unlocks','Unlocks','lock'],['rates','Session rates','star'],
   ['armory','Armory · Loot guide · Gear sets','book'],['finds','Loot history','ui-quest'],
   ['mastery','Mastery & talents','ui-gem'],['journal','Journal','ui-book'],['settings','Settings','ui-settings']
 ]

@@ -1,6 +1,6 @@
 import { el,icon,fmt } from './common.js'
 import { xpProgress,level } from '../core/formulas.js'
-import { questStatus } from '../systems/quests.js'
+import { questInReach,questStatus } from '../systems/quests.js'
 import { raidProgress } from '../systems/raids.js'
 import { legacyPoints } from '../systems/legacy.js'
 
@@ -43,7 +43,7 @@ export function journeyPage(s,d){
   if(pending){
     const {stage,q,count}=pending
     goals.push(link('ui-quest',q.title,stage==='ready'?'Return for your reward':count+' / '+q.goal+' completed',q.local?'data-area-key="'+q.local+'"':'data-page="city" data-stall="quests"'))
-  }else if(tasks.some(t=>t.stage==='offer'&&!t.q.local))goals.push(link('ui-quest','Visit the quest board','New work in Highmere','data-page="city" data-stall="quests"'))
+  }else if(tasks.some(t=>t.stage==='offer'&&!t.q.local&&questInReach(s,d,t.q)))goals.push(link('ui-quest','Visit the quest board','New work in Highmere','data-page="city" data-stall="quests"'))
   if(rank<60)goals.push(link('ui-world','Explore '+zone.name,'Combat '+zone.range.join('–'),'data-hunts-key="'+Object.keys(d.zones).find(k=>d.zones[k]===zone)+'"'))
   if(routes<60)goals.push(link('compass','Train Adventuring','Level '+routes+' / 60 · unlock dungeon routes','data-page="home"'))
   if(!s.counts.cellar&&rank>=50&&rank<60)goals.push(link('ui-dungeons','The Amber Cellar',s.quests.briarwild3==='done'?'Six rooms · Combat 50':'Finish Prune the Crown in the Northroad','data-page="dungeons" data-mode="normal"'))

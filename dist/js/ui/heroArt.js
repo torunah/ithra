@@ -16,15 +16,17 @@ const heroArms={
   arcanist:{sleeve:['#b27cff','#6541bd','#3a2362'],cuff:'#ffd866',hand:['#3a4a68','#6484a8']}
 }
 const shoulderAt=[18,17]
-// Hand tools lie flat with the grip on the left. Weapons use their inventory pictures.
+// Hand tools lie flat with the grip on the left and the working edge below,
+// so the edge leads the swing: forward when raised, down when it lands.
+// Weapons use their inventory pictures.
 const handTools={
   pick:'......ml/.......lll/.........ll/.........mll/.........tlm/rRrrrRrrrtTlm/.........tmm/.........mmm/.........mm/.......mmm/......dm',
-  axe:'.......lllll/.......wllll/.......wlllm/........mmm/........ttt/rRrrrRrrrtTt/........ttt/.........m',
-  hammer:'.......lllm/.......lllm/.......llmm/.......tttt/rRrrrrrtTTtt/.......tttt/.......lmmm/.......mmmd/.......mmdd',
-  small:'......llm/......llm/......ttt/rRrrrrtTt/......ttt/......mmd',
+  axe:'.........m/........ttt/rRrrrRrrrtTt/........ttt/........mmm/.......wlllm/.......wllll/.......lllll',
+  hammer:'......dmmd/......mmmm/......TTTT/rRrrrrTTTT/......TTTT/......mlll/......mlll/......lwww',
+  small:'......mmm/......TTT/rRrrrrTTT/......TTT/......mll/......lww',
   rod:'...hh/RRRrrrrrrrrrrrtttttttt/...uu',
   saw:'.tt/t..tllllllllll/R..twwwwwwwwwww/t..tmmmmmmmmmm/.tt.d.d.d.d.d',
-  sickle:'.........lll/.......lllwll/.........mmll/..........mml/...........ml/RrRrrt......ml/.....ttt..mmm/......mmmmmm/........mm',
+  sickle:'........mm/......mmmmmm/.....ttt..mmm/RrRrrt......ml/...........ml/..........mml/.........mmll/.......lllwll/.........lll',
   ladle:'..........mm/.........ll.mm/rRrrrrrrrtl..mm/.........lloomm/..........ooo',
   flask:'....hh.eee/....h.eeeee/RrtttheeeccE/....h.eeeEE/....hh.EEE',
   wand:'............c/.........c.wcw/RrRrrrhrrt.ccwcc/.........C.wcw/............c',
@@ -32,13 +34,13 @@ const handTools={
 }
 const handInk={r:'#a8683a',R:'#6e4028',l:'#cdd8ea',m:'#8593b4',d:'#55607f',w:'#ffffff',t:'#c98d3c',T:'#ffd866',h:'#e8d2a0',u:'#8a5a30',o:'#e06a34',e:'#ff6d8e',E:'#b52a55',c:'#6fe8ff',C:'#b27cff'}
 // Hand position from the shoulder, then the angle of whatever it holds.
-const swing=[[6,-5,78],[8,-2,30],[8,3,-24],[8,-2,30]]
-const heroWork={
-  mining:['pick',swing],woodcutting:['axe',swing],smithing:['hammer',swing],jewels:['small',[[6,-1,55],[8,1,10],[8,3,-20],[8,1,10]]],
-  carpentry:['saw',[[4,3,-8],[8,3,-8]]],herbalism:['sickle',[[6,2,25],[7,4,-35]]],cooking:['ladle',[[6,0,-62],[8,0,-72]]],
-  alchemy:['flask',[[6,-1,10],[7,-1,-38]]],enchanting:['wand',[[4,-3,80],[8,-1,15]]],
-  fishing:['rod',[[7,1,38],[6,-2,56]],{size:1,line:40}],
-  wayfinding:['stick',[[8,2,88,{leg:1}],[9,1,80,{step:1}],[8,2,88,{leg:2}],[9,1,80,{step:1}]],{grip:9}]
+const swing=[[4,-5,72],[6,-2,28],[5,3,-18,{lean:2}],[6,-1,24,{lean:1}]]
+export const heroWork={
+  mining:['pick',swing],woodcutting:['axe',swing],smithing:['hammer',swing],jewels:['small',[[5,-2,58],[6,0,18],[6,2,-22,{lean:1}],[6,0,18]]],
+  carpentry:['saw',[[4,4,-6],[6,3,-6,{lean:2}]]],herbalism:['sickle',[[6,1,25],[5,3,-24,{lean:2}]]],cooking:['ladle',[[5,0,-42],[6,0,-56,{lean:1}]]],
+  alchemy:['flask',[[6,-1,10],[6,0,-38,{lean:1}]]],enchanting:['wand',[[4,-5,72],[6,-1,15,{lean:1}]]],
+  fishing:['rod',[[6,1,38],[5,-2,56]],{size:1,line:40}],
+  wayfinding:['stick',[[6,2,88,{leg:1}],[6,1,80,{step:1}],[6,2,88,{leg:2}],[6,1,80,{step:1}]],{grip:9}]
 }
 
 const lookGrid=(w=lookW,h=lookH)=>Array.from({length:h},()=>Array(w).fill(''))
@@ -91,6 +93,16 @@ function itemGrid(d,id){
       if(/^#(07060c|190f26|100e18)$/i.test(ink))continue
       for(const [,x,y] of path.matchAll(/M(\d+) (\d+)h1/g))if(grid[+y+top])grid[+y+top][+x+left]=ink
     }
+    // One-sided axes are mirrored along the handle so the blade faces the enemy.
+    if(d.items[id].weaponType==='Axe'){
+      let back=0
+      eachInk(grid,(ink,x,y)=>{back+=x+y<17?1:x+y>17?-1:0})
+      if(back>0){
+        const turned=lookGrid(18,18)
+        eachInk(grid,(ink,x,y)=>{turned[17-x][17-y]=ink})
+        turned.forEach((row,y)=>{grid[y]=row})
+      }
+    }
     itemGrids.set(id,grid)
   }
   return itemGrids.get(id)
@@ -103,12 +115,12 @@ function toolGrid(name){
   }
   return itemGrids.get('tool/'+name)
 }
-function heroFrame(role,{item,grip,pose:[px,py,degrees],size=1,bow,pull,shield,leg=0,step=0,line=0}){
+function heroFrame(role,{item,grip,pose:[px,py,degrees],size=1,bow,pull,shield,leg=0,step=0,line=0,lean=0}){
   const [colors,tile]=heroBodies[role],ink={k:heroInk},arm=heroArms[role],grid=lookGrid()
   for(const color of colors.split(' '))ink[color[0]]='#'+color.slice(1)
-  const rows=tile.split('/'),top=lookFloor-rows.length-step,body=lookGrid(),split=role==='ranger'?14:12
+  const rows=tile.split('/'),top=lookFloor-rows.length-step,tilt=y=>y<20?lean:y<26?lean>>1:0,body=lookGrid(),split=role==='ranger'?14:12
   rows.forEach((row,y)=>[...row].forEach((v,x)=>{
-    if(v!=='.')body[y+top-(leg&&role!=='arcanist'&&y>=26&&(leg===1)===(x<split)?1:0)][x+lookLeft]=ink[v]
+    if(v!=='.')body[y+top-(leg&&role!=='arcanist'&&y>=26&&(leg===1)===(x<split)?1:0)][x+lookLeft+tilt(y)]=ink[v]
   }))
   layer(grid,inkEdges(body))
   if(shield){
@@ -116,7 +128,7 @@ function heroFrame(role,{item,grip,pose:[px,py,degrees],size=1,bow,pull,shield,l
     eachInk(shield,(v,x,y)=>{front[y+top+14][x+lookLeft-6]=v})
     layer(grid,inkEdges(front))
   }
-  const shoulder=[shoulderAt[0]+lookLeft,shoulderAt[1]+top],hand=[shoulder[0]+px,shoulder[1]+py]
+  const shoulder=[shoulderAt[0]+lookLeft+lean,shoulderAt[1]+top],hand=[shoulder[0]+px,shoulder[1]+py]
   if(item){
     // The painted string and arrow are removed so the string can follow the other hand.
     const held=bow?item.map(row=>row.map(v=>['#cfc7b4','#c98d4e','#f4fbff'].includes(v)?'':v)):item

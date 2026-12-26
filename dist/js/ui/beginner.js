@@ -1,0 +1,64 @@
+import { level } from '../core/formulas.js'
+import { questStatus } from '../systems/quests.js'
+import { el,icon,modal } from './common.js'
+
+// First steps read saved progress only. Nothing here is stored in the save or pays a reward.
+const hiddenKey='ithra.firstStepsHidden'
+let stepsHidden=null,shownSteps=''
+function stepsAreHidden(){
+  if(stepsHidden===null)try{stepsHidden=localStorage.getItem(hiddenKey)==='yes'}catch{stepsHidden=false}
+  return stepsHidden
+}
+export function hideSteps(hidden=true){
+  stepsHidden=hidden
+  try{localStorage.setItem(hiddenKey,hidden?'yes':'no')}catch{/* The choice still lasts for this visit. */}
+}
+export function firstSteps(s,d){
+  const combat=level(s.xp.adventuring,false,'adventuring'),road=questStatus(s,'road',d.quests.road)
+  const made=skill=>Object.entries(d.actions).some(([id,a])=>a.skill===skill&&s.counts[id])
+  const count=(id,goal)=>Math.min(goal,s.counts[id])+' / '+goal
+  return [
+    {title:'Choose your class',text:'Ranger shoots, Vanguard fights up close and Arcanist casts spells. You can recruit the other two later.',go:'data-page="classes"',icon:'helm',done:!!s.role},
+    {title:'Put on your gear',text:'Press Equip Best, then confirm. Do it again whenever enemies drop something better.',go:'data-page="equipment"',icon:'ui-equipment',done:combat>=5||road.stage==='ready'||road.stage==='done'||Object.values(s.equipped).some(Boolean)},
+    {title:'Accept The Last Cart Home',text:'Mira in Highmere has your first quest. Kills count once you accept it.',go:'data-page="city" data-stall="quests"',icon:'ui-quest',done:road.stage!=='offer'},
+    {title:'Defeat 5 wolves in Briarwood Vale',text:'Press Hunt next to Timber Wolf. Your hero then keeps fighting by themselves.',go:'data-hunts-key="vale"',icon:'wolf.png',note:road.stage==='active'?road.count+' / 5':'',done:road.stage==='ready'||road.stage==='done'},
+    {title:'Collect your reward',text:'Return to Quests in Highmere and press Claim reward.',go:'data-page="city" data-stall="quests"',icon:'seal',done:road.stage==='done'},
+    {title:'Cook a meal',text:'Wolf meat makes Seared Wolf Flank. Food heals your hero in fights.',go:'data-page="cooking"',icon:'ui-cooking',done:made('cooking')},
+    {title:'Mine 6 Copper ore',text:'Gathering supplies every craft. Only one activity runs at a time.',go:'data-page="mining"',icon:'ui-mining',note:count('copperOre',6),done:s.counts.copperOre>=6||made('smithing')},
+    {title:'Smelt a Copper bar',text:'Two ore make one bar. Bars become weapons, armour and tools.',go:'data-page="smithing"',icon:'ui-smithing',done:made('smithing')},
+    {title:'Walk an Adventuring route',text:'Adventuring levels open new routes and dungeons.',go:'data-page="home"',icon:'ui-wayfinding',done:made('wayfinding')}
+  ]
+}
+function newcomer(s){
+  return Math.max(level(s.xp.adventuring,false,'adventuring'),level(s.xp.wayfinding,false,'wayfinding'))<10
+}
+// One line under the activity bar, only for new characters.
+export function drawFirstSteps(s,d){
+  const node=el('firstSteps'),steps=firstSteps(s,d),at=steps.findIndex(step=>!step.done),step=steps[at]
+  const show=!!step&&newcomer(s)&&!stepsAreHidden()
+  node.hidden=!show
+  if(!show)return
+  const markup=`${icon(step.icon,30)}<div><small>First steps · ${at+1} of ${steps.length}</small><b>${step.title}${step.note?' · '+step.note:''}</b><span>${step.text}</span></div>
+    <button class="primary" ${step.go}>Show me</button><button data-page="beginner">Guide</button><button class="plain" data-command="hideSteps" title="Hide first steps" aria-label="Hide first steps">${icon('x',16)}</button>`
+  if(shownSteps!==markup)node.innerHTML=shownSteps=markup
+}
+const basics=[
+  ['ui-adventuring','How the game plays','Pick something to do and your hero repeats it, even while the game is closed. When you return, you see everything you earned. Settings has the offline time limit.'],
+  ['helm','One activity at a time','Your hero can fight, gather, craft or adventure, but only one at once. The bar at the top always shows what is running. Use the queue there to line up what comes next.'],
+  ['ui-world','Fighting','Hunt in a region that matches your Combat level. Every kill gives XP, coins and materials, with a chance of gear. If you lose, eat better food, upgrade your gear or try an easier region.'],
+  ['ui-equipment','Gear','A gold dot on Bag & gear means you found something better. Equip Best picks the strongest gear for your class and shows it before you confirm.'],
+  ['ui-inventory','Your bag','A full bag never loses items. Extras wait in overflow until you make room. Sell spare gear and materials in Highmere for coins.'],
+  ['ui-mining','Gather, then make','Mining feeds Blacksmithing and Jewelcrafting. Woodcutting feeds Carpentry. Fishing and hunting feed Cooking. Herbalism feeds Alchemy.'],
+  ['ui-quest','Quests','The quest board in Highmere shows work that suits your level. Accept a quest first, because only later progress counts. Finish a region’s story and hunts to claim its seal.'],
+  ['ui-dungeons','Later on','Dungeons open from Adventuring 10 and world bosses from Combat 20. At 60, a team of all three heroes can raid.'],
+  ['save','Saving','The game saves by itself in this browser. Export a copy in Settings now and then, so you can restore it or move to another device.']
+]
+export function beginnerPage(s,d){
+  const steps=firstSteps(s,d),left=steps.filter(step=>!step.done).length
+  modal('Beginner guide',`<p>New to Ithra? Follow the first steps, then use the basics below whenever you need them.</p>
+    <div class="between"><h2>First steps</h2><b>${left?steps.length-left+' / '+steps.length:'All done'}</b></div>
+    <div class="stepList">${steps.map((step,i)=>`<article class="${step.done?'done':''}">${step.done?'<b class="tick">✓</b>':icon(step.icon,30)}<div><b>${i+1}. ${step.title}</b><small>${step.text}</small></div>${step.done?'<small>Done</small>':`<button ${step.go}>Show me</button>`}</article>`).join('')}</div>
+    ${left&&newcomer(s)&&stepsAreHidden()?'<button data-command="showSteps">Show first steps at the top again</button>':''}
+    <h2>The basics</h2>
+    <div class="stepList">${basics.map(([key,title,text])=>`<article>${icon(key,30)}<div><b>${title}</b><small>${text}</small></div></article>`).join('')}</div>`)
+}

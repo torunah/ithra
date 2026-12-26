@@ -2638,6 +2638,7 @@ function modal(title,html) {
 
 // systems/quests.js
 
+
 // Lifetime action counts include offline batches. Take a baseline only on acceptance.
 function questCount(s,q){
   return q.actions.reduce((total,id)=>total+s.counts[id],0)
@@ -2649,6 +2650,15 @@ function questStatus(s,id,q){
   if(start==='done')return {stage:'done',count:q.goal}
   const count=Math.min(q.goal,Math.max(0,questCount(s,q)-start))
   return {stage:count===q.goal?'ready':'active',count}
+}
+// The board offers work close to your level. Accepted quests stay visible at any level.
+function questNeeds(d,q){
+  const a=d.actions[q.actions[0]]
+  return {skill:a.skill,level:a.foe?.level||a.level||1}
+}
+function questInReach(s,d,q){
+  const need=questNeeds(d,q)
+  return level(s.xp[need.skill],false,need.skill)>=need.level-2
 }
 function questAction(s,data,id,verb){
   const q=data.quests[id]
@@ -3126,7 +3136,7 @@ function journeyPage(s,d){
   if(pending){
     const {stage,q,count}=pending
     goals.push(link('ui-quest',q.title,stage==='ready'?'Return for your reward':count+' / '+q.goal+' completed',q.local?'data-area-key="'+q.local+'"':'data-page="city" data-stall="quests"'))
-  }else if(tasks.some(t=>t.stage==='offer'&&!t.q.local))goals.push(link('ui-quest','Visit the quest board','New work in Highmere','data-page="city" data-stall="quests"'))
+  }else if(tasks.some(t=>t.stage==='offer'&&!t.q.local&&questInReach(s,d,t.q)))goals.push(link('ui-quest','Visit the quest board','New work in Highmere','data-page="city" data-stall="quests"'))
   if(rank<60)goals.push(link('ui-world','Explore '+zone.name,'Combat '+zone.range.join('–'),'data-hunts-key="'+Object.keys(d.zones).find(k=>d.zones[k]===zone)+'"'))
   if(routes<60)goals.push(link('compass','Train Adventuring','Level '+routes+' / 60 · unlock dungeon routes','data-page="home"'))
   if(!s.counts.cellar&&rank>=50&&rank<60)goals.push(link('ui-dungeons','The Amber Cellar',s.quests.briarwild3==='done'?'Six rooms · Combat 50':'Finish Prune the Crown in the Northroad','data-page="dungeons" data-mode="normal"'))
@@ -5500,7 +5510,7 @@ const destinations=[
   ['dungeons','Dungeons','ui-dungeons'],['home','Adventuring','compass'],
   ['city','Trading Post','ui-city','goods'],['city','Quests','ui-quest','quests'],
   ['city','Training Quarter','ui-adventuring','training'],['city','Ember & Anvil','anvil','forge'],
-  ['stats','Statistics','ui-book'],['unlocks','Unlocks','lock'],['rates','Session rates','star'],
+  ['beginner','Beginner guide · How to play','book'],['stats','Statistics','ui-book'],['unlocks','Unlocks','lock'],['rates','Session rates','star'],
   ['armory','Armory · Loot guide · Gear sets','book'],['finds','Loot history','ui-quest'],
   ['mastery','Mastery & talents','ui-gem'],['journal','Journal','ui-book'],['settings','Settings','ui-settings']
 ]
@@ -6267,15 +6277,17 @@ const heroArms={
   arcanist:{sleeve:['#b27cff','#6541bd','#3a2362'],cuff:'#ffd866',hand:['#3a4a68','#6484a8']}
 }
 const shoulderAt=[18,17]
-// Hand tools lie flat with the grip on the left. Weapons use their inventory pictures.
+// Hand tools lie flat with the grip on the left and the working edge below,
+// so the edge leads the swing: forward when raised, down when it lands.
+// Weapons use their inventory pictures.
 const handTools={
   pick:'......ml/.......lll/.........ll/.........mll/.........tlm/rRrrrRrrrtTlm/.........tmm/.........mmm/.........mm/.......mmm/......dm',
-  axe:'.......lllll/.......wllll/.......wlllm/........mmm/........ttt/rRrrrRrrrtTt/........ttt/.........m',
-  hammer:'.......lllm/.......lllm/.......llmm/.......tttt/rRrrrrrtTTtt/.......tttt/.......lmmm/.......mmmd/.......mmdd',
-  small:'......llm/......llm/......ttt/rRrrrrtTt/......ttt/......mmd',
+  axe:'.........m/........ttt/rRrrrRrrrtTt/........ttt/........mmm/.......wlllm/.......wllll/.......lllll',
+  hammer:'......dmmd/......mmmm/......TTTT/rRrrrrTTTT/......TTTT/......mlll/......mlll/......lwww',
+  small:'......mmm/......TTT/rRrrrrTTT/......TTT/......mll/......lww',
   rod:'...hh/RRRrrrrrrrrrrrtttttttt/...uu',
   saw:'.tt/t..tllllllllll/R..twwwwwwwwwww/t..tmmmmmmmmmm/.tt.d.d.d.d.d',
-  sickle:'.........lll/.......lllwll/.........mmll/..........mml/...........ml/RrRrrt......ml/.....ttt..mmm/......mmmmmm/........mm',
+  sickle:'........mm/......mmmmmm/.....ttt..mmm/RrRrrt......ml/...........ml/..........mml/.........mmll/.......lllwll/.........lll',
   ladle:'..........mm/.........ll.mm/rRrrrrrrrtl..mm/.........lloomm/..........ooo',
   flask:'....hh.eee/....h.eeeee/RrtttheeeccE/....h.eeeEE/....hh.EEE',
   wand:'............c/.........c.wcw/RrRrrrhrrt.ccwcc/.........C.wcw/............c',
@@ -6283,13 +6295,13 @@ const handTools={
 }
 const handInk={r:'#a8683a',R:'#6e4028',l:'#cdd8ea',m:'#8593b4',d:'#55607f',w:'#ffffff',t:'#c98d3c',T:'#ffd866',h:'#e8d2a0',u:'#8a5a30',o:'#e06a34',e:'#ff6d8e',E:'#b52a55',c:'#6fe8ff',C:'#b27cff'}
 // Hand position from the shoulder, then the angle of whatever it holds.
-const swing=[[6,-5,78],[8,-2,30],[8,3,-24],[8,-2,30]]
+const swing=[[4,-5,72],[6,-2,28],[5,3,-18,{lean:2}],[6,-1,24,{lean:1}]]
 const heroWork={
-  mining:['pick',swing],woodcutting:['axe',swing],smithing:['hammer',swing],jewels:['small',[[6,-1,55],[8,1,10],[8,3,-20],[8,1,10]]],
-  carpentry:['saw',[[4,3,-8],[8,3,-8]]],herbalism:['sickle',[[6,2,25],[7,4,-35]]],cooking:['ladle',[[6,0,-62],[8,0,-72]]],
-  alchemy:['flask',[[6,-1,10],[7,-1,-38]]],enchanting:['wand',[[4,-3,80],[8,-1,15]]],
-  fishing:['rod',[[7,1,38],[6,-2,56]],{size:1,line:40}],
-  wayfinding:['stick',[[8,2,88,{leg:1}],[9,1,80,{step:1}],[8,2,88,{leg:2}],[9,1,80,{step:1}]],{grip:9}]
+  mining:['pick',swing],woodcutting:['axe',swing],smithing:['hammer',swing],jewels:['small',[[5,-2,58],[6,0,18],[6,2,-22,{lean:1}],[6,0,18]]],
+  carpentry:['saw',[[4,4,-6],[6,3,-6,{lean:2}]]],herbalism:['sickle',[[6,1,25],[5,3,-24,{lean:2}]]],cooking:['ladle',[[5,0,-42],[6,0,-56,{lean:1}]]],
+  alchemy:['flask',[[6,-1,10],[6,0,-38,{lean:1}]]],enchanting:['wand',[[4,-5,72],[6,-1,15,{lean:1}]]],
+  fishing:['rod',[[6,1,38],[5,-2,56]],{size:1,line:40}],
+  wayfinding:['stick',[[6,2,88,{leg:1}],[6,1,80,{step:1}],[6,2,88,{leg:2}],[6,1,80,{step:1}]],{grip:9}]
 }
 
 const lookGrid=(w=lookW,h=lookH)=>Array.from({length:h},()=>Array(w).fill(''))
@@ -6342,6 +6354,16 @@ function itemGrid(d,id){
       if(/^#(07060c|190f26|100e18)$/i.test(ink))continue
       for(const [,x,y] of path.matchAll(/M(\d+) (\d+)h1/g))if(grid[+y+top])grid[+y+top][+x+left]=ink
     }
+    // One-sided axes are mirrored along the handle so the blade faces the enemy.
+    if(d.items[id].weaponType==='Axe'){
+      let back=0
+      eachInk(grid,(ink,x,y)=>{back+=x+y<17?1:x+y>17?-1:0})
+      if(back>0){
+        const turned=lookGrid(18,18)
+        eachInk(grid,(ink,x,y)=>{turned[17-x][17-y]=ink})
+        turned.forEach((row,y)=>{grid[y]=row})
+      }
+    }
     itemGrids.set(id,grid)
   }
   return itemGrids.get(id)
@@ -6354,12 +6376,12 @@ function toolGrid(name){
   }
   return itemGrids.get('tool/'+name)
 }
-function heroFrame(role,{item,grip,pose:[px,py,degrees],size=1,bow,pull,shield,leg=0,step=0,line=0}){
+function heroFrame(role,{item,grip,pose:[px,py,degrees],size=1,bow,pull,shield,leg=0,step=0,line=0,lean=0}){
   const [colors,tile]=heroBodies[role],ink={k:heroInk},arm=heroArms[role],grid=lookGrid()
   for(const color of colors.split(' '))ink[color[0]]='#'+color.slice(1)
-  const rows=tile.split('/'),top=lookFloor-rows.length-step,body=lookGrid(),split=role==='ranger'?14:12
+  const rows=tile.split('/'),top=lookFloor-rows.length-step,tilt=y=>y<20?lean:y<26?lean>>1:0,body=lookGrid(),split=role==='ranger'?14:12
   rows.forEach((row,y)=>[...row].forEach((v,x)=>{
-    if(v!=='.')body[y+top-(leg&&role!=='arcanist'&&y>=26&&(leg===1)===(x<split)?1:0)][x+lookLeft]=ink[v]
+    if(v!=='.')body[y+top-(leg&&role!=='arcanist'&&y>=26&&(leg===1)===(x<split)?1:0)][x+lookLeft+tilt(y)]=ink[v]
   }))
   layer(grid,inkEdges(body))
   if(shield){
@@ -6367,7 +6389,7 @@ function heroFrame(role,{item,grip,pose:[px,py,degrees],size=1,bow,pull,shield,l
     eachInk(shield,(v,x,y)=>{front[y+top+14][x+lookLeft-6]=v})
     layer(grid,inkEdges(front))
   }
-  const shoulder=[shoulderAt[0]+lookLeft,shoulderAt[1]+top],hand=[shoulder[0]+px,shoulder[1]+py]
+  const shoulder=[shoulderAt[0]+lookLeft+lean,shoulderAt[1]+top],hand=[shoulder[0]+px,shoulder[1]+py]
   if(item){
     // The painted string and arrow are removed so the string can follow the other hand.
     const held=bow?item.map(row=>row.map(v=>['#cfc7b4','#c98d4e','#f4fbff'].includes(v)?'':v)):item
@@ -7403,21 +7425,23 @@ function trainingQuarter(s,d){
 
 const questLabels={offer:'Available',active:'In progress',ready:'Return for reward',done:'Completed'}
 function questBadge(s,data){
-  const list=Object.entries(data.quests||{}).filter(([,q])=>!q.local).map(([id,q])=>({...questStatus(s,id,q),goal:q.goal}))
+  const list=Object.entries(data.quests||{}).filter(([,q])=>!q.local).map(([id,q])=>({...questStatus(s,id,q),goal:q.goal,near:questInReach(s,data,q)}))
   const ready=list.filter(x=>x.stage==='ready').length
   const active=list.filter(x=>x.stage==='active')
-  el('questBadge').textContent=ready?ready+' ready':active.length>1?active.length+' active':active.length?active[0].count+'/'+active[0].goal:list.some(x=>x.stage==='offer')?'!':'✓'
+  el('questBadge').textContent=ready?ready+' ready':active.length>1?active.length+' active':active.length?active[0].count+'/'+active[0].goal:list.some(x=>x.stage==='offer'&&x.near)?'!':'✓'
 }
+const questGate=(d,q)=>{const need=questNeeds(d,q);return d.skills[need.skill].name+' '+need.level}
 function chapterMap(s,d){
   return `<section class="roadMap"><div class="between"><h2>${icon('scroll',24)} The Bell Road</h2><b>${s.seals.length} / ${Object.keys(d.campaign).length} seals</b></div>
     <p>${s.quests.road==='done'?'Finish either starting road to continue to Amber Downs. Both roads remain playable.':'Start with The Last Cart Home. Then choose Briarwood Vale or Redstone Reach.'} At Combat 26, start Claws on the Line in Highmere for the Eastern Marches. At Combat 41, accept A Sun Below in Highmere for the Northroad.</p>
     <div class="roadStops">${Object.entries(d.campaign).map(([key,c])=>{
       const p=regionProgress(s,d,key)
-      const status=p.next?questStatus(s,p.next,d.quests[p.next]).stage:'done'
+      const next=d.quests[p.next],early=next&&!questInReach(s,d,next)
+      const stage=next?questStatus(s,p.next,next).stage:'done',status=stage==='offer'&&early?'locked':stage
       return `<button data-preview="${key}" class="${p.claimed?'sealed':status}" title="View ${d.zones[key].name} in World Zones">
         <img class="pixel" src="art/${d.zones[key].art}.png" alt="">
         <b>${d.zones[key].name}</b>
-        <small>${p.claimed?'◆ Sealed':p.complete?'Claim seal':status==='locked'?'Locked story':p.story+' / '+c.steps.length+' quests'}</small></button>`
+        <small>${p.claimed?'◆ Sealed':p.complete?'Claim seal':stage==='offer'&&early?questGate(d,next):status==='locked'?'Locked story':p.story+' / '+c.steps.length+' quests'}</small></button>`
     }).join('')}</div></section>`
 }
 function questCard(s,data,id,vendor,asking){
@@ -7447,10 +7471,13 @@ function questPanel(s,data,vendor,asking){
   const quests=Object.keys(data.quests).filter(id=>!data.quests[id].local&&(!vendor||data.quests[id].vendor===vendor))
     .map(id=>({id,stage:questStatus(s,id,data.quests[id]).stage})).filter(q=>q.stage!=='locked')
     .sort((a,b)=>order.indexOf(a.stage)-order.indexOf(b.stage))
-  const live=quests.filter(q=>q.stage!=='done'),done=quests.filter(q=>q.stage==='done')
+  const early=quests.filter(q=>q.stage==='offer'&&!questInReach(s,data,data.quests[q.id])).sort((a,b)=>questNeeds(data,data.quests[a.id]).level-questNeeds(data,data.quests[b.id]).level)
+  const live=quests.filter(q=>q.stage!=='done'&&!early.includes(q)),done=quests.filter(q=>q.stage==='done')
   const cards=rows=>rows.map(q=>questCard(s,data,q.id,vendor,asking)).join('')
+  const later=early.length?`<section class="laterQuests"><h2>Later quests</h2>${early.map(({id})=>{const q=data.quests[id];return `<div>${icon(q.icon,28)}<b>${q.title}</b><small>${q.zone?data.zones[q.zone].name:data.city.name}</small><span>${questGate(data,q)}</span></div>`}).join('')}</section>`:''
   if(vendor)return cards(live)
-  return `${chapterMap(s,data)}<div class="questList">${cards(live)}</div>
+  return `${chapterMap(s,data)}<div class="questList">${cards(live)||'<p>No new quests at your level yet. Keep training and check back.</p>'}</div>
+    ${later}
     ${done.length?`<details class="chronicle"><summary>Completed quests · ${done.length}</summary><div class="questList">${cards(done)}</div></details>`:''}`
 }
 
@@ -7460,7 +7487,7 @@ function regionBanner(s,d,key,p){
   if(q){
     const status=questStatus(s,p.next,q)
     hint=status.stage==='locked'?'First finish '+q.requires.map(k=>d.quests[k].title).join(' or '):
-      q.title+' · '+(status.stage==='active'?status.count+' / '+q.goal:questLabels[status.stage])
+      q.title+' · '+(status.stage==='active'?status.count+' / '+q.goal:status.stage==='offer'&&!questInReach(s,d,q)?questGate(d,q):questLabels[status.stage])
   }
   return `<div class="sealBanner">
     ${key==="zenith"&&s.quests.zenith3==="done"?'<button class="wide" data-page="dungeons">The Sunless Court · Adventuring 60 →</button>':''}
@@ -8033,9 +8060,9 @@ const placeTabs={
   world:[['data-world="yes"','ui-world','World zones','map'],['data-page="dungeons"','ui-dungeons','Dungeons','dungeons'],['data-page="raids"','boss-crown.png','Raids &amp; bosses','raids'],['data-page="hunts"','ui-adventuring','Battle','hunts'],['data-page="home"','compass','Adventuring','home']],
   bag:[['data-page="inventory"','ui-inventory','Inventory','inventory'],['data-page="equipment"','ui-equipment','Equipment','equipment'],['data-page="workshop"','anvil','Profession tools','workshop'],['data-page="armory"','book','Armory','armory'],['data-page="finds"','ui-quest','Loot history','finds']],
   town:[['data-page="city" data-stall="quests"','ui-quest','Quests','quests'],['data-page="city" data-stall="forge"','ui-smithing','Ember &amp; Anvil','forge'],['data-page="city" data-stall="goods"','ui-city','Trading Post','goods'],['data-page="city" data-stall="training"','ui-adventuring','Training Quarter','training'],['data-page="hall" data-wing="orders"','ui-quest','Guild Hall','orders'],['data-page="hall" data-wing="charters"','shop','Charters','charters'],['data-page="hall" data-wing="house"','ui-city','My home','house'],['data-page="hall" data-wing="pets"','pet-fishing','Companions','pets']],
-  hero:[['data-page="journey"','compass','My journey','journey'],['data-page="classes"','helm','Heroes','classes'],['data-page="mastery"','ui-gem','Talents','mastery'],['data-page="guild"','ui-trophy','Profession mastery','guild'],['data-page="legacy"','ui-trophy','Legacy','legacy'],['data-page="awards"','seal','Achievements &amp; Titles','awards'],['data-page="journal"','ui-book','Journal','journal'],['data-page="stats"','ui-book','Statistics','stats'],['data-page="unlocks"','lock','Unlocks','unlocks'],['data-page="rates"','star','Session rates','rates']]
+  hero:[['data-page="journey"','compass','My journey','journey'],['data-page="beginner"','book','Beginner guide','beginner'],['data-page="classes"','helm','Heroes','classes'],['data-page="mastery"','ui-gem','Talents','mastery'],['data-page="guild"','ui-trophy','Profession mastery','guild'],['data-page="legacy"','ui-trophy','Legacy','legacy'],['data-page="awards"','seal','Achievements &amp; Titles','awards'],['data-page="journal"','ui-book','Journal','journal'],['data-page="stats"','ui-book','Statistics','stats'],['data-page="unlocks"','lock','Unlocks','unlocks'],['data-page="rates"','star','Session rates','rates']]
 }
-const placePages={dungeons:'world',raids:'world',inventory:'bag',equipment:'bag',workshop:'bag',city:'town',hall:'town',journey:'hero',classes:'hero',mastery:'hero',guild:'hero',legacy:'hero',journal:'hero',awards:'hero',stats:'hero',unlocks:'hero',rates:'hero',armory:'bag',finds:'bag',settings:'settings',skills:'skills'}
+const placePages={dungeons:'world',raids:'world',inventory:'bag',equipment:'bag',workshop:'bag',city:'town',hall:'town',journey:'hero',beginner:'hero',classes:'hero',mastery:'hero',guild:'hero',legacy:'hero',journal:'hero',awards:'hero',stats:'hero',unlocks:'hero',rates:'hero',armory:'bag',finds:'bag',settings:'settings',skills:'skills'}
 function placeOf(page,map){
   return page==='hunts'?(map?'world':'adventuring'):page==='home'?'wayfinding':placePages[page]||page
 }
@@ -8114,6 +8141,73 @@ function skillReport(s,d,key,mode){
   }).join('')
   const picker=Object.keys(d.skills).map(id=>`<button data-record-skill="${id}" aria-pressed="${id===key}">${icon('ui-'+id,22)}${d.skills[id].name}</button>`).join('')
   modal(skill.name+(stats?' statistics':' unlocks'),`<div class="folioTabs">${picker}</div><div class="reportTop">Level ${rank} · ${fmt(s.xp[key],false)} XP<br>${goal&&rank!==skill.cap?fmt(goal-s.xp[key],false)+' XP to level '+(rank+1):'Max level'}</div><div class="reportRows">${rows}</div>`)
+}
+
+
+// ui/beginner.js
+
+
+
+
+// First steps read saved progress only. Nothing here is stored in the save or pays a reward.
+const hiddenKey='ithra.firstStepsHidden'
+let stepsHidden=null,shownSteps=''
+function stepsAreHidden(){
+  if(stepsHidden===null)try{stepsHidden=localStorage.getItem(hiddenKey)==='yes'}catch{stepsHidden=false}
+  return stepsHidden
+}
+function hideSteps(hidden=true){
+  stepsHidden=hidden
+  try{localStorage.setItem(hiddenKey,hidden?'yes':'no')}catch{/* The choice still lasts for this visit. */}
+}
+function firstSteps(s,d){
+  const combat=level(s.xp.adventuring,false,'adventuring'),road=questStatus(s,'road',d.quests.road)
+  const made=skill=>Object.entries(d.actions).some(([id,a])=>a.skill===skill&&s.counts[id])
+  const count=(id,goal)=>Math.min(goal,s.counts[id])+' / '+goal
+  return [
+    {title:'Choose your class',text:'Ranger shoots, Vanguard fights up close and Arcanist casts spells. You can recruit the other two later.',go:'data-page="classes"',icon:'helm',done:!!s.role},
+    {title:'Put on your gear',text:'Press Equip Best, then confirm. Do it again whenever enemies drop something better.',go:'data-page="equipment"',icon:'ui-equipment',done:combat>=5||road.stage==='ready'||road.stage==='done'||Object.values(s.equipped).some(Boolean)},
+    {title:'Accept The Last Cart Home',text:'Mira in Highmere has your first quest. Kills count once you accept it.',go:'data-page="city" data-stall="quests"',icon:'ui-quest',done:road.stage!=='offer'},
+    {title:'Defeat 5 wolves in Briarwood Vale',text:'Press Hunt next to Timber Wolf. Your hero then keeps fighting by themselves.',go:'data-hunts-key="vale"',icon:'wolf.png',note:road.stage==='active'?road.count+' / 5':'',done:road.stage==='ready'||road.stage==='done'},
+    {title:'Collect your reward',text:'Return to Quests in Highmere and press Claim reward.',go:'data-page="city" data-stall="quests"',icon:'seal',done:road.stage==='done'},
+    {title:'Cook a meal',text:'Wolf meat makes Seared Wolf Flank. Food heals your hero in fights.',go:'data-page="cooking"',icon:'ui-cooking',done:made('cooking')},
+    {title:'Mine 6 Copper ore',text:'Gathering supplies every craft. Only one activity runs at a time.',go:'data-page="mining"',icon:'ui-mining',note:count('copperOre',6),done:s.counts.copperOre>=6||made('smithing')},
+    {title:'Smelt a Copper bar',text:'Two ore make one bar. Bars become weapons, armour and tools.',go:'data-page="smithing"',icon:'ui-smithing',done:made('smithing')},
+    {title:'Walk an Adventuring route',text:'Adventuring levels open new routes and dungeons.',go:'data-page="home"',icon:'ui-wayfinding',done:made('wayfinding')}
+  ]
+}
+function newcomer(s){
+  return Math.max(level(s.xp.adventuring,false,'adventuring'),level(s.xp.wayfinding,false,'wayfinding'))<10
+}
+// One line under the activity bar, only for new characters.
+function drawFirstSteps(s,d){
+  const node=el('firstSteps'),steps=firstSteps(s,d),at=steps.findIndex(step=>!step.done),step=steps[at]
+  const show=!!step&&newcomer(s)&&!stepsAreHidden()
+  node.hidden=!show
+  if(!show)return
+  const markup=`${icon(step.icon,30)}<div><small>First steps · ${at+1} of ${steps.length}</small><b>${step.title}${step.note?' · '+step.note:''}</b><span>${step.text}</span></div>
+    <button class="primary" ${step.go}>Show me</button><button data-page="beginner">Guide</button><button class="plain" data-command="hideSteps" title="Hide first steps" aria-label="Hide first steps">${icon('x',16)}</button>`
+  if(shownSteps!==markup)node.innerHTML=shownSteps=markup
+}
+const basics=[
+  ['ui-adventuring','How the game plays','Pick something to do and your hero repeats it, even while the game is closed. When you return, you see everything you earned. Settings has the offline time limit.'],
+  ['helm','One activity at a time','Your hero can fight, gather, craft or adventure, but only one at once. The bar at the top always shows what is running. Use the queue there to line up what comes next.'],
+  ['ui-world','Fighting','Hunt in a region that matches your Combat level. Every kill gives XP, coins and materials, with a chance of gear. If you lose, eat better food, upgrade your gear or try an easier region.'],
+  ['ui-equipment','Gear','A gold dot on Bag & gear means you found something better. Equip Best picks the strongest gear for your class and shows it before you confirm.'],
+  ['ui-inventory','Your bag','A full bag never loses items. Extras wait in overflow until you make room. Sell spare gear and materials in Highmere for coins.'],
+  ['ui-mining','Gather, then make','Mining feeds Blacksmithing and Jewelcrafting. Woodcutting feeds Carpentry. Fishing and hunting feed Cooking. Herbalism feeds Alchemy.'],
+  ['ui-quest','Quests','The quest board in Highmere shows work that suits your level. Accept a quest first, because only later progress counts. Finish a region’s story and hunts to claim its seal.'],
+  ['ui-dungeons','Later on','Dungeons open from Adventuring 10 and world bosses from Combat 20. At 60, a team of all three heroes can raid.'],
+  ['save','Saving','The game saves by itself in this browser. Export a copy in Settings now and then, so you can restore it or move to another device.']
+]
+function beginnerPage(s,d){
+  const steps=firstSteps(s,d),left=steps.filter(step=>!step.done).length
+  modal('Beginner guide',`<p>New to Ithra? Follow the first steps, then use the basics below whenever you need them.</p>
+    <div class="between"><h2>First steps</h2><b>${left?steps.length-left+' / '+steps.length:'All done'}</b></div>
+    <div class="stepList">${steps.map((step,i)=>`<article class="${step.done?'done':''}">${step.done?'<b class="tick">✓</b>':icon(step.icon,30)}<div><b>${i+1}. ${step.title}</b><small>${step.text}</small></div>${step.done?'<small>Done</small>':`<button ${step.go}>Show me</button>`}</article>`).join('')}</div>
+    ${left&&newcomer(s)&&stepsAreHidden()?'<button data-command="showSteps">Show first steps at the top again</button>':''}
+    <h2>The basics</h2>
+    <div class="stepList">${basics.map(([key,title,text])=>`<article>${icon(key,30)}<div><b>${title}</b><small>${text}</small></div></article>`).join('')}</div>`)
 }
 
 
@@ -8779,6 +8873,7 @@ let hallSkill='mining',hallWing='orders'
 
 
 
+
 const data=globalThis.IthraData
 const bus=createBus()
 const pace=paceTracker()
@@ -8808,6 +8903,7 @@ function trainingSkill(){
 // Records that open as pages. Each view keeps its own filters while you browse.
 let recordSkill='adventuring',folioView=['awards'],gearSets=false
 const recordPages={
+  beginner:()=>beginnerPage(state,data),
   awards:()=>collectionBook(state,data,...folioView),
   stats:()=>skillReport(state,data,recordSkill,'stats'),
   unlocks:()=>skillReport(state,data,recordSkill,'unlocks'),
@@ -8858,6 +8954,7 @@ function render() {
   if(page==='mastery')talentPage(state,data)
   if(page==='classes')classPicker(state,data)
   updateSidebar(state,data)
+  drawFirstSteps(state,data)
   questBadge(state,data)
   if(page==='dungeons')el('dungeons').innerHTML='<div class="skillHead"><h1>Dungeons</h1></div>'+dungeonCards(state,data)
   drawKitchen(state,data,page==='cooking')
@@ -9169,6 +9266,10 @@ function adminCommand(b={}){
 }
 async function command(name) {
   if(name==='admin')return adminCommand()
+  if(name==='hideSteps'||name==='showSteps'){
+    hideSteps(name==='hideSteps')
+    return render()
+  }
   if(name==='stats'||name==='unlocks')return openRecord(name)
   if(name==='provisions')return go('city','goods')
   if(name.startsWith('debug'))return debugCommand(name)

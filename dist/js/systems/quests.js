@@ -1,3 +1,4 @@
+import { level } from '../core/formulas.js'
 import { storeItem } from './bags.js'
 // Lifetime action counts include offline batches. Take a baseline only on acceptance.
 function questCount(s,q){
@@ -10,6 +11,15 @@ export function questStatus(s,id,q){
   if(start==='done')return {stage:'done',count:q.goal}
   const count=Math.min(q.goal,Math.max(0,questCount(s,q)-start))
   return {stage:count===q.goal?'ready':'active',count}
+}
+// The board offers work close to your level. Accepted quests stay visible at any level.
+export function questNeeds(d,q){
+  const a=d.actions[q.actions[0]]
+  return {skill:a.skill,level:a.foe?.level||a.level||1}
+}
+export function questInReach(s,d,q){
+  const need=questNeeds(d,q)
+  return level(s.xp[need.skill],false,need.skill)>=need.level-2
 }
 export function questAction(s,data,id,verb){
   const q=data.quests[id]

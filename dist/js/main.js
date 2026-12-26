@@ -41,6 +41,7 @@ import { el, icon, toast, modal,drawBookPage } from './ui/common.js'
 import { routeCards, updateTimer, showAdventure, welcome } from './ui/adventure.js'
 import { navigation,updateSidebar,skillReport,markPlace,skillGroups } from './ui/sidebar.js'
 import { drawStage,updateStage } from './ui/stage.js'
+import { beginnerPage,drawFirstSteps,hideSteps } from './ui/beginner.js'
 import { skillsPage } from './ui/board.js'
 import { quartermaster,dungeonCards,selectDifficulty } from './ui/dungeons.js'
 import { patchNotes, journal, settings, exportBox, importBox, resetBox } from './ui/pages.js'
@@ -83,6 +84,7 @@ function trainingSkill(){
 // Records that open as pages. Each view keeps its own filters while you browse.
 let recordSkill='adventuring',folioView=['awards'],gearSets=false
 const recordPages={
+  beginner:()=>beginnerPage(state,data),
   awards:()=>collectionBook(state,data,...folioView),
   stats:()=>skillReport(state,data,recordSkill,'stats'),
   unlocks:()=>skillReport(state,data,recordSkill,'unlocks'),
@@ -133,6 +135,7 @@ function render() {
   if(page==='mastery')talentPage(state,data)
   if(page==='classes')classPicker(state,data)
   updateSidebar(state,data)
+  drawFirstSteps(state,data)
   questBadge(state,data)
   if(page==='dungeons')el('dungeons').innerHTML='<div class="skillHead"><h1>Dungeons</h1></div>'+dungeonCards(state,data)
   drawKitchen(state,data,page==='cooking')
@@ -444,6 +447,10 @@ function adminCommand(b={}){
 }
 async function command(name) {
   if(name==='admin')return adminCommand()
+  if(name==='hideSteps'||name==='showSteps'){
+    hideSteps(name==='hideSteps')
+    return render()
+  }
   if(name==='stats'||name==='unlocks')return openRecord(name)
   if(name==='provisions')return go('city','goods')
   if(name.startsWith('debug'))return debugCommand(name)
