@@ -1,7 +1,7 @@
 import { itemLevel,gradePlan } from '../systems/quality.js'
 import { setPieces } from '../systems/armory.js'
 import { gearLock,lootChance,currentOpponent,attributes,fightStats } from '../core/formulas.js'
-import { icon,modal,el } from './common.js'
+import { icon,modal } from './common.js'
 
 const effectNames={penetration:'armour penetration',block:'block chance',siphon:'of actual damage restored as HP',precision:'critical chance',criticalBonus:'critical damage',guard:'damage reduction',recovery:'max HP restored on victory'}
 function describeBonus(d,stats){
@@ -96,12 +96,11 @@ export function gearBook(s,d,sets=false){
   const rows=encounters.map(([id,a])=>`<button class="codexRow" data-loot="${id}" data-codex="yes">
     ${icon(a.foe.art+'.png',46)}<span><b>${a.foe.name}</b><small>${a.rooms?a.name:d.zones[a.zone].name} · Lv. ${a.foe.level}</small></span>
     <small>${s.counts[id]} ${a.rooms?'clears':'kills'} ›</small></button>`).join('')
-  const setsList=Object.values(d.gearSets).map(set=>setView(s,d,set)+set.ids.map(id=>{
+  const setsList=Object.values(d.gearSets).map(set=>'<article>'+setView(s,d,set)+set.ids.map(id=>{
     const a=Object.values(d.actions).find(x=>x.foe?.loot[id])
     return `<div class="between setSource"><span>${d.items[id].name}</span><small>${d.items[id].markSource||!a?d.items[id].description:a.rooms?a.name:a.foe.name}</small></div>`
-  }).join('')).join('')
+  }).join('')+'</article>').join('')
   modal('Armory',`<div class="switch bookTabs"><button data-book="bosses" aria-pressed="${!sets}">Loot guide</button><button data-book="sets" aria-pressed="${sets}">Gear sets</button></div>
     <p>${sets?'Each unique piece counts once. Duplicate rings and trinkets keep their stats but repeat no named effect.':'Select a boss for drop rates and equipment effects. Compare gear against your current loadout.'}</p>
-    ${sets?setsList:guide+rows}`)
-  el('dialog').scrollTop=0
+    <div class="armoryRows">${sets?setsList:guide+rows}</div>`)
 }

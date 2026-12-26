@@ -1,10 +1,14 @@
 # Development roadmap
 
+## Update 92 • Open books
+
+Six tabs under Hero and Bag & gear still opened a dialog. They are pages now, with the same content, and a test clicks every tab to keep it that way. Statistics and Unlocks gained a skill picker. Game rules, balance and the save schema (41) are unchanged.
+
+Proposed next: show the equipped weapon in the character's hands.
+
 ## Update 91 • Close quarters
 
 Update 90 kept pages in a 1,240-pixel column, which left wide monitors mostly empty and cut the scene off at 1,500 pixels. The menu and pages now share one centered frame up to 2,000 pixels wide (--shell in css/stage.css), and pages fill it. Game rules, balance and the save schema (41) are unchanged.
-
-Proposed next: show the equipped weapon in the character's hands.
 
 ## Update 90 • The open road
 

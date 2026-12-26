@@ -57,7 +57,6 @@ export function collectionBook(s,d,tab='log',missing=false,group='all',pageNo=0)
     }else content+=filtered.map(r=>recordLine(r.icon,r.name,r.detail,r.done?'Complete':'Missing',r.done)).join('')
   }
   modal('Achievements &amp; Titles',honourTabs('log')+'<div class="folioTabs">'+tabs+'</div><section class="fieldBook">'+content+'</section>')
-  el('dialog').scrollTop=0
 }
 
 export function outfitPreview(s,d,mode){

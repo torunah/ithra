@@ -12,7 +12,6 @@ import { toolClick,orderSelect,clearTools,updateOrders } from './ui/organizer.js
 import { paceTracker } from './ui/pace.js'
 import { investigate } from './systems/world.js'
 import { earnTitles,wearTitle } from './systems/achievements.js'
-import { honourBook } from './ui/achievements.js'
 import { collectionBook,outfitPreview } from './ui/collections.js'
 let pendingOutfit
 import { gearBook } from './ui/armory.js'
@@ -37,7 +36,7 @@ import { createBus } from './core/events.js'
 import { createGame } from './core/game.js'
 import { SAVE_KEY, fresh, restore, encodeSave, decodeSave } from './core/save.js'
 import { catchUp } from './systems/offline.js'
-import { el, icon, toast, modal } from './ui/common.js'
+import { el, icon, toast, modal,drawBookPage } from './ui/common.js'
 import { routeCards, updateTimer, showAdventure, welcome } from './ui/adventure.js'
 import { navigation,updateSidebar,skillReport,markPlace,skillGroups } from './ui/sidebar.js'
 import { drawStage,updateStage } from './ui/stage.js'
@@ -80,6 +79,23 @@ function trainingSkill(){
   if(state.raids.active)return 'adventuring'
   return data.actions[state.active]?.skill||hudSkillKey()
 }
+// Records that open as pages. Each view keeps its own filters while you browse.
+let recordSkill='adventuring',folioView=['awards'],gearSets=false
+const recordPages={
+  awards:()=>collectionBook(state,data,...folioView),
+  stats:()=>skillReport(state,data,recordSkill,'stats'),
+  unlocks:()=>skillReport(state,data,recordSkill,'unlocks'),
+  rates:()=>pace.report(state,data),
+  armory:()=>gearBook(state,data,gearSets),
+  finds:()=>lootLog(historyRows,data,state.finds)
+}
+// Changing a filter redraws in place. Only a new page returns to the top.
+function openRecord(next){
+  if(el('dialog').open)el('dialog').close()
+  menu(false)
+  if(page===next)render()
+  else go(next)
+}
 let pendingGain=null
 // Level changes rebuild the scene. Show the reward only after the new nodes exist.
 function showFieldGain(result){
@@ -106,8 +122,6 @@ function drawExpedition(){
 }
 function render() {
   checkHonours()
-  const pane=el('dialog').open&&el('dialog').querySelector?.('.honourList')
-  if(pane)honourBook(state,data,pane.dataset.view,pane.dataset.group,pane.dataset.missing==='1',true)
   clearTimers()
   if(page==='raids')drawExpedition()
   if(page==='legacy')el(page).innerHTML=legacyPage(state,data)
@@ -142,6 +156,7 @@ function render() {
   if(page==='inventory') drawInventory(state,data)
   if(page==='equipment') drawEquipment(state,data)
   if(page==='journal') journal(state,data)
+  if(Object.hasOwn(recordPages,page))drawBookPage(page,recordPages[page])
   paintTimers(state.remainder)
   if(state.raids.active)expeditionHud(state,data)
   dirty=false
@@ -164,6 +179,7 @@ function menu(open) {
 }
 function go(next,stall,selection) {
   if(next==='back') next=lastSkill
+  if((next==='stats'||next==='unlocks')&&!Object.hasOwn(recordPages,page))recordSkill=hudSkillKey()
   setSheet(false)
   if(next==='enchanting')openRunes(state,data,selection)
   if(next==='woodcutting'||next==='carpentry')openTimber(state,data,next,selection)
@@ -177,6 +193,7 @@ function go(next,stall,selection) {
   document.body.dataset.page=page
   menu(false)
   for(const key of ['skills','home','settings','journal','hunts','inventory','equipment','classes','mastery','city',...Object.keys(data.tools),'dungeons','workshop','guild','hall','legacy','raids','journey']) el(key).hidden=key!==page
+  el('records').hidden=!Object.hasOwn(recordPages,page)
   if(page==='city'){
     shop=stall||Object.keys(data.city.vendors)[0]
     openCity(data,shop)
@@ -426,7 +443,7 @@ function adminCommand(b={}){
 }
 async function command(name) {
   if(name==='admin')return adminCommand()
-  if(name==='stats'||name==='unlocks')return skillReport(state,data,hudSkillKey(),name)
+  if(name==='stats'||name==='unlocks')return openRecord(name)
   if(name==='provisions')return go('city','goods')
   if(name.startsWith('debug'))return debugCommand(name)
   if(name==="patches")return patchNotes(data)
@@ -448,7 +465,7 @@ async function command(name) {
   if(name==='guide'&&page==='legacy')return modal('Legacy guide','<p>Claim faction ranks from your past hunts, gatherings and dungeon clears. Trusted opens a legendary quest for the matching hero. Sworn unlocks a mount.</p><p>Profession specializations unlock at level 30. Train them with level 20 or higher actions. Collect materials here or take coins automatically. Switch paths without losing progress.</p><p>Visit Account to collect ranks shared by every hero in this save.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='guide'&&page==='classes')return modal('Class guide','<p>Single-target specialists strike one foe for extra damage. Area specialists open with a hit against every living enemy in a pack. Their special replaces the first basic attack after each cooldown.</p><p>Choose Solo or Pack ×3 in combat. Each surviving enemy attacks on the same beat. You earn rewards per kill and heal after the whole pack falls.</p><p>Only the active hero earns Combat XP. Rangers use bows, Vanguards use melee weapons and Arcanists use staves. Your class passive is always active. See Equipment for the current bonus. Each hero keeps their equipment. Change heroes after pausing to leave the current encounter.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='guide'&&(page==='inventory'||page==='equipment'))return modal('Equipment guide','<p>Each hero needs their own Combat level to equip gear. Weapons require a matching class. Any hero can wear armour. Check each piece for class bonuses.</p><p>World enemies roll for gear individually. Dungeons award one piece per completed run. Open Loot table in combat or the zone browser for exact odds. Uncommon through Epic gear from combat rolls 1–100% quality. Higher rolls add more critical chance and critical damage. At 95% or above the stack locks automatically. Perfect rolls have a gold border. Legendary items and existing gear retain fixed stats. Extra copies stack in your inventory. Equip takes the highest roll and sales take the lowest first. Select any slot to see its source or equip a matching item. Swapping puts the old item back in your inventory.</p><p>Strength adds 1 damage per point for Vanguards. Arcanists use Intelligence for damage and critical chance, plus 1 damage per Spell Power. Before class passives, each point of Agility gives Rangers and Vanguards 1 damage and 0.5 percentage points of critical chance, up to 25 extra percentage points. Stamina grants 10 health per point. Armour reduces incoming damage by up to 75%.</p><button class="primary wide" data-close>Got it</button>')
-  if(name==='log')return lootLog(historyRows,data,state.finds)
+  if(name==='log')return openRecord('finds')
   if(name==='guide'&&lastSkill==='hunts')return modal('Combat guide','<p>Pick a zone to hunt automatically. Combat XP is full through a five-level lead. At 6, 11 and 16 levels ahead it falls to 60%, 30% and 10%. The comparison stops at Combat 60. Your class trains separately. Loot odds stay the same. The blue bars show when each fighter will attack. Base odds are 85% normal hit, 5% critical hit, 5% miss and 5% dodge. Critical hits start at double damage. Intelligence increases spell crit for Arcanists. Other classes use Agility.</p><p>Every kill gives a material and a chance at one piece of gear. Drop odds stay the same on every kill, online or offline. Loot history keeps your last 12 Rare or better drops. Base healing restores 3% of max HP every 5 seconds (up to 24 HP) and 12% after each pack, room or solo fight (up to 96 HP). Gear and talents can increase victory healing. Training another skill restores 15% every 5 seconds. Trail rations restore 8 HP with a 4-second cooldown. Auto cycles between 35%, 50%, 70% and Off. Food is used after a surviving hit, so a lethal attack can still kill you. Your specialization casts automatically when ready. Pack hunts have three attackers. A solo boss unlocks at the top of each zone’s level range. Boss fights repeat automatically and your pack preference returns on normal hunts. Danger labels sample one minute without food. Stronger foes deal extra damage above your Combat level. Defeat stops combat, restores full health and resets the current encounter or dungeon. Completed rewards stay yours, including offline. Select Change zone to preview new enemies. Each hunt unlocks at the enemy’s Combat level and stays open. Damage numbers show the full hit. DPS counts only health removed over the active hunt, including respawns. Changing activities clears the combat log.</p><p>Pause to keep your current progress. Starting a different activity resets the timer. The bottom bar estimates hourly rewards at your current level.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='guide') return modal('Adventuring guide','<p>At Adventuring 10, enter Hollowdeep Mine below the routes. At Adventuring 20, enter The Sunken Belfry in Blackreed Fen. Each pack has three enemies. Defeat the solo boss for a chest and Combat XP. Pausing keeps the room. Switching activities ends the run.</p><p>Start a route to repeat it automatically. Pause keeps your progress. Changing routes starts a new timer.</p><p>Scouting earns XP faster. Deliveries earn more coin. Switch to Per hour to compare the rewards for uninterrupted training.</p><p>Choose your offline time limit in Settings. Open Journal to see your completed routes and level milestones.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='reload') return location.reload()
@@ -584,7 +601,8 @@ document.addEventListener('click',event=>{
     if(game.upgradeTool(k,Number(b.dataset.rank),Number(b.dataset.stage)))toast(state.trials[k]?'Trial complete':data.tools[k].type+' equipped')
     return
   }
-  if(b.dataset.pace){menu(false);return pace.report(state,data)}
+  if(b.dataset.pace)return openRecord('rates')
+  if(b.dataset.recordSkill){recordSkill=b.dataset.recordSkill;return render()}
   if(b.dataset.orders)menu(false)
   if(toolClick(b,state,data,game,()=>{save();render()}))return
   if(b.dataset.bench){
@@ -635,15 +653,12 @@ document.addEventListener('click',event=>{
     return
   }
   if(b.dataset.wearTitle!==undefined){
-    if(wearTitle(state,data,b.dataset.wearTitle)&&save()){
-      render()
-      if(!el('dialog').querySelector?.('.honourList'))honourBook(state,data,b.dataset.view||'titles',b.dataset.group)
-    }
+    if(wearTitle(state,data,b.dataset.wearTitle)&&save())render()
     return
   }
   if(b.dataset.folio){
-    menu(false)
-    return collectionBook(state,data,b.dataset.folio,b.dataset.missing==='1',b.dataset.group,Number(b.dataset.num||0))
+    folioView=[b.dataset.folio,b.dataset.missing==='1',b.dataset.group,Number(b.dataset.num||0)]
+    return openRecord('awards')
   }
   if(forgeClick(b,state,data,game))return
   if(runeClick(b,state,data,game))return
@@ -784,7 +799,7 @@ document.addEventListener('click',event=>{
       return quartermaster(state,data,item.role)
     }
   }
-  if(b.dataset.book){menu(false);return gearBook(state,data,b.dataset.book==='sets')}
+  if(b.dataset.book){gearSets=b.dataset.book==='sets';return openRecord('armory')}
   if(b.dataset.forecast)return showForecast(state,data,b.dataset.forecast)
   if(b.dataset.difficulty){selectDifficulty(b.dataset.difficulty);render();return}
   if(b.dataset.loot)return lootTable(data,b.dataset.loot,state,b.dataset.codex)

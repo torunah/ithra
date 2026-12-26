@@ -14,11 +14,11 @@ export const skillGroups=[
 const skillPages={adventuring:'hunts',wayfinding:'home'}
 const placeTabs={
   world:[['data-world="yes"','ui-world','World zones','map'],['data-page="dungeons"','ui-dungeons','Dungeons','dungeons'],['data-page="raids"','boss-crown.png','Raids &amp; bosses','raids'],['data-page="hunts"','ui-adventuring','Battle','hunts'],['data-page="home"','compass','Adventuring','home']],
-  bag:[['data-page="inventory"','ui-inventory','Inventory','inventory'],['data-page="equipment"','ui-equipment','Equipment','equipment'],['data-page="workshop"','anvil','Profession tools','workshop'],['data-book="bosses"','book','Armory'],['data-command="log"','ui-quest','Loot history']],
+  bag:[['data-page="inventory"','ui-inventory','Inventory','inventory'],['data-page="equipment"','ui-equipment','Equipment','equipment'],['data-page="workshop"','anvil','Profession tools','workshop'],['data-page="armory"','book','Armory','armory'],['data-page="finds"','ui-quest','Loot history','finds']],
   town:[['data-page="city" data-stall="quests"','ui-quest','Quests','quests'],['data-page="city" data-stall="forge"','ui-smithing','Ember &amp; Anvil','forge'],['data-page="city" data-stall="goods"','ui-city','Trading Post','goods'],['data-page="city" data-stall="training"','ui-adventuring','Training Quarter','training'],['data-page="hall" data-wing="orders"','ui-quest','Guild Hall','orders'],['data-page="hall" data-wing="charters"','shop','Charters','charters'],['data-page="hall" data-wing="house"','ui-city','My home','house'],['data-page="hall" data-wing="pets"','pet-fishing','Companions','pets']],
-  hero:[['data-page="journey"','compass','My journey','journey'],['data-page="classes"','helm','Heroes','classes'],['data-page="mastery"','ui-gem','Talents','mastery'],['data-page="guild"','ui-trophy','Profession mastery','guild'],['data-page="legacy"','ui-trophy','Legacy','legacy'],['data-folio="awards"','seal','Achievements &amp; Titles'],['data-page="journal"','ui-book','Journal','journal'],['data-command="stats"','ui-book','Statistics'],['data-command="unlocks"','star','Unlocks'],['data-pace="yes"','star','Session rates']]
+  hero:[['data-page="journey"','compass','My journey','journey'],['data-page="classes"','helm','Heroes','classes'],['data-page="mastery"','ui-gem','Talents','mastery'],['data-page="guild"','ui-trophy','Profession mastery','guild'],['data-page="legacy"','ui-trophy','Legacy','legacy'],['data-page="awards"','seal','Achievements &amp; Titles','awards'],['data-page="journal"','ui-book','Journal','journal'],['data-page="stats"','ui-book','Statistics','stats'],['data-page="unlocks"','lock','Unlocks','unlocks'],['data-page="rates"','star','Session rates','rates']]
 }
-const placePages={dungeons:'world',raids:'world',inventory:'bag',equipment:'bag',workshop:'bag',city:'town',hall:'town',journey:'hero',classes:'hero',mastery:'hero',guild:'hero',legacy:'hero',journal:'hero',settings:'settings',skills:'skills'}
+const placePages={dungeons:'world',raids:'world',inventory:'bag',equipment:'bag',workshop:'bag',city:'town',hall:'town',journey:'hero',classes:'hero',mastery:'hero',guild:'hero',legacy:'hero',journal:'hero',awards:'hero',stats:'hero',unlocks:'hero',rates:'hero',armory:'bag',finds:'bag',settings:'settings',skills:'skills'}
 export function placeOf(page,map){
   return page==='hunts'?(map?'world':'adventuring'):page==='home'?'wayfinding':placePages[page]||page
 }
@@ -93,5 +93,6 @@ export function skillReport(s,d,key,mode){
     const picture=a.rooms?'boss-crown.png':a.foe?a.foe.art+'.png':a.icon
     return `<div class="reportRow">${icon(picture,24)}<span>${a.rooms?a.name:a.foe?.name||a.label||a.name}<small>${stats?(a.rooms?'Clears':a.foe?'Kills':'Completions'):'Level '+needed}</small></span><b>${result}</b></div>`
   }).join('')
-  modal(skill.name+(stats?' statistics':' unlocks'),`<div class="reportTop">Level ${rank} · ${fmt(s.xp[key],false)} XP<br>${goal&&rank!==skill.cap?fmt(goal-s.xp[key],false)+' XP to level '+(rank+1):'Max level'}</div><div class="reportRows">${rows}</div>`)
+  const picker=Object.keys(d.skills).map(id=>`<button data-record-skill="${id}" aria-pressed="${id===key}">${icon('ui-'+id,22)}${d.skills[id].name}</button>`).join('')
+  modal(skill.name+(stats?' statistics':' unlocks'),`<div class="folioTabs">${picker}</div><div class="reportTop">Level ${rank} · ${fmt(s.xp[key],false)} XP<br>${goal&&rank!==skill.cap?fmt(goal-s.xp[key],false)+' XP to level '+(rank+1):'Max level'}</div><div class="reportRows">${rows}</div>`)
 }

@@ -2572,7 +2572,22 @@ function toast(text,tier=0) {
   el('toast').hidden=false
   toastId=setTimeout(()=>el('toast').hidden=true,durationMs)
 }
+// Books can draw into the page instead of the dialog, so tabs open in place.
+let bookPage=null,bookShown=''
+function drawBookPage(name,draw){
+  bookPage=name
+  try{draw()}finally{bookPage=null}
+}
 function modal(title,html) {
+  if(bookPage){
+    const node=el('records'),markup=`<div class="recordPage" data-view="${bookPage}"><h1 class="recordTitle">${title}</h1>${html}</div>`
+    if(bookShown===markup)return
+    const open=!!node.querySelector?.('details')?.open
+    node.innerHTML=bookShown=markup
+    const fold=open&&node.querySelector('details')
+    if(fold)fold.open=true
+    return
+  }
   const box=el('dialog')
   box.innerHTML=`<div class="between"><h2 id="modalHeading">${title}</h2><button class="plain" data-close aria-label="Close">${icon('x')}</button></div>${html}`
   if(!box.open) box.showModal()
@@ -5381,6 +5396,8 @@ const destinations=[
   ['dungeons','Dungeons','ui-dungeons'],['home','Adventuring','compass'],
   ['city','Trading Post','ui-city','goods'],['city','Quests','ui-quest','quests'],
   ['city','Training Quarter','ui-adventuring','training'],['city','Ember & Anvil','anvil','forge'],
+  ['stats','Statistics','ui-book'],['unlocks','Unlocks','lock'],['rates','Session rates','star'],
+  ['armory','Armory · Loot guide · Gear sets','book'],['finds','Loot history','ui-quest'],
   ['mastery','Mastery & talents','ui-gem'],['journal','Journal','ui-book'],['settings','Settings','ui-settings']
 ]
 function finderResults(s,d,query){
@@ -5738,8 +5755,7 @@ function honourTabs(view){
     <button data-folio="log" aria-pressed="${view==='log'}">Records</button>
   </div>`
 }
-function honourBook(s,d,view,group='all',missing=false,retain=false){
-  const scroll=retain?el('dialog').scrollTop:0
+function honourBook(s,d,view,group='all',missing=false){
   const titles=view==='titles',hero=d.classes[s.role]?.name,current=heroTitle(s,d)
   const all=Object.entries(d.achievements),values=milestones(s,d)
   const earned=all.filter(([key])=>s.honours[key])
@@ -5765,7 +5781,6 @@ function honourBook(s,d,view,group='all',missing=false,retain=false){
     ${titles?'<p>Titles are cosmetic. All heroes on this save share unlocks and each can wear one title.</p>':
     `<div class="folioTabs">${filters}</div><div class="between"><small>${rows.length} achievements · Closest first</small><button data-folio="awards" data-group="${group}" data-missing="${+!missing}" aria-pressed="${missing}">${missing?'Show all':'Hide earned'}</button></div>`}
     <div class="honourList" data-view="${view}" data-group="${group}" data-missing="${+missing}">${cards||'<p>'+blank+'</p>'}</div>`)
-  el('dialog').scrollTop=scroll
 }
 
 
@@ -5868,14 +5883,13 @@ function gearBook(s,d,sets=false){
   const rows=encounters.map(([id,a])=>`<button class="codexRow" data-loot="${id}" data-codex="yes">
     ${icon(a.foe.art+'.png',46)}<span><b>${a.foe.name}</b><small>${a.rooms?a.name:d.zones[a.zone].name} · Lv. ${a.foe.level}</small></span>
     <small>${s.counts[id]} ${a.rooms?'clears':'kills'} ›</small></button>`).join('')
-  const setsList=Object.values(d.gearSets).map(set=>setView(s,d,set)+set.ids.map(id=>{
+  const setsList=Object.values(d.gearSets).map(set=>'<article>'+setView(s,d,set)+set.ids.map(id=>{
     const a=Object.values(d.actions).find(x=>x.foe?.loot[id])
     return `<div class="between setSource"><span>${d.items[id].name}</span><small>${d.items[id].markSource||!a?d.items[id].description:a.rooms?a.name:a.foe.name}</small></div>`
-  }).join('')).join('')
+  }).join('')+'</article>').join('')
   modal('Armory',`<div class="switch bookTabs"><button data-book="bosses" aria-pressed="${!sets}">Loot guide</button><button data-book="sets" aria-pressed="${sets}">Gear sets</button></div>
     <p>${sets?'Each unique piece counts once. Duplicate rings and trinkets keep their stats but repeat no named effect.':'Select a boss for drop rates and equipment effects. Compare gear against your current loadout.'}</p>
-    ${sets?setsList:guide+rows}`)
-  el('dialog').scrollTop=0
+    <div class="armoryRows">${sets?setsList:guide+rows}</div>`)
 }
 
 
@@ -5939,7 +5953,6 @@ function collectionBook(s,d,tab='log',missing=false,group='all',pageNo=0){
     }else content+=filtered.map(r=>recordLine(r.icon,r.name,r.detail,r.done?'Complete':'Missing',r.done)).join('')
   }
   modal('Achievements &amp; Titles',honourTabs('log')+'<div class="folioTabs">'+tabs+'</div><section class="fieldBook">'+content+'</section>')
-  el('dialog').scrollTop=0
 }
 
 function outfitPreview(s,d,mode){
@@ -7693,11 +7706,11 @@ const skillGroups=[
 const skillPages={adventuring:'hunts',wayfinding:'home'}
 const placeTabs={
   world:[['data-world="yes"','ui-world','World zones','map'],['data-page="dungeons"','ui-dungeons','Dungeons','dungeons'],['data-page="raids"','boss-crown.png','Raids &amp; bosses','raids'],['data-page="hunts"','ui-adventuring','Battle','hunts'],['data-page="home"','compass','Adventuring','home']],
-  bag:[['data-page="inventory"','ui-inventory','Inventory','inventory'],['data-page="equipment"','ui-equipment','Equipment','equipment'],['data-page="workshop"','anvil','Profession tools','workshop'],['data-book="bosses"','book','Armory'],['data-command="log"','ui-quest','Loot history']],
+  bag:[['data-page="inventory"','ui-inventory','Inventory','inventory'],['data-page="equipment"','ui-equipment','Equipment','equipment'],['data-page="workshop"','anvil','Profession tools','workshop'],['data-page="armory"','book','Armory','armory'],['data-page="finds"','ui-quest','Loot history','finds']],
   town:[['data-page="city" data-stall="quests"','ui-quest','Quests','quests'],['data-page="city" data-stall="forge"','ui-smithing','Ember &amp; Anvil','forge'],['data-page="city" data-stall="goods"','ui-city','Trading Post','goods'],['data-page="city" data-stall="training"','ui-adventuring','Training Quarter','training'],['data-page="hall" data-wing="orders"','ui-quest','Guild Hall','orders'],['data-page="hall" data-wing="charters"','shop','Charters','charters'],['data-page="hall" data-wing="house"','ui-city','My home','house'],['data-page="hall" data-wing="pets"','pet-fishing','Companions','pets']],
-  hero:[['data-page="journey"','compass','My journey','journey'],['data-page="classes"','helm','Heroes','classes'],['data-page="mastery"','ui-gem','Talents','mastery'],['data-page="guild"','ui-trophy','Profession mastery','guild'],['data-page="legacy"','ui-trophy','Legacy','legacy'],['data-folio="awards"','seal','Achievements &amp; Titles'],['data-page="journal"','ui-book','Journal','journal'],['data-command="stats"','ui-book','Statistics'],['data-command="unlocks"','star','Unlocks'],['data-pace="yes"','star','Session rates']]
+  hero:[['data-page="journey"','compass','My journey','journey'],['data-page="classes"','helm','Heroes','classes'],['data-page="mastery"','ui-gem','Talents','mastery'],['data-page="guild"','ui-trophy','Profession mastery','guild'],['data-page="legacy"','ui-trophy','Legacy','legacy'],['data-page="awards"','seal','Achievements &amp; Titles','awards'],['data-page="journal"','ui-book','Journal','journal'],['data-page="stats"','ui-book','Statistics','stats'],['data-page="unlocks"','lock','Unlocks','unlocks'],['data-page="rates"','star','Session rates','rates']]
 }
-const placePages={dungeons:'world',raids:'world',inventory:'bag',equipment:'bag',workshop:'bag',city:'town',hall:'town',journey:'hero',classes:'hero',mastery:'hero',guild:'hero',legacy:'hero',journal:'hero',settings:'settings',skills:'skills'}
+const placePages={dungeons:'world',raids:'world',inventory:'bag',equipment:'bag',workshop:'bag',city:'town',hall:'town',journey:'hero',classes:'hero',mastery:'hero',guild:'hero',legacy:'hero',journal:'hero',awards:'hero',stats:'hero',unlocks:'hero',rates:'hero',armory:'bag',finds:'bag',settings:'settings',skills:'skills'}
 function placeOf(page,map){
   return page==='hunts'?(map?'world':'adventuring'):page==='home'?'wayfinding':placePages[page]||page
 }
@@ -7772,7 +7785,8 @@ function skillReport(s,d,key,mode){
     const picture=a.rooms?'boss-crown.png':a.foe?a.foe.art+'.png':a.icon
     return `<div class="reportRow">${icon(picture,24)}<span>${a.rooms?a.name:a.foe?.name||a.label||a.name}<small>${stats?(a.rooms?'Clears':a.foe?'Kills':'Completions'):'Level '+needed}</small></span><b>${result}</b></div>`
   }).join('')
-  modal(skill.name+(stats?' statistics':' unlocks'),`<div class="reportTop">Level ${rank} · ${fmt(s.xp[key],false)} XP<br>${goal&&rank!==skill.cap?fmt(goal-s.xp[key],false)+' XP to level '+(rank+1):'Max level'}</div><div class="reportRows">${rows}</div>`)
+  const picker=Object.keys(d.skills).map(id=>`<button data-record-skill="${id}" aria-pressed="${id===key}">${icon('ui-'+id,22)}${d.skills[id].name}</button>`).join('')
+  modal(skill.name+(stats?' statistics':' unlocks'),`<div class="folioTabs">${picker}</div><div class="reportTop">Level ${rank} · ${fmt(s.xp[key],false)} XP<br>${goal&&rank!==skill.cap?fmt(goal-s.xp[key],false)+' XP to level '+(rank+1):'Max level'}</div><div class="reportRows">${rows}</div>`)
 }
 
 
@@ -8397,7 +8411,6 @@ function drawKitchen(s,d,visible){
 
 
 
-
 let pendingOutfit
 
 
@@ -8464,6 +8477,23 @@ function trainingSkill(){
   if(state.raids.active)return 'adventuring'
   return data.actions[state.active]?.skill||hudSkillKey()
 }
+// Records that open as pages. Each view keeps its own filters while you browse.
+let recordSkill='adventuring',folioView=['awards'],gearSets=false
+const recordPages={
+  awards:()=>collectionBook(state,data,...folioView),
+  stats:()=>skillReport(state,data,recordSkill,'stats'),
+  unlocks:()=>skillReport(state,data,recordSkill,'unlocks'),
+  rates:()=>pace.report(state,data),
+  armory:()=>gearBook(state,data,gearSets),
+  finds:()=>lootLog(historyRows,data,state.finds)
+}
+// Changing a filter redraws in place. Only a new page returns to the top.
+function openRecord(next){
+  if(el('dialog').open)el('dialog').close()
+  menu(false)
+  if(page===next)render()
+  else go(next)
+}
 let pendingGain=null
 // Level changes rebuild the scene. Show the reward only after the new nodes exist.
 function showFieldGain(result){
@@ -8490,8 +8520,6 @@ function drawExpedition(){
 }
 function render() {
   checkHonours()
-  const pane=el('dialog').open&&el('dialog').querySelector?.('.honourList')
-  if(pane)honourBook(state,data,pane.dataset.view,pane.dataset.group,pane.dataset.missing==='1',true)
   clearTimers()
   if(page==='raids')drawExpedition()
   if(page==='legacy')el(page).innerHTML=legacyPage(state,data)
@@ -8526,6 +8554,7 @@ function render() {
   if(page==='inventory') drawInventory(state,data)
   if(page==='equipment') drawEquipment(state,data)
   if(page==='journal') journal(state,data)
+  if(Object.hasOwn(recordPages,page))drawBookPage(page,recordPages[page])
   paintTimers(state.remainder)
   if(state.raids.active)expeditionHud(state,data)
   dirty=false
@@ -8548,6 +8577,7 @@ function menu(open) {
 }
 function go(next,stall,selection) {
   if(next==='back') next=lastSkill
+  if((next==='stats'||next==='unlocks')&&!Object.hasOwn(recordPages,page))recordSkill=hudSkillKey()
   setSheet(false)
   if(next==='enchanting')openRunes(state,data,selection)
   if(next==='woodcutting'||next==='carpentry')openTimber(state,data,next,selection)
@@ -8561,6 +8591,7 @@ function go(next,stall,selection) {
   document.body.dataset.page=page
   menu(false)
   for(const key of ['skills','home','settings','journal','hunts','inventory','equipment','classes','mastery','city',...Object.keys(data.tools),'dungeons','workshop','guild','hall','legacy','raids','journey']) el(key).hidden=key!==page
+  el('records').hidden=!Object.hasOwn(recordPages,page)
   if(page==='city'){
     shop=stall||Object.keys(data.city.vendors)[0]
     openCity(data,shop)
@@ -8810,7 +8841,7 @@ function adminCommand(b={}){
 }
 async function command(name) {
   if(name==='admin')return adminCommand()
-  if(name==='stats'||name==='unlocks')return skillReport(state,data,hudSkillKey(),name)
+  if(name==='stats'||name==='unlocks')return openRecord(name)
   if(name==='provisions')return go('city','goods')
   if(name.startsWith('debug'))return debugCommand(name)
   if(name==="patches")return patchNotes(data)
@@ -8832,7 +8863,7 @@ async function command(name) {
   if(name==='guide'&&page==='legacy')return modal('Legacy guide','<p>Claim faction ranks from your past hunts, gatherings and dungeon clears. Trusted opens a legendary quest for the matching hero. Sworn unlocks a mount.</p><p>Profession specializations unlock at level 30. Train them with level 20 or higher actions. Collect materials here or take coins automatically. Switch paths without losing progress.</p><p>Visit Account to collect ranks shared by every hero in this save.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='guide'&&page==='classes')return modal('Class guide','<p>Single-target specialists strike one foe for extra damage. Area specialists open with a hit against every living enemy in a pack. Their special replaces the first basic attack after each cooldown.</p><p>Choose Solo or Pack ×3 in combat. Each surviving enemy attacks on the same beat. You earn rewards per kill and heal after the whole pack falls.</p><p>Only the active hero earns Combat XP. Rangers use bows, Vanguards use melee weapons and Arcanists use staves. Your class passive is always active. See Equipment for the current bonus. Each hero keeps their equipment. Change heroes after pausing to leave the current encounter.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='guide'&&(page==='inventory'||page==='equipment'))return modal('Equipment guide','<p>Each hero needs their own Combat level to equip gear. Weapons require a matching class. Any hero can wear armour. Check each piece for class bonuses.</p><p>World enemies roll for gear individually. Dungeons award one piece per completed run. Open Loot table in combat or the zone browser for exact odds. Uncommon through Epic gear from combat rolls 1–100% quality. Higher rolls add more critical chance and critical damage. At 95% or above the stack locks automatically. Perfect rolls have a gold border. Legendary items and existing gear retain fixed stats. Extra copies stack in your inventory. Equip takes the highest roll and sales take the lowest first. Select any slot to see its source or equip a matching item. Swapping puts the old item back in your inventory.</p><p>Strength adds 1 damage per point for Vanguards. Arcanists use Intelligence for damage and critical chance, plus 1 damage per Spell Power. Before class passives, each point of Agility gives Rangers and Vanguards 1 damage and 0.5 percentage points of critical chance, up to 25 extra percentage points. Stamina grants 10 health per point. Armour reduces incoming damage by up to 75%.</p><button class="primary wide" data-close>Got it</button>')
-  if(name==='log')return lootLog(historyRows,data,state.finds)
+  if(name==='log')return openRecord('finds')
   if(name==='guide'&&lastSkill==='hunts')return modal('Combat guide','<p>Pick a zone to hunt automatically. Combat XP is full through a five-level lead. At 6, 11 and 16 levels ahead it falls to 60%, 30% and 10%. The comparison stops at Combat 60. Your class trains separately. Loot odds stay the same. The blue bars show when each fighter will attack. Base odds are 85% normal hit, 5% critical hit, 5% miss and 5% dodge. Critical hits start at double damage. Intelligence increases spell crit for Arcanists. Other classes use Agility.</p><p>Every kill gives a material and a chance at one piece of gear. Drop odds stay the same on every kill, online or offline. Loot history keeps your last 12 Rare or better drops. Base healing restores 3% of max HP every 5 seconds (up to 24 HP) and 12% after each pack, room or solo fight (up to 96 HP). Gear and talents can increase victory healing. Training another skill restores 15% every 5 seconds. Trail rations restore 8 HP with a 4-second cooldown. Auto cycles between 35%, 50%, 70% and Off. Food is used after a surviving hit, so a lethal attack can still kill you. Your specialization casts automatically when ready. Pack hunts have three attackers. A solo boss unlocks at the top of each zone’s level range. Boss fights repeat automatically and your pack preference returns on normal hunts. Danger labels sample one minute without food. Stronger foes deal extra damage above your Combat level. Defeat stops combat, restores full health and resets the current encounter or dungeon. Completed rewards stay yours, including offline. Select Change zone to preview new enemies. Each hunt unlocks at the enemy’s Combat level and stays open. Damage numbers show the full hit. DPS counts only health removed over the active hunt, including respawns. Changing activities clears the combat log.</p><p>Pause to keep your current progress. Starting a different activity resets the timer. The bottom bar estimates hourly rewards at your current level.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='guide') return modal('Adventuring guide','<p>At Adventuring 10, enter Hollowdeep Mine below the routes. At Adventuring 20, enter The Sunken Belfry in Blackreed Fen. Each pack has three enemies. Defeat the solo boss for a chest and Combat XP. Pausing keeps the room. Switching activities ends the run.</p><p>Start a route to repeat it automatically. Pause keeps your progress. Changing routes starts a new timer.</p><p>Scouting earns XP faster. Deliveries earn more coin. Switch to Per hour to compare the rewards for uninterrupted training.</p><p>Choose your offline time limit in Settings. Open Journal to see your completed routes and level milestones.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='reload') return location.reload()
@@ -8968,7 +8999,8 @@ document.addEventListener('click',event=>{
     if(game.upgradeTool(k,Number(b.dataset.rank),Number(b.dataset.stage)))toast(state.trials[k]?'Trial complete':data.tools[k].type+' equipped')
     return
   }
-  if(b.dataset.pace){menu(false);return pace.report(state,data)}
+  if(b.dataset.pace)return openRecord('rates')
+  if(b.dataset.recordSkill){recordSkill=b.dataset.recordSkill;return render()}
   if(b.dataset.orders)menu(false)
   if(toolClick(b,state,data,game,()=>{save();render()}))return
   if(b.dataset.bench){
@@ -9019,15 +9051,12 @@ document.addEventListener('click',event=>{
     return
   }
   if(b.dataset.wearTitle!==undefined){
-    if(wearTitle(state,data,b.dataset.wearTitle)&&save()){
-      render()
-      if(!el('dialog').querySelector?.('.honourList'))honourBook(state,data,b.dataset.view||'titles',b.dataset.group)
-    }
+    if(wearTitle(state,data,b.dataset.wearTitle)&&save())render()
     return
   }
   if(b.dataset.folio){
-    menu(false)
-    return collectionBook(state,data,b.dataset.folio,b.dataset.missing==='1',b.dataset.group,Number(b.dataset.num||0))
+    folioView=[b.dataset.folio,b.dataset.missing==='1',b.dataset.group,Number(b.dataset.num||0)]
+    return openRecord('awards')
   }
   if(forgeClick(b,state,data,game))return
   if(runeClick(b,state,data,game))return
@@ -9168,7 +9197,7 @@ document.addEventListener('click',event=>{
       return quartermaster(state,data,item.role)
     }
   }
-  if(b.dataset.book){menu(false);return gearBook(state,data,b.dataset.book==='sets')}
+  if(b.dataset.book){gearSets=b.dataset.book==='sets';return openRecord('armory')}
   if(b.dataset.forecast)return showForecast(state,data,b.dataset.forecast)
   if(b.dataset.difficulty){selectDifficulty(b.dataset.difficulty);render();return}
   if(b.dataset.loot)return lootTable(data,b.dataset.loot,state,b.dataset.codex)

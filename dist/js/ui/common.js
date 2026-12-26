@@ -92,7 +92,22 @@ export function toast(text,tier=0) {
   el('toast').hidden=false
   toastId=setTimeout(()=>el('toast').hidden=true,durationMs)
 }
+// Books can draw into the page instead of the dialog, so tabs open in place.
+let bookPage=null,bookShown=''
+export function drawBookPage(name,draw){
+  bookPage=name
+  try{draw()}finally{bookPage=null}
+}
 export function modal(title,html) {
+  if(bookPage){
+    const node=el('records'),markup=`<div class="recordPage" data-view="${bookPage}"><h1 class="recordTitle">${title}</h1>${html}</div>`
+    if(bookShown===markup)return
+    const open=!!node.querySelector?.('details')?.open
+    node.innerHTML=bookShown=markup
+    const fold=open&&node.querySelector('details')
+    if(fold)fold.open=true
+    return
+  }
   const box=el('dialog')
   box.innerHTML=`<div class="between"><h2 id="modalHeading">${title}</h2><button class="plain" data-close aria-label="Close">${icon('x')}</button></div>${html}`
   if(!box.open) box.showModal()

@@ -1,5 +1,5 @@
 import { heroTitle,milestones } from '../systems/achievements.js'
-import { el,icon,modal,fmt } from './common.js'
+import { icon,modal,fmt } from './common.js'
 
 export function honourTabs(view){
   return `<div class="folioTabs honourTabs">
@@ -8,8 +8,7 @@ export function honourTabs(view){
     <button data-folio="log" aria-pressed="${view==='log'}">Records</button>
   </div>`
 }
-export function honourBook(s,d,view,group='all',missing=false,retain=false){
-  const scroll=retain?el('dialog').scrollTop:0
+export function honourBook(s,d,view,group='all',missing=false){
   const titles=view==='titles',hero=d.classes[s.role]?.name,current=heroTitle(s,d)
   const all=Object.entries(d.achievements),values=milestones(s,d)
   const earned=all.filter(([key])=>s.honours[key])
@@ -35,5 +34,4 @@ export function honourBook(s,d,view,group='all',missing=false,retain=false){
     ${titles?'<p>Titles are cosmetic. All heroes on this save share unlocks and each can wear one title.</p>':
     `<div class="folioTabs">${filters}</div><div class="between"><small>${rows.length} achievements · Closest first</small><button data-folio="awards" data-group="${group}" data-missing="${+!missing}" aria-pressed="${missing}">${missing?'Show all':'Hide earned'}</button></div>`}
     <div class="honourList" data-view="${view}" data-group="${group}" data-missing="${+missing}">${cards||'<p>'+blank+'</p>'}</div>`)
-  el('dialog').scrollTop=scroll
 }
