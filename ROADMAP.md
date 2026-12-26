@@ -1,10 +1,14 @@
 # Development roadmap
 
+## Update 102 • Know your blacksmith
+
+Playing the first hours with simulated beginners showed that coins and bag space keep up with the faster levels, but weapon drops do not. The guide now sends each class to a shop weapon. Prices, drops and enemies are unchanged.
+
+Next to consider: late uses for coins, then XP in the older dungeons.
+
 ## Update 101 • A weapon for everyone
 
 Each class is recruited with a plain weapon in hand. Save schema 45 hands one to Vanguards and Arcanists recruited earlier.
-
-Next to consider: late uses for coins, then XP in the older dungeons.
 
 ## Update 100 • A quicker start
 

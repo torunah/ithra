@@ -1,6 +1,6 @@
-import { level } from '../core/formulas.js'
+import { level,tradePrice } from '../core/formulas.js'
 import { questStatus } from '../systems/quests.js'
-import { el,icon,modal } from './common.js'
+import { el,icon,modal,coins } from './common.js'
 
 // First steps read saved progress only. Nothing here is stored in the save or pays a reward.
 const hiddenKey='ithra.firstStepsHidden'
@@ -13,7 +13,16 @@ export function hideSteps(hidden=true){
   stepsHidden=hidden
   try{localStorage.setItem(hiddenKey,hidden?'yes':'no')}catch{/* The choice still lasts for this visit. */}
 }
+// The cheapest Rare weapon at Ember & Anvil that this hero can already use.
+export function firstWeapon(s,d){
+  const rank=level(s.xp.adventuring,false,'adventuring')
+  return Object.keys(d.city.vendors.forge.stock).filter(id=>{
+    const item=d.items[id]
+    return item.weapon&&item.weaponRole===s.role&&item.rarity>=3&&(item.requiredCombat||1)<=Math.max(5,rank)
+  }).map(id=>({id,name:d.items[id].name,price:tradePrice(d,'forge',id,'buy',s)})).sort((a,b)=>a.price-b.price)[0]
+}
 export function firstSteps(s,d){
+  const held=s.equipped[s.role==='ranger'?'ranged':'main'],offer=firstWeapon(s,d),owned=!!offer&&s.items[offer.id]>0
   const combat=level(s.xp.adventuring,false,'adventuring'),road=questStatus(s,'road',d.quests.road)
   const made=skill=>Object.entries(d.actions).some(([id,a])=>a.skill===skill&&s.counts[id])
   const count=(id,goal)=>Math.min(goal,s.counts[id])+' / '+goal
@@ -23,6 +32,8 @@ export function firstSteps(s,d){
     {title:'Accept The Last Cart Home',text:'Mira in Highmere has your first quest. Kills count once you accept it.',go:'data-page="city" data-stall="quests"',icon:'ui-quest',done:road.stage!=='offer'},
     {title:'Defeat 5 wolves in Briarwood Vale',text:'Press Hunt next to Timber Wolf. Your hero then keeps fighting by themselves.',go:'data-hunts-key="vale"',icon:'wolf.png',note:road.stage==='active'?road.count+' / 5':'',done:road.stage==='ready'||road.stage==='done'},
     {title:'Collect your reward',text:'Return to Quests in Highmere and press Claim reward.',go:'data-page="city" data-stall="quests"',icon:'seal',done:road.stage==='done'},
+    {title:'Buy a better weapon',text:!offer?'Ember & Anvil in Highmere sells weapons.':owned?'Your '+offer.name+' is in your bag. Press Equip Best to use it.':offer.name+' costs '+coins(offer.price)+' at Ember & Anvil in Highmere. It makes the first bosses much easier.',
+      go:owned?'data-page="equipment"':'data-page="city" data-stall="forge"',icon:'ui-smithing',done:!!held&&!d.items[held].starter,later:!offer||!owned&&s.copper<offer.price},
     {title:'Cook a meal',text:'Wolf meat makes Seared Wolf Flank. Food heals your hero in fights.',go:'data-page="cooking"',icon:'ui-cooking',done:made('cooking')},
     {title:'Mine 6 Copper ore',text:'Gathering supplies every craft. Only one activity runs at a time.',go:'data-page="mining"',icon:'ui-mining',note:count('copperOre',6),done:s.counts.copperOre>=6||made('smithing')},
     {title:'Smelt a Copper bar',text:'Two ore make one bar. Bars become weapons, armour and tools.',go:'data-page="smithing"',icon:'ui-smithing',done:made('smithing')},
@@ -30,11 +41,15 @@ export function firstSteps(s,d){
   ]
 }
 function newcomer(s){
-  return Math.max(level(s.xp.adventuring,false,'adventuring'),level(s.xp.wayfinding,false,'wayfinding'))<10
+  return Math.max(level(s.xp.adventuring,false,'adventuring'),level(s.xp.wayfinding,false,'wayfinding'))<20
+}
+// A weapon the hero cannot afford yet waits while the other steps go on.
+export function nextStep(steps){
+  return steps.find(step=>!step.done&&!step.later)||steps.find(step=>!step.done)
 }
 // One line under the activity bar, only for new characters.
 export function drawFirstSteps(s,d){
-  const node=el('firstSteps'),steps=firstSteps(s,d),at=steps.findIndex(step=>!step.done),step=steps[at]
+  const node=el('firstSteps'),steps=firstSteps(s,d),step=nextStep(steps),at=steps.indexOf(step)
   const show=!!step&&newcomer(s)&&!stepsAreHidden()
   node.hidden=!show
   if(!show)return
@@ -45,7 +60,7 @@ export function drawFirstSteps(s,d){
 const basics=[
   ['ui-adventuring','How the game plays','Pick something to do and your hero repeats it, even while the game is closed. When you return, you see everything you earned. Settings has the offline time limit.'],
   ['helm','One activity at a time','Your hero can fight, gather, craft or adventure, but only one at once. The bar at the top always shows what is running. Use the queue there to line up what comes next.'],
-  ['ui-world','Fighting','Hunt in a region that matches your Combat level. Every kill gives XP, coins and materials, with a chance of gear. If you lose, eat better food, upgrade your gear or try an easier region.'],
+  ['ui-world','Fighting','Hunt in a region that matches your Combat level. Every kill gives XP, coins and materials, with a chance of gear. If you lose, eat better food, upgrade your gear or try an easier region. Ember & Anvil in Highmere sells weapons and armour.'],
   ['ui-equipment','Gear','A gold dot on Bag & gear means you found something better. Equip Best picks the strongest gear for your class and shows it before you confirm.'],
   ['ui-inventory','Your bag','A full bag never loses items. Extras wait in overflow until you make room. Sell spare gear and materials in Highmere for coins.'],
   ['ui-mining','Gather, then make','Mining feeds Blacksmithing and Jewelcrafting. Woodcutting feeds Carpentry. Fishing and hunting feed Cooking. Herbalism feeds Alchemy.'],

@@ -11,7 +11,7 @@ const { restore }=await import('../dist/js/core/save.js')
 const { stackCount }=await import('../dist/js/systems/bags.js')
 const { questAction,questInReach,questStatus }=await import('../dist/js/systems/quests.js')
 const { questPanel }=await import('../dist/js/ui/quests.js')
-const { firstSteps }=await import('../dist/js/ui/beginner.js')
+const { firstSteps,nextStep,firstWeapon }=await import('../dist/js/ui/beginner.js')
 
 test('a new character is offered only quests near their level',()=>{
   const s=fresh(d,0)
@@ -31,7 +31,7 @@ test('a quest accepted early stays on the board',()=>{
   assert.match(questPanel(s,d),/data-objective="rime1"/)
 })
 test('first steps follow saved progress without changing it',()=>{
-  const s=fresh(d,0),before=JSON.stringify(s),next=()=>firstSteps(s,d).find(step=>!step.done)?.title
+  const s=fresh(d,0),before=JSON.stringify(s),next=()=>nextStep(firstSteps(s,d))?.title
   assert.equal(next(),'Choose your class')
   assert.equal(JSON.stringify(s),before)
   s.role='ranger';assert.match(next(),/gear/)
@@ -43,7 +43,8 @@ test('first steps follow saved progress without changing it',()=>{
   s.counts.meal_sear=1;assert.match(next(),/Mine/)
   s.counts.copperOre=6;assert.match(next(),/Smelt/)
   s.counts.copperBar=1;assert.match(next(),/Adventuring/)
-  s.counts.scout=1;assert.equal(next(),undefined)
+  s.counts.scout=1;assert.match(next(),/better weapon/)
+  s.equipped.ranged='thornshot';assert.equal(next(),undefined)
 })
 
 const weapons={ranger:['ranged','bow'],vanguard:['main','recruitSword'],arcanist:['main','noviceStaff']}
@@ -77,5 +78,21 @@ test('v44 heroes receive a missing starter weapon once, even with a full bag',()
     const next=restore(JSON.stringify(s),d)
     for(const id of ['recruitSword','noviceStaff'])assert.equal((full?next.overflow:next.items)[id],1,id)
     assert.deepEqual(restore(JSON.stringify(next),d),next)
+  }
+})
+
+test('the guide points each class to a shop weapon once it can pay',()=>{
+  for(const role of Object.keys(d.classes)){
+    const s=fresh(d,0),g=createGame(s,d,createBus()),next=()=>nextStep(firstSteps(s,d))
+    g.train(role,'learn')
+    s.equipped.feet='boots';s.items.boots=0;s.quests.road='done'
+    const offer=firstWeapon(s,d)
+    assert.equal(d.items[offer.id].weaponRole,role)
+    s.copper=offer.price-1;assert.match(next().title,/Cook/)
+    s.copper=offer.price;assert.match(next().title,/better weapon/);assert.match(next().go,/forge/)
+    assert.ok(g.trade('forge',offer.id,'buy',1))
+    assert.match(next().text,/in your bag/);assert.match(next().go,/equipment/)
+    assert.ok(g.equip(d.items[offer.id].slot,offer.id))
+    assert.match(next().title,/Cook/)
   }
 })
