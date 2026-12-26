@@ -2,7 +2,7 @@ import { raidPortrait } from './raids.js'
 import { gradePlan,wornGrade } from '../systems/quality.js'
 import { honourBook,honourTabs } from './achievements.js'
 import { fieldRecords } from '../systems/collections.js'
-import { bestOutfit } from '../systems/equipment.js'
+import { bestOutfit,reachableGear } from '../systems/equipment.js'
 import { armoryStatsView } from './armory.js'
 import { el,icon,modal,fmt } from './common.js'
 
@@ -60,8 +60,8 @@ export function collectionBook(s,d,tab='log',missing=false,group='all',pageNo=0)
 }
 
 export function outfitPreview(s,d,mode){
-  const next=bestOutfit(s,d,mode),before=armoryStatsView(s,d),after=armoryStatsView(s,d,next)
-  const grades=gradePlan(s,next,true).worn
+  const next=bestOutfit(s,d,mode),before=armoryStatsView(s,d),after=armoryStatsView(reachableGear(s,d),d,next)
+  const grades=gradePlan(reachableGear(s,d),next,true).worn
   const changes=Object.keys(next).filter(k=>s.equipped[k]!==next[k]||wornGrade(s,k)!==(grades[k]||0))
   const tabs=Object.entries({balanced:'Balanced',damage:'Damage',survival:'Survival'}).map(([id,label])=>
     `<button data-best="${id}" aria-pressed="${id===mode}">${label}</button>`).join('')
@@ -70,7 +70,7 @@ export function outfitPreview(s,d,mode){
     return recordLine(item.icon,item.name+(grades[k]?' · '+grades[k]+'%':''),'Replaces '+(d.items[s.equipped[k]]?.name||'empty slot'),d.slots[k],true,'','tier'+item.rarity)
   }).join('')
   modal('Equip Best',`<div class="folioTabs">${tabs}</div>
-    <p>${mode==='balanced'?'Balances estimated damage and effective health.':mode==='damage'?'Prioritizes estimated single-target damage.':'Prioritizes effective health against physical damage.'} Uses equipped gear and inventory, including set bonuses. Overflow stays in storage.</p>
+    <p>${mode==='balanced'?'Balances estimated damage and effective health.':mode==='damage'?'Prioritizes estimated single-target damage.':'Prioritizes effective health against physical damage.'} Uses equipped gear, inventory and overflow, including set bonuses.</p>
     <div class="between"><span>Estimated DPS</span><b>${before.stats.dps.toFixed(2)} → ${after.stats.dps.toFixed(2)}</b></div>
     <div class="between"><span>Effective HP</span><b>${before.ehp} → ${after.ehp}</b></div>
     <section class="fieldBook">${rows||'<p>No upgrades found for this preference.</p>'}</section>

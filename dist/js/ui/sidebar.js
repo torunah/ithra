@@ -1,3 +1,4 @@
+import { upgradeWaiting } from '../systems/equipment.js'
 import { mountArt } from './mounts.js'
 import { heroTitle } from '../systems/achievements.js'
 import { standing } from '../systems/world.js'
@@ -79,6 +80,8 @@ export function updateSidebar(s,d){
     el('nav-'+id).title=skill.name+' · '+(capped?'Max level':(goal-s.xp[id]).toLocaleString('en-US')+' XP to level '+(rank+1))
   }
   el('zones').classList.toggle('training',!!s.raids.active)
+  const better=upgradeWaiting(s,d)
+  for(const b of document.querySelectorAll('[data-page=inventory][data-group=bag],[data-best=balanced]'))b.classList.toggle('upgrade',better)
   el('navCount').textContent=Object.values(s.items).filter(Boolean).length+'/'+capacity(s,d)+(Object.keys(s.overflow).length?' !':'')
 }
 

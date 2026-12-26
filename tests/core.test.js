@@ -1090,7 +1090,7 @@ test('weapon effects occur on hits, carry through saves and replay offline',()=>
   assert.deepEqual({...s,savedAt:copy.savedAt},copy)
 })
 
-import { bestOutfit } from '../dist/js/systems/equipment.js'
+import { bestOutfit,upgradeWaiting } from '../dist/js/systems/equipment.js'
 import { storeItem } from '../dist/js/systems/bags.js'
 test('Equip Best respects roles and paired slots, preserves copies, and applies once',()=>{
   const {state:s,game}=setup()
@@ -1672,5 +1672,38 @@ for(const role of Object.keys(data.classes))test(role+' earns both set bonuses a
   assert.ok(game.manage('redeem',set.ids[3]))
   assert.ok(game.equip('chest',set.ids[3]))
   bonus(set.four)
+  assert.deepEqual(decodeSave(encodeSave(s),data),s)
+})
+
+test('Equip Best reaches overflow gear with a full bag and loses nothing',()=>{
+  const {state:s,game}=setup()
+  equipTrained(s,game,'ranger','marksman',1)
+  s.xp.adventuring=combatCurve[45]
+  game.manage('outfit','balanced')
+  assert.equal(upgradeWaiting(s,data),false)
+  for(const [id,it] of Object.entries(data.items)){
+    if(Object.values(s.items).filter(Boolean).length>=s.bagBase)break
+    if(!it.slot&&!it.bound&&!it.recipe&&!it.starter&&!s.items[id])storeItem(s,data,id,1)
+  }
+  storeItem(s,data,'spellbladeBow',2)
+  storeItem(s,data,'starcoat',1)
+  storeItem(s,data,'crescent',2)
+  assert.deepEqual({bow:s.overflow.spellbladeBow,coat:s.overflow.starcoat,ring:s.overflow.crescent},{bow:2,coat:1,ring:2})
+  s.quality.bag={spellbladeBow:{40:1,90:1}}
+  const total=id=>s.items[id]+Object.values(s.equipped).filter(k=>k===id).length+(s.overflow[id]||0)
+  const counts=Object.keys(s.items).map(total),before=structuredClone(s)
+  assert.equal(upgradeWaiting(s,data),true)
+  const next=bestOutfit(s,data,'balanced')
+  assert.deepEqual(s,before)
+  assert.equal(game.manage('outfit','balanced',next),true)
+  assert.equal(s.equipped.ranged,'spellbladeBow')
+  assert.equal(s.equipped.chest,'starcoat')
+  assert.deepEqual([s.equipped.ring1,s.equipped.ring2],['crescent','crescent'])
+  assert.equal(s.quality.worn.ranger.ranged,90)
+  assert.deepEqual(s.quality.bag,{spellbladeBow:{40:1}})
+  assert.deepEqual(Object.keys(s.items).map(total),counts)
+  assert.ok(Object.values(s.items).filter(Boolean).length<=s.bagBase)
+  assert.equal(upgradeWaiting(s,data),false)
+  assert.equal(game.manage('outfit','balanced'),false)
   assert.deepEqual(decodeSave(encodeSave(s),data),s)
 })

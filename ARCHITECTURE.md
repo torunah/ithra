@@ -96,3 +96,5 @@ ui/sidebar.js owns the menu and the tabs inside World, Bag & gear, Highmere and 
 Record pages (awards, stats, unlocks, rates, armory, finds) share the #records section. main.js lists them in recordPages and draws them through drawBookPage in js/ui/common.js, which sends the same modal() markup to the page. Tabs must open a page, never the dialog; tests/launch.test.js checks this.
 
 Each profession has its own XP curve, built from professionTotals in js/core/formulas.js. Always pass the skill to level(), or it reads the original curve, which only save migrations need. Migration 41 keeps the level and the fraction toward the next one.
+
+Equip Best reads reachableGear in js/systems/equipment.js, which treats overflow gear as collected. outfitChange moves only the chosen pieces out of overflow. upgradeWaiting drives the gold dot and is cached until owned gear, the hero or the target changes.

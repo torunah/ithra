@@ -1,12 +1,18 @@
 # Development roadmap
 
+## Update 94 • Nothing left behind
+
+The Combat wall near 40 came from full bags, not weak drops. New gear went to overflow and Equip Best ignored it. It now counts overflow, and a gold dot marks a waiting upgrade. Combat balance is unchanged.
+
+Next to consider: Adventuring from 36 to 40, dungeon XP and late uses for coins.
+
+Proposed next: show the equipped weapon in the character's hands.
+
 ## Update 93 • The long road
 
 Professions reached level 60 in two to four hours while Combat takes 85 to 115 per hero. Each profession now has its own curve: about 60 hours for gathering, 90 for crafting with materials. XP per action, recipes, prices and drops are unchanged. Save schema 42 converts older profession XP and keeps every level.
 
-Measured but not changed: Combat slows sharply near 40 without crafted gear or meals, Adventuring drags from 36 to 40, dungeons pay less XP than fields, and coins outgrow one-time purchases.
-
-Proposed next: show the equipped weapon in the character's hands.
+Measured but not changed: Combat slowed sharply near 40 (explained in Update 94), Adventuring drags from 36 to 40, dungeons pay less XP than fields, and coins outgrow one-time purchases.
 
 ## Update 92 • Open books
 

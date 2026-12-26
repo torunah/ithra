@@ -12,6 +12,7 @@ import { toolClick,orderSelect,clearTools,updateOrders } from './ui/organizer.js
 import { paceTracker } from './ui/pace.js'
 import { investigate } from './systems/world.js'
 import { earnTitles,wearTitle } from './systems/achievements.js'
+import { upgradeWaiting } from './systems/equipment.js'
 import { collectionBook,outfitPreview } from './ui/collections.js'
 let pendingOutfit
 import { gearBook } from './ui/armory.js'
@@ -301,7 +302,7 @@ function wake() {
 bus.on('food',()=>{dirty=true})
 bus.on('defeat',()=>{
   dirty=true
-  if(!recovering)toast('Defeated · Combat stopped. Loot kept.')
+  if(!recovering)toast(upgradeWaiting(state,data)?'Defeated · Better gear is waiting. Open Bag and choose Equip Best.':'Defeated · Combat stopped. Loot kept.')
 })
 bus.on('room',()=>{dirty=true})
 bus.on('reward',result=>{
@@ -314,7 +315,7 @@ bus.on('reward',result=>{
     }
     if(result.sighting)toast('Rare tracks · '+result.sighting+' awaits in World Zones')
     if(result.readyQuest)toast('Quest ready · '+result.readyQuest)
-    if(result.overflow)toast('Bag full · Loot saved in Inventory overflow')
+    if(result.overflow)toast(upgradeWaiting(state,data)?'Bag full · Better gear is waiting. Choose Equip Best.':'Bag full · Loot saved in Inventory overflow')
     if(result.profession?.stars){
       const a=data.actions[result.id],rank=result.profession.unlocks.at(-1)
       toast(rank?data.skills[a.skill].name+' · '+rank+' unlocked':(a.label||a.name)+' · +'+result.profession.stars+' ★',rank?3:1)

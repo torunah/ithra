@@ -3934,8 +3934,37 @@ function swapGear(s,data,slot,id){
   return true
 }
 
+// A full bag must not hide an upgrade. View overflow gear as if it were collected.
+function reachableGear(s,d){
+  const spare=Object.keys(s.overflow||{}).filter(id=>d.items[id].slot)
+  if(!spare.length)return s
+  const items={...s.items},overflow={...s.overflow}
+  for(const id of spare){items[id]+=overflow[id];delete overflow[id]}
+  return {...s,items,overflow}
+}
+
+// True only when Equip Best would raise damage or survival without lowering the
+// other. The answer is kept until the hero, target or owned gear changes.
+let lastCheck='',lastAnswer=false
+function upgradeWaiting(s,d){
+  if(!s.role)return false
+  const owned=Object.keys(d.items).filter(id=>d.items[id].slot&&(s.items[id]||s.overflow[id]))
+  const key=[s.role,s.job,s.target,level(s.xp.adventuring,false,'adventuring'),...Object.values(s.equipped),
+    ...owned.map(id=>id+Object.keys(s.quality?.bag[id]||{}).at(-1)+(s.items[id]>1))].join()
+  if(key===lastCheck)return lastAnswer
+  lastCheck=key
+  const view=reachableGear(s,d),enemy=currentOpponent(s,d)
+  const rate=(gear,from)=>{
+    const t=fightStats(enemy,s.xp.adventuring,attributes(gear,d,from))
+    return [t.dps,t.effectiveHealth]
+  }
+  const now=rate(s.equipped,s),next=rate(bestOutfit(s,d,'balanced'),view)
+  return lastAnswer=next[0]>=now[0]&&next[1]>=now[1]&&next[0]*next[1]>now[0]*now[1]*1.02
+}
+
 // Compare complete outfits so procs, weapon speed and set thresholds are included.
 function bestOutfit(s,d,mode){
+  s=reachableGear(s,d)
   const pool={...s.items},slots=Object.keys(d.slots)
   for(const id of Object.values(s.equipped))if(id)pool[id]++
   const choices=Object.keys(pool).filter(id=>pool[id]&&d.items[id].slot&&!gearLock(s,d,id))
@@ -3990,12 +4019,15 @@ function bestOutfit(s,d,mode){
 function outfitChange(s,d,mode,expected){
   const next=bestOutfit(s,d,mode)
   if(expected&&Object.keys(next).some(k=>next[k]!==expected[k]))return false
-  const plan=gradePlan(s,next,true)
+  const plan=gradePlan(reachableGear(s,d),next,true)
   const changed=Object.keys(next).filter(slot=>s.equipped[slot]!==next[slot]||wornGrade(s,slot)!==(plan.worn[slot]||0))
   if(!changed.length)return false
   const a=d.actions[s.active]
   const stats=gear=>fightStats(a?.foe,s.xp.adventuring,attributes(gear,d,s))
   const before=stats(s.equipped),after=stats(next)
+  // Take chosen pieces out of overflow first. Copies that still do not fit go back.
+  const pulled=changed.map(slot=>next[slot]).filter((id,i,all)=>s.overflow[id]&&all.indexOf(id)===i)
+  for(const id of pulled){s.items[id]+=s.overflow[id];delete s.overflow[id]}
   const delta={}
   for(const slot of changed){
     const old=s.equipped[slot],id=next[slot]
@@ -4004,6 +4036,7 @@ function outfitChange(s,d,mode,expected){
     s.found[id]=true
   }
   for(const [id,n] of Object.entries(delta))if(n<0)s.items[id]+=n
+  for(const id of pulled)if(s.items[id]&&stackCount(s)>capacity(s,d)){s.overflow[id]=s.items[id];s.items[id]=0}
   for(const [id,n] of Object.entries(delta))if(n>0)storeItem(s,d,id,n)
   applyGrades(s,plan)
   s.equipped=next
@@ -5982,8 +6015,8 @@ function collectionBook(s,d,tab='log',missing=false,group='all',pageNo=0){
 }
 
 function outfitPreview(s,d,mode){
-  const next=bestOutfit(s,d,mode),before=armoryStatsView(s,d),after=armoryStatsView(s,d,next)
-  const grades=gradePlan(s,next,true).worn
+  const next=bestOutfit(s,d,mode),before=armoryStatsView(s,d),after=armoryStatsView(reachableGear(s,d),d,next)
+  const grades=gradePlan(reachableGear(s,d),next,true).worn
   const changes=Object.keys(next).filter(k=>s.equipped[k]!==next[k]||wornGrade(s,k)!==(grades[k]||0))
   const tabs=Object.entries({balanced:'Balanced',damage:'Damage',survival:'Survival'}).map(([id,label])=>
     `<button data-best="${id}" aria-pressed="${id===mode}">${label}</button>`).join('')
@@ -5992,7 +6025,7 @@ function outfitPreview(s,d,mode){
     return recordLine(item.icon,item.name+(grades[k]?' · '+grades[k]+'%':''),'Replaces '+(d.items[s.equipped[k]]?.name||'empty slot'),d.slots[k],true,'','tier'+item.rarity)
   }).join('')
   modal('Equip Best',`<div class="folioTabs">${tabs}</div>
-    <p>${mode==='balanced'?'Balances estimated damage and effective health.':mode==='damage'?'Prioritizes estimated single-target damage.':'Prioritizes effective health against physical damage.'} Uses equipped gear and inventory, including set bonuses. Overflow stays in storage.</p>
+    <p>${mode==='balanced'?'Balances estimated damage and effective health.':mode==='damage'?'Prioritizes estimated single-target damage.':'Prioritizes effective health against physical damage.'} Uses equipped gear, inventory and overflow, including set bonuses.</p>
     <div class="between"><span>Estimated DPS</span><b>${before.stats.dps.toFixed(2)} → ${after.stats.dps.toFixed(2)}</b></div>
     <div class="between"><span>Effective HP</span><b>${before.ehp} → ${after.ehp}</b></div>
     <section class="fieldBook">${rows||'<p>No upgrades found for this preference.</p>'}</section>
@@ -7723,6 +7756,7 @@ function welcome(result,data) {
 
 
 
+
 // Skills by what you do, then four places. Everything else is a tab inside its place.
 const skillGroups=[
   ['Fight',['adventuring','wayfinding']],
@@ -7797,6 +7831,8 @@ function updateSidebar(s,d){
     el('nav-'+id).title=skill.name+' · '+(capped?'Max level':(goal-s.xp[id]).toLocaleString('en-US')+' XP to level '+(rank+1))
   }
   el('zones').classList.toggle('training',!!s.raids.active)
+  const better=upgradeWaiting(s,d)
+  for(const b of document.querySelectorAll('[data-page=inventory][data-group=bag],[data-best=balanced]'))b.classList.toggle('upgrade',better)
   el('navCount').textContent=Object.values(s.items).filter(Boolean).length+'/'+capacity(s,d)+(Object.keys(s.overflow).length?' !':'')
 }
 
@@ -8437,6 +8473,7 @@ function drawKitchen(s,d,visible){
 
 
 
+
 let pendingOutfit
 
 
@@ -8725,7 +8762,7 @@ function wake() {
 bus.on('food',()=>{dirty=true})
 bus.on('defeat',()=>{
   dirty=true
-  if(!recovering)toast('Defeated · Combat stopped. Loot kept.')
+  if(!recovering)toast(upgradeWaiting(state,data)?'Defeated · Better gear is waiting. Open Bag and choose Equip Best.':'Defeated · Combat stopped. Loot kept.')
 })
 bus.on('room',()=>{dirty=true})
 bus.on('reward',result=>{
@@ -8738,7 +8775,7 @@ bus.on('reward',result=>{
     }
     if(result.sighting)toast('Rare tracks · '+result.sighting+' awaits in World Zones')
     if(result.readyQuest)toast('Quest ready · '+result.readyQuest)
-    if(result.overflow)toast('Bag full · Loot saved in Inventory overflow')
+    if(result.overflow)toast(upgradeWaiting(state,data)?'Bag full · Better gear is waiting. Choose Equip Best.':'Bag full · Loot saved in Inventory overflow')
     if(result.profession?.stars){
       const a=data.actions[result.id],rank=result.profession.unlocks.at(-1)
       toast(rank?data.skills[a.skill].name+' · '+rank+' unlocked':(a.label||a.name)+' · +'+result.profession.stars+' ★',rank?3:1)
