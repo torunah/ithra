@@ -392,11 +392,17 @@ body[data-page] main .recordPage .fieldBook{padding:12px 16px}
  .skillTiles{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
 
-/* A gold dot marks Bag and Equip Best while better gear is owned but not worn. */
-body[data-page] :is(#nav,#quick,.outfitTools) button.upgrade{position:relative}
-body[data-page] :is(#nav,#quick,.outfitTools) button.upgrade:after{content:'';position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#ffcf5c;box-shadow:0 0 0 2px #14201a}
-body[data-page] #quick button.upgrade:after{right:calc(50% - 20px)}
-body[data-page] #nav button.upgrade:after{right:auto;left:32px;top:4px}
+/* Red marks what needs a look. A dot sits on buttons, a pill holds text. */
+body[data-page] :is(#nav,#quick,#places,.outfitTools) button.alertDot{position:relative}
+body[data-page] :is(#nav,#quick,#places,.outfitTools) button.alertDot:after{content:'';position:absolute;top:5px;right:5px;width:11px;height:11px;border-radius:50%;background:#f0353b;box-shadow:0 0 0 2px #14201a}
+body[data-page] #quick button.alertDot:after{right:calc(50% - 20px)}
+body[data-page] #nav button.alertDot:after{right:auto;left:32px;top:4px}
+body[data-page] #places button.alertDot{padding-right:24px}
+body[data-page] #places button.alertDot:after{top:calc(50% - 6px);right:8px}
+body[data-page] #nav button[data-group]{white-space:nowrap}
+body[data-page] #nav button small#navCount.alertPill{padding-inline:7px;font-size:12px}
+body[data-page] small.alertPill,body[data-page] #nav button small.alertPill{padding:1px 9px;border-radius:99px;background:#d3262e;color:#fff;font-weight:700;line-height:1.5}
+body[data-page] #nav #profile small.alertPill{justify-self:start;width:fit-content}
 
 /* Attack effects sit over both fighters. Shots land before the target flinches or falls. */
 #scene .hitArt{position:absolute;left:0;top:0;z-index:3;max-width:none;pointer-events:none;image-rendering:pixelated}

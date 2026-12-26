@@ -2,11 +2,19 @@ import { questInReach,questNeeds,questStatus,regionProgress } from '../systems/q
 import { icon,coins,el } from './common.js'
 
 const questLabels={offer:'Available',active:'In progress',ready:'Return for reward',done:'Completed'}
-export function questBadge(s,data){
+function questState(s,data){
   const list=Object.entries(data.quests||{}).filter(([,q])=>!q.local).map(([id,q])=>({...questStatus(s,id,q),goal:q.goal,near:questInReach(s,data,q)}))
-  const ready=list.filter(x=>x.stage==='ready').length
   const active=list.filter(x=>x.stage==='active')
-  el('questBadge').textContent=ready?ready+' ready':active.length>1?active.length+' active':active.length?active[0].count+'/'+active[0].goal:list.some(x=>x.stage==='offer'&&x.near)?'!':'✓'
+  return {ready:list.filter(x=>x.stage==='ready').length,active,offer:!active.length&&list.some(x=>x.stage==='offer'&&x.near)}
+}
+export function questBadge(s,data){
+  const {ready,active,offer}=questState(s,data)
+  el('questBadge').textContent=ready?ready+' ready':active.length>1?active.length+' active':active.length?active[0].count+'/'+active[0].goal:offer?'!':'✓'
+}
+// A quest can be handed in, or nothing is accepted and a new one is within reach.
+export function questsWaiting(s,data){
+  const {ready,offer}=questState(s,data)
+  return ready>0||offer
 }
 const questGate=(d,q)=>{const need=questNeeds(d,q);return d.skills[need.skill].name+' '+need.level}
 export function chapterMap(s,d){

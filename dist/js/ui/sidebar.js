@@ -2,7 +2,8 @@ import { upgradeWaiting } from '../systems/equipment.js'
 import { mountArt } from './mounts.js'
 import { heroTitle } from '../systems/achievements.js'
 import { standing } from '../systems/world.js'
-import { capacity } from '../systems/bags.js'
+import { bagIsFull,capacity,stackCount } from '../systems/bags.js'
+import { questsWaiting } from './quests.js'
 import { balance,xpProgress,skillCurve } from '../core/formulas.js'
 import { el,icon,fmt,modal } from './common.js'
 
@@ -70,7 +71,7 @@ export function updateSidebar(s,d){
   const training=s.training[s.role],trial=c?.jobs[training?.trial]
   const target=trial&&d.training.trials[trial.targets]
   const sub=trial?(training.progress===target.total?'Return to trainer':(trial.targets===1?'Solo':'Pack')+' Lv. '+target.minimum+'+ · '+training.progress+'/'+target.total):c?'Lv. '+xpProgress(training.xp,false,'class').rank+' · '+c.style:'Wayfarer'
-  el('profile').innerHTML=`<span class="portraitMini ${s.role||'hunter'}"></span><span>${job?.name||c?.name||'Choose class'}${heroTitle(s,d)?'<small class="titleInk">'+heroTitle(s,d)+'</small>':''}<small>${sub}</small></span>${s.legacy?.mount?mountArt(s.legacy.mount,30):icon('right',14)}`
+  el('profile').innerHTML=`<span class="portraitMini ${s.role||'hunter'}"></span><span>${job?.name||c?.name||'Choose class'}${heroTitle(s,d)?'<small class="titleInk">'+heroTitle(s,d)+'</small>':''}<small${sub==='Return to trainer'?' class="alertPill"':''}>${sub}</small></span>${s.legacy?.mount?mountArt(s.legacy.mount,30):icon('right',14)}`
   for(const [id,skill] of Object.entries(d.skills)){
     const {rank,ratio,goal}=xpProgress(s.xp[id],s.options.virtual,id)
     const capped=rank===(skill.cap||(s.options.virtual?balance.virtualMax:balance.maxLevel))
@@ -80,9 +81,18 @@ export function updateSidebar(s,d){
     el('nav-'+id).title=skill.name+' · '+(capped?'Max level':(goal-s.xp[id]).toLocaleString('en-US')+' XP to level '+(rank+1))
   }
   el('zones').classList.toggle('training',!!s.raids.active)
-  const better=upgradeWaiting(s,d)
-  for(const b of document.querySelectorAll('[data-page=inventory][data-group=bag],[data-best=balanced]'))b.classList.toggle('upgrade',better)
-  el('navCount').textContent=Object.values(s.items).filter(Boolean).length+'/'+capacity(s,d)+(Object.keys(s.overflow).length?' !':'')
+  el('navCount').textContent=stackCount(s)+'/'+capacity(s,d)+(Object.keys(s.overflow).length?' !':'')
+}
+// Red marks things worth opening: better gear, a full bag, and quests to take or hand in.
+export function markAlerts(s,d){
+  const better=upgradeWaiting(s,d),full=bagIsFull(s,d),quest=questsWaiting(s,d)
+  const mark=(query,on)=>{for(const b of document.querySelectorAll(query))b.classList.toggle('alertDot',on)}
+  mark('#nav [data-group=bag],#places [data-page=equipment],[data-best=balanced]',better)
+  mark('#quick [data-group=bag]',better||full)
+  mark('#places [data-page=inventory]',full)
+  mark('#quick [data-group=town],#places [data-stall=quests]',quest)
+  el('navCount').classList.toggle('alertPill',full)
+  el('questBadge').classList.toggle('alertPill',quest)
 }
 
 export function skillReport(s,d,key,mode){

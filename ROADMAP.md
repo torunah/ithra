@@ -1,10 +1,14 @@
 # Development roadmap
 
-## Update 106 • A readable guide
+## Update 107 • Red means look
 
-The Combat guide uses short sections built by ui/guides.js, which reads its numbers from the balance settings. The other guides still use paragraphs.
+markAlerts in ui/sidebar.js puts one red mark on better gear, a full bag, waiting quests and finished trials. Every guide uses the short sections in ui/guides.js.
 
 Next to consider: more Highmere building levels as a late use for coins, then XP in the older dungeons.
+
+## Update 106 • A readable guide
+
+The Combat guide uses short sections built by ui/guides.js, which reads its numbers from the balance settings.
 
 ## Update 105 • Clear view
 

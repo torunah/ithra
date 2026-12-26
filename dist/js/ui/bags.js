@@ -19,7 +19,7 @@ export function bagOffer(s,d){
 export function overflowList(s,d){
   const ids=Object.keys(s.overflow)
   return `<div class="between"><button data-page="city" data-stall="goods">${icon('bag',20)} Buy bags</button>
-    <small>${ids.length?'Overflow · '+ids.length+' stacks':capacity(s,d)-stackCount(s)+' slots free'}</small></div>
+    <small${ids.length?' class="alertPill"':''}>${ids.length?'Overflow · '+ids.length+(ids.length===1?' stack':' stacks'):capacity(s,d)-stackCount(s)+' slots free'}</small></div>
     ${ids.length?`<small>These items are safe. Free a slot to collect a stack, or buy a bag to collect automatically.</small>
       <div class="overflowList">${ids.map(id=>`<button data-collect="${id}" ${roomFor(s,d,id)?'':'disabled'}>${icon(d.items[id].icon,24)} ${d.items[id].name} ×${fmt(s.overflow[id],false)} · Collect</button>`).join('')}</div>`:''}`
 }

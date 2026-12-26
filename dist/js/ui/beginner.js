@@ -72,7 +72,7 @@ const basics=[
   ['ui-adventuring','How the game plays','Pick something to do and your hero repeats it, even while the game is closed. When you return, you see everything you earned. Settings has the offline time limit.'],
   ['helm','One activity at a time','Your hero can fight, gather, craft or adventure, but only one at once. The bar at the top always shows what is running. Use the queue there to line up what comes next.'],
   ['ui-world','Fighting','Hunt in a region that matches your Combat level. Every kill gives XP, coins and materials, with a chance of gear. If you lose, eat better food, upgrade your gear or try an easier region. Ember & Anvil in Highmere sells weapons and armour.'],
-  ['ui-equipment','Gear','A gold dot on Bag & gear means you found something better. Equip Best picks the strongest gear for your class and shows it before you confirm.'],
+  ['ui-equipment','Gear','A red dot on Bag & gear means you found something better. Equip Best picks the strongest gear for your class and shows it before you confirm.'],
   ['ui-inventory','Your bag','A full bag never loses items. Extras wait in overflow until you make room. Sell spare gear and materials in Highmere for coins.'],
   ['ui-mining','Gather, then make','Mining feeds Blacksmithing and Jewelcrafting. Woodcutting feeds Carpentry. Fishing and hunting feed Cooking. Herbalism feeds Alchemy.'],
   ['ui-quest','Quests','The quest board in Highmere shows work that suits your level. Accept a quest first, because only later progress counts. Finish a region’s story and hunts to claim its seal.'],
