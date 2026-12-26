@@ -1,6 +1,6 @@
 {
   const d=globalThis.IthraData
-  d.skills.fishing={name:'Fishing',icon:'ui-fishing',tool:'fish-minnow',cap:60}
+  d.skills.fishing={name:'Fishing',icon:'ui-fishing',cap:60}
   d.fishing={mastery:[0,25,100,250,500,1000],doublePerRank:5,pearlChance:0.005,
     waters:['Highmere Millpond','Briarwood River','Redstone Inlet','Frostglass Sound','The Starfall Deep']}
   d.items.lanternfin={name:'Lanternfin',icon:'fish-lanternfin',rarity:3,sale:60,description:'A luminous rare catch from upgraded fishing rods. Sell at the Trading Post.'}

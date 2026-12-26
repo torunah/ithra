@@ -2,9 +2,9 @@
 #classes{min-height:var(--field);margin-left:var(--rail);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:24px 2vw;gap:14px}
 #classes p{color:#f4ead4;text-shadow:0 1px 5px #000}
 .roster{width:min(1110px,100%);display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin:6px auto}
-.hunter,.ranger,[data-role=ranger],[data-role=""]{--sprite:url(../art/ranger.svg);--setting:url(../art/vale-hunt.png);--accent:#8debac}
-.vanguard,[data-role=vanguard]{--sprite:url(../art/vanguard.svg);--setting:url(../art/reach.png);--accent:#ff976e}
-.arcanist,[data-role=arcanist]{--sprite:url(../art/arcanist.svg);--setting:url(../art/tower.png);--accent:#91cdff}
+.hunter,.ranger,[data-role=ranger],[data-role=""]{--sprite:var(--look-ranger,url(../art/ranger.svg));--setting:url(../art/vale-hunt.png);--accent:#8debac}
+.vanguard,[data-role=vanguard]{--sprite:var(--look-vanguard,url(../art/vanguard.svg));--setting:url(../art/reach.png);--accent:#ff976e}
+.arcanist,[data-role=arcanist]{--sprite:var(--look-arcanist,url(../art/arcanist.svg));--setting:url(../art/tower.png);--accent:#91cdff}
 .classArt,.portraitArt:not(.land){isolation:isolate;position:relative;image-rendering:pixelated;background:linear-gradient(transparent 62%,#11111e99),var(--setting) center/cover no-repeat}
 .classArt:before,.portraitArt:not(.land):before,#paperDoll:before{content:'';position:absolute;inset:0;z-index:-1;image-rendering:pixelated;background:var(--sprite) center 40%/auto 69% no-repeat;filter:drop-shadow(0 4px #12101d77)}
 .portraitArt:not(.land):before{background-size:auto 76%;background-position:center 25%}

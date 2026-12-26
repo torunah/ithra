@@ -4,10 +4,10 @@ globalThis.IthraData = {
   region: 'Aelvar',
   zone: 'Briarwood Vale',
   skills: {
-    wayfinding: { name: 'Adventuring', cap:60, icon: 'ui-wayfinding', tool: 'compass' }
+    wayfinding: { name: 'Adventuring', cap:60, icon: 'ui-wayfinding' }
   }
 }
-globalThis.IthraData.skills.adventuring={name:'Combat',cap:60,icon:'ui-adventuring',tool:'helm'}
+globalThis.IthraData.skills.adventuring={name:'Combat',cap:60,icon:'ui-adventuring'}
 
 // Stars are earned once per activity, independent of its own production bonuses.
 globalThis.IthraData.professionMastery={

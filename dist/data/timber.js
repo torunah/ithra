@@ -1,8 +1,8 @@
 // Stable species IDs also identify the log stack and gathering activity.
 {
   const d=globalThis.IthraData
-  d.skills.woodcutting={name:'Woodcutting',icon:'ui-woodcutting',tool:'wood-axe',cap:60}
-  d.skills.carpentry={name:'Carpentry',icon:'ui-carpentry',tool:'wood-saw',cap:60}
+  d.skills.woodcutting={name:'Woodcutting',icon:'ui-woodcutting',cap:60}
+  d.skills.carpentry={name:'Carpentry',icon:'ui-carpentry',cap:60}
   d.registerTool('woodcutting',['Axe','Rootsplitter','extra log','log_oak'])
   d.registerTool('carpentry',['Handsaw','Truecut','inputs saved','board_ash'])
   d.timber={}

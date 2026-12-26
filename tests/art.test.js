@@ -91,12 +91,36 @@ test('every skill shows a detailed menu icon and every region map exists',async(
   for(const [id,skill] of Object.entries(d.skills)){
     assert.equal(skill.icon,'ui-'+id)
     assert.match(icon(skill.icon,28),/class="emblem(38|Art)"/,id)
-    assert.ok(skill.tool,id)
-    assert.doesNotMatch(icon(skill.tool,48),/undefined|NaN/,id)
   }
   for(const name of ['helm','save','seal','ui-woodcutting','ui-herbalism','ui-carpentry','ui-alchemy','ui-enchanting']){
     const file=icon(name,28).match(/src="([^"]+)"/)[1]
     assert.ok(existsSync('dist/'+file),file)
   }
   for(const name of ['heart','east','north'])assert.ok(existsSync('dist/art/'+name+'Atlas.png'))
+})
+test('each hero holds the equipped weapon and has a work animation for every profession',async()=>{
+  const {heroFrames,heroPortrait}=await import('../dist/js/ui/heroArt.js')
+  const count=art=>art.split('<svg').length-1
+  for(const role of Object.keys(d.classes)){
+    const seen=new Set()
+    const slot=role==='ranger'?'ranged':'main'
+    for(const [id,item] of Object.entries(d.items)){
+      if(item.slot!==slot||item.weaponRole&&item.weaponRole!==role)continue
+      const art=heroPortrait(d,role,{[slot]:id})
+      assert.doesNotMatch(art,/undefined|NaN/,id)
+      assert.ok(!seen.has(art),role+' holds nothing new for '+id)
+      seen.add(art)
+      assert.ok(count(heroFrames(d,role,{[slot]:id}))>1,id)
+    }
+    for(const skill of Object.keys(d.skills)){
+      if(skill==='adventuring')continue
+      const frames=heroFrames(d,role,{},skill)
+      assert.ok([2,4].includes(count(frames)),skill)
+      assert.doesNotMatch(frames,/undefined|NaN/)
+    }
+  }
+  const shield=Object.keys(d.items).find(id=>d.items[id].slot==='off')
+  assert.notEqual(heroPortrait(d,'vanguard',{off:shield}),heroPortrait(d,'vanguard',{}))
+  assert.equal(heroPortrait(d,'ranger',{}),heroPortrait(d,'ranger',{ranged:'bow'}))
+  assert.equal(count(heroFrames(d,null,{})),2)
 })

@@ -3,6 +3,7 @@ import { encounterSize } from '../systems/combat.js'
 import { raidBoss,raidTeam } from '../systems/raids.js'
 import { raidPortrait } from './raids.js'
 import { el,icon,fmt } from './common.js'
+import { dressHeroes,heldGear,heroFrames } from './heroArt.js'
 
 // The scene above every page always shows what the hero is doing right now,
 // so browsing a shop or another profession never hides the running activity.
@@ -24,11 +25,14 @@ function lifeBar(id,name,size){
 }
 function foeOf(s,a){return a.rooms?.[s.hunt.room]||a.foe}
 
+let raidWounds=0
 export function drawStage(s,d){
   const raid=s.raids.active,a=raid?null:d.actions[s.active]
   const boss=raid&&raidBoss(s.raids,d),foe=a?.foe&&foeOf(s,a)
   const size=foe?encounterSize(a,s.size,s.hunt.room):1
-  const key=[s.role,s.job,raid,boss?.art,s.active,foe?.name,size].join('/')
+  const gear=heldGear(d,s.role||'ranger',s.equipped),walking=a?.skill==='wayfinding'
+  dressHeroes(s,d)
+  const key=[s.role,gear.id,gear.shield,s.job,raid,boss?.art,s.active,foe?.name,size].join('/')
   const scene=el('scene')
   scene.classList.toggle('resting',!s.running&&!raid)
   if(key!==staged){
@@ -38,19 +42,22 @@ export function drawStage(s,d){
     const file=raid?d.zones[d.raids[raid].zone].art+'.png':sceneArt(s,d,a)
     const subject=boss?raidPortrait(boss.art)
       :foe?Array.from({length:size},(_,i)=>`<span id="mob${i}" class="creature mob${i}"></span>`).join('')
-      :a?icon(a.skill==='wayfinding'?d.items[Object.keys(a.items)[0]].icon:a.icon,96):''
+      :a&&!walking?icon(a.icon,96):''
     scene.dataset.fx=fighting&&job?.effect||''
-    scene.innerHTML=`<div class="clearing" style="--region:url('${artURL(file)}')">
-      <div class="unit ${s.role||'hunter'}" id="playerBox"><span class="heroSprite"></span></div>
+    const frames=heroFrames(d,s.role,s.equipped,foe||boss?'':a?.skill)
+    scene.innerHTML=`<div class="clearing${walking?' walking':''}" style="--region:url('${artURL(file)}')">
+      ${walking?'<div class="passing"><i></i><i></i><i></i><i></i></div>':''}
+      <div class="unit ${s.role||'hunter'}" id="playerBox"><span class="heroSprite ${fighting?'fighting':a?'working':''} poses${frames.split('<svg').length-1}">${frames}</span></div>
       ${subject?`<div class="unit ${foe?'wildMob'+(foe.boss?' bossPortrait':size===3?' pack':''):boss?'raidFoe':'workpiece'}" id="enemyBox" ${foe?`style="--creature:url('${artURL(foe.art+'.png')}')"`:''}>${subject}
         <div class="castFX"><i></i><i></i><i></i></div></div>`:''}
-      ${a&&!foe?`<span class="workTool">${icon(d.skills[a.skill].tool,48)}</span>`:''}
       ${fighting?lifeBar('hero',job?.name||d.classes[s.role]?.name||'Wayfarer',1)+lifeBar('foe',(foe||boss).name+(size>1?' ×'+size:''),size):''}
     </div>`
   }
   updateStage(s,d)
   drawUpNext(s,d)
 }
+// Alternating names restart a CSS animation.
+function beat(node,name){node.dataset[name]=node.dataset[name]==='a'?'b':'a'}
 function setLife(id,ratio){
   el(id).style.width=100*Math.max(0,Math.min(1,ratio))+'%'
 }
@@ -58,6 +65,8 @@ export function updateStage(s,d){
   if(s.raids.active){
     const boss=raidBoss(s.raids,d)
     setLife('foeBar0',1-s.raids.wounds/boss.health)
+    if(s.raids.wounds>raidWounds)beat(el('playerBox'),'strike')
+    raidWounds=s.raids.wounds
     const hero=raidTeam(s,d).find(h=>h.role===s.role)
     if(hero?.stats)setLife('heroBar0',1-hero.unit.wounds/hero.stats.health)
     return
@@ -77,10 +86,11 @@ export function updateStage(s,d){
   const previous=lastBlow
   lastBlow=h.log[0]
   const fresh=e=>e&&e.at>(previous?.at??-1)&&h.time-e.at<400
-  const beat=(node,name)=>{node.dataset[name]=node.dataset[name]==='a'?'b':'a'}
   for(const outgoing of [true,false]){
     const blow=h.log.find(e=>e.outgoing===outgoing)
-    if(blow?.amount&&fresh(blow))beat(el(outgoing?'enemyBox':'playerBox'),'pulse')
+    if(!blow||!fresh(blow))continue
+    if(outgoing)beat(el('playerBox'),'strike')
+    if(blow.amount)beat(el(outgoing?'enemyBox':'playerBox'),'pulse')
   }
   if(fresh(h.log.find(e=>e.special)))beat(el('enemyBox'),'cast')
 }

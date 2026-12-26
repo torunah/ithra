@@ -1,7 +1,7 @@
 {
   const d=globalThis.IthraData
-  d.skills.herbalism={name:'Herbalism',icon:'ui-herbalism',tool:'gear-herb_vale0',cap:60}
-  d.skills.alchemy={name:'Alchemy',icon:'ui-alchemy',tool:'gear-flask_valeFury',cap:60}
+  d.skills.herbalism={name:'Herbalism',icon:'ui-herbalism',cap:60}
+  d.skills.alchemy={name:'Alchemy',icon:'ui-alchemy',cap:60}
   d.alchemy={duration:180000,herbs:{},mastery:50,extra:10,expertExtra:5}
   // Zone, level, local line, herb names, pigments and potion strengths.
   const beds=[

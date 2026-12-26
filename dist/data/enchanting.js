@@ -1,7 +1,7 @@
 // Skill products share IDs with their actions for batch planning and guild orders.
 {
   const d=globalThis.IthraData
-  d.skills.enchanting={name:'Enchanting',icon:'ui-enchanting',tool:'rune-spire',cap:60}
+  d.skills.enchanting={name:'Enchanting',icon:'ui-enchanting',cap:60}
   d.registerTool('enchanting',['Stylus','Starwriter','extra yield','veilDust'])
   d.hall.guilds.enchanting=['Veilbinders','veilDust','sigil_guard2','sigil_edge3','sigil_star3']
   const book=d.enchanting={runes:{},materials:['veilDust','lumenShard','nightCore'],salvage:{

@@ -1,12 +1,14 @@
 # Development roadmap
 
-## Update 97 • New maps of Aelvar
+## Update 98 • Hands on
 
-All three region maps share one drawn style, and every menu icon comes from one set at one size. Places, saves and balance are unchanged. The Amber Downs marker moved slightly to clear Highmere.
+Heroes hold their equipped weapon or shield everywhere they appear, and use a tool for each profession instead of standing beside a floating one. Armour does not change how a hero looks. Saves and balance are unchanged.
 
 Next to consider: late uses for coins, then XP in the older dungeons.
 
-Proposed next: show the equipped weapon in the character's hands.
+## Update 97 • New maps of Aelvar
+
+All three region maps share one drawn style, and every menu icon comes from one set at one size. Places, saves and balance are unchanged. The Amber Downs marker moved slightly to clear Highmere.
 
 ## Update 96 • The Amber Cellar
 
