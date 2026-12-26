@@ -1,10 +1,14 @@
 # Development roadmap
 
+## Update 106 • A readable guide
+
+The Combat guide uses short sections built by ui/guides.js, which reads its numbers from the balance settings. The other guides still use paragraphs.
+
+Next to consider: more Highmere building levels as a late use for coins, then XP in the older dungeons.
+
 ## Update 105 • Clear view
 
 Health boxes and coins stay clear of the fighters at every window width. Rules and saves are unchanged.
-
-Next to consider: more Highmere building levels as a late use for coins, then XP in the older dungeons.
 
 ## Update 104 • Blow by blow
 

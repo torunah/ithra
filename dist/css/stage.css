@@ -418,3 +418,15 @@ body[data-page] #nav button.upgrade:after{right:auto;left:32px;top:4px}
  #stage #wallet .coins{gap:3px}
  #stage #wallet :is(img,svg,i){width:10px;height:10px}
 }
+
+/* Guides in short sections. */
+body[data-page] dialog:has(.guideList){width:min(860px,94vw)}
+.guideList{columns:2;column-gap:12px;margin:14px 0 6px}
+.guideList section{break-inside:avoid;margin:0 0 12px;padding:12px 14px;border:1px solid var(--card-line);border-radius:12px;background:var(--card)}
+.guideList h3{display:flex;align-items:center;gap:9px;margin:0 0 8px;font-size:16px;color:var(--gold)}
+.guideList ul{display:grid;gap:6px;margin:0;padding-left:18px;font-size:14px;line-height:1.45}
+.guideList li::marker{color:var(--gold)}
+.guideList table{width:100%;margin:10px 0 6px;border-collapse:collapse;font-size:13px;text-align:center}
+.guideList th{font-weight:400;text-align:left}
+.guideList :is(td,th){padding:5px 4px;border-top:1px solid var(--card-line)}
+@media(max-width:720px){.guideList{columns:1}}

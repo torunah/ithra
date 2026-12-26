@@ -8443,6 +8443,64 @@ function skillReport(s,d,key,mode){
 }
 
 
+// ui/guides.js
+
+
+
+// Guides made of short sections. Each entry is an icon, a title and its points.
+const share=n=>Math.round(n*100)+'%'
+function guideSections(sections){
+  return `<div class="guideList">${sections.map(([key,title,points,extra=''])=>`<section><h3>${icon(key,26)}${title}</h3><ul>${points.map(p=>`<li>${p}</li>`).join('')}</ul>${extra}</section>`).join('')}</div>`
+}
+function combatGuide(){
+  const every=balance.regenPeriod/1000+' seconds',pace=[['0–5','100%'],['6–10','60%'],['11–15','30%'],['16+','10%']]
+  return guideSections([
+    ['ui-world','Start a hunt',[
+      'Press <b>Change zone</b>, pick an enemy and your hero keeps fighting it, even while you are away.',
+      'Each hunt opens at the enemy’s Combat level and stays open.',
+      'The danger label shows how one minute without food would go: Favourable, Risky or Deadly.'
+    ]],
+    ['helm','Your attacks',[
+      'Both sides attack on their own timer. The bar under each health bar shows the next attack.',
+      'Your special ability is used by itself when it is ready.',
+      `Critical hits deal double damage or more. Agility raises the chance. Arcanists use Intelligence.`,
+      'Attacks can miss or be dodged. Enemies above your level hit harder.'
+    ]],
+    ['dish-chowder','Health and food',[
+      `You heal ${share(balance.regen)} every ${every}, up to ${balance.regenCap} HP, and ${share(balance.victoryHeal)} after each win.`,
+      `<b>Auto</b> eats for you at ${balance.eatAt.filter(Boolean).map(n=>n+'%').join(', ').replace(/, (?=[^,]*$)/,' or ')} health. You can turn it off.`,
+      `You can eat once every ${balance.foodDelay/1000} seconds.`,
+      `Trail rations heal ${share(balance.rationPart)} of your health. Cooked meals heal a set amount.`,
+      `With no food, or with Auto off, you rest after a fight that leaves you below ${share(balance.restBelow)} health.`,
+      'You eat after a hit, so one very big hit can still defeat you.'
+    ]],
+    ['ui-trophy','If you lose',[
+      'The hunt stops and your health is restored. You keep everything you earned.',
+      'A dungeon starts again from the first room.',
+      'Try better food, better gear or an easier enemy.'
+    ]],
+    ['star','Combat XP',[
+      'Fight near your own level. Enemies far below you give less XP, but the same loot.',
+      'Your class level trains separately.'
+    ],`<table><thead><tr><th scope="col">Levels above the enemy</th>${pace.map(([gap])=>`<td>${gap}</td>`).join('')}</tr></thead><tbody><tr><th scope="row">XP you get</th>${pace.map(([,xp])=>`<td><b>${xp}</b></td>`).join('')}</tr></tbody></table><small>Above Combat 60, your level counts as 60.</small>`],
+    ['bag','Loot',[
+      'Every kill gives materials and a chance of one piece of gear.',
+      'The odds are the same on every kill, online or away. <b>Full loot table</b> lists them.',
+      '<b>Loot history</b> keeps your last 12 Rare or better finds.'
+    ]],
+    ['ui-dungeons','Packs and bosses',[
+      '<b>Pack ×3</b> means three enemies attack at once, and each one pays its own reward.',
+      'Each zone has a boss at the top of its level range. Bosses fight alone and repeat until you stop.'
+    ]],
+    ['ui-book','Reading the screen',[
+      'DPS is the health you remove per second, including the wait between fights.',
+      'The bar at the top estimates your hourly rewards.',
+      'Pause keeps your place. Starting another activity ends the fight and clears the combat log.'
+    ]]
+  ])+'<button class="primary wide" data-close>Got it</button>'
+}
+
+
 // ui/beginner.js
 
 
@@ -9199,6 +9257,7 @@ let hallSkill='mining',hallWing='orders'
 
 
 
+
 const data=globalThis.IthraData
 const bus=createBus()
 const pace=paceTracker()
@@ -9618,7 +9677,7 @@ async function command(name) {
   if(name==='guide'&&page==='classes')return modal('Class guide','<p>Single-target specialists strike one foe for extra damage. Area specialists open with a hit against every living enemy in a pack. Their special replaces the first basic attack after each cooldown.</p><p>Choose Solo or Pack ×3 in combat. Each surviving enemy attacks on the same beat. You earn rewards per kill and heal after the whole pack falls.</p><p>Only the active hero earns Combat XP. Rangers use bows, Vanguards use melee weapons and Arcanists use staves. Your class passive is always active. See Equipment for the current bonus. Each hero keeps their equipment. Change heroes after pausing to leave the current encounter.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='guide'&&(page==='inventory'||page==='equipment'))return modal('Equipment guide','<p>Each hero needs their own Combat level to equip gear. Weapons require a matching class. Any hero can wear armour. Check each piece for class bonuses.</p><p>World enemies roll for gear individually. Dungeons award one piece per completed run. Open Loot table in combat or the zone browser for exact odds. Uncommon through Epic gear from combat rolls 1–100% quality. Higher rolls add more critical chance and critical damage. At 95% or above the stack locks automatically. Perfect rolls have a gold border. Legendary items and existing gear retain fixed stats. Extra copies stack in your inventory. Equip takes the highest roll and sales take the lowest first. Select any slot to see its source or equip a matching item. Swapping puts the old item back in your inventory.</p><p>Strength adds 1 damage per point for Vanguards. Arcanists use Intelligence for damage and critical chance, plus 1 damage per Spell Power. Before class passives, each point of Agility gives Rangers and Vanguards 1 damage and 0.5 percentage points of critical chance, up to 25 extra percentage points. Stamina grants 10 health per point. Armour reduces incoming damage by up to 75%.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='log')return openRecord('finds')
-  if(name==='guide'&&lastSkill==='hunts')return modal('Combat guide','<p>Pick a zone to hunt automatically. Combat XP is full through a five-level lead. At 6, 11 and 16 levels ahead it falls to 60%, 30% and 10%. The comparison stops at Combat 60. Your class trains separately. Loot odds stay the same. The blue bars show when each fighter will attack. Base odds are 85% normal hit, 5% critical hit, 5% miss and 5% dodge. Critical hits start at double damage. Intelligence increases spell crit for Arcanists. Other classes use Agility.</p><p>Every kill gives a material and a chance at one piece of gear. Drop odds stay the same on every kill, online or offline. Loot history keeps your last 12 Rare or better drops. Base healing restores 2% of max HP every 5 seconds (up to 24 HP) and 4% after each pack, room or solo fight. Gear and talents can increase victory healing. Training another skill restores 15% every 5 seconds. Trail rations restore 12% of max HP with a 4-second cooldown. Without food, or with Auto off, a hero below 80% health rests between fights until healed. Auto cycles between 35%, 50%, 70% and Off. Food is used after a surviving hit, so a lethal attack can still kill you. Your specialization casts automatically when ready. Pack hunts have three attackers. A solo boss unlocks at the top of each zone’s level range. Boss fights repeat automatically and your pack preference returns on normal hunts. Danger labels sample one minute without food. Stronger foes deal extra damage above your Combat level. Defeat stops combat, restores full health and resets the current encounter or dungeon. Completed rewards stay yours, including offline. Select Change zone to preview new enemies. Each hunt unlocks at the enemy’s Combat level and stays open. Damage numbers show the full hit. DPS counts only health removed over the active hunt, including respawns. Changing activities clears the combat log.</p><p>Pause to keep your current progress. Starting a different activity resets the timer. The bottom bar estimates hourly rewards at your current level.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='guide'&&lastSkill==='hunts')return modal('Combat guide',combatGuide())
   if(name==='guide') return modal('Adventuring guide','<p>At Adventuring 10, enter Hollowdeep Mine below the routes. At Adventuring 20, enter The Sunken Belfry in Blackreed Fen. Each pack has three enemies. Defeat the solo boss for a chest and Combat XP. Pausing keeps the room. Switching activities ends the run.</p><p>Start a route to repeat it automatically. Pause keeps your progress. Changing routes starts a new timer.</p><p>Scouting earns XP faster. Deliveries earn more coin. Switch to Per hour to compare the rewards for uninterrupted training.</p><p>Choose your offline time limit in Settings. Open Journal to see your completed routes and level milestones.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='reload') return location.reload()
   if(name==='export') return exportBox(encodeSave(state))
