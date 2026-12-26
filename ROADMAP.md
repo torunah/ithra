@@ -1,10 +1,16 @@
 # Development roadmap
 
+## Update 86 • Helm and blade
+
+All 27 helmets, including the 12 class set helmets, and the 27 main-hand weapons that used the smooth dagger shape have their own 16-pixel sprite. Weapons are drawn flat and turned onto the diagonal in code. The empty helmet and main-hand slots use the same art. Item IDs, stats, drops and the save schema (41) are unchanged.
+
+Proposed next: chests, boots, gloves, legs, shoulders and shields. 82 equipment pieces still use the smooth fallback shapes.
+
 ## Update 85 • Rings of renown
 
 The 36 rings and 9 necklaces that used smooth fallback shapes have their own 16-pixel sprite, built from a shared set of bands and chains with one top or pendant each. Heroic dungeon rings now use their item ID as the icon key. The empty ring and necklace slots use the same art, and every empty gear slot is dimmed so it cannot be mistaken for a worn item. Item IDs, stats, drops and the save schema (41) are unchanged.
 
-Proposed next: helmets and early blades, then the remaining armour and shields. 124 equipment pieces still use the smooth fallback shapes.
+At this release 124 other equipment pieces still used the smooth fallback shapes.
 
 ## Update 84 • Cloaks and curios
 

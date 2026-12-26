@@ -7,6 +7,7 @@ const {icon}=await import('../dist/js/ui/common.js')
 const {hasBowArt}=await import('../dist/js/ui/bowArt.js')
 const {hasRelicArt}=await import('../dist/js/ui/relicArt.js')
 const {hasJewelArt}=await import('../dist/js/ui/jewelArt.js')
+const {hasArmoryArt}=await import('../dist/js/ui/armoryArt.js')
 const {gearIcon}=await import('../dist/js/ui/gearIcons.js')
 const d=globalThis.IthraData
 const bows=Object.entries(d.items).filter(([,item])=>item.slot==='ranged')
@@ -36,6 +37,21 @@ test('every cloak, trinket, ring and necklace has its own pixel sprite',()=>{
     seen.set(art,id)
   }
   for(const slot of ['back','trinket','ring','neck'])assert.match(gearIcon(slot),/^<svg/,slot)
+})
+test('helmets are unique and no main-hand weapon uses a smooth fallback',()=>{
+  const seen=new Map()
+  for(const [id,item] of Object.entries(d.items)){
+    if(!['head','main'].includes(item.slot))continue
+    const art=icon(item.icon,40)
+    assert.doesNotMatch(art,/undefined|NaN|viewBox="0 0 48 48"/,id)
+    if(item.slot==='head')assert.ok(hasArmoryArt(id),id+' has no design')
+    if(!hasArmoryArt(id))continue
+    assert.match(art,/viewBox="0 0 18 18"/,id)
+    assert.equal(seen.get(art),undefined,id+' repeats '+seen.get(art))
+    seen.set(art,id)
+  }
+  assert.equal(seen.size,54)
+  for(const slot of ['head','main'])assert.match(gearIcon(slot),/^<svg/,slot)
 })
 test('bow recipes and the empty ranged slot use the new art',()=>{
   for(const [id,item] of bows)if(d.actions[id])assert.equal(icon(d.actions[id].icon,40),icon(item.icon,40),id)
