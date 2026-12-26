@@ -1,4 +1,4 @@
-import {SAVE_KEY as sourceKey,restore,fresh} from './core/save.js?v=65427b6c9192'
+import {SAVE_KEY as sourceKey,restore,fresh} from './core/save.js?v=d048cc1a8a72'
 import {SAVE_KEY} from './trial-save.js'
 import {createGame} from './core/game.js'
 import {createBus} from './core/events.js'

@@ -1584,7 +1584,7 @@ test('every destination from the old menu is still one or two clicks away',()=>{
     'dungeons','raids','inventory','equipment','workshop','journey','classes','mastery','guild','legacy','journal','settings'])assert.match(shown,new RegExp('data-page="'+key+'"'),key)
   for(const key of ['quests','forge','goods','training'])assert.match(shown,new RegExp('data-stall="'+key+'"'),key)
   for(const key of ['orders','charters','house','pets'])assert.match(shown,new RegExp('data-wing="'+key+'"'),key)
-  for(const key of ['log','guide','patches','admin'])assert.match(shown,new RegExp('data-command="'+key+'"'),key)
+  for(const key of ['log','stats','unlocks','guide','patches','admin'])assert.match(shown,new RegExp('data-command="'+key+'"'),key)
   for(const text of ['id="zones"','id="saveNow"','data-find-game','data-book="bosses"','data-folio="awards"','data-pace'])assert.ok(shown.includes(text),text)
   click({page:'mining'})
   assert.equal(element('places').hidden,true)
