@@ -15,11 +15,13 @@ const silhouettes={
   alchemy:'...gggg/...dmm/....wm/....wm/...wmmmss/..wmddmm.s/.wmgwwgmm.s/.wmggggdm.g/.dmgggddm/..dddddd',
   jewels:'....wgggg/...gwmmssg/..gwmwsdmsg/..gmswdmmsg/..gsdmmmsg/...gsmmmg/..ghdggg/.gh/gh/g'
 }
+// One tint for each tool tier, from stone to legendary. The hero's hands use the same tints.
+export const tierTints=['#98a0a9','#df8255','#bdcfe0','#76aace','#65e8c1','#b69efa','#ff576b','#ffc84b']
 const toolArt=new Map()
 export function toolSprite(key,i,size){
   const id=key+i
   if(!toolArt.has(id)){
-    const m=['#98a0a9','#df8255','#bdcfe0','#76aace','#65e8c1','#b69efa','#ff576b','#ffc84b'][i]
+    const m=tierTints[i]
     toolArt.set(id,compileTile(silhouettes[key].replaceAll('/','\n'),{m,d:'#504861',w:'#fff9da',g:i===7?'#68ffdb':'#efa651',h:'#914831',s:'#74def8'}))
   }
   return `<svg width="${size}" height="${size}" ${toolArt.get(id)}</svg>`

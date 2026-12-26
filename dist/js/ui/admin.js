@@ -84,7 +84,7 @@ function fortLooks(s,d){
 function adminBody(s,d){
   if(adminTab==='Levels')return '<small>Sets XP to the start of the level. Lowering levels can remove tools, unequip gear or stop locked actions.</small>'+Object.entries(d.skills).map(([id,t])=>editRow('ui-'+id,t.name,s.xp[id]+' XP · Max '+(t.cap||120),editValue('skill',id,level(s.xp[id],true,id),t.cap||120)+editButton('skill',id,'Max','',`data-n="${t.cap||120}"`))).join('')
   if(adminTab==='Larkhold')return fortLooks(s,d)
-  if(adminTab==='Tools')return editButton('maxTools','','Equip all legendary tools')+'<p>Choose a picture to hold that tool. Raises the skill level if needed and replaces unfinished tool trials.</p>'+Object.entries(d.tools).map(([id,t])=>{
+  if(adminTab==='Tools')return editButton('maxTools','','Equip all legendary tools')+'<p>Choose a picture to equip that tool. Your hero holds it while working. Raises the skill level if needed and replaces unfinished tool trials.</p>'+Object.entries(d.tools).map(([id,t])=>{
     const now=toolRank(s,id)
     return `<section class="edStrip"><b>${d.skills[id].name}</b><small>${t.tiers[now].name} ${t.type}</small><div class="edPicks">${t.tiers.map((v,i)=>editButton('tool',id,toolSprite(id,i,40)+`<small>${v.level}</small>`,'',`data-n="${i}" aria-pressed="${i===now}" title="${v.name} ${t.type} · Level ${v.level}" aria-label="${v.name} ${t.type}"`)).join('')}</div></section>`
   }).join('')

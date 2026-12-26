@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 114 • Tools of the Trade
+
+The hero's work tools use the colours of their tier. Armour that shows on the hero remains an idea.
+
 ## Update 113 • Worth the Descent
 
 Dungeons and fort battles paid 34 to 73% of the Combat XP per hour of the best hunt at the same level. They now pay 62 to 84% with typical gear. Coins, loot, marks and difficulty are unchanged. The Sunless Court is unchanged, because Combat XP ends at 60.

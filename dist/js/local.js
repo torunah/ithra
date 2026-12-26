@@ -4932,7 +4932,77 @@ function playBlow(scene,kind,hero,target,strong=false){
 }
 
 
+// ui/tools.js
+
+
+
+
+const silhouettes={
+  enchanting:'.........s/........sws/.......smms/......ggms/.....mggh/....wmmd/...wmmd/..wmmd/.wmmd/.ggd/gd',
+  woodcutting:'...mm..g/..wwwmgmm/.wwmmmggmm/mwmmmdghmmm/wmdd..gh.dm/m....gh/....gh/...gh/..gh/.gh/gd',
+  carpentry:'........gggg/.......ghhhg/......wmghhg/.....wmmdggg/....wmmmd/...wmmmd/..wmmdm/.wmmd/wmdm/md',
+
+  mining:'..wwmm/....mmmd/......dmmd/......ghmmd/.....gh..dm/....gh....d/...gh/..gh/.gh/gg',
+  fishing:'.......wmmm/......wm..s/.....wm...s/....wm....s/...wm.....s/...gh.....s/..gmmd....g/.ghwmd...gd/gh.dd.....g/g',
+  smithing:'....wwm/....wmmm/...dmggmm/....dmggmw/....ghdmmw/...gh..dm/..gh/.gh/gd',
+  cooking:'.....wwmm/....wmddmm/...wmddggdm/...mddgwgdm/...mdddgddm/...dmddddm/..ghdmmmd/.gh/gh/g',
+  herbalism:'...wwmm/......mmm/.......dmm/........wm/.......wmm/......wmm/....gmmmd/...ghdd/..gh/.gh/gd',
+  alchemy:'...gggg/...dmm/....wm/....wm/...wmmmss/..wmddmm.s/.wmgwwgmm.s/.wmggggdm.g/.dmgggddm/..dddddd',
+  jewels:'....wgggg/...gwmmssg/..gwmwsdmsg/..gmswdmmsg/..gsdmmmsg/...gsmmmg/..ghdggg/.gh/gh/g'
+}
+// One tint for each tool tier, from stone to legendary. The hero's hands use the same tints.
+const tierTints=['#98a0a9','#df8255','#bdcfe0','#76aace','#65e8c1','#b69efa','#ff576b','#ffc84b']
+const toolArt=new Map()
+function toolSprite(key,i,size){
+  const id=key+i
+  if(!toolArt.has(id)){
+    const m=tierTints[i]
+    toolArt.set(id,compileTile(silhouettes[key].replaceAll('/','\n'),{m,d:'#504861',w:'#fff9da',g:i===7?'#68ffdb':'#efa651',h:'#914831',s:'#74def8'}))
+  }
+  return `<svg width="${size}" height="${size}" ${toolArt.get(id)}</svg>`
+}
+function benefit(s,d,key,i){
+  const step=toolInterval(s,key,i)
+  if(!step)return 'Standard speed'
+  const bonus=key==='fishing'?i+'% Lanternfin chance':d.tools[key].effect+' every '+step
+  return '−'+d.tools[key].tiers[i].speed+'% time · '+bonus
+}
+function toolShortcut(s,d,key){
+  const i=toolRank(s,key),tool=d.tools[key]
+  return `<button data-page="workshop" data-prof="${key}"><span>${tool.tiers[i].name} ${tool.type}</span><small>${benefit(s,d,key,i)}</small>${toolSprite(key,i,28)}</button>`
+}
+function drawTools(s,d,key){
+  const scroll=el('toolRack')?.scrollLeft||0
+  const {type,tiers,trials}=d.tools[key],i=toolRank(s,key),offer=toolOffer(s,d,key)
+  const menu=Object.entries(d.tools).map(([k,t])=>{
+    const rank=toolRank(s,k)
+    return `<button data-page="workshop" data-prof="${k}" aria-pressed="${key===k}">${toolSprite(k,rank,34)}<span>${d.skills[k].name}<small>${t.tiers[rank].name} ${t.type}</small></span><b>${rank+1}/8</b></button>`
+  }).join('')
+  let deal='<h2>Legendary tool complete</h2>'
+  if(offer){
+    const {next,inputs,ready,trial,stage}=offer
+    const row=(name,n,need,art)=>`<div class="between"><span>${art} ${name}</span><strong class="${n>=need?'plus':'minus'}">${n} / ${need}</strong></div>`
+    deal=`<h2>${trial?trial.name:next.name+' '+type}</h2><p>${benefit(s,d,key,i+1)}</p>
+      ${row(d.skills[key].name,level(s.xp[key],false,key),next.level,icon(d.skills[key].icon,24))}
+      ${trial?row(d.dungeons[trial.zone].name+' marks',dungeonMarks(s,trial.zone),trial.marks,icon('seal',24)):''}
+      ${Object.entries(inputs).map(([id,n])=>row(d.items[id].name,s.items[id],n,icon(d.items[id].icon,24))).join('')}
+      <button class="wide primary" data-improve="${key}" data-rank="${i}" data-stage="${stage}" ${ready?'':'disabled'}>${trial?'Turn in · '+(stage+1)+' / 3':next.price?'Buy · '+coins(next.price,false):'Craft & equip'}</button>
+      <small>${trial?'Each stage spends the listed marks and materials. Complete all three to equip the legendary tool.':next.price?'Sold by the Highmere toolwright.':'Crafting consumes the materials shown.'}</small>`
+  }
+  const ladder=tiers.map((t,r)=>`<div class="between" ${r===i?'aria-current="true"':''}><span>${toolSprite(key,r,26)} ${t.name}</span><small>Lv. ${t.level} · −${t.speed}% ${r<=i?'✓':''}</small></div>`).join('')
+  el('workshop').innerHTML=`<div class="skillHead"><h1>Profession tools</h1></div>
+    <div class="toolGrid"><div class="toolRack" id="toolRack">${menu}</div>
+    <section class="frame toolBench"><div class="toolHero">${toolSprite(key,i,66)}<div><small>Highmere · Equipped</small><h2>${tiers[i].name} ${type}</h2>${benefit(s,d,key,i)}</div></div>
+    ${deal}<button data-page="${key}">Open ${d.skills[key].name}</button></section>
+    <section class="frame toolPath"><h2>${type} progression</h2>${ladder}
+    <small>Shared by all heroes. Tools switch automatically, including offline. Times round to 0.1s. Milestones count separately for each recipe or resource.</small>
+    <h3>Legendary trials</h3>${trials.map((t,j)=>`<small>${i===7||j<(s.trials[key]||0)?'✓ ':''}${t.name} · ${t.marks} ${d.dungeons[t.zone].name} marks</small>`).join('')}</section></div>`
+  el('toolRack').scrollLeft=scroll
+}
+
+
 // ui/heroArt.js
+
 
 
 // Heroes are drawn without a weapon. Arms, equipped gear and hand tools are added per frame,
@@ -4968,6 +5038,19 @@ const handTools={
   stick:'..............hhh/.............h..Th/rRrrrRrrrrrrRrrh.TTh/.............h..h/..............hh'
 }
 const handInk={r:'#a8683a',R:'#6e4028',l:'#cdd8ea',m:'#8593b4',d:'#55607f',w:'#ffffff',t:'#c98d3c',T:'#ffd866',h:'#e8d2a0',u:'#8a5a30',o:'#e06a34',e:'#ff6d8e',E:'#b52a55',c:'#6fe8ff',C:'#b27cff'}
+// The parts that carry the tier: metal heads, the rod's upper half, the flask and the wand.
+const tierParts={rod:{t:'m',h:'l',u:'d'},flask:{h:'l',e:'m',E:'d'},wand:{r:'m',R:'d',h:'l',C:'d',c:'m'},small:{l:'l',m:'m',d:'d',T:'m'}}
+function mixInk(ink,to,share){
+  const part=(color,i)=>parseInt(color.slice(i,i+2),16)
+  return '#'+[1,3,5].map(i=>Math.round(part(ink,i)*(1-share)+part(to,i)*share).toString(16).padStart(2,'0')).join('')
+}
+function tierInk(name,tier){
+  const m=tierTints[tier],shade={l:mixInk(m,'#ffffff',.25),m,d:mixInk(m,'#2b2145',.45)},ink={...handInk}
+  for(const [letter,part] of Object.entries(tierParts[name]||{l:'l',m:'m',d:'d'}))ink[letter]=shade[part]
+  // Legendary tools swap their brass fittings for teal, like their icons.
+  if(tier===tierTints.length-1&&name!=='rod'&&name!=='flask')Object.assign(ink,{t:'#35b795',T:'#68ffdb'})
+  return ink
+}
 // Hand position from the shoulder, then the angle of whatever it holds.
 const swing=[[4,-5,72],[6,-2,28],[5,3,-18,{lean:2}],[6,-1,24,{lean:1}]]
 const heroWork={
@@ -5042,13 +5125,15 @@ function itemGrid(d,id){
   }
   return itemGrids.get(id)
 }
-function toolGrid(name){
-  if(!itemGrids.has('tool/'+name)){
+function toolGrid(name,tier){
+  const key='tool/'+name+tier
+  if(!itemGrids.has(key)){
     const rows=handTools[name].split('/'),middle=rows.findIndex(row=>/^[rR]/.test(row)),grid=lookGrid(24,24)
-    rows.forEach((row,j)=>[...row].forEach((ink,i)=>{if(ink!=='.')grid[10+j-middle][i]=handInk[ink]}))
-    itemGrids.set('tool/'+name,grid)
+    const inks=name==='stick'?handInk:tierInk(name,tier)
+    rows.forEach((row,j)=>[...row].forEach((ink,i)=>{if(ink!=='.')grid[10+j-middle][i]=inks[ink]}))
+    itemGrids.set(key,grid)
   }
-  return itemGrids.get('tool/'+name)
+  return itemGrids.get(key)
 }
 function heroFrame(role,{item,grip,pose:[px,py,degrees],size=1,bow,pull,shield,leg=0,step=0,line=0,lean=0}){
   const [colors,tile]=heroBodies[role],ink={k:heroInk},arm=heroArms[role],grid=lookGrid()
@@ -5125,12 +5210,12 @@ function remembered(key,make){
   return lookCache.get(key)
 }
 // Frames for the scene. Work frames loop in CSS; fight frames play when a blow lands.
-function heroFrames(d,role,worn,skill){
+function heroFrames(d,role,worn,skill,tier=0){
   role||='ranger'
   const work=heroWork[skill],gear=heldGear(d,role,worn)
-  return remembered([role,work?skill:gear.id+'/'+gear.shield].join('/'),()=>{
+  return remembered([role,work?skill+tier:gear.id+'/'+gear.shield].join('/'),()=>{
     const [tool,poses,extra={}]=work||['',fightPoses(role,gear.kind)]
-    const options=work?{item:toolGrid(tool),size:1.25,...extra,grip:[extra.grip||1,10]}:gearOptions(d,gear)
+    const options=work?{item:toolGrid(tool,tier),size:1.25,...extra,grip:[extra.grip||1,10]}:gearOptions(d,gear)
     return poses.map(pose=>lookSVG(heroFrame(role,{...options,...pose[3],pose}))).join('')
   })
 }
@@ -5190,8 +5275,10 @@ function drawStage(s,d){
   const boss=raid&&raidBoss(s.raids,d),foe=a?.foe&&foeOf(s,a)
   const size=foe?encounterSize(a,s.size,s.hunt.room):1
   const gear=heldGear(d,s.role||'ranger',s.equipped),walking=a?.skill==='wayfinding'
+  // Building at Larkhold uses the smith's hammer.
+  const work=foe||boss?'':a?.fort?'smithing':a?.skill,tier=d.tools[work]?toolRank(s,work):0
   dressHeroes(s,d)
-  const key=[s.role,gear.id,gear.shield,s.job,raid,boss?.art,s.active,foe?.name,size,a?.fort||''].join('/')
+  const key=[s.role,gear.id,gear.shield,s.job,raid,boss?.art,s.active,foe?.name,size,a?.fort||'',tier].join('/')
   const scene=el('scene')
   scene.classList.toggle('resting',!s.running&&!raid)
   if(key!==staged){
@@ -5205,7 +5292,7 @@ function drawStage(s,d){
       :a?.fort?icon(d.items[Object.keys(d.fort.stages[a.rank-1].materials)[0]].icon,96):a&&!walking?icon(a.icon,96):''
     scene.dataset.fx=fighting&&job?.effect||''
     scene.dataset.blow=fighting?blowKind(gear.kind):''
-    const frames=heroFrames(d,s.role,s.equipped,foe||boss?'':a?.fort?'smithing':a?.skill)
+    const frames=heroFrames(d,s.role,s.equipped,work,tier)
     scene.innerHTML=`<div class="clearing${walking?' walking':''}" style="--region:url('${artURL(file)}')">
       ${a?.fort?'<div id="stageFort"></div>':''}
       ${walking?'<div class="passing"><i></i><i></i><i></i><i></i></div>':''}
@@ -5410,73 +5497,6 @@ function guildPage(s,d,key){
     </section><section class="frame guildBook"><h2>${name} records</h2>
       <p>Earn a star at ${steps.map(n=>fmt(n,false)).join(' · ')} completions of each activity. Select a row to preview it.</p>
       ${rows}</section></div>`
-}
-
-
-// ui/tools.js
-
-
-
-
-const silhouettes={
-  enchanting:'.........s/........sws/.......smms/......ggms/.....mggh/....wmmd/...wmmd/..wmmd/.wmmd/.ggd/gd',
-  woodcutting:'...mm..g/..wwwmgmm/.wwmmmggmm/mwmmmdghmmm/wmdd..gh.dm/m....gh/....gh/...gh/..gh/.gh/gd',
-  carpentry:'........gggg/.......ghhhg/......wmghhg/.....wmmdggg/....wmmmd/...wmmmd/..wmmdm/.wmmd/wmdm/md',
-
-  mining:'..wwmm/....mmmd/......dmmd/......ghmmd/.....gh..dm/....gh....d/...gh/..gh/.gh/gg',
-  fishing:'.......wmmm/......wm..s/.....wm...s/....wm....s/...wm.....s/...gh.....s/..gmmd....g/.ghwmd...gd/gh.dd.....g/g',
-  smithing:'....wwm/....wmmm/...dmggmm/....dmggmw/....ghdmmw/...gh..dm/..gh/.gh/gd',
-  cooking:'.....wwmm/....wmddmm/...wmddggdm/...mddgwgdm/...mdddgddm/...dmddddm/..ghdmmmd/.gh/gh/g',
-  herbalism:'...wwmm/......mmm/.......dmm/........wm/.......wmm/......wmm/....gmmmd/...ghdd/..gh/.gh/gd',
-  alchemy:'...gggg/...dmm/....wm/....wm/...wmmmss/..wmddmm.s/.wmgwwgmm.s/.wmggggdm.g/.dmgggddm/..dddddd',
-  jewels:'....wgggg/...gwmmssg/..gwmwsdmsg/..gmswdmmsg/..gsdmmmsg/...gsmmmg/..ghdggg/.gh/gh/g'
-}
-const toolArt=new Map()
-function toolSprite(key,i,size){
-  const id=key+i
-  if(!toolArt.has(id)){
-    const m=['#98a0a9','#df8255','#bdcfe0','#76aace','#65e8c1','#b69efa','#ff576b','#ffc84b'][i]
-    toolArt.set(id,compileTile(silhouettes[key].replaceAll('/','\n'),{m,d:'#504861',w:'#fff9da',g:i===7?'#68ffdb':'#efa651',h:'#914831',s:'#74def8'}))
-  }
-  return `<svg width="${size}" height="${size}" ${toolArt.get(id)}</svg>`
-}
-function benefit(s,d,key,i){
-  const step=toolInterval(s,key,i)
-  if(!step)return 'Standard speed'
-  const bonus=key==='fishing'?i+'% Lanternfin chance':d.tools[key].effect+' every '+step
-  return '−'+d.tools[key].tiers[i].speed+'% time · '+bonus
-}
-function toolShortcut(s,d,key){
-  const i=toolRank(s,key),tool=d.tools[key]
-  return `<button data-page="workshop" data-prof="${key}"><span>${tool.tiers[i].name} ${tool.type}</span><small>${benefit(s,d,key,i)}</small>${toolSprite(key,i,28)}</button>`
-}
-function drawTools(s,d,key){
-  const scroll=el('toolRack')?.scrollLeft||0
-  const {type,tiers,trials}=d.tools[key],i=toolRank(s,key),offer=toolOffer(s,d,key)
-  const menu=Object.entries(d.tools).map(([k,t])=>{
-    const rank=toolRank(s,k)
-    return `<button data-page="workshop" data-prof="${k}" aria-pressed="${key===k}">${toolSprite(k,rank,34)}<span>${d.skills[k].name}<small>${t.tiers[rank].name} ${t.type}</small></span><b>${rank+1}/8</b></button>`
-  }).join('')
-  let deal='<h2>Legendary tool complete</h2>'
-  if(offer){
-    const {next,inputs,ready,trial,stage}=offer
-    const row=(name,n,need,art)=>`<div class="between"><span>${art} ${name}</span><strong class="${n>=need?'plus':'minus'}">${n} / ${need}</strong></div>`
-    deal=`<h2>${trial?trial.name:next.name+' '+type}</h2><p>${benefit(s,d,key,i+1)}</p>
-      ${row(d.skills[key].name,level(s.xp[key],false,key),next.level,icon(d.skills[key].icon,24))}
-      ${trial?row(d.dungeons[trial.zone].name+' marks',dungeonMarks(s,trial.zone),trial.marks,icon('seal',24)):''}
-      ${Object.entries(inputs).map(([id,n])=>row(d.items[id].name,s.items[id],n,icon(d.items[id].icon,24))).join('')}
-      <button class="wide primary" data-improve="${key}" data-rank="${i}" data-stage="${stage}" ${ready?'':'disabled'}>${trial?'Turn in · '+(stage+1)+' / 3':next.price?'Buy · '+coins(next.price,false):'Craft & equip'}</button>
-      <small>${trial?'Each stage spends the listed marks and materials. Complete all three to equip the legendary tool.':next.price?'Sold by the Highmere toolwright.':'Crafting consumes the materials shown.'}</small>`
-  }
-  const ladder=tiers.map((t,r)=>`<div class="between" ${r===i?'aria-current="true"':''}><span>${toolSprite(key,r,26)} ${t.name}</span><small>Lv. ${t.level} · −${t.speed}% ${r<=i?'✓':''}</small></div>`).join('')
-  el('workshop').innerHTML=`<div class="skillHead"><h1>Profession tools</h1></div>
-    <div class="toolGrid"><div class="toolRack" id="toolRack">${menu}</div>
-    <section class="frame toolBench"><div class="toolHero">${toolSprite(key,i,66)}<div><small>Highmere · Equipped</small><h2>${tiers[i].name} ${type}</h2>${benefit(s,d,key,i)}</div></div>
-    ${deal}<button data-page="${key}">Open ${d.skills[key].name}</button></section>
-    <section class="frame toolPath"><h2>${type} progression</h2>${ladder}
-    <small>Shared by all heroes. Tools switch automatically, including offline. Times round to 0.1s. Milestones count separately for each recipe or resource.</small>
-    <h3>Legendary trials</h3>${trials.map((t,j)=>`<small>${i===7||j<(s.trials[key]||0)?'✓ ':''}${t.name} · ${t.marks} ${d.dungeons[t.zone].name} marks</small>`).join('')}</section></div>`
-  el('toolRack').scrollLeft=scroll
 }
 
 
@@ -6149,7 +6169,7 @@ function fortLooks(s,d){
 function adminBody(s,d){
   if(adminTab==='Levels')return '<small>Sets XP to the start of the level. Lowering levels can remove tools, unequip gear or stop locked actions.</small>'+Object.entries(d.skills).map(([id,t])=>editRow('ui-'+id,t.name,s.xp[id]+' XP · Max '+(t.cap||120),editValue('skill',id,level(s.xp[id],true,id),t.cap||120)+editButton('skill',id,'Max','',`data-n="${t.cap||120}"`))).join('')
   if(adminTab==='Larkhold')return fortLooks(s,d)
-  if(adminTab==='Tools')return editButton('maxTools','','Equip all legendary tools')+'<p>Choose a picture to hold that tool. Raises the skill level if needed and replaces unfinished tool trials.</p>'+Object.entries(d.tools).map(([id,t])=>{
+  if(adminTab==='Tools')return editButton('maxTools','','Equip all legendary tools')+'<p>Choose a picture to equip that tool. Your hero holds it while working. Raises the skill level if needed and replaces unfinished tool trials.</p>'+Object.entries(d.tools).map(([id,t])=>{
     const now=toolRank(s,id)
     return `<section class="edStrip"><b>${d.skills[id].name}</b><small>${t.tiers[now].name} ${t.type}</small><div class="edPicks">${t.tiers.map((v,i)=>editButton('tool',id,toolSprite(id,i,40)+`<small>${v.level}</small>`,'',`data-n="${i}" aria-pressed="${i===now}" title="${v.name} ${t.type} · Level ${v.level}" aria-label="${v.name} ${t.type}"`)).join('')}</div></section>`
   }).join('')

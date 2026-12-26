@@ -124,6 +124,17 @@ test('each hero holds the equipped weapon and has a work animation for every pro
   assert.equal(heroPortrait(d,'ranger',{}),heroPortrait(d,'ranger',{ranged:'bow'}))
   assert.equal(count(heroFrames(d,null,{})),2)
 })
+test('every tool tier looks different in the hero\'s hands',async()=>{
+  const {heroFrames}=await import('../dist/js/ui/heroArt.js')
+  for(const [skill,tool] of Object.entries(d.tools)){
+    const looks=tool.tiers.map((_,tier)=>heroFrames(d,'vanguard',{},skill,tier))
+    for(const art of looks)assert.doesNotMatch(art,/undefined|NaN/,skill)
+    assert.equal(new Set(looks).size,8,skill)
+    // Only colours change, so arms and tools keep their shape.
+    assert.equal(new Set(looks.map(art=>art.match(/<svg/g).length)).size,1)
+  }
+  assert.equal(heroFrames(d,'vanguard',{},'wayfinding',0),heroFrames(d,'vanguard',{},'wayfinding'))
+})
 test('arms keep their length while working',async()=>{
   const {heroWork}=await import('../dist/js/ui/heroArt.js')
   for(const [skill,[,poses]] of Object.entries(heroWork))for(const [x,y] of poses){

@@ -1,4 +1,4 @@
-import { attributes,craftLimit,fightStats,technique } from '../core/formulas.js'
+import { attributes,craftLimit,fightStats,technique,toolRank } from '../core/formulas.js'
 import { encounterSize } from '../systems/combat.js'
 import { raidBoss,raidTeam } from '../systems/raids.js'
 import { raidPortrait } from './raids.js'
@@ -34,8 +34,10 @@ export function drawStage(s,d){
   const boss=raid&&raidBoss(s.raids,d),foe=a?.foe&&foeOf(s,a)
   const size=foe?encounterSize(a,s.size,s.hunt.room):1
   const gear=heldGear(d,s.role||'ranger',s.equipped),walking=a?.skill==='wayfinding'
+  // Building at Larkhold uses the smith's hammer.
+  const work=foe||boss?'':a?.fort?'smithing':a?.skill,tier=d.tools[work]?toolRank(s,work):0
   dressHeroes(s,d)
-  const key=[s.role,gear.id,gear.shield,s.job,raid,boss?.art,s.active,foe?.name,size,a?.fort||''].join('/')
+  const key=[s.role,gear.id,gear.shield,s.job,raid,boss?.art,s.active,foe?.name,size,a?.fort||'',tier].join('/')
   const scene=el('scene')
   scene.classList.toggle('resting',!s.running&&!raid)
   if(key!==staged){
@@ -49,7 +51,7 @@ export function drawStage(s,d){
       :a?.fort?icon(d.items[Object.keys(d.fort.stages[a.rank-1].materials)[0]].icon,96):a&&!walking?icon(a.icon,96):''
     scene.dataset.fx=fighting&&job?.effect||''
     scene.dataset.blow=fighting?blowKind(gear.kind):''
-    const frames=heroFrames(d,s.role,s.equipped,foe||boss?'':a?.fort?'smithing':a?.skill)
+    const frames=heroFrames(d,s.role,s.equipped,work,tier)
     scene.innerHTML=`<div class="clearing${walking?' walking':''}" style="--region:url('${artURL(file)}')">
       ${a?.fort?'<div id="stageFort"></div>':''}
       ${walking?'<div class="passing"><i></i><i></i><i></i><i></i></div>':''}

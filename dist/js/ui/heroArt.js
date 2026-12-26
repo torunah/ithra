@@ -1,3 +1,4 @@
+import { tierTints } from './tools.js'
 import { icon } from './common.js'
 
 // Heroes are drawn without a weapon. Arms, equipped gear and hand tools are added per frame,
@@ -33,6 +34,19 @@ const handTools={
   stick:'..............hhh/.............h..Th/rRrrrRrrrrrrRrrh.TTh/.............h..h/..............hh'
 }
 const handInk={r:'#a8683a',R:'#6e4028',l:'#cdd8ea',m:'#8593b4',d:'#55607f',w:'#ffffff',t:'#c98d3c',T:'#ffd866',h:'#e8d2a0',u:'#8a5a30',o:'#e06a34',e:'#ff6d8e',E:'#b52a55',c:'#6fe8ff',C:'#b27cff'}
+// The parts that carry the tier: metal heads, the rod's upper half, the flask and the wand.
+const tierParts={rod:{t:'m',h:'l',u:'d'},flask:{h:'l',e:'m',E:'d'},wand:{r:'m',R:'d',h:'l',C:'d',c:'m'},small:{l:'l',m:'m',d:'d',T:'m'}}
+function mixInk(ink,to,share){
+  const part=(color,i)=>parseInt(color.slice(i,i+2),16)
+  return '#'+[1,3,5].map(i=>Math.round(part(ink,i)*(1-share)+part(to,i)*share).toString(16).padStart(2,'0')).join('')
+}
+function tierInk(name,tier){
+  const m=tierTints[tier],shade={l:mixInk(m,'#ffffff',.25),m,d:mixInk(m,'#2b2145',.45)},ink={...handInk}
+  for(const [letter,part] of Object.entries(tierParts[name]||{l:'l',m:'m',d:'d'}))ink[letter]=shade[part]
+  // Legendary tools swap their brass fittings for teal, like their icons.
+  if(tier===tierTints.length-1&&name!=='rod'&&name!=='flask')Object.assign(ink,{t:'#35b795',T:'#68ffdb'})
+  return ink
+}
 // Hand position from the shoulder, then the angle of whatever it holds.
 const swing=[[4,-5,72],[6,-2,28],[5,3,-18,{lean:2}],[6,-1,24,{lean:1}]]
 export const heroWork={
@@ -107,13 +121,15 @@ function itemGrid(d,id){
   }
   return itemGrids.get(id)
 }
-function toolGrid(name){
-  if(!itemGrids.has('tool/'+name)){
+function toolGrid(name,tier){
+  const key='tool/'+name+tier
+  if(!itemGrids.has(key)){
     const rows=handTools[name].split('/'),middle=rows.findIndex(row=>/^[rR]/.test(row)),grid=lookGrid(24,24)
-    rows.forEach((row,j)=>[...row].forEach((ink,i)=>{if(ink!=='.')grid[10+j-middle][i]=handInk[ink]}))
-    itemGrids.set('tool/'+name,grid)
+    const inks=name==='stick'?handInk:tierInk(name,tier)
+    rows.forEach((row,j)=>[...row].forEach((ink,i)=>{if(ink!=='.')grid[10+j-middle][i]=inks[ink]}))
+    itemGrids.set(key,grid)
   }
-  return itemGrids.get('tool/'+name)
+  return itemGrids.get(key)
 }
 function heroFrame(role,{item,grip,pose:[px,py,degrees],size=1,bow,pull,shield,leg=0,step=0,line=0,lean=0}){
   const [colors,tile]=heroBodies[role],ink={k:heroInk},arm=heroArms[role],grid=lookGrid()
@@ -190,12 +206,12 @@ function remembered(key,make){
   return lookCache.get(key)
 }
 // Frames for the scene. Work frames loop in CSS; fight frames play when a blow lands.
-export function heroFrames(d,role,worn,skill){
+export function heroFrames(d,role,worn,skill,tier=0){
   role||='ranger'
   const work=heroWork[skill],gear=heldGear(d,role,worn)
-  return remembered([role,work?skill:gear.id+'/'+gear.shield].join('/'),()=>{
+  return remembered([role,work?skill+tier:gear.id+'/'+gear.shield].join('/'),()=>{
     const [tool,poses,extra={}]=work||['',fightPoses(role,gear.kind)]
-    const options=work?{item:toolGrid(tool),size:1.25,...extra,grip:[extra.grip||1,10]}:gearOptions(d,gear)
+    const options=work?{item:toolGrid(tool,tier),size:1.25,...extra,grip:[extra.grip||1,10]}:gearOptions(d,gear)
     return poses.map(pose=>lookSVG(heroFrame(role,{...options,...pose[3],pose}))).join('')
   })
 }
