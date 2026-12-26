@@ -29,7 +29,7 @@ import { openMine,drawMine,selectVein } from './ui/mining.js'
 import { openCity,drawCity,cityClick,tradeClick } from './ui/city.js'
 import { lootTable } from './ui/loot.js'
 import { classPicker } from './ui/classes.js'
-import { drawInventory,drawEquipment,resetInventory,inventoryClick,inventoryFilter } from './ui/inventory.js'
+import { setSheet,closeSheet,drawInventory,drawEquipment,resetInventory,inventoryClick,inventoryFilter } from './ui/inventory.js'
 import { openRunes,drawRunes,runeClick } from './ui/enchanting.js'
 import { sparePrompt } from './ui/qualities.js'
 import { drawHud,lootLog } from './ui/hud.js'
@@ -138,13 +138,38 @@ function render() {
   if(state.raids.active)expeditionHud(state,data)
   dirty=false
 }
+function narrow(width){return !!window.matchMedia?.('(max-width:'+width+'px)').matches}
+function fold(name,open){
+  el('group-'+name).hidden=!open
+  document.querySelector?.('[data-fold='+name+']')?.setAttribute('aria-expanded',String(open))
+}
+// Phones start with long groups folded and always reveal the current page.
+function revealGroup(){
+  if(!narrow(900))return
+  for(const b of document.querySelectorAll('#nav button.active,#nav button.training')){
+    const group=b.closest('[id^=group-]')
+    if(group?.hidden)fold(group.id.slice(6),true)
+  }
+}
+// Keep the tapped tile visible above the details sheet.
+function clearSheet(){
+  if(!narrow(850))return
+  const section=el(page),tile=section.querySelector('[data-item][aria-pressed=true],[data-slot][aria-pressed=true]')
+  const panel=section.querySelector(page==='inventory'?'.inspect':'#slotDetails')
+  if(!tile||!panel)return
+  panel.scrollTop=0
+  const covered=tile.getBoundingClientRect().bottom+12-panel.getBoundingClientRect().top
+  if(covered>0)window.scrollBy(0,covered)
+}
 function menu(open) {
+  if(open)revealGroup()
   el('rail').classList.toggle('open',open)
   el('shade').hidden=!open
   el('menu').setAttribute('aria-expanded',String(open))
 }
 function go(next,stall,selection) {
   if(next==='back') next=lastSkill
+  setSheet(false)
   if(next==='enchanting')openRunes(state,data,selection)
   if(next==='woodcutting'||next==='carpentry')openTimber(state,data,next,selection)
   if(next==='alchemy'||next==='herbalism')openBench(state,data,next,selection)
@@ -462,9 +487,7 @@ document.addEventListener('click',event=>{
     return go('raids')
   }
   if(b.dataset.fold){
-    const group=el('group-'+b.dataset.fold)
-    group.hidden=!group.hidden
-    b.setAttribute('aria-expanded',String(!group.hidden))
+    fold(b.dataset.fold,el('group-'+b.dataset.fold).hidden)
     return
   }
   if(state.raids.active&&b.id==='follow')return go('raids')
@@ -730,14 +753,24 @@ document.addEventListener('click',event=>{
   if(b.dataset.upgrade){if(game.upgradePick(Number(b.dataset.upgrade)))toast('Pickaxe upgraded and equipped');return}
   if(page==='hunts'&&b.dataset.slot){
     inventoryClick(b,game)
-    return go('equipment')
+    go('equipment')
+    setSheet(true)
+    return clearSheet()
   }
   if(page==='city'&&cityClick(b,state,data,game))return
+  if(page==='inventory'&&(b.dataset.trade||b.dataset.acceptTrade)){
+    const item=data.items[b.dataset.trade||b.dataset.acceptTrade]
+    tradeClick(b.dataset,state,data,game,item.slot?'forge':'goods','sell')
+    return render()
+  }
   if(page==='equipment'||page==='inventory'){
     const result=inventoryClick(b,game)
     if(result){
       if(typeof result==='string')toast(result)
-      else render()
+      else{
+        render()
+        if(b.dataset.item||b.dataset.slot)clearSheet()
+      }
       return
     }
   }
@@ -795,6 +828,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.key==='Escape'){
     if(el('rail').classList.contains('open'))menu(false)
+    else if(closeSheet())return
     else if(['raids','legacy','journey'].includes(page)||page==='hall'||page==='guild'||page==='dungeons'||page==='city'||page==='classes'||page==='journal'||page==='settings'||page==='equipment'||page==='inventory')go('back')
     else if(page==='hunts'&&state.zone){selectMap(false);render()}
   }
@@ -830,6 +864,7 @@ window.addEventListener('pageshow',wake)
 for(const node of document.querySelectorAll('[data-icon]')) node.innerHTML=icon(node.dataset.icon)
 el('brandName').textContent=data.title
 el('nav').innerHTML=navigation(data)
+if(narrow(900))for(const name of ['professions','highmere','character'])fold(name,false)
 el('routes').innerHTML=routeCards(data)
 el('zone').innerHTML=data.zone
 el('skill').textContent=Object.values(data.skills)[0].name

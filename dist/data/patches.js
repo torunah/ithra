@@ -1,5 +1,6 @@
 // Prepend each release here. Numbers follow Ithra's published builds.
 globalThis.IthraData.patches = [
+  [82,"26 Dec 2026","The well-packed bag","bag",["Fixed a bag bug. Creating a new tab from an item’s Move to tab button could stop the save from loading. Affected saves now repair themselves and keep all items.","On phones, item and equipment details open in a panel above the shortcuts. Long menu groups start folded and bag controls take less room.","Sell items from their Inventory details at Highmere prices. Food and Potions have their own filters. Equipment lists pieces you own first and folds away the rest."]],
   [81,"26 Dec 2026","Lantern House","compass",["Regional pixel landscapes, brass trim and a compact skill menu throughout Aelvar. Wide screens place character gear and enemy drops on either side of the battle.","Use the profession strip to switch workshops without stopping your current activity. Mining now has a desktop vein grid with a pinned inspection panel."]],
   [80, "25 Dec 2026", "My journey", "compass", ["Follow your next objectives from one page. Fold navigation groups, search for activities and check raid progress on smaller screens."]],
   [79, "25 Dec 2026", "Keeper of Aelvar", "ui-trophy", ["Open Legacy → Account to claim six ranks across your heroes. Each rank adds a copper to eligible level 20+ activities."]],

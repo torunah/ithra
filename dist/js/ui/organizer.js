@@ -158,7 +158,7 @@ export function toolClick(b,s,d,game,commit){
   }else if(x.fileItem){
     const id=x.fileItem
     modal('Move '+d.items[id].name,`<div class="folioTabs">${s.tabs.map((t,i)=>'<button data-move="'+id+'" data-to="'+i+'">'+tabText(t.name)+'</button>').join('')}
-      <button data-move="${id}" data-to="-1">Unfiled</button>${s.tabs.length<12?'<button data-tab-edit="-1" data-filing="${id}">+ New tab</button>':''}</div>`)
+      <button data-move="${id}" data-to="-1">Unfiled</button>${s.tabs.length<12?'<button data-tab-edit="-1" data-filing="'+id+'">+ New tab</button>':''}</div>`)
   }else if(x.move){
     for(const t of s.tabs)t.items=t.items.filter(k=>k!==x.move)
     s.tabs[Number(x.to)]?.items.push(x.move)

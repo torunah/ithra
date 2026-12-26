@@ -81,6 +81,6 @@ Save v30 initializes missing skill XP and keeps previous counts, inventory, tool
 | 40 | 68 | Adds an empty tempering ledger |
 | 41 | 70–80 | Adds legacy and raid records |
 
-js/systems/legacy.js and js/systems/raids.js create and validate their own records. Raids keep separate wounds, clocks and a random stream, and use the same advance path live and offline. An active raid cannot run alongside another activity or the queue. Update 81 is visual only and keeps version 41.
+js/systems/legacy.js and js/systems/raids.js create and validate their own records. Raids keep separate wounds, clocks and a random stream, and use the same advance path live and offline. An active raid cannot run alongside another activity or the queue. Updates 81 and 82 keep version 41. Update 82 repairs one known bad bank tab entry inside readOrganizer.
 
 css/lantern.css holds the Update 81 theme. bellvault.html loads the same game through js/trial-save.js, which stores to its own key.

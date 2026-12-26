@@ -18,7 +18,9 @@ export function readOrganizer(s,v,d,guard){
   s.scheduled=v.scheduled
   guard(ids(v.locked)&&Array.isArray(v.tabs)&&v.tabs.length<=12)
   s.locked=v.locked
-  for(const {name,items} of v.tabs){
+  for(const {name,items:filed} of v.tabs){
+    // Update 81 and earlier filed this literal text instead of an item ID.
+    const items=Array.isArray(filed)?filed.filter(id=>id!=='${id}'):filed
     guard(typeof name==='string'&&name.trim()&&name.length<=24&&ids(items))
     s.tabs.push({name,items})
   }

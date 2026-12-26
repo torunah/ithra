@@ -1955,7 +1955,9 @@ function readOrganizer(s,v,d,guard){
   s.scheduled=v.scheduled
   guard(ids(v.locked)&&Array.isArray(v.tabs)&&v.tabs.length<=12)
   s.locked=v.locked
-  for(const {name,items} of v.tabs){
+  for(const {name,items:filed} of v.tabs){
+    // Update 81 and earlier filed this literal text instead of an item ID.
+    const items=Array.isArray(filed)?filed.filter(id=>id!=='${id}'):filed
     guard(typeof name==='string'&&name.trim()&&name.length<=24&&ids(items))
     s.tabs.push({name,items})
   }
@@ -4898,7 +4900,7 @@ function toolClick(b,s,d,game,commit){
   }else if(x.fileItem){
     const id=x.fileItem
     modal('Move '+d.items[id].name,`<div class="folioTabs">${s.tabs.map((t,i)=>'<button data-move="'+id+'" data-to="'+i+'">'+tabText(t.name)+'</button>').join('')}
-      <button data-move="${id}" data-to="-1">Unfiled</button>${s.tabs.length<12?'<button data-tab-edit="-1" data-filing="${id}">+ New tab</button>':''}</div>`)
+      <button data-move="${id}" data-to="-1">Unfiled</button>${s.tabs.length<12?'<button data-tab-edit="-1" data-filing="'+id+'">+ New tab</button>':''}</div>`)
   }else if(x.move){
     for(const t of s.tabs)t.items=t.items.filter(k=>k!==x.move)
     s.tabs[Number(x.to)]?.items.push(x.move)
@@ -5649,7 +5651,21 @@ function prizeSummary(gain,data){
 
 
 
-let selected,slot,filter,query,sort
+
+let selected,slot,filter,query,sort,sheet=false
+// Narrow screens show item details in a sheet above the shortcuts.
+function setSheet(open){
+  sheet=open
+  for(const id of ['inventory','equipment'])el(id).classList.toggle('sheetOpen',open)
+}
+function closeSheet(){
+  if(!sheet||!globalThis.window?.matchMedia?.('(max-width:850px)').matches)return false
+  setSheet(false)
+  return true
+}
+function itemKind(item){
+  return item.slot?'gear':item.heal?'food':item.potion?'potions':'materials'
+}
 function resetInventory(){
   selected=null;slot='ranged';filter='all';query='';sort='default'
   el('searchBag').value=''
@@ -5705,6 +5721,13 @@ function compareGear(s,data,id,key){
     <div class="diff">${compareView(s,data,key,id)}</div>
     <button class="primary wide" data-wear="${id}" data-where="${key}">${old?'Replace':'Equip'}${compatible(data,id).length>1?' · '+data.slots[key]:''}</button></div>`
 }
+function sellLinks(s,data,id){
+  const item=data.items[id],price=item.recipe?0:tradePrice(data,item.slot?'forge':'goods',id,'sell',s)
+  if(!price||protectedItem(s,id))return ''
+  const n=tradeLimit(s,price,id,'sell')
+  const button=(count,label)=>`<button data-trade="${id}" data-count="${count}">${label} ${coins(price*count,s.options.compact)}</button>`
+  return n?`<div class="sellLinks">${button(1,'Sell 1')}${n>1?button(n,'Sell all'):''}</div>`:''
+}
 function recipeLinks(s,d,id){
   const uses=Object.entries(d.actions).filter(([,a])=>a.inputs?.[id])
   if(!uses.length)return ''
@@ -5716,7 +5739,7 @@ function drawInventory(s,data){
   const owned=Object.keys(data.items).filter(k=>s.items[k])
   const entries=owned.filter(id=>{
     const item=data.items[id]
-    return inTab(s,id)&&(filter==='all'||(filter==='gear')===!!item.slot)&&item.name.toLowerCase().includes(query)
+    return inTab(s,id)&&(filter==='all'||filter===itemKind(item))&&item.name.toLowerCase().includes(query)
   })
   if(sort==='name')entries.sort((a,b)=>data.items[a].name.localeCompare(data.items[b].name))
   if(sort==='quantity')entries.sort((a,b)=>s.items[b]-s.items[a])
@@ -5726,7 +5749,10 @@ function drawInventory(s,data){
     const rank=id=>data.items[id].slot?itemLevel(data.items[id]):0
     entries.sort((a,b)=>rank(b)-rank(a))
   }
-  if(!entries.includes(selected))selected=entries.find(id=>data.items[id].slot)||entries[0]
+  if(!entries.includes(selected)){
+    if(sheet)setSheet(false)
+    selected=entries.find(id=>data.items[id].slot)||entries[0]
+  }
   el('bagExtras').innerHTML=overflowList(s,data)
   el('bagSize').textContent=(entries.length===owned.length?'':entries.length+' / ')+owned.length+' / '+capacity(s,data)+' slots'
   el('bagCoins').innerHTML=coins(s.copper,s.options.compact,true)
@@ -5740,7 +5766,7 @@ function drawInventory(s,data){
   el('details').innerHTML=item?`${itemHeading(data,item)}
     <div class="between"><small>In inventory</small><b>${fmt(s.items[selected],false)}</b></div>
     ${item.slot?gearSheet(s,data,item):''}
-    ${item.slot?gradePanel(s,data,selected):''}${forgeLinks(s,data,selected,true)}${bankItem(s,selected)}${salvageButton(s,data,selected)}${data.enchanting?.runes[selected]?'<button class="wide" data-resource="'+selected+'">Open Enchanting</button>':''}<p>${source(data,selected)}</p>${item.starter?'<p>'+item.description+'</p>':''}
+    ${item.slot?gradePanel(s,data,selected):''}${forgeLinks(s,data,selected,true)}${bankItem(s,selected)}${sellLinks(s,data,selected)}${salvageButton(s,data,selected)}${data.enchanting?.runes[selected]?'<button class="wide" data-resource="'+selected+'">Open Enchanting</button>':''}<p>${source(data,selected)}</p>${item.starter?'<p>'+item.description+'</p>':''}
     ${recipeLinks(s,data,selected)}
     ${compatible(data,selected).map(key=>compareGear(s,data,selected,key)).join('')}`:
     `<p>${owned.length?'No items match these filters.':'Your inventory is empty. Start a hunt or a route to collect items.'}</p>`
@@ -5753,6 +5779,7 @@ function slotTile(s,data,key){
   return `<button class="tile tier${item?.rarity||0} ${wornGrade(s,key)===100?'perfect':''}" aria-pressed="${slot===key}" data-slot="${key}" aria-label="${label}, ${item?.name||'empty'}"
     title="${label} · ${item?tooltip(s,data,id,key):'Empty'}">${rankBadge(s,id)}${item?icon(item.icon,39):gearIcon(key.replace(/[12]$/,''))}</button>`
 }
+const sheetClose=`<button class="square sheetClose" data-sheet="close" aria-label="Close details">${icon('x',16)}</button>`
 function drawEquipment(s,data){
   const {gear,stats,ehp,enemy}=armoryStatsView(s,data)
   const id=s.equipped[slot],item=data.items[id]
@@ -5779,21 +5806,30 @@ function drawEquipment(s,data){
     ${Object.values(data.gearSets).filter(set=>setPieces(set,s.equipped)).map(set=>setView(s,data,set)).join('')}
     <button class="wide" data-book="sets">View all sets</button>`
   const choices=Object.keys(data.items).filter(k=>fits(data,k,slot))
-  el('slotDetails').innerHTML=`<div class="between"><h2>${data.slots[slot]}</h2><small>${item?'Equipped':'Empty slot'}</small></div>
+  const option=k=>{
+    const other=data.items[k],where=Object.keys(s.equipped).find(key=>s.equipped[key]===k)
+    return `<div class="option tier${other.rarity}">${icon(other.icon,34)}<div><b>${other.name}</b><small>${gradeText(other,bestGrade(s,k))}</small><small>${equipmentNote(data,other)}</small>
+      ${s.items[k]?'<div class="diff">'+compareView(s,data,slot,k)+'</div>':'<small>'+(where?'Equipped · '+data.slots[where]:s.overflow[k]?'In overflow':source(data,k))+'</small>'}</div>
+      ${s.items[k]&&!gearLock(s,data,k)?'<button class="primary" data-wear="'+k+'" data-where="'+slot+'">'+(item?'Swap':'Equip')+'</button>':''}</div>`
+  }
+  // Bag copies come first. Wearable pieces lead, then the rest of the collection folds away.
+  const others=choices.filter(k=>k!==id||bestGrade(s,k)>wornGrade(s,slot))
+  const held=k=>s.items[k]||s.overflow[k]||Object.values(s.equipped).includes(k)
+  const mine=others.filter(held).sort((a,b)=>Number(!s.items[a]||!!gearLock(s,data,a))-Number(!s.items[b]||!!gearLock(s,data,b)))
+  const missing=others.filter(k=>!held(k))
+  const unfolded=el('slotDetails').querySelector?.('.otherGear')?.open
+  el('slotDetails').innerHTML=`<div class="between"><h2>${data.slots[slot]}</h2><small>${item?'Equipped':'Empty slot'}</small>${sheetClose}</div>
     ${item?itemHeading(data,item)+gearSheet(s,data,item)+boundLabel(s,data,slot)+gradePanel(s,data,id,wornGrade(s,slot))+forgeLinks(s,data,id)+bankItem(s,id)+'<button class="wide" data-remove="'+slot+'">Unequip</button>':''}
     ${!item?boundLabel(s,data,slot):''}
-    ${choices.filter(k=>k!==id||bestGrade(s,k)>wornGrade(s,slot)).map(k=>{
-      const other=data.items[k],where=Object.keys(s.equipped).find(key=>s.equipped[key]===k)
-      return `<div class="option tier${other.rarity}">${icon(other.icon,34)}<div><b>${other.name}</b><small>${gradeText(other,bestGrade(s,k))}</small><small>${equipmentNote(data,other)}</small>
-      ${s.items[k]?'<div class="diff">'+compareView(s,data,slot,k)+'</div>':'<small>'+(where?'Equipped · '+data.slots[where]:source(data,k))+'</small>'}</div>
-      ${s.items[k]&&!gearLock(s,data,k)?'<button class="primary" data-wear="'+k+'" data-where="'+slot+'">'+(item?'Swap':'Equip')+'</button>':''}</div>`
-    }).join('')}`
+    ${mine.map(option).join('')||'<p>No other pieces in your bag for this slot.</p>'}
+    ${missing.length?`<details class="otherGear" ${unfolded?'open':''}><summary>Not owned · ${missing.length}</summary>${missing.map(option).join('')}</details>`:''}`
 }
 function inventoryClick(button,game,data=globalThis.IthraData){
   const d=button.dataset
-  if(d.filter)filter=d.filter
-  else if(d.slot)slot=d.slot
-  else if(d.item)selected=d.item
+  if(d.sheet)setSheet(false)
+  else if(d.filter)filter=d.filter
+  else if(d.slot){slot=d.slot;setSheet(true)}
+  else if(d.item){selected=d.item;setSheet(true)}
   else if(d.wear||d.remove){
     slot=d.where||d.remove
     if(game.equip(slot,d.wear||null))return d.wear?'Equipped '+data.items[d.wear].name:'Returned to inventory'
@@ -7661,13 +7697,38 @@ function render() {
   if(state.raids.active)expeditionHud(state,data)
   dirty=false
 }
+function narrow(width){return !!window.matchMedia?.('(max-width:'+width+'px)').matches}
+function fold(name,open){
+  el('group-'+name).hidden=!open
+  document.querySelector?.('[data-fold='+name+']')?.setAttribute('aria-expanded',String(open))
+}
+// Phones start with long groups folded and always reveal the current page.
+function revealGroup(){
+  if(!narrow(900))return
+  for(const b of document.querySelectorAll('#nav button.active,#nav button.training')){
+    const group=b.closest('[id^=group-]')
+    if(group?.hidden)fold(group.id.slice(6),true)
+  }
+}
+// Keep the tapped tile visible above the details sheet.
+function clearSheet(){
+  if(!narrow(850))return
+  const section=el(page),tile=section.querySelector('[data-item][aria-pressed=true],[data-slot][aria-pressed=true]')
+  const panel=section.querySelector(page==='inventory'?'.inspect':'#slotDetails')
+  if(!tile||!panel)return
+  panel.scrollTop=0
+  const covered=tile.getBoundingClientRect().bottom+12-panel.getBoundingClientRect().top
+  if(covered>0)window.scrollBy(0,covered)
+}
 function menu(open) {
+  if(open)revealGroup()
   el('rail').classList.toggle('open',open)
   el('shade').hidden=!open
   el('menu').setAttribute('aria-expanded',String(open))
 }
 function go(next,stall,selection) {
   if(next==='back') next=lastSkill
+  setSheet(false)
   if(next==='enchanting')openRunes(state,data,selection)
   if(next==='woodcutting'||next==='carpentry')openTimber(state,data,next,selection)
   if(next==='alchemy'||next==='herbalism')openBench(state,data,next,selection)
@@ -7985,9 +8046,7 @@ document.addEventListener('click',event=>{
     return go('raids')
   }
   if(b.dataset.fold){
-    const group=el('group-'+b.dataset.fold)
-    group.hidden=!group.hidden
-    b.setAttribute('aria-expanded',String(!group.hidden))
+    fold(b.dataset.fold,el('group-'+b.dataset.fold).hidden)
     return
   }
   if(state.raids.active&&b.id==='follow')return go('raids')
@@ -8253,14 +8312,24 @@ document.addEventListener('click',event=>{
   if(b.dataset.upgrade){if(game.upgradePick(Number(b.dataset.upgrade)))toast('Pickaxe upgraded and equipped');return}
   if(page==='hunts'&&b.dataset.slot){
     inventoryClick(b,game)
-    return go('equipment')
+    go('equipment')
+    setSheet(true)
+    return clearSheet()
   }
   if(page==='city'&&cityClick(b,state,data,game))return
+  if(page==='inventory'&&(b.dataset.trade||b.dataset.acceptTrade)){
+    const item=data.items[b.dataset.trade||b.dataset.acceptTrade]
+    tradeClick(b.dataset,state,data,game,item.slot?'forge':'goods','sell')
+    return render()
+  }
   if(page==='equipment'||page==='inventory'){
     const result=inventoryClick(b,game)
     if(result){
       if(typeof result==='string')toast(result)
-      else render()
+      else{
+        render()
+        if(b.dataset.item||b.dataset.slot)clearSheet()
+      }
       return
     }
   }
@@ -8318,6 +8387,7 @@ document.addEventListener('keydown',e=>{
   }
   if(e.key==='Escape'){
     if(el('rail').classList.contains('open'))menu(false)
+    else if(closeSheet())return
     else if(['raids','legacy','journey'].includes(page)||page==='hall'||page==='guild'||page==='dungeons'||page==='city'||page==='classes'||page==='journal'||page==='settings'||page==='equipment'||page==='inventory')go('back')
     else if(page==='hunts'&&state.zone){selectMap(false);render()}
   }
@@ -8353,6 +8423,7 @@ window.addEventListener('pageshow',wake)
 for(const node of document.querySelectorAll('[data-icon]')) node.innerHTML=icon(node.dataset.icon)
 el('brandName').textContent=data.title
 el('nav').innerHTML=navigation(data)
+if(narrow(900))for(const name of ['professions','highmere','character'])fold(name,false)
 el('routes').innerHTML=routeCards(data)
 el('zone').innerHTML=data.zone
 el('skill').textContent=Object.values(data.skills)[0].name

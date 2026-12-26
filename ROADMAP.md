@@ -1,5 +1,13 @@
 # Development roadmap
 
+## Update 82 • The well-packed bag
+
+Creating a tab from Move to tab stored the text `${id}` instead of the item ID, which made the save fail validation on the next load. The button now files the item, and restore removes that exact text from tabs. Other unknown IDs are still rejected. The save schema stays at 41 and balance is unchanged.
+
+At 850px and below, Inventory and Equipment details open in a sheet above the shortcuts. At 900px and below, Professions, Highmere and Character start folded, and opening the menu reveals the current page. Fold state is not saved. Item details sell one or all copies at the Highmere price with the usual confirmation. Locked, bound, starter and plan items cannot be sold there. Equipment lists pieces in the bag, overflow or another slot first.
+
+The largest bag, with the cottage, has 252 slots and the game has 619 items, 200 of them not gear. A separate materials pouch would relieve this but needs a save migration, so it remains a proposal.
+
 ## Update 81 • Lantern House
 
 The visual release adds region-specific pixel-art scenery, a compact sidebar, shared controls, a three-column battle layout at wide widths and a quick profession strip with an expanded mining grid. Gameplay and save schema are unchanged from Update 80.
@@ -171,4 +179,4 @@ Kill tests are separate ten-minute Shaman encounters with matched equipment and 
 ## Later candidates
 
 - Measure profession and collection completion times before changing grind length.
-- Review mobile navigation, accessibility and late-game inventory pressure. Keep rebirth optional and undecided.
+- Decide on a materials pouch for late-game inventory pressure. Continue the accessibility review. Keep rebirth optional and undecided.
