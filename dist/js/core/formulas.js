@@ -32,11 +32,13 @@ function progression(points){
   }
   return Object.freeze(result)
 }
-export const combatCurve=progression([[1,0],[2,240],[5,3200],[10,23000],[20,240000],[30,1400000],[40,5000000],[50,16000000],[60,38000000],[99,130000000],[120,400000000]])
-export const routeCurve=progression([[1,0],[2,180],[5,2600],[10,17000],[20,115000],[30,460000],[40,1400000],[50,3200000],[60,7000000],[99,22000000],[120,120000000]])
+// About 130 to 140 hours of Combat per hero and 120 of Adventuring to level 60.
+export const combatCurve=progression([[1,0],[2,240],[5,3200],[10,23000],[20,260000],[30,2100000],[40,9300000],[50,32000000],[60,76000000],[99,260000000],[120,800000000]])
+export const routeCurve=progression([[1,0],[2,180],[5,2600],[10,17000],[20,115000],[30,460000],[40,1400000],[50,7700000],[60,19500000],[99,60000000],[120,240000000]])
 export const classCurve=progression([[1,0],[2,180],[3,800],[5,2300],[10,14000],[20,125000],[30,700000],[40,2500000],[50,7000000],[60,15000000],[99,45000000],[120,160000000]])
-// Professions are a long road: about 60 hours of gathering or 90 of crafting,
-// materials included, to level 60. Total XP at levels 5, 10, 20, 30, 40, 50 and 60.
+// Version 42 XP at levels 5, 10, 20, 30, 40, 50 and 60. Migrations read these.
+// professionStretch turns them into today's road: about 120 hours of gathering
+// or 180 of crafting, materials included, to level 60.
 const professionTotals={
   mining:[1800,11000,81000,370000,1300000,4400000,14000000],
   fishing:[1900,11000,96000,450000,1500000,4300000,11000000],
@@ -49,8 +51,16 @@ const professionTotals={
   carpentry:[3400,14000,78000,320000,980000,3100000,9100000],
   enchanting:[5100,24000,150000,560000,1500000,3300000,6700000]
 }
+const professionStretch=[1,1,1.2,1.6,1.85,2,2]
+const tradeCurve=n=>progression([[1,0],...[5,10,20,30,40,50,60].map((lv,i)=>[lv,n[i]]),[99,n[6]*4],[120,n[6]*12]])
 const professionCurves=Object.fromEntries(Object.entries(professionTotals).map(([key,n])=>
-  [key,progression([[1,0],...[5,10,20,30,40,50,60].map((lv,i)=>[lv,n[i]]),[99,n[6]*4],[120,n[6]*12]])]))
+  [key,tradeCurve(n.map((xp,i)=>Math.round(xp*professionStretch[i])))]))
+// Frozen thresholds for saves up to version 42. Never retune these.
+export const earlierCurves=Object.freeze({
+  adventuring:progression([[1,0],[2,240],[5,3200],[10,23000],[20,240000],[30,1400000],[40,5000000],[50,16000000],[60,38000000],[99,130000000],[120,400000000]]),
+  wayfinding:progression([[1,0],[2,180],[5,2600],[10,17000],[20,115000],[30,460000],[40,1400000],[50,3200000],[60,7000000],[99,22000000],[120,120000000]]),
+  ...Object.fromEntries(Object.entries(professionTotals).map(([key,n])=>[key,tradeCurve(n)]))
+})
 // Historic save IDs predate the rename of Wayfinding to Adventuring.
 export function skillCurve(skill){
   return skill==='adventuring'?combatCurve:skill==='wayfinding'?routeCurve:skill==='class'?classCurve:Object.hasOwn(professionCurves,skill)?professionCurves[skill]:curve

@@ -238,11 +238,13 @@ function progression(points){
   }
   return Object.freeze(result)
 }
-const combatCurve=progression([[1,0],[2,240],[5,3200],[10,23000],[20,240000],[30,1400000],[40,5000000],[50,16000000],[60,38000000],[99,130000000],[120,400000000]])
-const routeCurve=progression([[1,0],[2,180],[5,2600],[10,17000],[20,115000],[30,460000],[40,1400000],[50,3200000],[60,7000000],[99,22000000],[120,120000000]])
+// About 130 to 140 hours of Combat per hero and 120 of Adventuring to level 60.
+const combatCurve=progression([[1,0],[2,240],[5,3200],[10,23000],[20,260000],[30,2100000],[40,9300000],[50,32000000],[60,76000000],[99,260000000],[120,800000000]])
+const routeCurve=progression([[1,0],[2,180],[5,2600],[10,17000],[20,115000],[30,460000],[40,1400000],[50,7700000],[60,19500000],[99,60000000],[120,240000000]])
 const classCurve=progression([[1,0],[2,180],[3,800],[5,2300],[10,14000],[20,125000],[30,700000],[40,2500000],[50,7000000],[60,15000000],[99,45000000],[120,160000000]])
-// Professions are a long road: about 60 hours of gathering or 90 of crafting,
-// materials included, to level 60. Total XP at levels 5, 10, 20, 30, 40, 50 and 60.
+// Version 42 XP at levels 5, 10, 20, 30, 40, 50 and 60. Migrations read these.
+// professionStretch turns them into today's road: about 120 hours of gathering
+// or 180 of crafting, materials included, to level 60.
 const professionTotals={
   mining:[1800,11000,81000,370000,1300000,4400000,14000000],
   fishing:[1900,11000,96000,450000,1500000,4300000,11000000],
@@ -255,8 +257,16 @@ const professionTotals={
   carpentry:[3400,14000,78000,320000,980000,3100000,9100000],
   enchanting:[5100,24000,150000,560000,1500000,3300000,6700000]
 }
+const professionStretch=[1,1,1.2,1.6,1.85,2,2]
+const tradeCurve=n=>progression([[1,0],...[5,10,20,30,40,50,60].map((lv,i)=>[lv,n[i]]),[99,n[6]*4],[120,n[6]*12]])
 const professionCurves=Object.fromEntries(Object.entries(professionTotals).map(([key,n])=>
-  [key,progression([[1,0],...[5,10,20,30,40,50,60].map((lv,i)=>[lv,n[i]]),[99,n[6]*4],[120,n[6]*12]])]))
+  [key,tradeCurve(n.map((xp,i)=>Math.round(xp*professionStretch[i])))]))
+// Frozen thresholds for saves up to version 42. Never retune these.
+const earlierCurves=Object.freeze({
+  adventuring:progression([[1,0],[2,240],[5,3200],[10,23000],[20,240000],[30,1400000],[40,5000000],[50,16000000],[60,38000000],[99,130000000],[120,400000000]]),
+  wayfinding:progression([[1,0],[2,180],[5,2600],[10,17000],[20,115000],[30,460000],[40,1400000],[50,3200000],[60,7000000],[99,22000000],[120,120000000]]),
+  ...Object.fromEntries(Object.entries(professionTotals).map(([key,n])=>[key,tradeCurve(n)]))
+})
 // Historic save IDs predate the rename of Wayfinding to Adventuring.
 function skillCurve(skill){
   return skill==='adventuring'?combatCurve:skill==='wayfinding'?routeCurve:skill==='class'?classCurve:Object.hasOwn(professionCurves,skill)?professionCurves[skill]:curve
@@ -4643,7 +4653,7 @@ function fieldRecords(s,d){
 
 
 const SAVE_KEY='ithra.wayfinding'
-const VERSION=42
+const VERSION=43
 const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
 const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
@@ -4667,12 +4677,14 @@ function fresh(data,now=Date.now()) {
       virtual:false,confirmSell:true}}
 }
 // v1 was the prototype save schema with a wallet rather than a copper field.
-function rebaseXP(value,skill){
+// Moves XP between two curves, keeping the level and the fraction toward the next.
+function rebaseXP(value,from,next){
   number(value)
-  const rank=level(value,true),next=skillCurve(skill)
-  if(rank===120)return Math.min(balance.xpLimit,next[120]+value-curve[120])
-  const fraction=(value-curve[rank])/(curve[rank+1]-curve[rank])
-  return next[rank]+Math.floor(fraction*(next[rank+1]-next[rank]))
+  let rank=1
+  while(rank<120&&from[rank+1]<=value)rank++
+  if(rank===120)return Math.min(balance.xpLimit,next[120]+value-from[120])
+  // Multiply first, so an unchanged stretch of road converts to the same XP.
+  return next[rank]+Math.floor((value-from[rank])*(next[rank+1]-next[rank])/(from[rank+1]-from[rank]))
 }
 const migrations={
   1: old=>({...old,version:2,copper:old.wallet,remainder:0}),
@@ -4726,8 +4738,8 @@ const migrations={
   20: old=>({...old,version:21,tracks:{},secrets:[],trackSeed:old.savedAt>>>0}),
   21: old=>({...old,version:22,...newOrganizer()}),
   22: old=>{
-    for(const id of ['adventuring','wayfinding'])old.xp[id]=rebaseXP(Object.hasOwn(old.xp,id)?old.xp[id]:0,id)
-    for(const record of Object.values(old.training))record.xp=rebaseXP(record.xp,'class')
+    for(const id of ['adventuring','wayfinding'])old.xp[id]=rebaseXP(Object.hasOwn(old.xp,id)?old.xp[id]:0,curve,earlierCurves[id])
+    for(const record of Object.values(old.training))record.xp=rebaseXP(record.xp,curve,skillCurve('class'))
     return {...old,version:23}
   },
   23: (old,d)=>{
@@ -4737,7 +4749,7 @@ const migrations={
       guard(Object.hasOwn(d.classes,role))
       // Pre-24 saves tracked class XP separately, but only one Combat XP total.
       const rank=level(number(r.xp),false,'class')
-      const from=skillCurve('class'),to=skillCurve('adventuring')
+      const from=skillCurve('class'),to=earlierCurves.adventuring
       const part=(r.xp-from[rank])/(from[rank+1]-from[rank])
       const xp=Math.min(old.xp.adventuring,to[rank]+Math.floor(part*(to[rank+1]-to[rank])))
       reserves[role]={xp,injury:0,foodClock:0,fed:0,power:0,size:d.classes[role].jobs[r.selected]?.targets||1}
@@ -4789,9 +4801,25 @@ const migrations={
     for(const [key,skill] of Object.entries(d.skills)){
       if(key==='adventuring'||key==='wayfinding'||!Object.hasOwn(xp,key))continue
       guard(number(xp[key])<=curve[skill.cap])
-      xp[key]=xp[key]===curve[skill.cap]?skillCurve(key)[skill.cap]:rebaseXP(xp[key],key)
+      xp[key]=rebaseXP(xp[key],curve,earlierCurves[key])
     }
     return {...old,version:42,xp}
+  },
+  // Every skill's road doubles, including Combat for resting heroes.
+  42: (old,d)=>{
+    const xp={...old.xp},reserves={}
+    for(const [key,skill] of Object.entries(d.skills)){
+      if(!Object.hasOwn(xp,key))continue
+      const from=earlierCurves[key]
+      if(key!=='adventuring'&&key!=='wayfinding')guard(number(xp[key])<=from[skill.cap])
+      xp[key]=rebaseXP(xp[key],from,skillCurve(key))
+    }
+    guard(old.reserves&&typeof old.reserves==='object'&&!Array.isArray(old.reserves))
+    for(const [role,hero] of Object.entries(old.reserves)){
+      guard(hero&&typeof hero==='object')
+      reserves[role]={...hero,xp:rebaseXP(hero.xp,earlierCurves.adventuring,skillCurve('adventuring'))}
+    }
+    return {...old,version:43,xp,reserves}
   }
 }
 function guard(ok) {

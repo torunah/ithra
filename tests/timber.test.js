@@ -75,7 +75,7 @@ test('all carpentry orders can run from empty inventory using the planner',()=>{
     if(item.slot){
       g.train(item.role,'learn')
       if(a.level>1)assert.equal(g.equip(item.slot,id),false)
-      s.xp.adventuring=40000000
+      s.xp.adventuring=skillCurve('adventuring')[60]
       assert.equal(g.equip(item.slot,id),true,id)
     }
   }

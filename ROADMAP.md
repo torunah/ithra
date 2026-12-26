@@ -1,12 +1,16 @@
 # Development roadmap
 
+## Update 95 • The longer road
+
+The road to 60 doubles: about 120 hours per gathering skill, 180 per craft with materials, 130 to 140 of Combat per hero and 120 of Adventuring. The first ten levels are unchanged. Class training keeps its own curve. Save schema 43 keeps every level.
+
+Next to consider: a dungeon or goal between Combat 40 and 60, now about 100 hours apart, then dungeon XP and late uses for coins.
+
+Proposed next: show the equipped weapon in the character's hands.
+
 ## Update 94 • Nothing left behind
 
 The Combat wall near 40 came from full bags, not weak drops. New gear went to overflow and Equip Best ignored it. It now counts overflow, and a gold dot marks a waiting upgrade. Combat balance is unchanged.
-
-Next to consider: Adventuring from 36 to 40, dungeon XP and late uses for coins.
-
-Proposed next: show the equipped weapon in the character's hands.
 
 ## Update 93 • The long road
 

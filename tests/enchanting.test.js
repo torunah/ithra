@@ -24,7 +24,7 @@ import '../dist/data/enchanting.js'
 import { fresh,restore } from '../dist/js/core/save.js'
 import { createGame } from '../dist/js/core/game.js'
 import { createBus } from '../dist/js/core/events.js'
-import {skillCurve, attributes, curve, combatCurve, workPeriod, xpProgress} from '../dist/js/core/formulas.js'
+import {earlierCurves, skillCurve, attributes, curve, combatCurve, workPeriod, xpProgress} from '../dist/js/core/formulas.js'
 import { planBatch } from '../dist/js/systems/organizer.js'
 import { salvageOffer } from '../dist/js/systems/enchanting.js'
 import { catchUp } from '../dist/js/systems/offline.js'
@@ -155,15 +155,13 @@ test('v41 professions keep every level and progress on the longer curves',()=>{
     const old=curve[rank]+Math.floor(part*((curve[rank+1]||0)-curve[rank]))
     for(const key of trades)state.xp[key]=old
     const next=load(state)
-    assert.equal(next.version,42)
+    assert.equal(next.version,43)
     for(const key of trades){
       const now=xpProgress(next.xp[key],false,key)
       assert.equal(now.rank,rank,key)
       if(rank<60)assert.ok(Math.abs(now.ratio-xpProgress(old).ratio)<.02,key+rank)
       else assert.equal(next.xp[key],skillCurve(key)[60])
     }
-    assert.equal(next.xp.adventuring,state.xp.adventuring)
-    assert.equal(next.xp.wayfinding,state.xp.wayfinding)
     assert.deepEqual(load(next),next)
   }
   state.xp.mining=curve[60]+1
@@ -180,7 +178,37 @@ test('gathering to 60 is a long road with a quick start',()=>{
       hours+=(steps[n+1]-steps[n])/best/3600000
       if(n===9)ten=hours
     }
-    assert.ok(hours>50&&hours<100,key+' '+hours)
+    assert.ok(hours>100&&hours<200,key+' '+hours)
     assert.ok(ten<.75,key+' '+ten)
   }
+})
+
+test('v42 saves keep every level and progress for all skills and resting heroes',()=>{
+  const base=fresh(d,1),g=game(base)
+  base.copper=1e6
+  g.train('ranger','learn')
+  g.train('arcanist','learn')
+  const resting=Object.keys(base.reserves)[0],keys=Object.keys(d.skills)
+  assert.ok(resting)
+  assert.equal(keys.length,12)
+  for(let rank=1;rank<=60;rank++)for(const part of rank===60?[0]:[0,.5,.999]){
+    const state=structuredClone(base)
+    state.version=42
+    const at=c=>c[rank]+Math.floor(part*(c[rank+1]-c[rank]))
+    for(const key of keys)state.xp[key]=at(earlierCurves[key])
+    state.reserves[resting].xp=at(earlierCurves.adventuring)
+    const next=load(state)
+    assert.equal(next.version,43)
+    for(const [xp,key] of [...keys.map(k=>[next.xp[k],k]),[next.reserves[resting].xp,'adventuring']]){
+      const now=xpProgress(xp,false,key)
+      assert.equal(now.rank,rank,key)
+      if(rank<60)assert.ok(Math.abs(now.ratio-part)<.02,key+rank)
+      else assert.equal(xp,skillCurve(key)[60])
+    }
+    assert.deepEqual(load(next),next)
+  }
+  const over=structuredClone(base)
+  over.version=42
+  over.xp.mining=earlierCurves.mining[60]+1
+  assert.throws(()=>load(over))
 })

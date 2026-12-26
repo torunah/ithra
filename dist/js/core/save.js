@@ -9,10 +9,10 @@ import { recoverLedger } from '../systems/collections.js'
 import { regionProgress } from '../systems/quests.js'
 import { veteran,validTraining } from '../systems/training.js'
 import { newHunt,encounterSize } from '../systems/combat.js'
-import { workPeriod,missingClear,gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
+import { earlierCurves,workPeriod,missingClear,gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
 
 export const SAVE_KEY='ithra.wayfinding'
-export const VERSION=42
+export const VERSION=43
 const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
 const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
@@ -36,12 +36,14 @@ export function fresh(data,now=Date.now()) {
       virtual:false,confirmSell:true}}
 }
 // v1 was the prototype save schema with a wallet rather than a copper field.
-function rebaseXP(value,skill){
+// Moves XP between two curves, keeping the level and the fraction toward the next.
+function rebaseXP(value,from,next){
   number(value)
-  const rank=level(value,true),next=skillCurve(skill)
-  if(rank===120)return Math.min(balance.xpLimit,next[120]+value-curve[120])
-  const fraction=(value-curve[rank])/(curve[rank+1]-curve[rank])
-  return next[rank]+Math.floor(fraction*(next[rank+1]-next[rank]))
+  let rank=1
+  while(rank<120&&from[rank+1]<=value)rank++
+  if(rank===120)return Math.min(balance.xpLimit,next[120]+value-from[120])
+  // Multiply first, so an unchanged stretch of road converts to the same XP.
+  return next[rank]+Math.floor((value-from[rank])*(next[rank+1]-next[rank])/(from[rank+1]-from[rank]))
 }
 const migrations={
   1: old=>({...old,version:2,copper:old.wallet,remainder:0}),
@@ -95,8 +97,8 @@ const migrations={
   20: old=>({...old,version:21,tracks:{},secrets:[],trackSeed:old.savedAt>>>0}),
   21: old=>({...old,version:22,...newOrganizer()}),
   22: old=>{
-    for(const id of ['adventuring','wayfinding'])old.xp[id]=rebaseXP(Object.hasOwn(old.xp,id)?old.xp[id]:0,id)
-    for(const record of Object.values(old.training))record.xp=rebaseXP(record.xp,'class')
+    for(const id of ['adventuring','wayfinding'])old.xp[id]=rebaseXP(Object.hasOwn(old.xp,id)?old.xp[id]:0,curve,earlierCurves[id])
+    for(const record of Object.values(old.training))record.xp=rebaseXP(record.xp,curve,skillCurve('class'))
     return {...old,version:23}
   },
   23: (old,d)=>{
@@ -106,7 +108,7 @@ const migrations={
       guard(Object.hasOwn(d.classes,role))
       // Pre-24 saves tracked class XP separately, but only one Combat XP total.
       const rank=level(number(r.xp),false,'class')
-      const from=skillCurve('class'),to=skillCurve('adventuring')
+      const from=skillCurve('class'),to=earlierCurves.adventuring
       const part=(r.xp-from[rank])/(from[rank+1]-from[rank])
       const xp=Math.min(old.xp.adventuring,to[rank]+Math.floor(part*(to[rank+1]-to[rank])))
       reserves[role]={xp,injury:0,foodClock:0,fed:0,power:0,size:d.classes[role].jobs[r.selected]?.targets||1}
@@ -158,9 +160,25 @@ const migrations={
     for(const [key,skill] of Object.entries(d.skills)){
       if(key==='adventuring'||key==='wayfinding'||!Object.hasOwn(xp,key))continue
       guard(number(xp[key])<=curve[skill.cap])
-      xp[key]=xp[key]===curve[skill.cap]?skillCurve(key)[skill.cap]:rebaseXP(xp[key],key)
+      xp[key]=rebaseXP(xp[key],curve,earlierCurves[key])
     }
     return {...old,version:42,xp}
+  },
+  // Every skill's road doubles, including Combat for resting heroes.
+  42: (old,d)=>{
+    const xp={...old.xp},reserves={}
+    for(const [key,skill] of Object.entries(d.skills)){
+      if(!Object.hasOwn(xp,key))continue
+      const from=earlierCurves[key]
+      if(key!=='adventuring'&&key!=='wayfinding')guard(number(xp[key])<=from[skill.cap])
+      xp[key]=rebaseXP(xp[key],from,skillCurve(key))
+    }
+    guard(old.reserves&&typeof old.reserves==='object'&&!Array.isArray(old.reserves))
+    for(const [role,hero] of Object.entries(old.reserves)){
+      guard(hero&&typeof hero==='object')
+      reserves[role]={...hero,xp:rebaseXP(hero.xp,earlierCurves.adventuring,skillCurve('adventuring'))}
+    }
+    return {...old,version:43,xp,reserves}
   }
 }
 function guard(ok) {

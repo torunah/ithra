@@ -17,7 +17,7 @@ import '../dist/data/equipment.js'
 import {fresh,restore,encodeSave,decodeSave} from '../dist/js/core/save.js'
 import {createGame} from '../dist/js/core/game.js'
 import {createBus} from '../dist/js/core/events.js'
-import {skillCurve,curve,combatCurve,routeCurve,classCurve,combatGain,xpProgress,level,splitCoins} from '../dist/js/core/formulas.js'
+import {earlierCurves,skillCurve,curve,combatCurve,routeCurve,classCurve,combatGain,xpProgress,level,splitCoins} from '../dist/js/core/formulas.js'
 import {catchUp} from '../dist/js/systems/offline.js'
 
 const data=globalThis.IthraData
@@ -1499,6 +1499,7 @@ test('v23 migration keeps the active hunt and assigns only spare copies to inact
   game.choose('bandit')
   game.advance(900)
   s.version=23
+  s.xp.adventuring=earlierCurves.adventuring[15]
   delete s.reserves
   s.training.arcanist={...s.training.ranger,xp:classCurve[8]}
   s.training.vanguard={...s.training.ranger,xp:classCurve[18]}
@@ -1507,7 +1508,7 @@ test('v23 migration keeps the active hunt and assigns only spare copies to inact
   s.loadouts.arcanist={...s.equipped,ring1:'moon',ring2:'moon',neck:'fang'}
   s.loadouts.vanguard={...s.loadouts.arcanist}
   const out=decodeSave(encodeSave(s),data)
-  assert.equal(out.xp.adventuring,s.xp.adventuring)
+  assert.equal(out.xp.adventuring,combatCurve[15])
   assert.deepEqual(out.hunt,s.hunt)
   assert.equal(out.reserves.arcanist.xp,combatCurve[8])
   assert.equal(out.reserves.vanguard.xp,combatCurve[15])
@@ -1556,7 +1557,7 @@ test('v24 active and resting heroes return illegal gear once with a full bag',()
     if(!item.slot&&!item.bound&&!item.recipe&&!s.items[id]&&Object.values(s.items).filter(Boolean).length<s.bagBase)s.items[id]=1
   }
   const copy=decodeSave(encodeSave(s),data)
-  assert.equal(copy.version,42)
+  assert.equal(copy.version,43)
   assert.equal(copy.hunt.injury,49)
   assert.equal(copy.equipped.main,null)
   assert.equal(copy.loadouts.ranger.main,null)
