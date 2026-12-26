@@ -539,7 +539,7 @@ test('Highmere vendors validate trades and preserve equipment, progress and coin
   const before=structuredClone(state)
   for(const n of [0,-1,0.5,NaN,Infinity,1])assert.equal(game.trade('goods','pelt','buy',n),false)
   assert.deepEqual(before,state)
-  state.copper=100000
+  state.copper=10000000
   for(const [vendor,v] of Object.entries(data.city.vendors)){
     for(const [id,price] of Object.entries(v.stock)){
       if(data.items[id].recipe){assert.equal(game.trade(vendor,id,'buy',2),false);continue}
@@ -791,14 +791,14 @@ test('auto eating, passive healing and victory recovery leave wounds between fig
   assert.equal(state.hunt.injury,17)
   state.hunt.time=4900
   game.advance(100)
-  assert.equal(state.hunt.injury,15)
+  assert.equal(state.hunt.injury,16)
   state.hunt.injury=20
   state.hunt.wounds=data.monsters.wolf.health
   state.hunt.respawn=600
   game.advance(600)
-  assert.equal(state.hunt.injury,14)
+  assert.equal(state.hunt.injury,18)
   game.choose('reach')
-  assert.equal(state.hunt.injury,14)
+  assert.equal(state.hunt.injury,18)
   assert.equal(game.eat(),false)
 })
 test('offline death stops after one defeat, keeps rewards and resets a failed dungeon',()=>{
@@ -814,8 +814,8 @@ test('offline death stops after one defeat, keeps rewards and resets a failed du
   state.savedAt=offline.savedAt
   assert.deepEqual(offline,state)
   assert.equal(report.meals,10)
-  assert.equal(report.foodUsed,7)
-  assert.equal(state.items.ration,8)
+  assert.equal(report.foodUsed,15)
+  assert.equal(state.items.ration,0)
   assert.equal(report.defeat.id,'hollowdeep')
   assert.equal(state.deaths,1)
   assert.equal(state.hunt.room,0)

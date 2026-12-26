@@ -1,10 +1,14 @@
 # Development roadmap
 
+## Update 103 • Food and forge
+
+In good gear, normal enemies never required food before level 59, and rations stopped mattering around level 20. Free healing drops to 4% per win and 2% every five seconds, rations heal 12% of health, and a hero without food rests when a fight ends below 80% health. Ember & Anvil sells a Rare kit at Combat 20, 30, 40 and 50, since most heroes kept one weapon from level 15 to 35.
+
+Next to consider: more Highmere building levels as a late use for coins, then XP in the older dungeons.
+
 ## Update 102 • Better early gear
 
 Playing the first hours with simulated beginners showed that coins and bag space keep up with the faster levels, but weapon drops do not. Class weapons now drop at 1.2% each from Honeyback Bears, Redcrest Lizards and Kobold Miners, and 0.6% from Orc Shamans, up from 0.3%. The guide also sends new heroes to shop armour, which decided the Red Jack and Grask fights, and to a shop weapon. Prices and enemies are unchanged.
-
-Next to consider: late uses for coins, then XP in the older dungeons.
 
 ## Update 101 • A weapon for everyone
 

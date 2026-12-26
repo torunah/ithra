@@ -110,3 +110,7 @@ heroArt.js draws the heroes. heroBodies are the three bodies without a weapon, a
 ui/beginner.js derives the first steps from saved progress, so it needs no save fields and pays nothing. Only the choice to hide the strip is stored, under ithra.firstStepsHidden. questInReach in systems/quests.js decides what the board offers. It never blocks an accepted quest.
 
 Each class names its starter weapon in dist/data/classes.js. Items marked recruit arrive when the hero is recruited instead of in a new save's bag. grantStarter in systems/bags.js never gives a second copy, and saves with two copies of starter gear are rejected.
+
+## Resting without food
+
+When a pack falls and the hero cannot eat, combat.js adds the time needed to heal to hunt.respawn. A respawn above balance.respawn means the hero is resting, which isResting reports to the UI. Rest shares the respawn clock so live play, time away and saves agree, and save.js accepts values up to longestRest. Food ends a rest early. Combat healing values are in balance in js/core/formulas.js.

@@ -73,6 +73,16 @@ export function eatRation(s,health,data){
 function autoEat(s,health,data){
   if(s.autoEat && (health-s.hunt.injury)*100<=health*s.autoEat)eatRation(s,health,data)
 }
+// Without food a hurt hero rests between fights until healed. The time sits in respawn,
+// so live play, time away and saves share one clock.
+function canEat(s,data){
+  return !!s.autoEat&&s.items[readyFood(s,data)]>0
+}
+export function restTime(injury,health){
+  return Math.ceil(injury/Math.ceil(health*balance.restHeal))*balance.regenPeriod
+}
+export const longestRest=Math.ceil(1/balance.restHeal)*balance.regenPeriod
+export const isResting=h=>h.respawn>balance.respawn
 // The dose covers the final tick of its duration. Rest and previews never use stock.
 function dose(s,d,slot){
   if(!slot)return
@@ -89,7 +99,7 @@ function passTime(h,ms,health,slot,potion){
     if(!slot.remaining)slot.active=null
   }
   if(h.time%balance.regenPeriod+ms>=balance.regenPeriod)
-    h.injury=Math.max(0,h.injury-Math.min(balance.regenCap,Math.ceil(health*balance.regen))-potionRegen(health,potion))
+    h.injury=Math.max(0,h.injury-(h.respawn-ms>=balance.respawn?Math.ceil(health*balance.restHeal):Math.min(balance.regenCap,Math.ceil(health*balance.regen)))-potionRegen(health,potion))
   h.foodClock=Math.max(0,h.foodClock-ms)
   h.time+=ms
   h.cooldown=Math.max(0,h.cooldown-ms)
@@ -105,6 +115,7 @@ export function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
     const potion=dose(s,data,slot)
     autoEat(s,stats.health,data)
     const next=Math.min(ms,slot?.remaining||Infinity,balance.regenPeriod-h.time%balance.regenPeriod,h.foodClock||Infinity)
+    if(isResting(h)&&(h.injury===0||canEat(s,data)))h.respawn=balance.respawn
     if(h.respawn){
       const step=Math.min(next,h.respawn)
       if(s.fed)s.fed=Math.max(0,s.fed-step)
@@ -161,7 +172,8 @@ export function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
             h.injury=Math.max(0,h.injury-victoryHealing(stats.health,gear.recovery))
             return count
           }
-          h.respawn=balance.respawn
+          const tired=!preview&&data&&!canEat(s,data)&&(stats.health-h.injury)<stats.health*balance.restBelow
+          h.respawn=balance.respawn+(tired?restTime(h.injury,stats.health):0)
           continue
         }
       }

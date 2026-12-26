@@ -4,7 +4,7 @@ Ithra is an original fantasy world. The current playable continent is Aelvar. Ai
 
 This file records design intent. The first sections describe the current game. The numbered update sections are kept as history, and ROADMAP.md has the notes for Updates 50–81.
 
-## Current limits (Update 102)
+## Current limits (Update 103)
 
 - All twelve skills cap at 60, including Combat and Adventuring. Excess XP on older characters stays on file.
 - The Combat level-gap XP reduction compares the player up to level 60.
@@ -64,3 +64,7 @@ Potion auto-use defaults off and is independent per hero. A dose occupies the sl
 ## The Amber Cellar
 
 The Amber Cellar opens at Combat 50 after Prune the Crown and bridges the Bellvault and the Sunless Court. Its gate is Combat, not Adventuring. Each clear pays 22,000 Combat XP and one item. In found gear its XP is about a sixth to a quarter below the best level 50 hunts, so its draw is the loot. Set pieces cost 40 marks and sit between Bellvault and Court power. The three weapons and First Seed are 0.55% each. At Combat 50 all three classes clear it in found gear with regular meals. Rations alone cost the Arcanist about six defeats an hour. Heroic expects the four-piece set and good meals.
+
+## Update 103 • Food and resting
+
+Heroes regain 4% of health per win and 2% every five seconds. Trail rations heal 12% of health, at least 8 HP, while cooked meals heal fixed amounts. A hero without food who ends a fight below 80% health rests until healed. Resting costs time rather than lives against enemies of the hero's level. Bosses and dungeons can still kill in one fight. Shop kits at Combat 20, 30, 40 and 50 stay below the weapons of same-level regional bosses.

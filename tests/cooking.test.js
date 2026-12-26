@@ -272,16 +272,16 @@ test('new potion choice waits for current dose to expire and pauses with the her
 })
 
 import {foodHealing} from '../dist/js/core/formulas.js'
-test('fixed food heals scale by recipe, never by hero level, and empty stacks fall back to 8 HP',()=>{
+test('fixed food heals scale by recipe, never by hero level, and empty stacks fall back to rations',()=>{
   const s=fresh(d,42)
-  for(const hp of [50,1000,2500])assert.equal(foodHealing(s,d,hp),8)
+  for(const [hp,heal] of [[50,8],[1000,120],[2500,300]])assert.equal(foodHealing(s,d,hp),heal)
   const fish=[]
   for(const [id,a] of Object.entries(d.actions))if(a.skill==='cooking'){
     s.food=id
-    assert.equal(foodHealing(s,d,1000),8)
+    assert.equal(foodHealing(s,d,1000),120)
     s.items[id]=1
     const amount=foodHealing(s,d,1000)
-    assert.ok(amount>8)
+    assert.equal(amount,d.items[id].heal)
     assert.equal(foodHealing(s,d,2500),amount)
     assert.equal(foodHealing(s,d,50),Math.min(50,amount))
     if(a.category==='Fish')fish.push(amount)

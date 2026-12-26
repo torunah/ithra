@@ -1,5 +1,6 @@
 import { workBoard } from './board.js'
 import { workPeriod } from '../core/formulas.js'
+import { isResting } from '../systems/combat.js'
 import { defeatText } from './survival.js'
 import { dungeonCards } from './dungeons.js'
 import { timerFill } from './timers.js'
@@ -25,7 +26,7 @@ export function updateTimer(s,data) {
   const a=data.actions[s.active]
   if(a?.foe){
     const speed=fightStats(a.foe,s.xp[a.skill],attributes(s.equipped,data,s)).swing
-    el('timer').textContent=s.hunt.respawn?(a.rooms?'Room clear':'Victory'):((speed-s.elapsed)/1000).toFixed(1)+'s'
+    el('timer').textContent=isResting(s.hunt)?'Resting':s.hunt.respawn?(a.rooms?'Room clear':'Victory'):((speed-s.elapsed)/1000).toFixed(1)+'s'
     timerFill(el('progress'),s.elapsed,speed,!s.hunt.respawn)
     return
   }

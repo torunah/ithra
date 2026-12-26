@@ -182,7 +182,7 @@ for(const id of Object.keys(globalThis.IthraData.city.vendors.forge.stock)){
 
 // Provisions are sold alongside supplies at Highmere's Trading Post.
 globalThis.IthraData.items.ration={name:'Trail ration',icon:'bag',rarity:1,starting:15,
-  description:'Restores 8 HP. Shared 4s eating cooldown.'}
+  description:'Restores 12% of your health, at least 8 HP. Shared 4s eating cooldown.'}
 globalThis.IthraData.city.vendors.goods.stock={ration:6,...globalThis.IthraData.city.vendors.goods.stock}
 
 globalThis.IthraData.bags={base:24,tiers:[
@@ -199,6 +199,26 @@ globalThis.IthraData.bags={base:24,tiers:[
   ]){
     d.items[id]={name,role,slot,stats,rarity:3,icon:'gear-'+id,weapon:{min,max,swing},description:'Highmere · Ember & Anvil'}
     d.city.vendors.forge.stock[id]=1600
+  }
+  // Every ten levels the smith sells a plain Rare kit. Regional bosses still drop better weapons.
+  // Key, name, Combat, main stat, sword damage, chest armour, head armour, stamina, shared stats, prices.
+  for(const [key,name,rank,power,low,high,chest,head,stamina,shared,prices] of [
+    ['watch','Nightwatch',20,6,14,20,44,24,4,2,[30000,20000,15000]],
+    ['bell','Bellforged',30,7,16,23,56,32,5,4,[100000,70000,50000]],
+    ['snow','Snowgate',40,10,21,30,70,42,7,5,[300000,200000,150000]],
+    ['hearth','Hearthguard',50,14,33,43,84,52,9,7,[600000,400000,300000]]
+  ]){
+    const add=(part,label,price,item)=>{
+      const id=key+part
+      d.items[id]={name:name+' '+label,rarity:3,requiredCombat:rank,icon:'gear-'+id,description:'Highmere · Ember & Anvil',...item}
+      d.city.vendors.forge.stock[id]=price
+    }
+    const all={agility:shared,strength:shared,intelligence:shared,spellPower:shared-1}
+    add('Sword','Sword',prices[0],{slot:'main',role:'vanguard',weaponType:'Sword',stats:{strength:power,armour:12},weapon:{min:low,max:high,swing:1800}})
+    add('Bow','Bow',prices[0],{slot:'ranged',role:'ranger',weaponType:'Bow',stats:{agility:power},weapon:{min:low-1,max:high-1,swing:1600}})
+    add('Staff','Staff',prices[0],{slot:'main',role:'arcanist',weaponType:'Staff',stats:{intelligence:power,spellPower:power},weapon:{min:low+1,max:high+1,swing:2000}})
+    add('Coat','Coat',prices[1],{slot:'chest',armourType:'Mail',stats:{armour:chest,stamina,...all}})
+    add('Helm','Helm',prices[2],{slot:'head',armourType:'Mail',stats:{armour:head,stamina:stamina-2,...all}})
   }
   for(const [id,strength,min,max,swing] of [
     ['knife',1,5,7,1400],['guardblade',1,5,8,1500],['ironaxe',3,8,13,1800],

@@ -8,7 +8,7 @@ import { newOrganizer,readOrganizer } from '../systems/organizer.js'
 import { recoverLedger } from '../systems/collections.js'
 import { regionProgress } from '../systems/quests.js'
 import { veteran,validTraining } from '../systems/training.js'
-import { newHunt,encounterSize } from '../systems/combat.js'
+import { newHunt,encounterSize,longestRest } from '../systems/combat.js'
 import { earlierCurves,longRoadCurves,workPeriod,missingClear,gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
 
 export const SAVE_KEY='ithra.wayfinding'
@@ -516,7 +516,7 @@ function restoreHunt(value,foe,stats,size,job){
   h.enemyClock=number(value.enemyClock,foe.swing-1)
   h.injury=number(value.injury,stats.health-1)
   h.wounds=number(value.wounds,foe.health)
-  h.respawn=number(value.respawn,balance.respawn)
+  h.respawn=number(value.respawn,balance.respawn+longestRest)
   guard(Array.isArray(value.others) && value.others.length===size-1)
   h.others=value.others.map(n=>number(n,foe.health))
   h.foodClock=number(value.foodClock,balance.foodDelay)

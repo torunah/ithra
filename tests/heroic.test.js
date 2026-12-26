@@ -87,5 +87,5 @@ test('forecast trials use actual combat and leave all save data and queue intact
   assert.equal(result[0].count,s.counts.vale-before.counts.vale)
   assert.equal(result[0].xp,s.xp.adventuring-before.xp.adventuring)
   assert.equal(forecast(s,d,'heroic_bellvault'),null)
-  assert.equal(victoryHealing(1000,.02),116)
+  assert.equal(victoryHealing(1000,.02),60)
 })

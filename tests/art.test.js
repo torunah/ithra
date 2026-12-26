@@ -14,7 +14,7 @@ const d=globalThis.IthraData
 const bows=Object.entries(d.items).filter(([,item])=>item.slot==='ranged')
 
 test('every bow and crossbow has its own pixel sprite',()=>{
-  assert.equal(bows.length,46)
+  assert.equal(bows.length,50)
   const seen=new Map()
   for(const [id,item] of bows){
     assert.ok(hasBowArt(id),id+' has no design')
@@ -51,7 +51,7 @@ test('helmets are unique and no main-hand weapon uses a smooth fallback',()=>{
     assert.equal(seen.get(art),undefined,id+' repeats '+seen.get(art))
     seen.set(art,id)
   }
-  assert.equal(seen.size,93)
+  assert.equal(seen.size,105)
   for(const slot of ['head','main'])assert.match(gearIcon(slot),/^<svg/,slot)
 })
 test('no equipment uses a smooth shape and worn pieces, staffs and wands are unique',()=>{
@@ -67,7 +67,7 @@ test('no equipment uses a smooth shape and worn pieces, staffs and wands are uni
     assert.equal(seen.get(art),undefined,id+' repeats '+seen.get(art))
     seen.set(art,id)
   }
-  assert.equal(worn,106)
+  assert.equal(worn,110)
   for(const slot of slots)assert.match(gearIcon(slot),/viewBox="0 0 18 18"/,slot)
 })
 test('every piece of equipment has its own picture',()=>{

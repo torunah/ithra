@@ -3,7 +3,7 @@ import { bagOffer } from './bags.js'
 import { roomFor } from '../systems/bags.js'
 import { trainingQuarter } from './classes.js'
 import { pickShop } from './mining.js'
-import { tradePrice,tradeLimit } from '../core/formulas.js'
+import { level,tradePrice,tradeLimit } from '../core/formulas.js'
 import { el,icon,coins,fmt,modal,toast } from './common.js'
 import { summary } from './inventory.js'
 
@@ -37,7 +37,10 @@ function marketItem(s,data,id,stall,mode,batch,local){
 export function drawCity(s,data){
   const archiveOpen=el('city').querySelector?.('.chronicle')?.open
   const city=data.city,board=stall==='quests',shop=city.vendors[stall]||city.vendors.goods
-  const ids=mode==='buy'?Object.keys(shop.stock):Object.keys(s.items).filter(k=>s.items[k]&&tradePrice(data,stall,k,mode,s))
+  // Gear far above your level stays off the shelf until you are close to it.
+  const reach=level(s.xp.adventuring,false,'adventuring')+10,later=id=>(data.items[id].requiredCombat||1)>reach
+  const soon=mode==='buy'?Object.keys(shop.stock).filter(later).map(id=>data.items[id].requiredCombat):[]
+  const ids=mode==='buy'?Object.keys(shop.stock).filter(id=>!later(id)):Object.keys(s.items).filter(k=>s.items[k]&&tradePrice(data,stall,k,mode,s))
   const choices=['1','5','10','max'].map(q=>`<button data-batch="${q}" aria-pressed="${batch===q}">${q==='max'?'Max':'×'+q}</button>`).join('')
   const hint=mode==='sell'?'Worn items and starter gear stay with you.':'Prices below each item are per unit.'
   el('city').innerHTML=`<article class="frame market">
@@ -54,7 +57,7 @@ export function drawCity(s,data){
     <div>${choices}</div></div>
     ${mode==='sell'?'<button class="wide" data-bulk="yes">Sell by rarity</button>':''}
     <div class="marketList">${ids.map(id=>stockRow(s,data,id)).join('')}</div>
-    <p>${ids.length?'':'No '+(shop.gear?'equipment':'materials')+' to sell. '}${hint}</p>`}
+    <p>${ids.length?'':'No '+(shop.gear?'equipment':'materials')+' to sell. '}${soon.length?'New gear for Combat '+Math.min(...soon)+' arrives when you reach Combat '+(Math.min(...soon)-10)+'. ':''}${hint}</p>`}
   </article>`
   if(board&&archiveOpen)el('city').querySelector('.chronicle').open=true
 }

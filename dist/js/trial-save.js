@@ -1,3 +1,3 @@
 // Only bellvault.html uses this import map. Standard and debug keys are read-only here.
-export * from './core/save.js?v=3522aac41760'
+export * from './core/save.js?v=c76c1f1b3c46'
 export const SAVE_KEY='ithra.bellvault.playtest60'

@@ -217,7 +217,7 @@ function purchaseBag(s,d,index){
 
 // Balance constants. Inventory amounts and money are always whole units.
 const balance = Object.freeze({
-  regenPeriod:5000,restHeal:.15,regen:.03,regenCap:24,victoryHeal:.12,victoryCap:96,rationHP:8,foodDelay:4000,eatAt:[0,35,50,70],
+  regenPeriod:5000,restHeal:.15,regen:.02,regenCap:24,victoryHeal:.04,victoryCap:96,rationHP:8,rationPart:.12,restBelow:.8,foodDelay:4000,eatAt:[0,35,50,70],
   tick: 100, respawn:600, miss:.05, dodge:.05, crit:.05, maxLevel: 99, virtualMax: 120, xpLimit: 1e15,
   defaultCap: 12, capLimit: 12, autosave: 30, saveChoices: [10,30,60,120],
   actionSpeed: 1, xpRate: 1, coinRate: 1, silver: 100, gold: 10000
@@ -673,9 +673,13 @@ function readyFood(s,d){
 function victoryHealing(hp,bonus=0){
   return Math.ceil(Math.min(balance.victoryCap,hp*balance.victoryHeal)+hp*bonus)
 }
+// Rations heal a share of health, so they stay useful at every level.
+function rationHealing(hp){
+  return Math.max(balance.rationHP,Math.round(hp*balance.rationPart))
+}
 function foodHealing(s,d,hp){
   const id=readyFood(s,d)
-  return Math.min(hp,id==='ration'?balance.rationHP:d.items[id].heal)
+  return Math.min(hp,id==='ration'?rationHealing(hp):d.items[id].heal)
 }
 
 // Process whole encounters identically during live and offline play.
@@ -1625,6 +1629,10 @@ const bowDesigns={
   nightfall:['wing','#5a4aa8','#ffb040','#ff8f3a',true],
   highwaybow:['recurve','#6d3f4f','#f0c050','#ffd76a'],
   elmguard:['short','#9a7440','#4f9c58'],
+  watchBow:['recurve','#5c6c9c','#e0b050','#ffe070'],
+  bellBow:['long','#a87038','#f0d490','#ffe8a8'],
+  snowBow:['thorn','#8ca8c4','#e4f0f8','#a0ecff'],
+  hearthBow:['wing','#a04850','#f0b850','#ff9a3c'],
   highbow:['long','#5f86c0','#e8d28a'],
   thornshot:['thorn','#7c8a3c','#d8e0a0'],
   reedBow:['recurve','#2c9c94','#e6cf86','#8dffe9'],
@@ -1985,6 +1993,10 @@ function jewelSprite(id,size){
 // Ink letters match relicArt.js: l m d x body, h t u trim, c e f gem, w edge, r grip.
 const armTiles={
   short:'.....h/.....h/.....hllllll/.r...tlllllll/ttrrrtwwwwwwww/.r...tmmmmmmm/.....ummmmmm/.....u/.....u',
+  watch:'....h/....h/....hlllllll/.r..tllllllll/trrrcwwwwwwwwww/.r..tmmmmmmmm/....ummmmmmm/....u/....u',
+  bell:'...hh/....h......l/....hlllllll/.r..tllllllll/trrretwewewewww/.r..tmmmmmmmm/....ummmmmmm/....u......m/...uu',
+  snow:'..h.h/...hh.lllll/....hllllllll/.r..tlwwwwwlll/trrrcwxxxxxxwww/.r..tmwwwwwmmm/....ummmmmmmm/...uu.mmmmm/..u.u',
+  hearth:'....h..c..c/....hllclccl/.r..tlllccllll/trrretwccwccwwww/.r..tmmmccmmmm/....ummcmccm/....u..c..c',
   dagger:'......h/......h/......hllll/..r...tlllllll/.ttrrrtwwwwwww/..r...tmmmmmm/......ummm/......u/......u',
   dirk:'.....h/......h/..r...tllllllll/.htrrrtwwwwwwwww/..r...tmmmmmmmm/......u/.....u',
   great:'...hh/....h/....h.lllllll/....hlllllllll/.r..tlllllllllll/trrrtwwwwwwwwwww/.r..tmmmmmmmmmm/....ummmmmmmmm/....u.mmmmmmm/....u/...uu',
@@ -2056,6 +2068,10 @@ const helmFeather='...........cc./..........cce./.........ccee./.........cee../.
 // Shape, body, trim, gem and grip, then the quality that sets the inlay.
 const armDesigns={
   recruitSword:['short','#a89c8c','#7c5838','#d8c8a0','#5c4030'],
+  watchSword:['watch','#8494ac','#c89848','#ffe070','#4c4058'],
+  bellSword:['bell','#c09050','#8c5838','#ffe8a8','#5c4034'],
+  snowSword:['snow','#a4b8cc','#6880a8','#a0ecff','#48506c'],
+  hearthSword:['hearth','#7c3038','#e0ac50','#ff9a3c','#50343c'],
   knife:['thorny','#5c9c4c','#a88a4c','#a0e070','#6c4a30'],
   ironaxe:['hatchet','#7c8898','#5c6474','#ffffff'],
   outlaw:['dirk','#6c5c90','#c8a050','#c991ff','#3c2c38'],
@@ -2091,6 +2107,10 @@ const armDesigns={
 }
 // Shape, body, trim, gem and crests.
 const helmDesigns={
+  watchHelm:['kettle','#5c6c8c','#c89848','#ffe070','star'],
+  bellHelm:['nasal','#b08448','#e8c888','#ffe8a8','crescent'],
+  snowHelm:['visor','#90a4bc','#d0dcec','#a0ecff','shards'],
+  hearthHelm:['great','#8c444c','#e0ac50','#ff9a3c','flames'],
   helmBoar:['nasal','#8c7a68','#e8dcb8','#ffffff','tusks'],
   pithelm:['miner','#7c8698','#c8843c','#ffd060'],
   hood:['hood','#5c8040','#a88a4c','#c8e08a'],
@@ -2128,6 +2148,10 @@ const helmDesigns={
 })
 // Staff heads are drawn upright and stamped on the end of a diagonal shaft.
 const staffHeads={
+  lantern:'...hhhh/..hh..h/..hhhhhh/..hccch/..hcwch/..hceeh/..tttttt/.hht/h',
+  chime:'..hhhhh/.hh...h/.h...ll/.h..llmm/.h..lcmm/.h.lllmmm/.h.tttttt/.hh..c/h',
+  flake:'.....c/..c..c..c/...c.w.c/....cwc/.cccwwwccc/....cwc/..hc.w.c/.hh..c/h',
+  brazier:'....c..e/...cc.ee/..ccwcce/...cwwee/.hccceeh/.hhhhhtt/..hhttt/.hht/h',
   twig:'....hh/...h..t/..hccc.t/..hcwcet/..hccee/...eett/..hht/.hh/h',
   trident:'..ll...ll/..l...lm/.lm..lm/.l..lm..l/.llce..lm/..tellmm/..htmm/.hh/h',
   wings:'l.......l/ll..c..lm/lll.ccllm/.llcceelm/.lhceetm/..hhett/..hht/.hh/h',
@@ -2149,6 +2173,8 @@ const staffHeads={
 }
 // Head, body, trim, gem, shaft and the first column of the shaft.
 const staffDesigns={
+  watchStaff:['lantern','#5c6c8c','#c89848','#ffe070','#4c4058',0],bellStaff:['chime','#c09050','#8c5838','#ffe8a8','#5c4034',0],
+  snowStaff:['flake','#a4b8cc','#6880a8','#a0ecff','#48506c',0],hearthStaff:['brazier','#a0545c','#e0ac50','#ff9a3c','#50343c',0],
   noviceStaff:['twig','#8a6844','#8a6844','#7cc8ff','#7c5838',0],
   oarEaterStaff:['trident','#58a8b0','#e8c878','#ff8a70','#7a5a44',0],skyBinderStaff:['wings','#c8d8e8','#d8b050','#70c8ff','#6c7890',0],
   bellShadeStaff:['belfry','#d8a848','#7460a8','#ffe8a0','#4c4060',0],paleHartStaff:['antlers','#d0c0a8','#88a8c0','#90e8ff','#7c6c64',0],
@@ -2305,6 +2331,8 @@ const gloveTiles={
 }
 // Shape, body, trim, gem and marks for each item.
 const wornDesigns={
+  watchCoat:['hauberk','#5c6c8c','#c89848','#ffe070','gem'],bellCoat:['cuirass','#b08448','#e8c888','#ffe8a8','boss'],
+  snowCoat:['mail','#90a4bc','#d0dcec','#a0ecff','star','pads'],hearthCoat:['cuirass','#8c444c','#e0ac50','#ff9a3c','flame','pads'],
   vest:['jerkin','#8c5c38','#c49a5c','#ffffff'],plate:['cuirass','#b0603c','#e8b868','#ff5a48','heart'],chain:['mail','#706c70','#54505c','#ffffff'],
   bloodplate:['cuirass','#7c3440','#a8a0a8','#ff4a4a','slash','spikes'],starcoat:['coat','#40548c','#c0a460','#7ce0ff'],kingmail:['mail','#8890a8','#e8b84a','#d84860','pads','crown'],chaincoat:['mail','#8ca0a8','#4f8c70','#ffffff','pads'],
   boots:['trail','#8c5c38','#c49a5c'],roadboots:['runner','#a86c40','#d8c088'],quarry:['quarry','#6c645c','#a0a4a8'],dusk:['soft','#5c4c88','#c08cd0','#ffc8f0'],ironmarch:['march','#6c7484','#a0a8b4','#e05040'],
@@ -3827,6 +3855,16 @@ function eatRation(s,health,data){
 function autoEat(s,health,data){
   if(s.autoEat && (health-s.hunt.injury)*100<=health*s.autoEat)eatRation(s,health,data)
 }
+// Without food a hurt hero rests between fights until healed. The time sits in respawn,
+// so live play, time away and saves share one clock.
+function canEat(s,data){
+  return !!s.autoEat&&s.items[readyFood(s,data)]>0
+}
+function restTime(injury,health){
+  return Math.ceil(injury/Math.ceil(health*balance.restHeal))*balance.regenPeriod
+}
+const longestRest=Math.ceil(1/balance.restHeal)*balance.regenPeriod
+const isResting=h=>h.respawn>balance.respawn
 // The dose covers the final tick of its duration. Rest and previews never use stock.
 function dose(s,d,slot){
   if(!slot)return
@@ -3843,7 +3881,7 @@ function passTime(h,ms,health,slot,potion){
     if(!slot.remaining)slot.active=null
   }
   if(h.time%balance.regenPeriod+ms>=balance.regenPeriod)
-    h.injury=Math.max(0,h.injury-Math.min(balance.regenCap,Math.ceil(health*balance.regen))-potionRegen(health,potion))
+    h.injury=Math.max(0,h.injury-(h.respawn-ms>=balance.respawn?Math.ceil(health*balance.restHeal):Math.min(balance.regenCap,Math.ceil(health*balance.regen)))-potionRegen(health,potion))
   h.foodClock=Math.max(0,h.foodClock-ms)
   h.time+=ms
   h.cooldown=Math.max(0,h.cooldown-ms)
@@ -3859,6 +3897,7 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
     const potion=dose(s,data,slot)
     autoEat(s,stats.health,data)
     const next=Math.min(ms,slot?.remaining||Infinity,balance.regenPeriod-h.time%balance.regenPeriod,h.foodClock||Infinity)
+    if(isResting(h)&&(h.injury===0||canEat(s,data)))h.respawn=balance.respawn
     if(h.respawn){
       const step=Math.min(next,h.respawn)
       if(s.fed)s.fed=Math.max(0,s.fed-step)
@@ -3915,7 +3954,8 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
             h.injury=Math.max(0,h.injury-victoryHealing(stats.health,gear.recovery))
             return count
           }
-          h.respawn=balance.respawn
+          const tired=!preview&&data&&!canEat(s,data)&&(stats.health-h.injury)<stats.health*balance.restBelow
+          h.respawn=balance.respawn+(tired?restTime(h.injury,stats.health):0)
           continue
         }
       }
@@ -5224,7 +5264,7 @@ function restoreHunt(value,foe,stats,size,job){
   h.enemyClock=number(value.enemyClock,foe.swing-1)
   h.injury=number(value.injury,stats.health-1)
   h.wounds=number(value.wounds,foe.health)
-  h.respawn=number(value.respawn,balance.respawn)
+  h.respawn=number(value.respawn,balance.respawn+longestRest)
   guard(Array.isArray(value.others) && value.others.length===size-1)
   h.others=value.others.map(n=>number(n,foe.health))
   h.foodClock=number(value.foodClock,balance.foodDelay)
@@ -7613,7 +7653,10 @@ function marketItem(s,data,id,stall,mode,batch,local){
 function drawCity(s,data){
   const archiveOpen=el('city').querySelector?.('.chronicle')?.open
   const city=data.city,board=stall==='quests',shop=city.vendors[stall]||city.vendors.goods
-  const ids=mode==='buy'?Object.keys(shop.stock):Object.keys(s.items).filter(k=>s.items[k]&&tradePrice(data,stall,k,mode,s))
+  // Gear far above your level stays off the shelf until you are close to it.
+  const reach=level(s.xp.adventuring,false,'adventuring')+10,later=id=>(data.items[id].requiredCombat||1)>reach
+  const soon=mode==='buy'?Object.keys(shop.stock).filter(later).map(id=>data.items[id].requiredCombat):[]
+  const ids=mode==='buy'?Object.keys(shop.stock).filter(id=>!later(id)):Object.keys(s.items).filter(k=>s.items[k]&&tradePrice(data,stall,k,mode,s))
   const choices=['1','5','10','max'].map(q=>`<button data-batch="${q}" aria-pressed="${batch===q}">${q==='max'?'Max':'×'+q}</button>`).join('')
   const hint=mode==='sell'?'Worn items and starter gear stay with you.':'Prices below each item are per unit.'
   el('city').innerHTML=`<article class="frame market">
@@ -7630,7 +7673,7 @@ function drawCity(s,data){
     <div>${choices}</div></div>
     ${mode==='sell'?'<button class="wide" data-bulk="yes">Sell by rarity</button>':''}
     <div class="marketList">${ids.map(id=>stockRow(s,data,id)).join('')}</div>
-    <p>${ids.length?'':'No '+(shop.gear?'equipment':'materials')+' to sell. '}${hint}</p>`}
+    <p>${ids.length?'':'No '+(shop.gear?'equipment':'materials')+' to sell. '}${soon.length?'New gear for Combat '+Math.min(...soon)+' arrives when you reach Combat '+(Math.min(...soon)-10)+'. ':''}${hint}</p>`}
   </article>`
   if(board&&archiveOpen)el('city').querySelector('.chronicle').open=true
 }
@@ -7826,6 +7869,7 @@ function drawBench(s,d,skill){
 
 
 
+const healingText=()=>`${balance.regen*100}% every 5s (max ${balance.regenCap}) · ${balance.victoryHeal*100}% on victory`
 function riskLabel(s,data,a){
   const label=danger(a,s.xp.adventuring,attributes(s.equipped,data,s),s.size)
   return `<span class="risk ${label}" title="One minute from full health without food or potions. A sample, not a guarantee.">${label}</span>`
@@ -7840,7 +7884,7 @@ function recoveryPanel(s,data,a){
     <div class="foodButtons"><button id="eat" title="${data.items.ration.description}"></button>
     <button id="autoEat" title="Cycle automatic eating at 35%, 50%, 70% HP or Off"></button></div>
     <button class="wide" data-command="potions" id="potionSlot">Potions</button>
-    <small id="fed">3% every 5s (max 24) · 12% on victory (max 96 base)</small>
+    <small id="fed">${healingText()}</small>
     <div class="between"><span>1 min · no supplies</span>${riskLabel(s,data,a)}</div>
   </section>`
 }
@@ -7850,7 +7894,7 @@ function refreshFood(s,active,health,data){
   el('rationCount').textContent=data.items[id].name+' ×'+s.items[id]+' ▾'
   el('potionSlot').textContent=potionLabel(s,data)+' ▾'
   el('eat').title=data.items[id].description
-  el('fed').textContent=s.fed?'Well Fed · +'+s.power+' damage · '+Math.ceil(s.fed/1000)+'s':'3% every 5s (max 24) · 12% on victory (max 96 base)'
+  el('fed').textContent=isResting(h)?'Resting to heal · '+Math.ceil(h.respawn/1000)+'s':s.fed?'Well Fed · +'+s.power+' damage · '+Math.ceil(s.fed/1000)+'s':healingText()
   el('eat').disabled=!active||!h.injury||!s.items[id]||!!h.foodClock
   el('eat').textContent=h.foodClock?'Eat · '+(h.foodClock/1000).toFixed(1)+'s':'Eat +'+foodHealing(s,data,health)+' HP'
   el('autoEat').textContent='Auto · '+(s.autoEat?s.autoEat+'%':'Off')
@@ -7902,7 +7946,7 @@ function dungeonCards(s,data){
   const heroic=difficulty?difficulty==='heroic':!!data.actions[s.active]?.heroic
   const food=readyFood(s,data)
   const warning=food==='ration'?(s.food!=='ration'?data.items[s.food].name+' depleted. ':'')+
-    (s.items.ration?'Trail rations heal only '+balance.rationHP+' HP.':'No food left.')+' Pack cooked meals before entering.':''
+    (s.items.ration?'Trail rations heal only '+balance.rationPart*100+'% of your health.':'No food left.')+' Pack cooked meals before entering.':''
   const head=`<div class="runModes"><div class="switch bookTabs" role="group" aria-label="Dungeon difficulty">
     <button data-difficulty="normal" aria-pressed="${!heroic}">Normal</button>
     <button data-difficulty="heroic" aria-pressed="${heroic}">${icon('ui-trophy',18)} Heroic</button>
@@ -7988,6 +8032,7 @@ function quartermaster(s,d,role,review){
 
 
 
+
 const cycles=a=>Math.floor(3600000/duration(a))
 function routeCards(data) {
   return Object.entries(data.actions).filter(([,a])=>a.skill==='wayfinding'&&!a.region).map(([id,a])=>`
@@ -8006,7 +8051,7 @@ function updateTimer(s,data) {
   const a=data.actions[s.active]
   if(a?.foe){
     const speed=fightStats(a.foe,s.xp[a.skill],attributes(s.equipped,data,s)).swing
-    el('timer').textContent=s.hunt.respawn?(a.rooms?'Room clear':'Victory'):((speed-s.elapsed)/1000).toFixed(1)+'s'
+    el('timer').textContent=isResting(s.hunt)?'Resting':s.hunt.respawn?(a.rooms?'Room clear':'Victory'):((speed-s.elapsed)/1000).toFixed(1)+'s'
     timerFill(el('progress'),s.elapsed,speed,!s.hunt.respawn)
     return
   }
@@ -8736,7 +8781,7 @@ function updateFight(s,data){
     line.textContent=h.respawn?'Cleared':(left===1?'Next swing':left+' swings left')+' · '+stats.ward+'% resisted'+(foe.move.mode==='fury'&&h.wounds*2>=foe.health?' · Fury':'')
     line.classList.toggle('minus',left===1&&!h.respawn)
   }
-  el('huntStatus').textContent=slain?'Victory':s.defeat?'Defeated':!active?'Idle':!s.running?'Paused':h.respawn?(action.rooms?'Room cleared':'Victory'):'Fighting'
+  el('huntStatus').textContent=slain?'Victory':s.defeat?'Defeated':!active?'Idle':!s.running?'Paused':isResting(h)?'Resting to heal':h.respawn?(action.rooms?'Room cleared':'Victory'):'Fighting'
   const dps=n=>(h.time?1000*n/h.time:0).toFixed(2)+' DPS'
   el('damageTotals').textContent=fmt(h.dealt,s.options.compact)+' dealt · '+fmt(h.taken,s.options.compact)+' taken'
   el('dealtDps').textContent=dps(h.dealt)
@@ -8872,9 +8917,9 @@ function openKitchen(s,d,id){
 }
 function mealPicker(s,d){
   const choices=['ration',...cookbook(d).map(([id])=>id).filter(id=>s.items[id])]
-  modal('Food slot',`<p>Choose food for manual and automatic eating. When a meal runs out, trail rations take over and heal only 8 HP. All food shares a 4s cooldown.</p><div class="mealChoices">${choices.map(id=>{
+  modal('Food slot',`<p>Choose food for manual and automatic eating. When a meal runs out, trail rations take over and heal 12% of your health. With no food at all, your hero rests between fights instead. All food shares a 4s cooldown.</p><div class="mealChoices">${choices.map(id=>{
     const f=d.items[id]
-    return `<button data-food="${id}" aria-pressed="${s.food===id}">${icon(f.icon,32)}<span>${f.name} ×${s.items[id]}<small>Heal ${f.heal||balance.rationHP} HP ${f.bonus?' · +'+f.bonus+' damage for 120s':''}</small></span>${s.food===id?'✓':''}</button>`
+    return `<button data-food="${id}" aria-pressed="${s.food===id}">${icon(f.icon,32)}<span>${f.name} ×${s.items[id]}<small>Heal ${f.heal?f.heal+' HP':balance.rationPart*100+'% of health'} ${f.bonus?' · +'+f.bonus+' damage for 120s':''}</small></span>${s.food===id?'✓':''}</button>`
   }).join('')}</div>`)
 }
 function drawKitchen(s,d,visible){
@@ -9392,7 +9437,7 @@ async function command(name) {
   if(name==='guide'&&page==='classes')return modal('Class guide','<p>Single-target specialists strike one foe for extra damage. Area specialists open with a hit against every living enemy in a pack. Their special replaces the first basic attack after each cooldown.</p><p>Choose Solo or Pack ×3 in combat. Each surviving enemy attacks on the same beat. You earn rewards per kill and heal after the whole pack falls.</p><p>Only the active hero earns Combat XP. Rangers use bows, Vanguards use melee weapons and Arcanists use staves. Your class passive is always active. See Equipment for the current bonus. Each hero keeps their equipment. Change heroes after pausing to leave the current encounter.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='guide'&&(page==='inventory'||page==='equipment'))return modal('Equipment guide','<p>Each hero needs their own Combat level to equip gear. Weapons require a matching class. Any hero can wear armour. Check each piece for class bonuses.</p><p>World enemies roll for gear individually. Dungeons award one piece per completed run. Open Loot table in combat or the zone browser for exact odds. Uncommon through Epic gear from combat rolls 1–100% quality. Higher rolls add more critical chance and critical damage. At 95% or above the stack locks automatically. Perfect rolls have a gold border. Legendary items and existing gear retain fixed stats. Extra copies stack in your inventory. Equip takes the highest roll and sales take the lowest first. Select any slot to see its source or equip a matching item. Swapping puts the old item back in your inventory.</p><p>Strength adds 1 damage per point for Vanguards. Arcanists use Intelligence for damage and critical chance, plus 1 damage per Spell Power. Before class passives, each point of Agility gives Rangers and Vanguards 1 damage and 0.5 percentage points of critical chance, up to 25 extra percentage points. Stamina grants 10 health per point. Armour reduces incoming damage by up to 75%.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='log')return openRecord('finds')
-  if(name==='guide'&&lastSkill==='hunts')return modal('Combat guide','<p>Pick a zone to hunt automatically. Combat XP is full through a five-level lead. At 6, 11 and 16 levels ahead it falls to 60%, 30% and 10%. The comparison stops at Combat 60. Your class trains separately. Loot odds stay the same. The blue bars show when each fighter will attack. Base odds are 85% normal hit, 5% critical hit, 5% miss and 5% dodge. Critical hits start at double damage. Intelligence increases spell crit for Arcanists. Other classes use Agility.</p><p>Every kill gives a material and a chance at one piece of gear. Drop odds stay the same on every kill, online or offline. Loot history keeps your last 12 Rare or better drops. Base healing restores 3% of max HP every 5 seconds (up to 24 HP) and 12% after each pack, room or solo fight (up to 96 HP). Gear and talents can increase victory healing. Training another skill restores 15% every 5 seconds. Trail rations restore 8 HP with a 4-second cooldown. Auto cycles between 35%, 50%, 70% and Off. Food is used after a surviving hit, so a lethal attack can still kill you. Your specialization casts automatically when ready. Pack hunts have three attackers. A solo boss unlocks at the top of each zone’s level range. Boss fights repeat automatically and your pack preference returns on normal hunts. Danger labels sample one minute without food. Stronger foes deal extra damage above your Combat level. Defeat stops combat, restores full health and resets the current encounter or dungeon. Completed rewards stay yours, including offline. Select Change zone to preview new enemies. Each hunt unlocks at the enemy’s Combat level and stays open. Damage numbers show the full hit. DPS counts only health removed over the active hunt, including respawns. Changing activities clears the combat log.</p><p>Pause to keep your current progress. Starting a different activity resets the timer. The bottom bar estimates hourly rewards at your current level.</p><button class="primary wide" data-close>Got it</button>')
+  if(name==='guide'&&lastSkill==='hunts')return modal('Combat guide','<p>Pick a zone to hunt automatically. Combat XP is full through a five-level lead. At 6, 11 and 16 levels ahead it falls to 60%, 30% and 10%. The comparison stops at Combat 60. Your class trains separately. Loot odds stay the same. The blue bars show when each fighter will attack. Base odds are 85% normal hit, 5% critical hit, 5% miss and 5% dodge. Critical hits start at double damage. Intelligence increases spell crit for Arcanists. Other classes use Agility.</p><p>Every kill gives a material and a chance at one piece of gear. Drop odds stay the same on every kill, online or offline. Loot history keeps your last 12 Rare or better drops. Base healing restores 2% of max HP every 5 seconds (up to 24 HP) and 4% after each pack, room or solo fight. Gear and talents can increase victory healing. Training another skill restores 15% every 5 seconds. Trail rations restore 12% of max HP with a 4-second cooldown. Without food, or with Auto off, a hero below 80% health rests between fights until healed. Auto cycles between 35%, 50%, 70% and Off. Food is used after a surviving hit, so a lethal attack can still kill you. Your specialization casts automatically when ready. Pack hunts have three attackers. A solo boss unlocks at the top of each zone’s level range. Boss fights repeat automatically and your pack preference returns on normal hunts. Danger labels sample one minute without food. Stronger foes deal extra damage above your Combat level. Defeat stops combat, restores full health and resets the current encounter or dungeon. Completed rewards stay yours, including offline. Select Change zone to preview new enemies. Each hunt unlocks at the enemy’s Combat level and stays open. Damage numbers show the full hit. DPS counts only health removed over the active hunt, including respawns. Changing activities clears the combat log.</p><p>Pause to keep your current progress. Starting a different activity resets the timer. The bottom bar estimates hourly rewards at your current level.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='guide') return modal('Adventuring guide','<p>At Adventuring 10, enter Hollowdeep Mine below the routes. At Adventuring 20, enter The Sunken Belfry in Blackreed Fen. Each pack has three enemies. Defeat the solo boss for a chest and Combat XP. Pausing keeps the room. Switching activities ends the run.</p><p>Start a route to repeat it automatically. Pause keeps your progress. Changing routes starts a new timer.</p><p>Scouting earns XP faster. Deliveries earn more coin. Switch to Per hour to compare the rewards for uninterrupted training.</p><p>Choose your offline time limit in Settings. Open Journal to see your completed routes and level milestones.</p><button class="primary wide" data-close>Got it</button>')
   if(name==='reload') return location.reload()
   if(name==='export') return exportBox(encodeSave(state))

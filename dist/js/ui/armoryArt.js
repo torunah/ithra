@@ -7,6 +7,10 @@ import { relicInk } from './relicArt.js'
 // Ink letters match relicArt.js: l m d x body, h t u trim, c e f gem, w edge, r grip.
 const armTiles={
   short:'.....h/.....h/.....hllllll/.r...tlllllll/ttrrrtwwwwwwww/.r...tmmmmmmm/.....ummmmmm/.....u/.....u',
+  watch:'....h/....h/....hlllllll/.r..tllllllll/trrrcwwwwwwwwww/.r..tmmmmmmmm/....ummmmmmm/....u/....u',
+  bell:'...hh/....h......l/....hlllllll/.r..tllllllll/trrretwewewewww/.r..tmmmmmmmm/....ummmmmmm/....u......m/...uu',
+  snow:'..h.h/...hh.lllll/....hllllllll/.r..tlwwwwwlll/trrrcwxxxxxxwww/.r..tmwwwwwmmm/....ummmmmmmm/...uu.mmmmm/..u.u',
+  hearth:'....h..c..c/....hllclccl/.r..tlllccllll/trrretwccwccwwww/.r..tmmmccmmmm/....ummcmccm/....u..c..c',
   dagger:'......h/......h/......hllll/..r...tlllllll/.ttrrrtwwwwwww/..r...tmmmmmm/......ummm/......u/......u',
   dirk:'.....h/......h/..r...tllllllll/.htrrrtwwwwwwwww/..r...tmmmmmmmm/......u/.....u',
   great:'...hh/....h/....h.lllllll/....hlllllllll/.r..tlllllllllll/trrrtwwwwwwwwwww/.r..tmmmmmmmmmm/....ummmmmmmmm/....u.mmmmmmm/....u/...uu',
@@ -78,6 +82,10 @@ const helmFeather='...........cc./..........cce./.........ccee./.........cee../.
 // Shape, body, trim, gem and grip, then the quality that sets the inlay.
 const armDesigns={
   recruitSword:['short','#a89c8c','#7c5838','#d8c8a0','#5c4030'],
+  watchSword:['watch','#8494ac','#c89848','#ffe070','#4c4058'],
+  bellSword:['bell','#c09050','#8c5838','#ffe8a8','#5c4034'],
+  snowSword:['snow','#a4b8cc','#6880a8','#a0ecff','#48506c'],
+  hearthSword:['hearth','#7c3038','#e0ac50','#ff9a3c','#50343c'],
   knife:['thorny','#5c9c4c','#a88a4c','#a0e070','#6c4a30'],
   ironaxe:['hatchet','#7c8898','#5c6474','#ffffff'],
   outlaw:['dirk','#6c5c90','#c8a050','#c991ff','#3c2c38'],
@@ -113,6 +121,10 @@ const armDesigns={
 }
 // Shape, body, trim, gem and crests.
 const helmDesigns={
+  watchHelm:['kettle','#5c6c8c','#c89848','#ffe070','star'],
+  bellHelm:['nasal','#b08448','#e8c888','#ffe8a8','crescent'],
+  snowHelm:['visor','#90a4bc','#d0dcec','#a0ecff','shards'],
+  hearthHelm:['great','#8c444c','#e0ac50','#ff9a3c','flames'],
   helmBoar:['nasal','#8c7a68','#e8dcb8','#ffffff','tusks'],
   pithelm:['miner','#7c8698','#c8843c','#ffd060'],
   hood:['hood','#5c8040','#a88a4c','#c8e08a'],
@@ -150,6 +162,10 @@ const helmDesigns={
 })
 // Staff heads are drawn upright and stamped on the end of a diagonal shaft.
 const staffHeads={
+  lantern:'...hhhh/..hh..h/..hhhhhh/..hccch/..hcwch/..hceeh/..tttttt/.hht/h',
+  chime:'..hhhhh/.hh...h/.h...ll/.h..llmm/.h..lcmm/.h.lllmmm/.h.tttttt/.hh..c/h',
+  flake:'.....c/..c..c..c/...c.w.c/....cwc/.cccwwwccc/....cwc/..hc.w.c/.hh..c/h',
+  brazier:'....c..e/...cc.ee/..ccwcce/...cwwee/.hccceeh/.hhhhhtt/..hhttt/.hht/h',
   twig:'....hh/...h..t/..hccc.t/..hcwcet/..hccee/...eett/..hht/.hh/h',
   trident:'..ll...ll/..l...lm/.lm..lm/.l..lm..l/.llce..lm/..tellmm/..htmm/.hh/h',
   wings:'l.......l/ll..c..lm/lll.ccllm/.llcceelm/.lhceetm/..hhett/..hht/.hh/h',
@@ -171,6 +187,8 @@ const staffHeads={
 }
 // Head, body, trim, gem, shaft and the first column of the shaft.
 const staffDesigns={
+  watchStaff:['lantern','#5c6c8c','#c89848','#ffe070','#4c4058',0],bellStaff:['chime','#c09050','#8c5838','#ffe8a8','#5c4034',0],
+  snowStaff:['flake','#a4b8cc','#6880a8','#a0ecff','#48506c',0],hearthStaff:['brazier','#a0545c','#e0ac50','#ff9a3c','#50343c',0],
   noviceStaff:['twig','#8a6844','#8a6844','#7cc8ff','#7c5838',0],
   oarEaterStaff:['trident','#58a8b0','#e8c878','#ff8a70','#7a5a44',0],skyBinderStaff:['wings','#c8d8e8','#d8b050','#70c8ff','#6c7890',0],
   bellShadeStaff:['belfry','#d8a848','#7460a8','#ffe8a0','#4c4060',0],paleHartStaff:['antlers','#d0c0a8','#88a8c0','#90e8ff','#7c6c64',0],

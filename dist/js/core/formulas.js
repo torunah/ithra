@@ -3,7 +3,7 @@ import { armoryStats } from '../systems/armory.js'
 import { storeItem } from '../systems/bags.js'
 // Balance constants. Inventory amounts and money are always whole units.
 export const balance = Object.freeze({
-  regenPeriod:5000,restHeal:.15,regen:.03,regenCap:24,victoryHeal:.12,victoryCap:96,rationHP:8,foodDelay:4000,eatAt:[0,35,50,70],
+  regenPeriod:5000,restHeal:.15,regen:.02,regenCap:24,victoryHeal:.04,victoryCap:96,rationHP:8,rationPart:.12,restBelow:.8,foodDelay:4000,eatAt:[0,35,50,70],
   tick: 100, respawn:600, miss:.05, dodge:.05, crit:.05, maxLevel: 99, virtualMax: 120, xpLimit: 1e15,
   defaultCap: 12, capLimit: 12, autosave: 30, saveChoices: [10,30,60,120],
   actionSpeed: 1, xpRate: 1, coinRate: 1, silver: 100, gold: 10000
@@ -459,9 +459,13 @@ export function readyFood(s,d){
 export function victoryHealing(hp,bonus=0){
   return Math.ceil(Math.min(balance.victoryCap,hp*balance.victoryHeal)+hp*bonus)
 }
+// Rations heal a share of health, so they stay useful at every level.
+export function rationHealing(hp){
+  return Math.max(balance.rationHP,Math.round(hp*balance.rationPart))
+}
 export function foodHealing(s,d,hp){
   const id=readyFood(s,d)
-  return Math.min(hp,id==='ration'?balance.rationHP:d.items[id].heal)
+  return Math.min(hp,id==='ration'?rationHealing(hp):d.items[id].heal)
 }
 
 // Process whole encounters identically during live and offline play.

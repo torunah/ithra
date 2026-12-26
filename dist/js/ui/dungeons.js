@@ -42,7 +42,7 @@ export function dungeonCards(s,data){
   const heroic=difficulty?difficulty==='heroic':!!data.actions[s.active]?.heroic
   const food=readyFood(s,data)
   const warning=food==='ration'?(s.food!=='ration'?data.items[s.food].name+' depleted. ':'')+
-    (s.items.ration?'Trail rations heal only '+balance.rationHP+' HP.':'No food left.')+' Pack cooked meals before entering.':''
+    (s.items.ration?'Trail rations heal only '+balance.rationPart*100+'% of your health.':'No food left.')+' Pack cooked meals before entering.':''
   const head=`<div class="runModes"><div class="switch bookTabs" role="group" aria-label="Dungeon difficulty">
     <button data-difficulty="normal" aria-pressed="${!heroic}">Normal</button>
     <button data-difficulty="heroic" aria-pressed="${heroic}">${icon('ui-trophy',18)} Heroic</button>

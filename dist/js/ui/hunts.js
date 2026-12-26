@@ -8,7 +8,7 @@ import { slotTile,summary } from './inventory.js'
 import { riskLabel,recoveryPanel,refreshFood,defeatText } from './survival.js'
 import { currentDifficulty,moveInfo,dungeonCards,roomStrip } from './dungeons.js'
 import { timerFill } from './timers.js'
-import { killPeriod,encounterSize } from '../systems/combat.js'
+import { killPeriod,encounterSize,isResting } from '../systems/combat.js'
 import { emblem,describe } from './classes.js'
 import { attributes,balance,lootChance, fightStats, rewards, xpProgress } from '../core/formulas.js'
 import { el, icon, fmt, coins, bar } from './common.js'
@@ -247,7 +247,7 @@ export function updateFight(s,data){
     line.textContent=h.respawn?'Cleared':(left===1?'Next swing':left+' swings left')+' · '+stats.ward+'% resisted'+(foe.move.mode==='fury'&&h.wounds*2>=foe.health?' · Fury':'')
     line.classList.toggle('minus',left===1&&!h.respawn)
   }
-  el('huntStatus').textContent=slain?'Victory':s.defeat?'Defeated':!active?'Idle':!s.running?'Paused':h.respawn?(action.rooms?'Room cleared':'Victory'):'Fighting'
+  el('huntStatus').textContent=slain?'Victory':s.defeat?'Defeated':!active?'Idle':!s.running?'Paused':isResting(h)?'Resting to heal':h.respawn?(action.rooms?'Room cleared':'Victory'):'Fighting'
   const dps=n=>(h.time?1000*n/h.time:0).toFixed(2)+' DPS'
   el('damageTotals').textContent=fmt(h.dealt,s.options.compact)+' dealt · '+fmt(h.taken,s.options.compact)+' taken'
   el('dealtDps').textContent=dps(h.dealt)

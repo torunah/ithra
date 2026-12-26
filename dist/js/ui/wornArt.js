@@ -78,6 +78,8 @@ const gloveTiles={
 }
 // Shape, body, trim, gem and marks for each item.
 const wornDesigns={
+  watchCoat:['hauberk','#5c6c8c','#c89848','#ffe070','gem'],bellCoat:['cuirass','#b08448','#e8c888','#ffe8a8','boss'],
+  snowCoat:['mail','#90a4bc','#d0dcec','#a0ecff','star','pads'],hearthCoat:['cuirass','#8c444c','#e0ac50','#ff9a3c','flame','pads'],
   vest:['jerkin','#8c5c38','#c49a5c','#ffffff'],plate:['cuirass','#b0603c','#e8b868','#ff5a48','heart'],chain:['mail','#706c70','#54505c','#ffffff'],
   bloodplate:['cuirass','#7c3440','#a8a0a8','#ff4a4a','slash','spikes'],starcoat:['coat','#40548c','#c0a460','#7ce0ff'],kingmail:['mail','#8890a8','#e8b84a','#d84860','pads','crown'],chaincoat:['mail','#8ca0a8','#4f8c70','#ffffff','pads'],
   boots:['trail','#8c5c38','#c49a5c'],roadboots:['runner','#a86c40','#d8c088'],quarry:['quarry','#6c645c','#a0a4a8'],dusk:['soft','#5c4c88','#c08cd0','#ffc8f0'],ironmarch:['march','#6c7484','#a0a8b4','#e05040'],

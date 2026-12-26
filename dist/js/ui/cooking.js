@@ -16,9 +16,9 @@ export function openKitchen(s,d,id){
 }
 export function mealPicker(s,d){
   const choices=['ration',...cookbook(d).map(([id])=>id).filter(id=>s.items[id])]
-  modal('Food slot',`<p>Choose food for manual and automatic eating. When a meal runs out, trail rations take over and heal only 8 HP. All food shares a 4s cooldown.</p><div class="mealChoices">${choices.map(id=>{
+  modal('Food slot',`<p>Choose food for manual and automatic eating. When a meal runs out, trail rations take over and heal 12% of your health. With no food at all, your hero rests between fights instead. All food shares a 4s cooldown.</p><div class="mealChoices">${choices.map(id=>{
     const f=d.items[id]
-    return `<button data-food="${id}" aria-pressed="${s.food===id}">${icon(f.icon,32)}<span>${f.name} ×${s.items[id]}<small>Heal ${f.heal||balance.rationHP} HP ${f.bonus?' · +'+f.bonus+' damage for 120s':''}</small></span>${s.food===id?'✓':''}</button>`
+    return `<button data-food="${id}" aria-pressed="${s.food===id}">${icon(f.icon,32)}<span>${f.name} ×${s.items[id]}<small>Heal ${f.heal?f.heal+' HP':balance.rationPart*100+'% of health'} ${f.bonus?' · +'+f.bonus+' damage for 120s':''}</small></span>${s.food===id?'✓':''}</button>`
   }).join('')}</div>`)
 }
 export function drawKitchen(s,d,visible){
