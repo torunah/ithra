@@ -1937,7 +1937,22 @@ const armTiles={
   axe:'.........lllll/........llllll/........lllllm/.........llmmm/.........llmm/..........lm/.........tttt/trrrrrrrrttttrt/.........uuuu/..........m/..........mm/...........m',
   hatchet:'.......l.llll/.......lllll/.......llllm/........lmmm/........lmm/.........m/........tttt/.rrrrrrrttttr/........uuuu',
   twin:'........lllllll/.......lllllll/.......lllllm/........llmmm/.........lmm/.........ttt/trrrrrrrttettrh/.........uuu/.........mmd/........mmmdd/.......mmmmmd/.......mmmmmmm/........mmmmmmm',
-  spear:'...........l/..........ll/.........l.lll/..........lllll/trrrrrrrrrttwwwww/..........mmmmm/.........m.mmm/..........mm/...........m'
+  spear:'...........l/..........ll/.........l.lll/..........lllll/trrrrrrrrrttwwwww/..........mmmmm/.........m.mmm/..........mm/...........m',
+  cutlass:'.........lllll/.......lllllll/....h.lllllllmm/..hh.tllllmmm/trrrtewwwwm/..hh.tmmmm/....u.mm',
+  gale:'..h/..hh/...hh/...hhh.llllll/.r..hhlllllllll/trrrewwwwwwwwwww/.r..ttmmmmmmmmm/...ttt.mmmmmm/...tt/..tt/..t',
+  crescent:'......hh/....hhh/...hh/...hh.llllllll/.r..hllllllllll/trrrcwweewweewww/.r..tmmmmmmmmmm/...tt.mmmmmmmm/...tt/....ttt/......tt',
+  icicle:'....h..cc/....h.cccc.cc/....hcccccccc/.r..hcccccccccc/trrrtwwwcwwwwcww/.r..teeeeceeeee/....teeeeeeee/....u.eee.eee/....u..e',
+  vine:'....h..h/...hh..l...h/....l.lllllhll/.r..llhlllllhl/trrrcwhwwwhwwwww/.r..mmmhmmmmhm/....m.mmhmmmm/...uu...m..u/....u...u',
+  molten:'...hhh/..h..hhllllll/..h..hllllcllll/..h.hllcllllcll/trrrhccecccecccc/..h.tmmmemmmmem/..h..tmemmmmmm/..h..ttmmmmmm/...ttt',
+  dawnburst:'..h..h/...h.h.h/.h.hhhh.lllll/..hhcchllllllll/.rhcccclllllll/trrcwcewwwwwwwww/.rtccceemmmmmm/..tteeummmmmmm/.t.tttt.mmmmm/...t.t.t/..t..t',
+  honeyed:'....hh/...hcch.l..l/...hcchllllllll/.r..hhlhlhlhlhl/trrrtwwwwwwwwwww/.r..ttmtmtmtmtm/...teetmmmmmmm/...teet.m..m/....tt',
+  zigzag:'....h/....h.lllllll/....hllccllllcc/.r..hlccclllccc/trrrtccwccccwccc/.r..tcmmmcccmmm/....tmmmmmccmm/....u.mmmmmmm/....u',
+  blossom:'...cc/..cccc/..ccce.cc/.r.cehcccllll/trrhhwwwwwwwwwww/.r.eetceemmmm/..ceee.ee/..ceee/...ee',
+  divider:'..hh/...hh.lllllll/....hhlllllllll/....hlllclllll/.r..hlllllllcll/trrrcwwwwwwwwwww/.r..tdddddcdddd/....tddcddddd/....ttddddddddd/...tt.ddddddd/..tt',
+  dragonaxe:'......l..ll/......ll.lll/.......llllll/.......lllllm/........llmmm/.........lmm/.........tct/trrrrrrrrtcetrw/.........uuu/.........w.w/........w.w',
+  candleaxe:'......llll/......lllll/......llllm/.......lmmm/........lmm.c/........ttt.ccc/trrrrrrrttthlwwc/........uuu.cce/........mm..e/.........mm/..........m',
+  glassaxe:'.......ccccc/......cccccce/......cwccccce/......cccccee/.......hcceh/........hhh/........ttt/trrrrrrrttctrh/........uuu/.........h',
+  frostaxe:'......ccccccc/......cwlllllc/.......clllllc/........llllm/.........lmm/.........ttt/trrrrrrrrtettrw/.........uuu/.........mmm/........mmmmd/.......eddddde/......eeddddde/.......eeeeee'
 }
 // Helmets are left halves, mirrored in shade.
 const helmTiles={
@@ -1986,7 +2001,22 @@ const armDesigns={
   scorpion3:['sting','#c08a40','#8a4c24','#a0e050'],
   drake3:['spine','#c83c34','#ecd8a8','#ffffff'],
   fangforge4:['serrate','#dce4e8','#a8344c','#ffffff','#5c3044'],
-  wyrmblade5:['wyrm','#c83c34','#f0b040','#ffb03c','#5c2430']
+  wyrmblade5:['wyrm','#c83c34','#f0b040','#ffb03c','#5c2430'],
+  oarEaterSword:['cutlass','#58a8b0','#e8c878','#ff8a70','#7a5a44'],
+  skyBinderSword:['gale','#b8cce0','#d8b050','#70c8ff','#6c7890'],
+  bellShadeSword:['crescent','#7460a8','#d8a848','#ffe8a0','#4c4060'],
+  paleHartSword:['icicle','#a8c8d8','#d0c0a8','#80dcff','#7c6c64'],
+  orchardKingSword:['vine','#906840','#68a850','#f05060','#5c4030'],
+  brassWardenSword:['molten','#5c4c50','#d8a048','#ff7a30','#7c5040'],
+  lastRegentSword:['dawnburst','#f0d890','#f0b850','#fff0a0','#a85c3c'],
+  bearSword:['honeyed','#d8a048','#a86830','#ffd050','#80583c'],
+  shamanSword:['zigzag','#48609c','#8094b8','#ffe860','#5c5468'],
+  spellbladeSword:['blossom','#c0a8d0','#f0c868','#d068c0','#54684c'],
+  court_vanguard:['divider','#5c50a0','#ffe698','#e0d8ff','#40386c'],
+  drakeAxe:['dragonaxe','#c0483c','#e0ac4c','#ffa040','#6c3834'],
+  koboldAxe:['candleaxe','#98a0a8','#a87840','#ffa838','#7c5838'],
+  witchAxe:['glassaxe','#5c8050','#a88850','#80e060','#5c5038'],
+  lichAxe:['frostaxe','#c8ccd0','#6888a8','#60d8ff','#505468']
 }
 // Shape, body, trim, gem and crests.
 const helmDesigns={
@@ -2275,14 +2305,6 @@ const armoryGlyphs={
     '....kggbak......','.....kggkk......','....krkgggk.....','...krk.kkgk.....',
     '..krk....kk.....','.kgk............','.kk.............','................']
 }
-Object.assign(armoryGlyphs,{
-  Sword:armoryGlyphs.oathsteel,
-  Axe:[
-    '.........kkk....','.......kkwwbk.k.','.....kkwwbakkgk.','....kwbbbakgrk..',
-    '....kbbbakgrkk..','...kbaakgrkawk..','...kakkgrkabwk..','...kkkgrkaabwk..',
-    '....kgrkkabbwk..','...kgrk.kbbwk...','..krdk..kkwk....','.krdk.....k.....',
-    'kgdk............','kgk.............','.k..............','................']
-})
 // Quartermaster silhouettes on a shared 16-pixel grid. Each order has its own trim.
 const regalia={
   legs:['..kkkkkkkkkkkk..','..kggggwwggggk..','..kaabgrrgbaak..','..kbbbaaaabbbk..','..kaabbbbbbaak..','..kgggakkagggk..','..kaabkkkkbaak..','..kbbgk..kgbbk..','..kgwak..kawgk..','..kaabk..kbaak..','..kaabk..kbaak..','..kgggk..kgggk..','..kkkkk..kkkkk..'],

@@ -38,14 +38,6 @@ const armoryGlyphs={
     '....kggbak......','.....kggkk......','....krkgggk.....','...krk.kkgk.....',
     '..krk....kk.....','.kgk............','.kk.............','................']
 }
-Object.assign(armoryGlyphs,{
-  Sword:armoryGlyphs.oathsteel,
-  Axe:[
-    '.........kkk....','.......kkwwbk.k.','.....kkwwbakkgk.','....kwbbbakgrk..',
-    '....kbbbakgrkk..','...kbaakgrkawk..','...kakkgrkabwk..','...kkkgrkaabwk..',
-    '....kgrkkabbwk..','...kgrk.kbbwk...','..krdk..kkwk....','.krdk.....k.....',
-    'kgdk............','kgk.............','.k..............','................']
-})
 // Quartermaster silhouettes on a shared 16-pixel grid. Each order has its own trim.
 const regalia={
   legs:['..kkkkkkkkkkkk..','..kggggwwggggk..','..kaabgrrgbaak..','..kbbbaaaabbbk..','..kaabbbbbbaak..','..kgggakkagggk..','..kaabkkkkbaak..','..kbbgk..kgbbk..','..kgwak..kawgk..','..kaabk..kbaak..','..kaabk..kbaak..','..kgggk..kgggk..','..kkkkk..kkkkk..'],

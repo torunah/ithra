@@ -51,7 +51,7 @@ test('helmets are unique and no main-hand weapon uses a smooth fallback',()=>{
     assert.equal(seen.get(art),undefined,id+' repeats '+seen.get(art))
     seen.set(art,id)
   }
-  assert.equal(seen.size,70)
+  assert.equal(seen.size,85)
   for(const slot of ['head','main'])assert.match(gearIcon(slot),/^<svg/,slot)
 })
 test('no equipment uses a smooth shape and worn pieces, staffs and wands are unique',()=>{
@@ -69,6 +69,16 @@ test('no equipment uses a smooth shape and worn pieces, staffs and wands are uni
   }
   assert.equal(worn,82)
   for(const slot of slots)assert.match(gearIcon(slot),/viewBox="0 0 18 18"/,slot)
+})
+test('only the two hammers share a weapon picture',()=>{
+  const seen=new Map(),shared=[]
+  for(const [id,item] of Object.entries(d.items)){
+    if(!['main','ranged'].includes(item.slot))continue
+    const art=icon(item.icon,40)
+    if(seen.has(art))shared.push(seen.get(art)+' '+id)
+    seen.set(art,id)
+  }
+  assert.deepEqual(shared,['knellHammer vault_vanguard'])
 })
 test('bow recipes and the empty ranged slot use the new art',()=>{
   for(const [id,item] of bows)if(d.actions[id])assert.equal(icon(d.actions[id].icon,40),icon(item.icon,40),id)

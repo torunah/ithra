@@ -1,10 +1,16 @@
 # Development roadmap
 
+## Update 88 • Named steel
+
+The 11 swords and 4 axes that shared one sword and one axe picture have their own sprites, colored to match the staff or wand from the same foe. They use their item ID as icon key. Item IDs, stats, drops and the save schema (41) are unchanged.
+
+Proposed next: Tollbreaker shares The Bellbreaker's hammer picture, and the Sunless Court armour looks the same for all three classes apart from the helmets and the arcanist coat.
+
 ## Update 87 • Shield and staff
 
 The last 82 pieces on the smooth fallback shapes (19 chests, 14 gloves, 19 boots, 9 leggings, 5 shoulders, 16 shields) have pixel sprites, and those shapes are gone. 13 staffs and 3 wands that shared generic pictures have their own heads and use their item ID as icon key. Empty slots use the same art. Item IDs, stats, drops and the save schema (41) are unchanged.
 
-Proposed next: 11 swords and 4 axes still share one sword and one axe picture.
+At this release 11 swords and 4 axes still shared one sword and one axe picture.
 
 ## Update 86 • Helm and blade
 
