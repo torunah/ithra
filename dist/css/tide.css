@@ -49,6 +49,7 @@ body .mineLayout .veins{padding:5px 9px 10px;gap:7px}
 body #bagGrid{background:var(--deep);box-shadow:var(--well);border:0;border-radius:14px}
 body main .tile,body dialog .tile{border-radius:10px!important}
 body .gearPage .tile.blank,body #paperDoll .tile.tier0,body .wilds .battleGear .tile.tier0{background:#1a1f1ae6;border-color:#505a51;box-shadow:var(--well);filter:none}
+body :is(#paperDoll,.wilds .battleGear) .tile.tier0 svg[viewBox="0 0 18 18"]{filter:grayscale(1) brightness(.55);opacity:.7}
 body .market .marketList{gap:5px;padding:6px;background:var(--base)}
 body .market .marketRow{border-radius:12px}
 body .market .questCard{box-shadow:0 3px #0003}

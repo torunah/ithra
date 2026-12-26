@@ -1,13 +1,12 @@
 import { bowSprite } from './bowArt.js'
 import { relicSprite } from './relicArt.js'
+import { jewelSprite } from './jewelArt.js'
 
 // Each silhouette has a base, a lit face and trim. Empty slots reuse the same art.
 const gearShapes={
   chest:['M4 10 16 4 24 11 32 4 44 10 37 22 38 41 24 45 10 41 11 22Z','M6 11 15 6 22 13 22 29 12 25ZM26 13 33 6 42 11 34 24 26 29','M9 29 22 32 37 29 37 34 24 37 10 34ZM18 12 24 15 30 12 24 24Z'],
   feet:['M7 4 23 5 20 23 26 30 23 36 4 36 4 24ZM25 9 42 8 39 30 46 36 44 42 23 42 23 29Z','M8 8 16 9 12 24 5 29ZM26 13 35 14 31 30 24 36','M6 4 23 5 22 11 5 9ZM24 9 43 7 43 14 24 15ZM25 25 40 22 40 26 24 29Z'],
-  neck:['M4 6 8 5Q24 37 40 5L44 6Q37 24 26 25L27 31 20 31 22 25Q10 22 4 6','M6 6Q22 40 42 6Q23 34 6 6','M15 25 25 21 32 27Q31 38 17 45Q23 33 15 25'],
   hands:['M4 23 7 17 16 21 11 7 16 5 22 17 21 4 27 3 29 16 33 6 38 9 35 21 42 16 44 21 34 34 34 43 14 43 15 34Z','M6 22 12 21 24 30 17 32ZM17 18 31 16 33 26 25 29','M13 33 35 31 35 39 13 41Z'],
-  ring:['M7 28A17 17 0 1 1 41 28A17 17 0 1 1 7 28M14 28A10 10 0 1 0 34 28A10 10 0 1 0 14 28','M10 35Q3 16 23 13L20 17Q10 21 10 35','M11 10 17 3 31 3 37 10 24 23Z'],
   main:['M4 40 15 27 14 22 37 4 45 3 43 12 24 34 19 32 9 45Z','M16 23 42 5 22 28','M9 19 16 21 27 32 29 40 21 36 13 26ZM2 38 10 39 11 46 4 45Z'],
   off:['M4 10 24 3 44 10 40 31 24 46 8 31Z','M8 13 23 7 23 40 12 29','M24 12 34 23 24 35 14 23Z'],
   head:['M4 28 7 14 16 6 31 6 41 15 44 29 39 39 28 44 30 28 24 24 17 28 20 44 9 39Z','M9 18 18 8 24 8 18 21 6 25','M20 4 28 4 26 31 22 34ZM4 28 17 22 17 26 6 33ZM44 28 32 22 32 26 42 33Z'],
@@ -17,6 +16,8 @@ const gearShapes={
 export function gearIcon(type,rarity=0,size=40){
   if(type==='ranged')return bowSprite('bow',size)
   if(type==='back')return relicSprite('bear0',size)
+  if(type==='neck')return jewelSprite('fang',size)
+  if(type==='ring')return jewelSprite('plainband',size)
   if(type==='trinket')return relicSprite('shoalToken',size)
   const [base,face,trim]=gearShapes[type]
   const [body,light,metal]=[

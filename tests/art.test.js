@@ -6,6 +6,7 @@ for(const [,file] of fs.readFileSync('dist/index.html','utf8').matchAll(/src="(d
 const {icon}=await import('../dist/js/ui/common.js')
 const {hasBowArt}=await import('../dist/js/ui/bowArt.js')
 const {hasRelicArt}=await import('../dist/js/ui/relicArt.js')
+const {hasJewelArt}=await import('../dist/js/ui/jewelArt.js')
 const {gearIcon}=await import('../dist/js/ui/gearIcons.js')
 const d=globalThis.IthraData
 const bows=Object.entries(d.items).filter(([,item])=>item.slot==='ranged')
@@ -22,20 +23,19 @@ test('every bow and crossbow has its own pixel sprite',()=>{
     seen.set(art,id)
   }
 })
-test('every cloak and trinket has its own pixel sprite',()=>{
-  const items=Object.entries(d.items).filter(([,item])=>['back','trinket'].includes(item.slot))
-  assert.equal(items.length,78)
+test('every cloak, trinket, ring and necklace has its own pixel sprite',()=>{
+  const items=Object.entries(d.items).filter(([,item])=>['back','trinket','ring','neck'].includes(item.slot))
+  assert.equal(items.length,138)
   const seen=new Map()
   for(const [id,item] of items){
     const art=icon(item.icon,40)
-    if(!hasRelicArt(id))assert.match(art,/viewBox="0 0 16 16"/,id+' uses the smooth fallback')
+    if(!hasRelicArt(id)&&!hasJewelArt(id))assert.match(art,/viewBox="0 0 16 16"/,id+' uses the smooth fallback')
     else assert.match(art,/^<svg width="40" height="40" viewBox="0 0 18 18" shape-rendering="crispEdges"/,id)
     assert.doesNotMatch(art,/undefined|NaN/,id)
     assert.equal(seen.get(art),undefined,id+' repeats '+seen.get(art))
     seen.set(art,id)
   }
-  assert.match(gearIcon('back'),/^<svg/)
-  assert.match(gearIcon('trinket'),/^<svg/)
+  for(const slot of ['back','trinket','ring','neck'])assert.match(gearIcon(slot),/^<svg/,slot)
 })
 test('bow recipes and the empty ranged slot use the new art',()=>{
   for(const [id,item] of bows)if(d.actions[id])assert.equal(icon(d.actions[id].icon,40),icon(item.icon,40),id)

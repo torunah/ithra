@@ -105,7 +105,7 @@ for(const [id,body,trim,gem,emblem] of relicRegions){
   relicDesigns.set(id+'Crown',[relicShrine,relicInk(body,blendInk(trim,'#f0b440',.55),gem),relicEmblems[emblem],7])
 }
 function relicShade(color,k){return blendInk(blendInk(color,'#000000',k),'#2a1840',.2)}
-function relicInk(body,trim='#e0ac4c',gem='#6fe3ff'){
+export function relicInk(body,trim='#e0ac4c',gem='#6fe3ff'){
   return {k:'#07060c',l:blendInk(body,'#fff2c8',.38),m:body,d:relicShade(body,.38),x:relicShade(body,.62),h:blendInk(trim,'#ffffff',.5),t:trim,u:relicShade(trim,.42),
     w:'#f8fcff',c:blendInk(gem,'#ffffff',.55),e:gem,f:relicShade(gem,.42),r:'#8a5a38'}
 }

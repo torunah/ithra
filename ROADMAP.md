@@ -1,10 +1,16 @@
 # Development roadmap
 
+## Update 85 • Rings of renown
+
+The 36 rings and 9 necklaces that used smooth fallback shapes have their own 16-pixel sprite, built from a shared set of bands and chains with one top or pendant each. Heroic dungeon rings now use their item ID as the icon key. The empty ring and necklace slots use the same art, and every empty gear slot is dimmed so it cannot be mistaken for a worn item. Item IDs, stats, drops and the save schema (41) are unchanged.
+
+Proposed next: helmets and early blades, then the remaining armour and shields. 124 equipment pieces still use the smooth fallback shapes.
+
 ## Update 84 • Cloaks and curios
 
 All 17 cloaks and the 54 trinkets that used smooth fallback shapes have their own 16-pixel sprite. Heroic dungeon cloaks and trinkets now use their item ID as the icon key. The empty cloak and trinket slots use the same art. Patch Notes no longer stretches emblem icons. Item IDs, stats, drops and the save schema (41) are unchanged.
 
-Proposed next: rings and necklaces, then helmets and early blades. 169 equipment pieces still use the smooth fallback shapes.
+At this release 169 other equipment pieces still used the smooth fallback shapes.
 
 ## Update 83 • Strung and true
 
