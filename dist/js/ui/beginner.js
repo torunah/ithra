@@ -21,7 +21,16 @@ export function firstWeapon(s,d){
     return item.weapon&&item.weaponRole===s.role&&item.rarity>=3&&(item.requiredCombat||1)<=Math.max(5,rank)
   }).map(id=>({id,name:d.items[id].name,price:tradePrice(d,'forge',id,'buy',s)})).sort((a,b)=>a.price-b.price)[0]
 }
+// Shop armour for slots that are empty or still hold starter gear, cheapest first.
+export function firstArmour(s,d){
+  const rank=level(s.xp.adventuring,false,'adventuring')
+  return Object.keys(d.city.vendors.forge.stock).filter(id=>{
+    const item=d.items[id],worn=d.items[s.equipped[item.slot]]
+    return ['head','hands','chest','off'].includes(item.slot)&&(!worn||worn.starter)&&(item.requiredCombat||1)<=Math.max(5,rank)
+  }).map(id=>({id,name:d.items[id].name,price:tradePrice(d,'forge',id,'buy',s),owned:s.items[id]>0})).sort((a,b)=>b.owned-a.owned||a.price-b.price)[0]
+}
 export function firstSteps(s,d){
+  const piece=firstArmour(s,d)
   const held=s.equipped[s.role==='ranger'?'ranged':'main'],offer=firstWeapon(s,d),owned=!!offer&&s.items[offer.id]>0
   const combat=level(s.xp.adventuring,false,'adventuring'),road=questStatus(s,'road',d.quests.road)
   const made=skill=>Object.entries(d.actions).some(([id,a])=>a.skill===skill&&s.counts[id])
@@ -32,7 +41,9 @@ export function firstSteps(s,d){
     {title:'Accept The Last Cart Home',text:'Mira in Highmere has your first quest. Kills count once you accept it.',go:'data-page="city" data-stall="quests"',icon:'ui-quest',done:road.stage!=='offer'},
     {title:'Defeat 5 wolves in Briarwood Vale',text:'Press Hunt next to Timber Wolf. Your hero then keeps fighting by themselves.',go:'data-hunts-key="vale"',icon:'wolf.png',note:road.stage==='active'?road.count+' / 5':'',done:road.stage==='ready'||road.stage==='done'},
     {title:'Collect your reward',text:'Return to Quests in Highmere and press Claim reward.',go:'data-page="city" data-stall="quests"',icon:'seal',done:road.stage==='done'},
-    {title:'Buy a better weapon',text:!offer?'Ember & Anvil in Highmere sells weapons.':owned?'Your '+offer.name+' is in your bag. Press Equip Best to use it.':offer.name+' costs '+coins(offer.price)+' at Ember & Anvil in Highmere. It makes the first bosses much easier.',
+    {title:'Fill your armour slots',text:!piece?'Ember & Anvil in Highmere sells armour.':piece.owned?piece.name+': in your bag. Press Equip Best to wear new armour.':'Buy '+piece.name+' for '+coins(piece.price)+' at Ember & Anvil in Highmere. Armour makes the first bosses much easier.',
+      go:piece?.owned?'data-page="equipment"':'data-page="city" data-stall="forge"',icon:piece?d.items[piece.id].icon:'ui-equipment',done:!piece,later:!!piece&&!piece.owned&&s.copper<piece.price},
+    {title:'Buy a better weapon',text:!offer?'Ember & Anvil in Highmere sells weapons.':owned?'Your '+offer.name+' is in your bag. Press Equip Best to use it.':'Buy '+offer.name+' for '+coins(offer.price)+' at Ember & Anvil in Highmere. You will win fights faster.',
       go:owned?'data-page="equipment"':'data-page="city" data-stall="forge"',icon:'ui-smithing',done:!!held&&!d.items[held].starter,later:!offer||!owned&&s.copper<offer.price},
     {title:'Cook a meal',text:'Wolf meat makes Seared Wolf Flank. Food heals your hero in fights.',go:'data-page="cooking"',icon:'ui-cooking',done:made('cooking')},
     {title:'Mine 6 Copper ore',text:'Gathering supplies every craft. Only one activity runs at a time.',go:'data-page="mining"',icon:'ui-mining',note:count('copperOre',6),done:s.counts.copperOre>=6||made('smithing')},

@@ -1578,7 +1578,7 @@ test('regional weapons respect individual Combat thresholds and class in manual 
       game.train(role,'learn')
       const id=drops.find(k=>data.items[k].role===role)
       const {slot,requiredCombat}=data.items[id]
-      assert.equal(foe.loot[id],3000)
+      assert.equal(foe.loot[id],foe.level<10?12000:foe.level<20?6000:3000)
       assert.equal(requiredCombat,foe.level)
       for(const k of drops)storeItem(s,data,k,1)
       s.xp.adventuring=combatCurve[requiredCombat]-1

@@ -11,7 +11,7 @@ const { restore }=await import('../dist/js/core/save.js')
 const { stackCount }=await import('../dist/js/systems/bags.js')
 const { questAction,questInReach,questStatus }=await import('../dist/js/systems/quests.js')
 const { questPanel }=await import('../dist/js/ui/quests.js')
-const { firstSteps,nextStep,firstWeapon }=await import('../dist/js/ui/beginner.js')
+const { firstSteps,nextStep,firstWeapon,firstArmour }=await import('../dist/js/ui/beginner.js')
 
 test('a new character is offered only quests near their level',()=>{
   const s=fresh(d,0)
@@ -43,7 +43,8 @@ test('first steps follow saved progress without changing it',()=>{
   s.counts.meal_sear=1;assert.match(next(),/Mine/)
   s.counts.copperOre=6;assert.match(next(),/Smelt/)
   s.counts.copperBar=1;assert.match(next(),/Adventuring/)
-  s.counts.scout=1;assert.match(next(),/better weapon/)
+  s.counts.scout=1;assert.match(next(),/armour/)
+  Object.assign(s.equipped,{head:'citycap',hands:'rivets',chest:'chaincoat',off:'watchshield'});assert.match(next(),/better weapon/)
   s.equipped.ranged='thornshot';assert.equal(next(),undefined)
 })
 
@@ -86,6 +87,17 @@ test('the guide points each class to a shop weapon once it can pay',()=>{
     const s=fresh(d,0),g=createGame(s,d,createBus()),next=()=>nextStep(firstSteps(s,d))
     g.train(role,'learn')
     s.equipped.feet='boots';s.items.boots=0;s.quests.road='done'
+    // Armour comes first because it costs less.
+    for(const id of ['rivets','citycap','watchshield','chaincoat']){
+      const piece=firstArmour(s,d)
+      assert.equal(piece.id,id)
+      s.copper=piece.price-1;assert.match(next().title,/Cook/)
+      s.copper=piece.price;assert.match(next().title,/armour/)
+      s.xp.adventuring=skillCurve('adventuring')[5]
+      assert.ok(g.trade('forge',id,'buy',1));assert.match(next().go,/equipment/)
+      assert.ok(g.equip(d.items[id].slot,id))
+    }
+    assert.equal(firstArmour(s,d),undefined)
     const offer=firstWeapon(s,d)
     assert.equal(d.items[offer.id].weaponRole,role)
     s.copper=offer.price-1;assert.match(next().title,/Cook/)
@@ -94,5 +106,15 @@ test('the guide points each class to a shop weapon once it can pay',()=>{
     assert.match(next().text,/in your bag/);assert.match(next().go,/equipment/)
     assert.ok(g.equip(d.items[offer.id].slot,offer.id))
     assert.match(next().title,/Cook/)
+  }
+})
+
+test('early class weapons drop more often and leave room for no drop',()=>{
+  for(const [key,weight] of [['bear',12000],['drake',12000],['kobold',12000],['shaman',6000],['witch',3000],['lich',3000]]){
+    const loot=Object.entries(d.actions[key].foe.loot),weapons=loot.filter(([id])=>d.items[id].hunt===key&&d.items[id].weapon)
+    assert.equal(weapons.length,3)
+    // They stay last, so every other item keeps its exact roll.
+    assert.deepEqual(loot.slice(-3),weapons)
+    for(const [,n] of weapons)assert.equal(n,weight)
   }
 })

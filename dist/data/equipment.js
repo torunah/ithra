@@ -27,7 +27,8 @@
       const min=n+(swing-1600)/200
       d.items[id]={name:prefix+' '+type,slot,role,weaponType:type,hunt:key,stats,rarity:3,
         icon:'gear-'+id,weapon:{min,max:min+4+Math.floor(n/5),swing:swing+family*100}}
-      foe.loot[id]=3000
+      // New heroes outgrow the first zones quickly, so weapons there drop more often.
+      foe.loot[id]=foe.level<10?12000:foe.level<20?6000:3000
     }
   }
   const levels={chaincoat:5,highbow:5,signet:5}

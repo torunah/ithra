@@ -1,8 +1,8 @@
 # Development roadmap
 
-## Update 102 • Know your blacksmith
+## Update 102 • Better early gear
 
-Playing the first hours with simulated beginners showed that coins and bag space keep up with the faster levels, but weapon drops do not. The guide now sends each class to a shop weapon. Prices, drops and enemies are unchanged.
+Playing the first hours with simulated beginners showed that coins and bag space keep up with the faster levels, but weapon drops do not. Class weapons now drop at 1.2% each from Honeyback Bears, Redcrest Lizards and Kobold Miners, and 0.6% from Orc Shamans, up from 0.3%. The guide also sends new heroes to shop armour, which decided the Red Jack and Grask fights, and to a shop weapon. Prices and enemies are unchanged.
 
 Next to consider: late uses for coins, then XP in the older dungeons.
 
