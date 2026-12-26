@@ -80,15 +80,15 @@
   battle(1,'Lanterns at the Gate','They come up the road at dusk, in step, and ask for the password. Nobody alive remembers it.',
     {level:20,health:180,hit:12,boss:1100,bossHit:27,every:5},
     [['First lights','soldier'],['Something runs ahead','hound'],['From the trees','archer'],['The sergeant','holt']],
-    {xp:1700,copper:800,items:{board_pine:2,goldBar:2},guidance:{normal:[85,30,'meal_pikeChowder']}})
+    {xp:2100,copper:800,items:{board_pine:2,goldBar:2},guidance:{normal:[85,30,'meal_pikeChowder']}})
   battle(2,'The Long Watch','The colours of Larkhold still fly. The one who carries them has not been warm for a very long time.',
     {level:35,health:560,hit:20,boss:3500,bossHit:47,every:4},
     [['Outer picket','soldier'],['Wall shots','archer'],['The sergeant','holt',.5],['The kennels','hound'],['The colours','vale']],
-    {xp:7600,copper:3200,items:{board_cypress:2,thoriumBar:2},guidance:{normal:[185,65,'meal_ruby']}})
+    {xp:9200,copper:3200,items:{board_cypress:2,thoriumBar:2},guidance:{normal:[185,65,'meal_ruby']}})
   battle(3,'The Captain’s Round','Every night Captain Merrow walks the wall, tries each door and finds the tower dark, as ordered.',
     {level:50,health:1020,hit:32,boss:8000,bossHit:70,every:4},
     [['The kennels','hound'],['Night shift','soldier'],['The sergeant','holt',.42],['High windows','archer'],['The colours','vale',.44],['The last round','merrow']],
-    {xp:22500,copper:5600,items:{board_star:2,runestoneBar:2},guidance:{normal:[290,115,'meal_frost']}})
+    {xp:24000,copper:5600,items:{board_star:2,runestoneBar:2},guidance:{normal:[290,115,'meal_frost']}})
   // Three pieces per battle, for every class. A win drops one now and then, and marks buy the rest.
   const all=(n,spell)=>({strength:n,agility:n,intelligence:n,spellPower:spell})
   for(const [rank,slot,name,rarity,stats,element,weight,cost] of [

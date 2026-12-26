@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 113 • Worth the Descent
+
+Dungeons and fort battles paid 34 to 73% of the Combat XP per hour of the best hunt at the same level. They now pay 62 to 84% with typical gear. Coins, loot, marks and difficulty are unchanged. The Sunless Court is unchanged, because Combat XP ends at 60.
+
 ## Update 112 • The Moving Workbench
 
 Movable admin panel with picture tabs for Larkhold, weapons and tools, and a shortcut to the test copy.
@@ -7,8 +11,6 @@ Movable admin panel with picture tabs for Larkhold, weapons and tools, and a sho
 ## Update 111 • The Unlit
 
 Three fort battles, nine pieces of battle gear with marks, and the final Larkhold quest.
-
-Next to consider: XP in the older dungeons, which pay less per hour than hunting.
 
 ## Update 110 • Dust at Larkhold
 

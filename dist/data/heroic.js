@@ -75,6 +75,7 @@ if(globalThis.IthraData.frontier){
     const {badges,...shared}=normal
     d.actions[id]=d.dungeons[id]={...shared,heroic:base,title,zone:id,name:normal.name+' · Heroic',
       requiresClears:[base,...normal.requiresClears||[]],rooms,foe,
-      xp:Math.round(normal.xp*1.5),copper:normal.copper*2}
+      // Paid by effort. Heroic runs take longer and use more food, so a flat multiple fell behind.
+      xp:{hollowdeep:975,belfry:3500,moonfall:8200,bellvault:27000,cellar:42000,court:33750}[base],copper:normal.copper*2}
   }
 }

@@ -14,7 +14,7 @@
   const loot=rooms.at(-1).loot={}
   const a=d.dungeons.bellvault=d.actions.bellvault={
     name:'The Bellvault',art:'vaultHall',gate:'wayfinding',required:40,story:'nave3',rooms,skill:'adventuring',
-    zone:'bellvault',foe:rooms.at(-1),xp:8300,copper:3600,items:{},companion:'bellvault',
+    zone:'bellvault',foe:rooms.at(-1),xp:14500,copper:3600,items:{},companion:'bellvault',
     lore:'Beneath Drowned Vesper, the choir has fallen silent. Something inside the bell is still answering.',
     badges:[['Break the seal',1],['Keeper of the keys',10],['Silence below',50]]
   }

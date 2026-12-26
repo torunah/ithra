@@ -13,7 +13,7 @@ if(globalThis.IthraData.frontier){
   }))
   const foe=rooms.at(-1),loot=foe.loot={}
   d.dungeons.cellar=d.actions.cellar={name:'The Amber Cellar',zone:'cellar',art:'cellarHall',gate:'adventuring',required:50,
-    skill:'adventuring',story:'briarwild3',rooms,foe,xp:22000,copper:5600,items:{},companion:'cellar',
+    skill:'adventuring',story:'briarwild3',rooms,foe,xp:23500,copper:5600,items:{},companion:'cellar',
     guidance:{normal:[290,115,'meal_frost'],hero:[350,145,'meal_sail']},
     lore:'The orchard remembers every keeper it ever had. Under Rootbridge, the first of them is still tending the casks.',
     badges:[['Tap the first cask',1],['Count the rings',10],['Let her sleep',50]]}

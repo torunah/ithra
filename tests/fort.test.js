@@ -294,3 +294,12 @@ test('a save from before the battles keeps everything',()=>{
   for(const field of ['counts','items'])for(const id of Object.keys(old[field]))if(/^siege|fortyOne/.test(id))delete old[field][id]
   assert.deepEqual(restore(JSON.stringify(old),d),s)
 })
+
+test('every dungeon and battle pays more XP than an easier one, and Heroic beats Normal',()=>{
+  const all=Object.values(d.dungeons),order=list=>list.sort((a,b)=>a.foe.level-b.foe.level||a.xp-b.xp).map(a=>a.xp)
+  for(const list of [all.filter(a=>!a.heroic&&!a.siege&&a.required<60),all.filter(a=>a.heroic&&a.required<60),all.filter(a=>a.siege)]){
+    const pay=order(list)
+    assert.ok(pay.every((xp,i)=>Number.isInteger(xp)&&(!i||xp>pay[i-1])),pay)
+  }
+  for(const a of all)if(a.heroic)assert.ok(a.xp>d.dungeons[a.heroic].xp*1.4,a.name)
+})

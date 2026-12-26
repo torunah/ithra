@@ -4,10 +4,11 @@ Ithra is an original fantasy world. The current playable continent is Aelvar. Ai
 
 This file records design intent. The first sections describe the current game. The numbered update sections are kept as history, and ROADMAP.md has the notes for Updates 50–81.
 
-## Current limits (Update 112)
+## Current limits (Update 113)
 
 - All twelve skills cap at 60, including Combat and Adventuring. Excess XP on older characters stays on file.
 - The Combat level-gap XP reduction compares the player up to level 60.
+- Dungeons and fort battles within five levels pay about three quarters of the Combat XP per hour of the best hunt, measured with typical gear and meals. Even strong gear only draws level, so hunting stays the fastest way to 60.
 - Six dungeons have Normal and Heroic versions. The Ember Spire is a raid for all three heroes. The Rising Fen and Glassfall are solo boss events.
 - One activity runs at a time, including raids. Offline progress covers up to 12 hours.
 
@@ -71,7 +72,7 @@ Potion auto-use defaults off and is independent per hero. A dose occupies the sl
 
 ## The Amber Cellar
 
-The Amber Cellar opens at Combat 50 after Prune the Crown and bridges the Bellvault and the Sunless Court. Its gate is Combat, not Adventuring. Each clear pays 22,000 Combat XP and one item. In found gear its XP is about a sixth to a quarter below the best level 50 hunts, so its draw is the loot. Set pieces cost 40 marks and sit between Bellvault and Court power. The three weapons and First Seed are 0.55% each. At Combat 50 all three classes clear it in found gear with regular meals. Rations alone cost the Arcanist about six defeats an hour. Heroic expects the four-piece set and good meals.
+The Amber Cellar opens at Combat 50 after Prune the Crown and bridges the Bellvault and the Sunless Court. Its gate is Combat, not Adventuring. Each clear pays 23,500 Combat XP and one item. In found gear its XP is about a sixth to a quarter below the best level 50 hunts, so its draw is the loot. Set pieces cost 40 marks and sit between Bellvault and Court power. The three weapons and First Seed are 0.55% each. At Combat 50 all three classes clear it in found gear with regular meals. Rations alone cost the Arcanist about six defeats an hour. Heroic expects the four-piece set and good meals.
 
 ## Update 103 • Food and resting
 

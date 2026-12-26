@@ -16,7 +16,7 @@
   for(const id of d.gearSets.depths.ids)d.items[id].set=d.gearSets.depths.name
   d.dungeons={
     hollowdeep:{name:'Hollowdeep Mine',art:'mine',gate:'wayfinding',required:10,rooms,
-      skill:'adventuring',zone:'hollowdeep',foe:rooms.at(-1),xp:450,copper:200,items:{}}
+      skill:'adventuring',zone:'hollowdeep',foe:rooms.at(-1),xp:550,copper:200,items:{}}
   }
   Object.assign(d.actions,d.dungeons)
 }
@@ -45,7 +45,7 @@
   ])d.items[id]={name,role,slot,stats,rarity:4,icon:'gear-'+id,weapon:{min,max,swing},proc:{name:effect,chance,power}}
   d.actions.belfry=d.dungeons.belfry={name:'The Sunken Belfry',art:'belfry',gate:'wayfinding',required:20,rooms,
     lore:'Blackreed Fen · The bell has rung nine times since the tower sank. Silence Vesper before the tenth.',
-    skill:'adventuring',zone:'belfry',foe:rooms.at(-1),xp:1650,copper:825,items:{}}
+    skill:'adventuring',zone:'belfry',foe:rooms.at(-1),xp:2100,copper:825,items:{}}
 }
 
 // Moonfall Observatory. The first two dungeons provide the first three pieces of each set.
@@ -59,7 +59,7 @@
       loot:{lensShard:470000,orbitBand:470000,fallingStar:20000,glassEye:20000,nightPrism:20000}}
   ]
   d.actions.moonfall=d.dungeons.moonfall={name:'Moonfall Observatory',art:'grove',gate:'wayfinding',required:30,
-    requiresClears:['hollowdeep','belfry'],rooms,skill:'adventuring',zone:'moonfall',foe:rooms.at(-1),xp:4200,copper:1850,items:{},
+    requiresClears:['hollowdeep','belfry'],rooms,skill:'adventuring',zone:'moonfall',foe:rooms.at(-1),xp:4800,copper:1850,items:{},
     lore:'The great lens once charted the heavens. Now Maelis turns it on the villages below.'}
   for(const [id,name,slot,stats,role] of [
     ['lensShard','Shard of the Lens','neck',{stamina:4,agility:4,intelligence:4,strength:3}],
