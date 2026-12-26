@@ -191,7 +191,7 @@ function batchPreview(s,d,id,n,append,commit){
   for(const step of steps){
     const a=d.actions[step.id]
     if(!validOrder(d,step.id,step.left))issues.push('Choose a smaller batch.')
-    if(level(s.xp[a.skill])<a.level)issues.push(d.skills[a.skill].name+' '+a.level+' required')
+    if(level(s.xp[a.skill],false,a.skill)<a.level)issues.push(d.skills[a.skill].name+' '+a.level+' required')
     if(a.plan&&!s.items[a.plan])issues.push('Need '+d.items[a.plan].name)
     if(a.quest&&s.quests[a.quest]!=='done')issues.push(a.source)
     if(a.province&&standing(s,d,a.province).rank<2)issues.push('Trusted standing required')

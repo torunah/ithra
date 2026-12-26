@@ -24,7 +24,7 @@ import '../dist/data/patches.js'
 import { fresh,restore } from '../dist/js/core/save.js'
 import { createGame } from '../dist/js/core/game.js'
 import { createBus } from '../dist/js/core/events.js'
-import { curve,workPeriod,toolOffer,craftLimit } from '../dist/js/core/formulas.js'
+import { skillCurve,curve,workPeriod,toolOffer,craftLimit } from '../dist/js/core/formulas.js'
 import { catchUp } from '../dist/js/systems/offline.js'
 import { planBatch } from '../dist/js/systems/organizer.js'
 const d=globalThis.IthraData
@@ -59,7 +59,7 @@ test('all 36 orders can be planned, delivered once per quote and saved',()=>{
       assert.equal(plan.steps.at(-1).id,id)
       s.items[id]=o.amount*2
       if(d.actions[id].level>1)assert.equal(deliverOrder(s,d,id,0),false)
-      s.xp[key]=curve[d.actions[id].level]
+      s.xp[key]=skillCurve(key)[d.actions[id].level]
       assert.ok(deliverOrder(s,d,id,0),name)
       assert.equal(deliverOrder(s,d,id,0),false)
       assert.equal(s.items[id],o.amount)
@@ -251,7 +251,7 @@ test('all guild plans can actually run from starter bags at the required levels'
     s.queue=planBatch(s,d,id,amount).steps
     for(const step of s.queue){
       const a=d.actions[step.id]
-      s.xp[a.skill]=Math.max(s.xp[a.skill],curve[a.level])
+      s.xp[a.skill]=Math.max(s.xp[a.skill],skillCurve(a.skill)[a.level])
     }
     assert.ok(g.runQueue(),id)
     const report=catchUp(s,43200000,g.advance)

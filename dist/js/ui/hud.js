@@ -1,7 +1,7 @@
 import { workPeriod } from '../core/formulas.js'
 import { lootLabel,lootSource } from './loot.js'
 import { killPeriod } from '../systems/combat.js'
-import { duration,curve,miningPeriod,attributes,rewards,xpProgress } from '../core/formulas.js'
+import { duration,miningPeriod,attributes,rewards,xpProgress } from '../core/formulas.js'
 import { el,icon,fmt,coins,bar,modal } from './common.js'
 
 export function drawHud(s,data,skill){

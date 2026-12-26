@@ -63,6 +63,6 @@ export function journeyPage(s,d){
       ${link('ui-book','Achievements',stamps+' / '+Object.keys(d.achievements).length+' earned','data-folio="awards"')}
       ${link('ui-dungeons','Expeditions',s.raids.clears+' victories · '+s.raids.losses+' defeats','data-page="raids"')}
     </section>
-    <section><h2>Professions</h2><div class="journeyTrades">${Object.keys(d.tools).map(k=>`<button data-page="${k}" title="${d.skills[k].name}">${icon('ui-'+k,24)}${d.skills[k].name}<b>${level(s.xp[k])}</b></button>`).join('')}</div></section>
+    <section><h2>Professions</h2><div class="journeyTrades">${Object.keys(d.tools).map(k=>`<button data-page="${k}" title="${d.skills[k].name}">${icon('ui-'+k,24)}${d.skills[k].name}<b>${level(s.xp[k],false,k)}</b></button>`).join('')}</div></section>
     </div></div>`
 }

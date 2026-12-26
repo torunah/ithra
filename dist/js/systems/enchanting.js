@@ -47,7 +47,7 @@ export function bindingIssue(s,d,id){
   if(!rune||!s.role)return 'Choose a hero'
   const slot=runeSlot(s.role,rune),prior=s.bindings[s.role]?.[slot]
   if(d.enchanting.runes[prior]?.rank>=rune.rank)return 'Already bound or stronger'
-  if(level(s.xp.enchanting)<d.actions[id].level)return 'Train Enchanting'
+  if(level(s.xp.enchanting,false,'enchanting')<d.actions[id].level)return 'Train Enchanting'
   if(!s.equipped[slot])return 'Equip '+d.slots[slot]
   if(s.locked.includes(id))return 'Unlock rune in Inventory'
   if(!s.items[id])return s.overflow[id]?'Collect from overflow':'Craft a rune first'

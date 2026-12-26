@@ -12,7 +12,7 @@ import { newHunt,encounterSize } from '../systems/combat.js'
 import { workPeriod,missingClear,gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
 
 export const SAVE_KEY='ithra.wayfinding'
-export const VERSION=41
+export const VERSION=42
 const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
 const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
@@ -151,7 +151,17 @@ const migrations={
   37: old=>({...old,version:38,bindings:{}}),
   38: old=>({...old,version:39,titles:{},honours:{}}),
   39: old=>({...old,version:40,tempering:{}}),
-  40: old=>({...old,version:41,legacy:freshLegacy(),raids:freshRaids()})
+  40: old=>({...old,version:41,legacy:freshLegacy(),raids:freshRaids()}),
+  // Longer profession curves. Keep each level and the progress bar toward the next.
+  41: (old,d)=>{
+    const xp={...old.xp}
+    for(const [key,skill] of Object.entries(d.skills)){
+      if(key==='adventuring'||key==='wayfinding'||!Object.hasOwn(xp,key))continue
+      guard(number(xp[key])<=curve[skill.cap])
+      xp[key]=xp[key]===curve[skill.cap]?skillCurve(key)[skill.cap]:rebaseXP(xp[key],key)
+    }
+    return {...old,version:42,xp}
+  }
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -336,9 +346,9 @@ export function restore(raw,data) {
     if(item.recipe)guard(clean.items[id]<=1)
     if(item.starter)guard(clean.items[id]+(clean.overflow[id]||0)+Number(worn.has(id))<=1)
   }
-  for(const [key,skill] of Object.entries(data.skills))if(skill.cap && key!=='adventuring' && key!=='wayfinding')guard(clean.xp[key]<=curve[skill.cap])
-  for(const [key,n] of Object.entries(clean.tools))guard(level(clean.xp[key])>=data.tools[key].tiers[n].level)
-  guard(level(clean.xp.mining)>=data.mining.picks[clean.pick].level)
+  for(const [key,skill] of Object.entries(data.skills))if(skill.cap && key!=='adventuring' && key!=='wayfinding')guard(clean.xp[key]<=skillCurve(key)[skill.cap])
+  for(const [key,n] of Object.entries(clean.tools))guard(level(clean.xp[key],false,key)>=data.tools[key].tiers[n].level)
+  guard(level(clean.xp.mining,false,'mining')>=data.mining.picks[clean.pick].level)
   if(action?.level)guard(level(clean.xp[action.skill],false,action.skill)>=action.level)
   if(clean.target){
     const target=data.actions[clean.target]

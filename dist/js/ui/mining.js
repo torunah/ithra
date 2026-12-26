@@ -1,7 +1,7 @@
 import { professionRank,workXP } from '../core/formulas.js'
 import { workBoard,workCounts } from './board.js'
 import { professionHeading } from './finder.js'
-import { curve,level,miningPeriod,veinMastery } from '../core/formulas.js'
+import { level,miningPeriod,veinMastery } from '../core/formulas.js'
 import { el,icon,fmt,coins } from './common.js'
 
 let vein,previousMine
@@ -12,12 +12,12 @@ export function openMine(s,data){
 }
 export function pickShop(s,data){
   const pick=data.mining.picks[s.pick],next=data.mining.picks[s.pick+1]
-  const locked=next&&level(s.xp.mining)<next.level
+  const locked=next&&level(s.xp.mining,false,'mining')<next.level
   return `<div class="pickShop">${icon('pick',36)}<div><b>${pick.name} pickaxe</b><small>${next?'Next · '+next.name+' pickaxe · Mining '+next.level+' · '+next.speed+'% shorter swings':'Fully upgraded'}</small></div>
     ${next&&!next.price?'<button data-page="workshop" data-prof="mining">Toolwright</button>':next?`<button data-upgrade="${s.pick+1}" ${locked||s.copper<next.price?'disabled':''}>Upgrade ${coins(next.price,false)}</button>`:''}</div>`
 }
 export function drawMine(s,data,visible){
-  const rank=level(s.xp.mining),cap=data.skills.mining.cap
+  const rank=level(s.xp.mining,false,'mining'),cap=data.skills.mining.cap
   if(!visible)return
   const guild=professionRank(s,data,'mining').current
   const key=[vein,guild.name,s.active,s.running,rank,s.pick,s.counts[vein],s.items[vein],s.items.pebble,s.xp.mining,s.town.follower].join('/')

@@ -11,7 +11,7 @@ The runtime is entirely in dist. index.html loads data scripts in order into glo
 
 ## Persistence
 
-js/core/save.js stores version 41 at ithra.wayfinding. VERSION in that file is the source of truth. Older saves run through one migration per version, then restore validates every field. An unreadable save is kept for recovery and blocks writing. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
+js/core/save.js stores version 42 at ithra.wayfinding. VERSION in that file is the source of truth. Older saves run through one migration per version, then restore validates every field. An unreadable save is kept for recovery and blocks writing. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
 
 ## Assets and validation
 
@@ -81,7 +81,7 @@ Save v30 initializes missing skill XP and keeps previous counts, inventory, tool
 | 40 | 68 | Adds an empty tempering ledger |
 | 41 | 70–80 | Adds legacy and raid records |
 
-js/systems/legacy.js and js/systems/raids.js create and validate their own records. Raids keep separate wounds, clocks and a random stream, and use the same advance path live and offline. An active raid cannot run alongside another activity or the queue. Updates 81 through 92 keep version 41. ui/bowArt.js holds every bow and crossbow by item ID. A new ranged weapon needs a design there and a matching gear- icon; ui/relicArt.js does the same for cloaks and trinkets, ui/jewelArt.js for rings and necklaces, ui/wornArt.js for chests, gloves, boots, leggings, shoulders and shields, and ui/armoryArt.js for helmets, staffs, wands and the main-hand weapons without a sprite in ui/gearIcons.js or ui/timberArt.js. Jewelcrafting pieces, tideEye, glassSeal and spireBand stay in ui/gearIcons.js. tests/art.test.js fails if one is missing or repeated. Update 82 repairs one known bad bank tab entry inside readOrganizer.
+js/systems/legacy.js and js/systems/raids.js create and validate their own records. Raids keep separate wounds, clocks and a random stream, and use the same advance path live and offline. An active raid cannot run alongside another activity or the queue. Updates 81 through 92 keep version 41. Update 93 moves to version 42 and rebases profession XP. ui/bowArt.js holds every bow and crossbow by item ID. A new ranged weapon needs a design there and a matching gear- icon; ui/relicArt.js does the same for cloaks and trinkets, ui/jewelArt.js for rings and necklaces, ui/wornArt.js for chests, gloves, boots, leggings, shoulders and shields, and ui/armoryArt.js for helmets, staffs, wands and the main-hand weapons without a sprite in ui/gearIcons.js or ui/timberArt.js. Jewelcrafting pieces, tideEye, glassSeal and spireBand stay in ui/gearIcons.js. tests/art.test.js fails if one is missing or repeated. Update 82 repairs one known bad bank tab entry inside readOrganizer.
 
 css/lantern.css holds the Update 81 theme and css/stage.css the Update 90 layout. Older sheets sit in @layer game, with their overrides in @layer firm, so the unlayered rules in stage.css always win. Put layout changes in stage.css. bellvault.html loads the same game through js/trial-save.js, which stores to its own key.
 
@@ -94,3 +94,5 @@ ui/board.js draws the cards for every profession and regional gathering, plus th
 ui/sidebar.js owns the menu and the tabs inside World, Bag & gear, Highmere and Hero. A new page needs an entry in placePages and placeTabs. A test checks that every page stays reachable.
 
 Record pages (awards, stats, unlocks, rates, armory, finds) share the #records section. main.js lists them in recordPages and draws them through drawBookPage in js/ui/common.js, which sends the same modal() markup to the page. Tabs must open a page, never the dialog; tests/launch.test.js checks this.
+
+Each profession has its own XP curve, built from professionTotals in js/core/formulas.js. Always pass the skill to level(), or it reads the original curve, which only save migrations need. Migration 41 keeps the level and the fraction toward the next one.

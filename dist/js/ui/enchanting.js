@@ -48,7 +48,7 @@ export function runeClick(b,s,d,game){
 }
 export function drawRunes(s,d,page){
   if(!d.enchanting)return
-  const rank=level(s.xp.enchanting)
+  const rank=level(s.xp.enchanting,false,'enchanting')
   if(page!=='enchanting')return
   const id=inscription,a=d.actions[id],book=d.enchanting,rune=book.runes[id]
   const running=s.active===id&&s.running,short=a.inputs&&!craftLimit(s,a,id)

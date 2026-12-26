@@ -13,7 +13,7 @@ export function drawTimber(s,d,skill){
   if(!['woodcutting','carpentry'].includes(skill))return
   const id=timberChoice[skill],a=d.actions[id],wood=d.timber[a.wood],zone=d.zones[wood.zone]
   const craft=!!a.inputs,item=d.items[id],running=s.running&&s.active===id
-  const rank=level(s.xp[skill]),{cap,name}=d.skills[skill],guild=professionRank(s,d,skill).current
+  const rank=level(s.xp[skill],false,skill),{cap,name}=d.skills[skill],guild=professionRank(s,d,skill).current
   const all=Object.entries(d.actions).filter(([,v])=>v.skill===skill)
   const tabs=craft?'<div class="forgeTabs">'+[...new Set(all.map(([,v])=>v.category))].map(group=>{
     const first=all.find(([,v])=>v.category===group)[0]

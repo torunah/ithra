@@ -28,7 +28,7 @@ export function drawBench(s,d,skill){
   if(!['herbalism','alchemy'].includes(skill))return
   const guild=professionRank(s,d,skill).current
   const brew=skill==='alchemy',id=bench[skill],a=d.actions[id],item=d.items[id]
-  const rank=level(s.xp[skill]),{name,cap}=d.skills[skill],running=s.running&&s.active===id
+  const rank=level(s.xp[skill],false,skill),{name,cap}=d.skills[skill],running=s.running&&s.active===id
   const recipes=Object.entries(d.actions).filter(([,r])=>r.skill===skill)
   const list=workBoard(s,d,skill,{entries:recipes,attr:key=>`data-bench="${key}" title="${d.actions[key].category||d.actions[key].place}"`,selected:id})
   const n=s.counts[id],{mastery,expertExtra,extra}=d.alchemy

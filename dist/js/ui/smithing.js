@@ -17,7 +17,7 @@ export function drawForge(s,d,skill){
   if(!['smithing','jewels'].includes(skill))return
   const guild=professionRank(s,d,skill).current
   const jewels=skill==='jewels'
-  const rank=level(s.xp[skill]),{cap,name}=d.skills[skill]
+  const rank=level(s.xp[skill],false,skill),{cap,name}=d.skills[skill]
   const a=d.actions[pattern],running=s.running&&s.active===pattern
   const restricted=a.province&&standing(s,d,a.province).rank<2
   const limit=restricted?0:craftLimit(s,a,pattern),locked=rank<a.level

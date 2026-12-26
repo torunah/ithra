@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { fresh,restore } from '../dist/js/core/save.js'
 import { createGame } from '../dist/js/core/game.js'
 import { createBus } from '../dist/js/core/events.js'
-import { curve,craftLimit } from '../dist/js/core/formulas.js'
+import { skillCurve,curve,craftLimit } from '../dist/js/core/formulas.js'
 for(const file of 'skills classes items monsters zones actions mining recipes dungeons fishing quests cooking alchemy jewels equipment'.split(' '))await import('../dist/data/'+file+'.js')
 const d=globalThis.IthraData
 test('20 cooking recipes, required unlocks and mastery give identical online and offline results',()=>{
@@ -11,7 +11,7 @@ test('20 cooking recipes, required unlocks and mastery give identical online and
   assert.equal(recipes.length,20)
   for(const [id,a] of recipes){
     const s=fresh(d,42)
-    s.xp.cooking=curve[60]
+    s.xp.cooking=skillCurve('cooking')[60]
     for(const [key,n] of Object.entries(a.inputs))s.items[key]=n*350
     if(a.plan||a.quest)assert.equal(craftLimit(s,a),0)
     if(a.plan)s.items[a.plan]=1
@@ -89,7 +89,7 @@ test('Jewelcrafting recipes work live and offline through cutting mastery, XP ca
       s.items[k]=60*n
     }
     if(a.level>1)assert.equal(game.choose(id),false)
-    s.xp.jewels=curve[a.level]
+    s.xp.jewels=skillCurve('jewels')[a.level]
     game.choose(id)
     assert.equal(s.active,id)
     game.advance(1300)
@@ -99,7 +99,7 @@ test('Jewelcrafting recipes work live and offline through cutting mastery, XP ca
     s.savedAt=copy.savedAt
     assert.deepEqual(copy,s)
     assert.equal(s.items[id],a.cutting?67:60)
-    assert.equal(s.xp.jewels,Math.min(curve[60],curve[a.level]+60*a.xp))
+    assert.equal(s.xp.jewels,Math.min(skillCurve('jewels')[60],skillCurve('jewels')[a.level]+60*a.xp))
     for(const k of Object.keys(a.inputs))assert.equal(s.items[k],0)
     assert.equal(s.running,false)
     assert.deepEqual(restore(JSON.stringify(s),d),s)
@@ -137,7 +137,7 @@ test('Update 47 saves gain a fresh profession without disturbing existing invent
   assert.equal(loaded.xp.jewels,0)
   assert.equal(loaded.items.rubyGem,5)
   assert.equal(loaded.items.cut_copper,0)
-  loaded.xp.jewels=curve[60]+1
+  loaded.xp.jewels=skillCurve('jewels')[60]+1
   assert.throws(()=>restore(JSON.stringify(loaded),d))
 })
 
@@ -149,7 +149,7 @@ test('all herbs and potions give identical mastery, stock, XP and save state liv
     const s=fresh(d,0),game=createGame(s,d,createBus())
     for(const [k,n] of Object.entries(a.inputs||{}))s.items[k]=60*n
     if(a.level>1)assert.equal(game.choose(id),false)
-    s.xp[a.skill]=curve[a.level]
+    s.xp[a.skill]=skillCurve(a.skill)[a.level]
     game.choose(id)
     assert.equal(s.active,id)
     game.advance(1000)
@@ -159,7 +159,7 @@ test('all herbs and potions give identical mastery, stock, XP and save state liv
     s.savedAt=copy.savedAt
     assert.deepEqual(s,copy)
     assert.equal(s.items[id],67)
-    assert.equal(s.xp[a.skill],Math.min(curve[60],curve[a.level]+60*a.xp))
+    assert.equal(s.xp[a.skill],Math.min(skillCurve(a.skill)[60],skillCurve(a.skill)[a.level]+60*a.xp))
     for(const k of Object.keys(a.inputs||{}))assert.equal(s.items[k],0)
     assert.deepEqual(restore(JSON.stringify(s),d),s)
   }

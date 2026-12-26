@@ -36,7 +36,7 @@ export function finderResults(s,d,query){
   add('My home · Lantern Cottage','Highmere','ui-city','data-page="hall" data-wing="house"')
   for(const [page,name,art,stall] of destinations)add(name,stall?'Highmere':'Open page',art,'data-page="'+page+'"'+(stall?' data-stall="'+stall+'"':''))
   for(const [key,skill] of Object.entries(d.skills)){
-    if(d.tools[key])add(skill.name,'Level '+level(s.xp[key])+' / '+skill.cap,skill.icon,'data-page="'+key+'"')
+    if(d.tools[key])add(skill.name,'Level '+level(s.xp[key],false,key)+' / '+skill.cap,skill.icon,'data-page="'+key+'"')
   }
   for(const [key,z] of Object.entries(d.zones))add(z.name,'World Zones · Lv. '+z.range.join('–'),'ui-world','data-area-key="'+key+'"',d.provinces[key]?.town)
   for(const [id,a] of Object.entries(d.actions)){
@@ -58,7 +58,7 @@ export function openFinder(s,d){
   el('findGame').focus()
 }
 export function professionHeading(s,d,skill){
-  const rank=level(s.xp[skill]),info=d.skills[skill]
+  const rank=level(s.xp[skill],false,skill),info=d.skills[skill]
   const next=Object.values(d.actions).filter(a=>a.skill===skill&&a.level>rank).sort((a,b)=>a.level-b.level)[0]
   const target=next?.level||info.cap
   const gap=skillCurve(skill)[target]-s.xp[skill]

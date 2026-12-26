@@ -241,11 +241,27 @@ function progression(points){
 const combatCurve=progression([[1,0],[2,240],[5,3200],[10,23000],[20,240000],[30,1400000],[40,5000000],[50,16000000],[60,38000000],[99,130000000],[120,400000000]])
 const routeCurve=progression([[1,0],[2,180],[5,2600],[10,17000],[20,115000],[30,460000],[40,1400000],[50,3200000],[60,7000000],[99,22000000],[120,120000000]])
 const classCurve=progression([[1,0],[2,180],[3,800],[5,2300],[10,14000],[20,125000],[30,700000],[40,2500000],[50,7000000],[60,15000000],[99,45000000],[120,160000000]])
+// Professions are a long road: about 60 hours of gathering or 90 of crafting,
+// materials included, to level 60. Total XP at levels 5, 10, 20, 30, 40, 50 and 60.
+const professionTotals={
+  mining:[1800,11000,81000,370000,1300000,4400000,14000000],
+  fishing:[1900,11000,96000,450000,1500000,4300000,11000000],
+  woodcutting:[1800,9600,78000,340000,1100000,3500000,10000000],
+  herbalism:[2400,16000,120000,500000,1400000,3500000,7800000],
+  smithing:[3800,16000,110000,400000,1300000,3700000,10000000],
+  cooking:[3500,22000,190000,740000,2100000,5200000,12000000],
+  alchemy:[2400,13000,98000,390000,1100000,2700000,6000000],
+  jewels:[3200,19000,150000,590000,1600000,3900000,8500000],
+  carpentry:[3400,14000,78000,320000,980000,3100000,9100000],
+  enchanting:[5100,24000,150000,560000,1500000,3300000,6700000]
+}
+const professionCurves=Object.fromEntries(Object.entries(professionTotals).map(([key,n])=>
+  [key,progression([[1,0],...[5,10,20,30,40,50,60].map((lv,i)=>[lv,n[i]]),[99,n[6]*4],[120,n[6]*12]])]))
 // Historic save IDs predate the rename of Wayfinding to Adventuring.
 function skillCurve(skill){
-  return skill==='adventuring'?combatCurve:skill==='wayfinding'?routeCurve:skill==='class'?classCurve:curve
+  return skill==='adventuring'?combatCurve:skill==='wayfinding'?routeCurve:skill==='class'?classCurve:Object.hasOwn(professionCurves,skill)?professionCurves[skill]:curve
 }
-// Untyped curve lookups also serve pre-progression save migration.
+// Untyped lookups use the original curve. Only save migrations should need it.
 function rankLimit(skill,virtual){
   if(skill==='adventuring'||skill==='wayfinding')return 60
   return virtual ? balance.virtualMax : balance.maxLevel
@@ -736,7 +752,7 @@ function toolOffer(s,d,key){
   if(!next)return null
   const stage=s.trials[key]||0,trial=rank===tiers.length-2?trials[stage]:null
   const inputs=trial?.inputs||next.inputs
-  const ready=level(s.xp[key])>=next.level&&s.copper>=next.price&&
+  const ready=level(s.xp[key],false,key)>=next.level&&s.copper>=next.price&&
     (!trial||dungeonMarks(s,trial.zone)>=trial.marks)&&Object.entries(inputs).every(([k,n])=>s.items[k]>=n)
   return {next,inputs,trial,ready,rank,stage}
 }
@@ -897,7 +913,7 @@ function milestones(s,d){
   progress.regent=s.counts.lastRegent||0
   progress.northroad=s.seals.filter(id=>d.zones[id]?.north).length
   for(const key of Object.keys(d.tools)){
-    const rank=level(s.xp[key])
+    const rank=level(s.xp[key],false,key)
     progress['skill_'+key]=rank
     if(rank>=d.skills[key].cap)progress.maxed++
   }
@@ -3104,7 +3120,7 @@ function journeyPage(s,d){
       ${link('ui-book','Achievements',stamps+' / '+Object.keys(d.achievements).length+' earned','data-folio="awards"')}
       ${link('ui-dungeons','Expeditions',s.raids.clears+' victories · '+s.raids.losses+' defeats','data-page="raids"')}
     </section>
-    <section><h2>Professions</h2><div class="journeyTrades">${Object.keys(d.tools).map(k=>`<button data-page="${k}" title="${d.skills[k].name}">${icon('ui-'+k,24)}${d.skills[k].name}<b>${level(s.xp[k])}</b></button>`).join('')}</div></section>
+    <section><h2>Professions</h2><div class="journeyTrades">${Object.keys(d.tools).map(k=>`<button data-page="${k}" title="${d.skills[k].name}">${icon('ui-'+k,24)}${d.skills[k].name}<b>${level(s.xp[k],false,k)}</b></button>`).join('')}</div></section>
     </div></div>`
 }
 
@@ -3477,7 +3493,7 @@ function bindingIssue(s,d,id){
   if(!rune||!s.role)return 'Choose a hero'
   const slot=runeSlot(s.role,rune),prior=s.bindings[s.role]?.[slot]
   if(d.enchanting.runes[prior]?.rank>=rune.rank)return 'Already bound or stronger'
-  if(level(s.xp.enchanting)<d.actions[id].level)return 'Train Enchanting'
+  if(level(s.xp.enchanting,false,'enchanting')<d.actions[id].level)return 'Train Enchanting'
   if(!s.equipped[slot])return 'Equip '+d.slots[slot]
   if(s.locked.includes(id))return 'Unlock rune in Inventory'
   if(!s.items[id])return s.overflow[id]?'Collect from overflow':'Craft a rune first'
@@ -4594,7 +4610,7 @@ function fieldRecords(s,d){
 
 
 const SAVE_KEY='ithra.wayfinding'
-const VERSION=41
+const VERSION=42
 const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
 const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
@@ -4733,7 +4749,17 @@ const migrations={
   37: old=>({...old,version:38,bindings:{}}),
   38: old=>({...old,version:39,titles:{},honours:{}}),
   39: old=>({...old,version:40,tempering:{}}),
-  40: old=>({...old,version:41,legacy:freshLegacy(),raids:freshRaids()})
+  40: old=>({...old,version:41,legacy:freshLegacy(),raids:freshRaids()}),
+  // Longer profession curves. Keep each level and the progress bar toward the next.
+  41: (old,d)=>{
+    const xp={...old.xp}
+    for(const [key,skill] of Object.entries(d.skills)){
+      if(key==='adventuring'||key==='wayfinding'||!Object.hasOwn(xp,key))continue
+      guard(number(xp[key])<=curve[skill.cap])
+      xp[key]=xp[key]===curve[skill.cap]?skillCurve(key)[skill.cap]:rebaseXP(xp[key],key)
+    }
+    return {...old,version:42,xp}
+  }
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -4918,9 +4944,9 @@ function restore(raw,data) {
     if(item.recipe)guard(clean.items[id]<=1)
     if(item.starter)guard(clean.items[id]+(clean.overflow[id]||0)+Number(worn.has(id))<=1)
   }
-  for(const [key,skill] of Object.entries(data.skills))if(skill.cap && key!=='adventuring' && key!=='wayfinding')guard(clean.xp[key]<=curve[skill.cap])
-  for(const [key,n] of Object.entries(clean.tools))guard(level(clean.xp[key])>=data.tools[key].tiers[n].level)
-  guard(level(clean.xp.mining)>=data.mining.picks[clean.pick].level)
+  for(const [key,skill] of Object.entries(data.skills))if(skill.cap && key!=='adventuring' && key!=='wayfinding')guard(clean.xp[key]<=skillCurve(key)[skill.cap])
+  for(const [key,n] of Object.entries(clean.tools))guard(level(clean.xp[key],false,key)>=data.tools[key].tiers[n].level)
+  guard(level(clean.xp.mining,false,'mining')>=data.mining.picks[clean.pick].level)
   if(action?.level)guard(level(clean.xp[action.skill],false,action.skill)>=action.level)
   if(clean.target){
     const target=data.actions[clean.target]
@@ -5130,7 +5156,7 @@ function setSkill(s,d,key,n){
 function setTool(s,d,key,n){
   const tool=entry(d.tools,key),tier=tool.tiers[integer(n,0,tool.tiers.length-1)]
   const a=d.actions[s.active],fraction=a?.skill===key?s.elapsed/workPeriod(a,s,d):0
-  if(level(s.xp[key])<tier.level)setSkill(s,d,key,tier.level)
+  if(level(s.xp[key],false,key)<tier.level)setSkill(s,d,key,tier.level)
   if(key==='mining')s.pick=n
   else s.tools[key]=n
   delete s.trials[key]
@@ -5300,7 +5326,7 @@ function drawTools(s,d,key){
     const {next,inputs,ready,trial,stage}=offer
     const row=(name,n,need,art)=>`<div class="between"><span>${art} ${name}</span><strong class="${n>=need?'plus':'minus'}">${n} / ${need}</strong></div>`
     deal=`<h2>${trial?trial.name:next.name+' '+type}</h2><p>${benefit(s,d,key,i+1)}</p>
-      ${row(d.skills[key].name,level(s.xp[key]),next.level,icon(d.skills[key].icon,24))}
+      ${row(d.skills[key].name,level(s.xp[key],false,key),next.level,icon(d.skills[key].icon,24))}
       ${trial?row(d.dungeons[trial.zone].name+' marks',dungeonMarks(s,trial.zone),trial.marks,icon('seal',24)):''}
       ${Object.entries(inputs).map(([id,n])=>row(d.items[id].name,s.items[id],n,icon(d.items[id].icon,24))).join('')}
       <button class="wide primary" data-improve="${key}" data-rank="${i}" data-stage="${stage}" ${ready?'':'disabled'}>${trial?'Turn in · '+(stage+1)+' / 3':next.price?'Buy · '+coins(next.price,false):'Craft & equip'}</button>
@@ -5344,7 +5370,7 @@ function guildPage(s,d,key){
   const {stars,index,current,next}=professionRank(s,d,key)
   const {stars:steps,ranks,commissionPerLevel}=d.professionMastery
   const ids=professionIds(d,key),total=ids.length*steps.length
-  const name=d.skills[key].name,skillLevel=level(s.xp[key])
+  const name=d.skills[key].name,skillLevel=level(s.xp[key],false,key)
   const entries=ids.map(id=>({id,a:d.actions[id],done:s.counts[id],earned:activityStars(d,s.counts[id])}))
   const geared=entries.some(({a})=>commission(d,a))
   const tabs=Object.keys(d.tools).map(k=>`<button data-page="guild" data-discipline="${k}" aria-pressed="${key===k}">${icon('ui-'+k,24)}${d.skills[k].name}</button>`).join('')
@@ -5416,7 +5442,7 @@ function finderResults(s,d,query){
   add('My home · Lantern Cottage','Highmere','ui-city','data-page="hall" data-wing="house"')
   for(const [page,name,art,stall] of destinations)add(name,stall?'Highmere':'Open page',art,'data-page="'+page+'"'+(stall?' data-stall="'+stall+'"':''))
   for(const [key,skill] of Object.entries(d.skills)){
-    if(d.tools[key])add(skill.name,'Level '+level(s.xp[key])+' / '+skill.cap,skill.icon,'data-page="'+key+'"')
+    if(d.tools[key])add(skill.name,'Level '+level(s.xp[key],false,key)+' / '+skill.cap,skill.icon,'data-page="'+key+'"')
   }
   for(const [key,z] of Object.entries(d.zones))add(z.name,'World Zones · Lv. '+z.range.join('–'),'ui-world','data-area-key="'+key+'"',d.provinces[key]?.town)
   for(const [id,a] of Object.entries(d.actions)){
@@ -5438,7 +5464,7 @@ function openFinder(s,d){
   el('findGame').focus()
 }
 function professionHeading(s,d,skill){
-  const rank=level(s.xp[skill]),info=d.skills[skill]
+  const rank=level(s.xp[skill],false,skill),info=d.skills[skill]
   const next=Object.values(d.actions).filter(a=>a.skill===skill&&a.level>rank).sort((a,b)=>a.level-b.level)[0]
   const target=next?.level||info.cap
   const gap=skillCurve(skill)[target]-s.xp[skill]
@@ -5656,7 +5682,7 @@ function batchPreview(s,d,id,n,append,commit){
   for(const step of steps){
     const a=d.actions[step.id]
     if(!validOrder(d,step.id,step.left))issues.push('Choose a smaller batch.')
-    if(level(s.xp[a.skill])<a.level)issues.push(d.skills[a.skill].name+' '+a.level+' required')
+    if(level(s.xp[a.skill],false,a.skill)<a.level)issues.push(d.skills[a.skill].name+' '+a.level+' required')
     if(a.plan&&!s.items[a.plan])issues.push('Need '+d.items[a.plan].name)
     if(a.quest&&s.quests[a.quest]!=='done')issues.push(a.source)
     if(a.province&&standing(s,d,a.province).rank<2)issues.push('Trusted standing required')
@@ -6369,7 +6395,7 @@ function runeClick(b,s,d,game){
 }
 function drawRunes(s,d,page){
   if(!d.enchanting)return
-  const rank=level(s.xp.enchanting)
+  const rank=level(s.xp.enchanting,false,'enchanting')
   if(page!=='enchanting')return
   const id=inscription,a=d.actions[id],book=d.enchanting,rune=book.runes[id]
   const running=s.active===id&&s.running,short=a.inputs&&!craftLimit(s,a,id)
@@ -6757,7 +6783,7 @@ function drawForge(s,d,skill){
   if(!['smithing','jewels'].includes(skill))return
   const guild=professionRank(s,d,skill).current
   const jewels=skill==='jewels'
-  const rank=level(s.xp[skill]),{cap,name}=d.skills[skill]
+  const rank=level(s.xp[skill],false,skill),{cap,name}=d.skills[skill]
   const a=d.actions[pattern],running=s.running&&s.active===pattern
   const restricted=a.province&&standing(s,d,a.province).rank<2
   const limit=restricted?0:craftLimit(s,a,pattern),locked=rank<a.level
@@ -6880,7 +6906,7 @@ function debugEdit(state,d,key,value,item){
       s.elapsed=s.remainder=0
       s.hunt=newHunt()
     }
-    if(d.mining.picks[s.pick].level>level(s.xp.mining)){s.pick=0;delete s.trials.mining}
+    if(d.mining.picks[s.pick].level>level(s.xp.mining,false,'mining')){s.pick=0;delete s.trials.mining}
     if(s.tools[key]&&d.tools[key].tiers[s.tools[key]].level>value){delete s.tools[key];delete s.trials[key]}
     message=skill.name+' set to level '+value
   }else if(key==='gold'){
@@ -6938,12 +6964,12 @@ function openMine(s,data){
 }
 function pickShop(s,data){
   const pick=data.mining.picks[s.pick],next=data.mining.picks[s.pick+1]
-  const locked=next&&level(s.xp.mining)<next.level
+  const locked=next&&level(s.xp.mining,false,'mining')<next.level
   return `<div class="pickShop">${icon('pick',36)}<div><b>${pick.name} pickaxe</b><small>${next?'Next · '+next.name+' pickaxe · Mining '+next.level+' · '+next.speed+'% shorter swings':'Fully upgraded'}</small></div>
     ${next&&!next.price?'<button data-page="workshop" data-prof="mining">Toolwright</button>':next?`<button data-upgrade="${s.pick+1}" ${locked||s.copper<next.price?'disabled':''}>Upgrade ${coins(next.price,false)}</button>`:''}</div>`
 }
 function drawMine(s,data,visible){
-  const rank=level(s.xp.mining),cap=data.skills.mining.cap
+  const rank=level(s.xp.mining,false,'mining'),cap=data.skills.mining.cap
   if(!visible)return
   const guild=professionRank(s,data,'mining').current
   const key=[vein,guild.name,s.active,s.running,rank,s.pick,s.counts[vein],s.items[vein],s.items.pebble,s.xp.mining,s.town.follower].join('/')
@@ -7370,7 +7396,7 @@ function drawBench(s,d,skill){
   if(!['herbalism','alchemy'].includes(skill))return
   const guild=professionRank(s,d,skill).current
   const brew=skill==='alchemy',id=bench[skill],a=d.actions[id],item=d.items[id]
-  const rank=level(s.xp[skill]),{name,cap}=d.skills[skill],running=s.running&&s.active===id
+  const rank=level(s.xp[skill],false,skill),{name,cap}=d.skills[skill],running=s.running&&s.active===id
   const recipes=Object.entries(d.actions).filter(([,r])=>r.skill===skill)
   const list=workBoard(s,d,skill,{entries:recipes,attr:key=>`data-bench="${key}" title="${d.actions[key].category||d.actions[key].place}"`,selected:id})
   const n=s.counts[id],{mastery,expertExtra,extra}=d.alchemy
@@ -8248,7 +8274,7 @@ function openFishing(s,d,id){
   shoal=id||(d.actions[s.active]?.skill==='fishing'?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill==='fishing'))
 }
 function drawFishing(s,d,visible){
-  const rank=level(s.xp.fishing),cap=d.skills.fishing.cap
+  const rank=level(s.xp.fishing,false,'fishing'),cap=d.skills.fishing.cap
   if(!visible)return
   const guild=professionRank(s,d,'fishing').current
   const a=d.actions[shoal],f=d.items[shoal],m=fishMastery(s.counts[shoal],d)
@@ -8294,7 +8320,7 @@ function drawTimber(s,d,skill){
   if(!['woodcutting','carpentry'].includes(skill))return
   const id=timberChoice[skill],a=d.actions[id],wood=d.timber[a.wood],zone=d.zones[wood.zone]
   const craft=!!a.inputs,item=d.items[id],running=s.running&&s.active===id
-  const rank=level(s.xp[skill]),{cap,name}=d.skills[skill],guild=professionRank(s,d,skill).current
+  const rank=level(s.xp[skill],false,skill),{cap,name}=d.skills[skill],guild=professionRank(s,d,skill).current
   const all=Object.entries(d.actions).filter(([,v])=>v.skill===skill)
   const tabs=craft?'<div class="forgeTabs">'+[...new Set(all.map(([,v])=>v.category))].map(group=>{
     const first=all.find(([,v])=>v.category===group)[0]
@@ -8347,7 +8373,7 @@ const cookbook=d=>Object.entries(d.actions).filter(([,a])=>a.skill==='cooking')
 const needsBook=(s,a)=>a.plan&&!s.items[a.plan]||a.quest&&s.quests[a.quest]!=='done'
 function openKitchen(s,d,id){
   const menu=cookbook(d)
-  const ready=menu.find(([,a])=>level(s.xp.cooking)>=a.level&&craftLimit(s,a))
+  const ready=menu.find(([,a])=>level(s.xp.cooking,false,'cooking')>=a.level&&craftLimit(s,a))
   dish=id||(d.actions[s.active]?.skill==='cooking'?s.active:ready?.[0]||menu[0][0])
 }
 function mealPicker(s,d){
@@ -8358,7 +8384,7 @@ function mealPicker(s,d){
   }).join('')}</div>`)
 }
 function drawKitchen(s,d,visible){
-  const rank=level(s.xp.cooking),cap=d.skills.cooking.cap
+  const rank=level(s.xp.cooking,false,'cooking'),cap=d.skills.cooking.cap
   if(!visible)return
   const guild=professionRank(s,d,'cooking').current
   const menu=cookbook(d),a=d.actions[dish],meal=d.items[dish],running=s.running&&s.active===dish

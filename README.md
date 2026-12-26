@@ -1,11 +1,11 @@
-# Ithra • Update 92 — Open books
+# Ithra • Update 93 — The long road
 
 A single-player idle RPG set in Aelvar. Play directly from **dist/index.html**, or run **npm run dev** (npm start is the same) and open http://localhost:5173/. The checked-in game is ready to play. No account, external assets or package installation needed.
 Check Enemy abilities before a run. Every listed attack replaces a regular swing. Each matching ward cuts that special by 12% up to 50%. Inspect gear in Equipment and review dungeon achievements in Vault records.
 
-## Current release • Update 92 (Open books)
+## Current release • Update 93 (The long road)
 
-The complete playable release is in dist, including Bellvault test mode at dist/bellvault.html. The root GitHub Pages landing page redirects to dist. Update 92 opens achievements, statistics, unlocks, session rates, the armory and loot history as pages instead of pop-ups. Update 91 fits every page to large monitors. Update 90 rebuilds the game view: a scene and activity bar on every page, all skills in one menu, and picture cards for professions. Update 88 gives 11 swords and 4 axes that shared pictures their own pixel art. Update 87 redraws the last 82 armour pieces and shields and 16 staffs and wands as pixel art. Update 86 redraws all 27 helmets and 27 main-hand weapons as pixel art. Update 85 redraws 36 rings and 9 necklaces as pixel art. Update 84 redraws all 17 cloaks and 54 trinkets as pixel art. Update 83 redraws all 45 bows and crossbows as pixel art. Update 82 repairs saves affected by the bag tab bug, adds a phone details sheet and lets you sell from Inventory. It includes the level-60 endgame and the Update 81 visual overhaul. Browser saves are local and must be exported and imported manually when changing origins.
+The complete playable release is in dist, including Bellvault test mode at dist/bellvault.html. The root GitHub Pages landing page redirects to dist. Update 93 makes level 60 in a profession a long grind and keeps every existing level. Update 92 opens achievements, statistics, unlocks, session rates, the armory and loot history as pages instead of pop-ups. Update 91 fits every page to large monitors. Update 90 rebuilds the game view: a scene and activity bar on every page, all skills in one menu, and picture cards for professions. Update 88 gives 11 swords and 4 axes that shared pictures their own pixel art. Update 87 redraws the last 82 armour pieces and shields and 16 staffs and wands as pixel art. Update 86 redraws all 27 helmets and 27 main-hand weapons as pixel art. Update 85 redraws 36 rings and 9 necklaces as pixel art. Update 84 redraws all 17 cloaks and 54 trinkets as pixel art. Update 83 redraws all 45 bows and crossbows as pixel art. Update 82 repairs saves affected by the bag tab bug, adds a phone details sheet and lets you sell from Inventory. It includes the level-60 endgame and the Update 81 visual overhaul. Browser saves are local and must be exported and imported manually when changing origins.
 
 ## Exploring the Eastern Marches
 
@@ -39,7 +39,7 @@ The in-game patch history is in dist/data/patches.js. Update 41 corresponds to S
 
 ## Trying the Guild Hall, home and companions
 
-These arrived in Updates 53–56 and are part of main. Saves now use version 41. Older saves upgrade when opened, but an older build cannot read a newer save. Export a backup before switching versions.
+These arrived in Updates 53–56 and are part of main. Saves now use version 42. Older saves upgrade when opened, but an older build cannot read a newer save. Export a backup before switching versions.
 
 1. Open Highmere → Guild Hall → Mining. Use Plan on the local order, add it to the queue and start the queue. Deliver 12 Copper ore from your bag. Guild ranks increase pay at 100, 400 and 1,200 reputation.
 2. Review Charters for optional permanent benefits. Supplier’s seal costs 1.5 gold, Export licence costs 5 gold and Guild patronage costs 12.5 gold. They reduce shop prices by 10%, increase eligible sale prices by 10% or add 50% guild reputation respectively.

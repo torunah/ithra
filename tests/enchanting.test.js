@@ -24,7 +24,7 @@ import '../dist/data/enchanting.js'
 import { fresh,restore } from '../dist/js/core/save.js'
 import { createGame } from '../dist/js/core/game.js'
 import { createBus } from '../dist/js/core/events.js'
-import { attributes,curve,combatCurve,workPeriod } from '../dist/js/core/formulas.js'
+import {skillCurve, attributes, curve, combatCurve, workPeriod, xpProgress} from '../dist/js/core/formulas.js'
 import { planBatch } from '../dist/js/systems/organizer.js'
 import { salvageOffer } from '../dist/js/systems/enchanting.js'
 import { catchUp } from '../dist/js/systems/offline.js'
@@ -73,7 +73,7 @@ test('runes bind once per hero and activate with equipment',()=>{
   g.equip('ranged','bow')
   s.items.sigil_edge2=1
   assert.equal(g.manage('bind','sigil_edge2','ranger'),false)
-  s.xp.enchanting=curve[18]
+  s.xp.enchanting=skillCurve('enchanting')[18]
   assert.ok(g.manage('bind','sigil_edge2','ranger'))
   assert.equal(stats().agility,base+3)
   s.copper=100000
@@ -102,7 +102,7 @@ test('disenchant protects locks, stale confirmations, legendaries and the best c
 })
 test('all recipes can be queued from the well, tools and mastery agree in bulk',()=>{
   const s=fresh(d,0)
-  s.xp.enchanting=curve[60]
+  s.xp.enchanting=skillCurve('enchanting')[60]
   s.tools.enchanting=4
   for(const id of Object.keys(d.enchanting.runes)){
     const plan=planBatch(s,d,id,1)
@@ -128,7 +128,7 @@ test('advanced runes affect combat and reloading preserves class-specific stats'
   for(const [role,id,stat] of [['vanguard','oathsteel','strength'],['arcanist','spellstaff','spellPower']]){
     const s=fresh(d),g=game(s)
     g.train(role,'learn')
-    s.xp.enchanting=curve[60]
+    s.xp.enchanting=skillCurve('enchanting')[60]
     s.xp.adventuring=combatCurve[50]
     Object.assign(s.equipped,{main:id,chest:'plate',head:'pithelm',hands:'vault_'+role+'_hands',feet:'vault_'+role+'_feet'})
     const before=attributes(s.equipped,d,s)
@@ -143,5 +143,44 @@ test('advanced runes affect combat and reloading preserves class-specific stats'
     assert.ok(after.guard>(before.guard||0))
     assert.ok(after.precision>before.precision)
     assert.ok(after.criticalBonus>(before.criticalBonus||0))
+  }
+})
+
+test('v41 professions keep every level and progress on the longer curves',()=>{
+  const trades=Object.keys(d.skills).filter(k=>k!=='adventuring'&&k!=='wayfinding')
+  assert.equal(trades.length,10)
+  const state=fresh(d,1)
+  state.version=41
+  for(let rank=1;rank<=60;rank++)for(const part of rank===60?[0]:[0,.5,.999]){
+    const old=curve[rank]+Math.floor(part*((curve[rank+1]||0)-curve[rank]))
+    for(const key of trades)state.xp[key]=old
+    const next=load(state)
+    assert.equal(next.version,42)
+    for(const key of trades){
+      const now=xpProgress(next.xp[key],false,key)
+      assert.equal(now.rank,rank,key)
+      if(rank<60)assert.ok(Math.abs(now.ratio-xpProgress(old).ratio)<.02,key+rank)
+      else assert.equal(next.xp[key],skillCurve(key)[60])
+    }
+    assert.equal(next.xp.adventuring,state.xp.adventuring)
+    assert.equal(next.xp.wayfinding,state.xp.wayfinding)
+    assert.deepEqual(load(next),next)
+  }
+  state.xp.mining=curve[60]+1
+  assert.throws(()=>load(state))
+})
+
+test('gathering to 60 is a long road with a quick start',()=>{
+  for(const key of ['mining','fishing','woodcutting','herbalism']){
+    const steps=skillCurve(key)
+    for(let n=3;n<=60;n++)assert.ok(steps[n]>steps[n-1],key+n)
+    let hours=0,ten=0
+    for(let n=1;n<60;n++){
+      const best=Math.max(...Object.values(d.actions).filter(a=>a.skill===key&&a.level<=n).map(a=>a.xp/a.durationMs))
+      hours+=(steps[n+1]-steps[n])/best/3600000
+      if(n===9)ten=hours
+    }
+    assert.ok(hours>50&&hours<100,key+' '+hours)
+    assert.ok(ten<.75,key+' '+ten)
   }
 })

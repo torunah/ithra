@@ -11,7 +11,7 @@ const cookbook=d=>Object.entries(d.actions).filter(([,a])=>a.skill==='cooking')
 const needsBook=(s,a)=>a.plan&&!s.items[a.plan]||a.quest&&s.quests[a.quest]!=='done'
 export function openKitchen(s,d,id){
   const menu=cookbook(d)
-  const ready=menu.find(([,a])=>level(s.xp.cooking)>=a.level&&craftLimit(s,a))
+  const ready=menu.find(([,a])=>level(s.xp.cooking,false,'cooking')>=a.level&&craftLimit(s,a))
   dish=id||(d.actions[s.active]?.skill==='cooking'?s.active:ready?.[0]||menu[0][0])
 }
 export function mealPicker(s,d){
@@ -22,7 +22,7 @@ export function mealPicker(s,d){
   }).join('')}</div>`)
 }
 export function drawKitchen(s,d,visible){
-  const rank=level(s.xp.cooking),cap=d.skills.cooking.cap
+  const rank=level(s.xp.cooking,false,'cooking'),cap=d.skills.cooking.cap
   if(!visible)return
   const guild=professionRank(s,d,'cooking').current
   const menu=cookbook(d),a=d.actions[dish],meal=d.items[dish],running=s.running&&s.active===dish

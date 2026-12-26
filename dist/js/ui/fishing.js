@@ -11,7 +11,7 @@ export function openFishing(s,d,id){
   shoal=id||(d.actions[s.active]?.skill==='fishing'?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill==='fishing'))
 }
 export function drawFishing(s,d,visible){
-  const rank=level(s.xp.fishing),cap=d.skills.fishing.cap
+  const rank=level(s.xp.fishing,false,'fishing'),cap=d.skills.fishing.cap
   if(!visible)return
   const guild=professionRank(s,d,'fishing').current
   const a=d.actions[shoal],f=d.items[shoal],m=fishMastery(s.counts[shoal],d)

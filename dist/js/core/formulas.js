@@ -35,11 +35,27 @@ function progression(points){
 export const combatCurve=progression([[1,0],[2,240],[5,3200],[10,23000],[20,240000],[30,1400000],[40,5000000],[50,16000000],[60,38000000],[99,130000000],[120,400000000]])
 export const routeCurve=progression([[1,0],[2,180],[5,2600],[10,17000],[20,115000],[30,460000],[40,1400000],[50,3200000],[60,7000000],[99,22000000],[120,120000000]])
 export const classCurve=progression([[1,0],[2,180],[3,800],[5,2300],[10,14000],[20,125000],[30,700000],[40,2500000],[50,7000000],[60,15000000],[99,45000000],[120,160000000]])
+// Professions are a long road: about 60 hours of gathering or 90 of crafting,
+// materials included, to level 60. Total XP at levels 5, 10, 20, 30, 40, 50 and 60.
+const professionTotals={
+  mining:[1800,11000,81000,370000,1300000,4400000,14000000],
+  fishing:[1900,11000,96000,450000,1500000,4300000,11000000],
+  woodcutting:[1800,9600,78000,340000,1100000,3500000,10000000],
+  herbalism:[2400,16000,120000,500000,1400000,3500000,7800000],
+  smithing:[3800,16000,110000,400000,1300000,3700000,10000000],
+  cooking:[3500,22000,190000,740000,2100000,5200000,12000000],
+  alchemy:[2400,13000,98000,390000,1100000,2700000,6000000],
+  jewels:[3200,19000,150000,590000,1600000,3900000,8500000],
+  carpentry:[3400,14000,78000,320000,980000,3100000,9100000],
+  enchanting:[5100,24000,150000,560000,1500000,3300000,6700000]
+}
+const professionCurves=Object.fromEntries(Object.entries(professionTotals).map(([key,n])=>
+  [key,progression([[1,0],...[5,10,20,30,40,50,60].map((lv,i)=>[lv,n[i]]),[99,n[6]*4],[120,n[6]*12]])]))
 // Historic save IDs predate the rename of Wayfinding to Adventuring.
 export function skillCurve(skill){
-  return skill==='adventuring'?combatCurve:skill==='wayfinding'?routeCurve:skill==='class'?classCurve:curve
+  return skill==='adventuring'?combatCurve:skill==='wayfinding'?routeCurve:skill==='class'?classCurve:Object.hasOwn(professionCurves,skill)?professionCurves[skill]:curve
 }
-// Untyped curve lookups also serve pre-progression save migration.
+// Untyped lookups use the original curve. Only save migrations should need it.
 function rankLimit(skill,virtual){
   if(skill==='adventuring'||skill==='wayfinding')return 60
   return virtual ? balance.virtualMax : balance.maxLevel
@@ -530,7 +546,7 @@ export function toolOffer(s,d,key){
   if(!next)return null
   const stage=s.trials[key]||0,trial=rank===tiers.length-2?trials[stage]:null
   const inputs=trial?.inputs||next.inputs
-  const ready=level(s.xp[key])>=next.level&&s.copper>=next.price&&
+  const ready=level(s.xp[key],false,key)>=next.level&&s.copper>=next.price&&
     (!trial||dungeonMarks(s,trial.zone)>=trial.marks)&&Object.entries(inputs).every(([k,n])=>s.items[k]>=n)
   return {next,inputs,trial,ready,rank,stage}
 }

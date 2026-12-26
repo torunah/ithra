@@ -17,7 +17,7 @@ import '../dist/data/equipment.js'
 import {fresh,restore,encodeSave,decodeSave} from '../dist/js/core/save.js'
 import {createGame} from '../dist/js/core/game.js'
 import {createBus} from '../dist/js/core/events.js'
-import {curve,combatCurve,routeCurve,classCurve,combatGain,xpProgress,level,splitCoins} from '../dist/js/core/formulas.js'
+import {skillCurve,curve,combatCurve,routeCurve,classCurve,combatGain,xpProgress,level,splitCoins} from '../dist/js/core/formulas.js'
 import {catchUp} from '../dist/js/systems/offline.js'
 
 const data=globalThis.IthraData
@@ -578,12 +578,12 @@ test('mining matches 12 hours of live swings across mastery, gem rolls and XP ca
   assert.ok(state.items.emerald && state.items.rubyGem)
   assert.ok(state.items.pebble<=1)
   assert.equal(game.trade('goods','pebble','sell',1),false)
-  state.xp.mining=curve[60]-1
+  state.xp.mining=skillCurve('mining')[60]-1
   assert.equal(game.choose('dragonstoneOre'),false)
   game.advance(2400)
   game.choose('dragonstoneOre')
   game.advance(7000)
-  assert.equal(state.xp.mining,curve[60])
+  assert.equal(state.xp.mining,skillCurve('mining')[60])
   assert.equal(state.items.dragonstoneOre,1)
   assert.deepEqual(restore(JSON.stringify(state),data),state)
 })
@@ -601,6 +601,7 @@ test('mining gates, upgrades, trades and legacy saves',()=>{
   game.choose('copperOre')
   state.copper=250
   assert.equal(game.upgradePick(1),false)
+  state.xp.mining=skillCurve('mining')[5]-480
   game.advance(2400*40+1200)
   assert.equal(game.upgradePick(2),false)
   assert.equal(game.upgradePick(1),true)
@@ -639,7 +640,7 @@ test('every recipe consumes exact materials and stops when empty, even offline',
   assert.equal(recipes.length,32)
   for(const [id,a] of recipes){
     const {state,game}=setup()
-    state.xp.smithing=curve[a.level]
+    state.xp.smithing=skillCurve('smithing')[a.level]
     assert.equal(game.choose(id),false)
     for(const [key,n] of Object.entries(a.inputs)){
       assert.ok(data.items[key])
@@ -1294,7 +1295,7 @@ test('pre-Belfry save gains empty dungeon counters and keeps inventory',()=>{
 
 test('a full bag assigns the last freed slot to the same forged quality offline and live',()=>{
   const {state:s,game}=setup()
-  s.xp.smithing=curve[15]
+  s.xp.smithing=skillCurve('smithing')[15]
   s.items.copperBar=40
   for(const [id,item] of Object.entries(data.items)){
     if(Object.values(s.items).filter(Boolean).length>=s.bagBase)break
@@ -1352,7 +1353,9 @@ test('v22 preserves fractional levels, trained classes and virtual progress exac
     assert.equal(after.rank,before.rank)
     assert.ok(Math.abs(before.ratio-after.ratio)<.001)
   }
-  assert.equal(migrated.xp.mining,state.xp.mining)
+  const ore=xpProgress(state.xp.mining),mined=xpProgress(migrated.xp.mining,false,'mining')
+  assert.equal(mined.rank,12)
+  assert.ok(Math.abs(ore.ratio-mined.ratio)<.01)
   assert.deepEqual(decodeSave(encodeSave(migrated),data),migrated)
 })
 
@@ -1553,7 +1556,7 @@ test('v24 active and resting heroes return illegal gear once with a full bag',()
     if(!item.slot&&!item.bound&&!item.recipe&&!s.items[id]&&Object.values(s.items).filter(Boolean).length<s.bagBase)s.items[id]=1
   }
   const copy=decodeSave(encodeSave(s),data)
-  assert.equal(copy.version,41)
+  assert.equal(copy.version,42)
   assert.equal(copy.hunt.injury,49)
   assert.equal(copy.equipped.main,null)
   assert.equal(copy.loadouts.ranger.main,null)

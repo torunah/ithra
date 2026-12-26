@@ -24,7 +24,7 @@ import '../dist/data/patches.js'
 import { fresh,restore } from '../dist/js/core/save.js'
 import { createGame } from '../dist/js/core/game.js'
 import { createBus } from '../dist/js/core/events.js'
-import { curve,workPeriod,toolOffer,craftLimit } from '../dist/js/core/formulas.js'
+import { skillCurve,curve,workPeriod,toolOffer,craftLimit } from '../dist/js/core/formulas.js'
 import { catchUp } from '../dist/js/systems/offline.js'
 import { planBatch } from '../dist/js/systems/organizer.js'
 const d=globalThis.IthraData
@@ -42,6 +42,7 @@ test('v28 retains picks and progress, rejects invalid ranks',()=>{
   g.advance(1231)
   const copy=load(s)
   assert.equal(copy.pick,3)
+  assert.equal(copy.xp.mining,skillCurve('mining')[40])
   assert.equal(copy.elapsed,1200)
   assert.deepEqual(copy.tools,{})
   copy.tools.fishing=8
@@ -51,7 +52,7 @@ for(const key of Object.keys(d.tools)){
   test(key+' purchases, crafting, trials and save',()=>{
     let s=fresh(d,1)
     assert.equal(game(s).upgradeTool(key,0,0),false)
-    s.xp[key]=curve[60]
+    s.xp[key]=skillCurve(key)[60]
     s.copper=100000
     for(let i=0;i<9;i++){
       const offer=toolOffer(s,d,key)
@@ -74,7 +75,7 @@ for(const key of Object.keys(d.tools)){
   })
   test(key+' bulk and fixed tick equivalence',()=>{
     const s=fresh(d,1)
-    s.xp[key]=curve[60]
+    s.xp[key]=skillCurve(key)[60]
     if(key==='mining')s.pick=7
     else s.tools[key]=7
     const [id,a]=Object.entries(d.actions).find(([,a])=>a.skill===key&&a.level===1&&!a.quest&&!a.plan)
@@ -98,7 +99,7 @@ for(const key of Object.keys(d.tools)){
 test('tool-aware queue reserves the final set and spends preserved stock',()=>{
   const s=fresh(d,1)
   s.tools.smithing=7
-  s.xp.smithing=curve[60]
+  s.xp.smithing=skillCurve('smithing')[60]
   s.counts.copperBar=9
   s.items.copperOre=2
   assert.equal(craftLimit(s,d.actions.copperBar,'copperBar'),2)
@@ -114,7 +115,7 @@ test('tool-aware queue reserves the final set and spends preserved stock',()=>{
 test('upgrade mid-cast scales the current timer and keeps the queued target',()=>{
   const s=fresh(d,1)
   s.copper=250
-  s.xp.fishing=curve[5]
+  s.xp.fishing=skillCurve('fishing')[5]
   s.queue=[{id:'minnow',left:3}]
   const g=game(s)
   g.runQueue()

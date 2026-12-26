@@ -790,7 +790,7 @@ test('Collections, Bestiary loot, completion filters and Equip Best preview',()=
 
 import { createGame as fieldGame } from '../dist/js/core/game.js'
 import { createBus as fieldBus } from '../dist/js/core/events.js'
-import { combatCurve,curve as thresholds } from '../dist/js/core/formulas.js'
+import { skillCurve,combatCurve,curve as thresholds } from '../dist/js/core/formulas.js'
 import { standing,investigate } from '../dist/js/systems/world.js'
 
 test('all fourteen local chains, clues, material gates and forge outputs',()=>{
@@ -798,7 +798,7 @@ test('all fourteen local chains, clues, material gates and forge outputs',()=>{
   assert.equal(Object.keys(d.provinces).length,14)
   for(const [key,p] of Object.entries(d.provinces)){
     const s=fresh(d,0),game=fieldGame(s,d,fieldBus())
-    s.xp.smithing=thresholds[60]
+    s.xp.smithing=skillCurve('smithing')[60]
     s.items[p.metal]=2
     s.items[p.mat]=12
     assert.ok(d.items[p.metal]&&d.actions[p.mine]&&d.actions[p.fish])

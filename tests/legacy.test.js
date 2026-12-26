@@ -1,7 +1,7 @@
 import {fresh,encodeSave,decodeSave} from '../dist/js/core/save.js'
 import {createGame} from '../dist/js/core/game.js'
 import {createBus} from '../dist/js/core/events.js'
-import {combatCurve,routeCurve,level,lootScale} from '../dist/js/core/formulas.js'
+import {skillCurve,combatCurve,routeCurve,level,lootScale} from '../dist/js/core/formulas.js'
 import {catchUp} from '../dist/js/systems/offline.js'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
@@ -61,7 +61,7 @@ for(const [role,t] of Object.entries(d.legacy.stories)){
 }
 for(const path of ['0','1']){
   const s=fresh(d,54321)
-  s.xp.mining=curve[40]
+  s.xp.mining=skillCurve('mining')[40]
   legacyDo(s,d,'learn','mining',path)
   s.legacy.disciplines.mining.practice[Number(path)]=1980
   assert.notEqual(build(s).choose('goldOre'),false)
@@ -83,7 +83,7 @@ for(const path of ['0','1']){
 console.log('Legacy review passed.')
 for(const [key,[,,item]] of Object.entries(d.legacy.disciplines)){
  const s=fresh(d,22),id=Object.keys(d.actions).find(k=>d.actions[k].skill===key&&d.actions[k].level>=20)
- s.xp[key]=curve[30]
+ s.xp[key]=skillCurve(key)[30]
  s.copper=d.legacy.trade.fee*2
  legacyDo(s,d,'learn',key,'0')
  legacyPay(s,d,id,2020,{copper:0})

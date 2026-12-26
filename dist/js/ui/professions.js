@@ -23,7 +23,7 @@ export function guildPage(s,d,key){
   const {stars,index,current,next}=professionRank(s,d,key)
   const {stars:steps,ranks,commissionPerLevel}=d.professionMastery
   const ids=professionIds(d,key),total=ids.length*steps.length
-  const name=d.skills[key].name,skillLevel=level(s.xp[key])
+  const name=d.skills[key].name,skillLevel=level(s.xp[key],false,key)
   const entries=ids.map(id=>({id,a:d.actions[id],done:s.counts[id],earned:activityStars(d,s.counts[id])}))
   const geared=entries.some(({a})=>commission(d,a))
   const tabs=Object.keys(d.tools).map(k=>`<button data-page="guild" data-discipline="${k}" aria-pressed="${key===k}">${icon('ui-'+k,24)}${d.skills[k].name}</button>`).join('')

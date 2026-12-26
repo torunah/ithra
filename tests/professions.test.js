@@ -24,7 +24,7 @@ import '../dist/data/patches.js'
 import { fresh,restore } from '../dist/js/core/save.js'
 import { createGame } from '../dist/js/core/game.js'
 import { createBus } from '../dist/js/core/events.js'
-import { curve,workPeriod,toolOffer,craftLimit } from '../dist/js/core/formulas.js'
+import { skillCurve,curve,workPeriod,toolOffer,craftLimit } from '../dist/js/core/formulas.js'
 import { catchUp } from '../dist/js/systems/offline.js'
 import { planBatch } from '../dist/js/systems/organizer.js'
 const d=globalThis.IthraData
@@ -59,7 +59,7 @@ for(const key of Object.keys(d.tools))test(key+' milestone crossed offline match
   const ids=professionIds(d,key)
   const id=ids.find(k=>d.actions[k].level===1&&!d.actions[k].plan&&!d.actions[k].quest)
   const a=d.actions[id]
-  s.xp[key]=curve[5]
+  s.xp[key]=skillCurve(key)[5]
   if(key==='mining')s.pick=1
   else s.tools[key]=1
   s.counts[id]=499

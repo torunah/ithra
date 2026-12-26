@@ -53,7 +53,7 @@ function setSkill(s,d,key,n){
 function setTool(s,d,key,n){
   const tool=entry(d.tools,key),tier=tool.tiers[integer(n,0,tool.tiers.length-1)]
   const a=d.actions[s.active],fraction=a?.skill===key?s.elapsed/workPeriod(a,s,d):0
-  if(level(s.xp[key])<tier.level)setSkill(s,d,key,tier.level)
+  if(level(s.xp[key],false,key)<tier.level)setSkill(s,d,key,tier.level)
   if(key==='mining')s.pick=n
   else s.tools[key]=n
   delete s.trials[key]

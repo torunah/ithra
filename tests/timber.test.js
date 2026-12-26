@@ -24,7 +24,7 @@ import '../dist/data/patches.js'
 import { fresh,restore } from '../dist/js/core/save.js'
 import { createGame } from '../dist/js/core/game.js'
 import { createBus } from '../dist/js/core/events.js'
-import { curve,workPeriod,toolOffer,craftLimit } from '../dist/js/core/formulas.js'
+import { skillCurve,curve,workPeriod,toolOffer,craftLimit } from '../dist/js/core/formulas.js'
 import { catchUp } from '../dist/js/systems/offline.js'
 import { planBatch } from '../dist/js/systems/organizer.js'
 const d=globalThis.IthraData
@@ -45,8 +45,8 @@ test('v29 saves retain active work and initialize timber progress',()=>{
   }
   // The encounter stream starts on migration. Old actions do not roll retroactively.
   delete old.town
-  assert.deepEqual(load(old),{...s,town:fresh(d,old.savedAt).town})
-  assert.throws(()=>load({...s,xp:{...s.xp,woodcutting:curve[60]+1}}))
+  assert.deepEqual(load(old),{...s,xp:{...s.xp,mining:Math.floor(s.xp.mining/curve[2]*skillCurve('mining')[2])},town:fresh(d,old.savedAt).town})
+  assert.throws(()=>load({...s,xp:{...s.xp,woodcutting:skillCurve('woodcutting')[60]+1}}))
 })
 
 test('all carpentry orders can run from empty inventory using the planner',()=>{
@@ -56,7 +56,7 @@ test('all carpentry orders can run from empty inventory using the planner',()=>{
   assert.equal(new Set(Object.values(d.timber).map(t=>t.zone)).size,7)
   for(const [id,a] of recipes){
     const s=fresh(d,0)
-    for(const k in d.tools)s.xp[k]=curve[a.level]
+    for(const k in d.tools)s.xp[k]=skillCurve(k)[a.level]
     const plan=planBatch(s,d,id,1)
     assert.deepEqual(plan.missing,{})
     s.queue=plan.steps

@@ -21,7 +21,7 @@ export function milestones(s,d){
   progress.regent=s.counts.lastRegent||0
   progress.northroad=s.seals.filter(id=>d.zones[id]?.north).length
   for(const key of Object.keys(d.tools)){
-    const rank=level(s.xp[key])
+    const rank=level(s.xp[key],false,key)
     progress['skill_'+key]=rank
     if(rank>=d.skills[key].cap)progress.maxed++
   }
