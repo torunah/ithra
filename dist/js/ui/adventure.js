@@ -26,7 +26,7 @@ export function updateTimer(s,data) {
   const a=data.actions[s.active]
   if(a?.foe){
     const speed=fightStats(a.foe,s.xp[a.skill],attributes(s.equipped,data,s)).swing
-    el('timer').textContent=isResting(s.hunt)?'Resting':s.hunt.respawn?(a.rooms?'Room clear':'Victory'):((speed-s.elapsed)/1000).toFixed(1)+'s'
+    el('timer').textContent=isResting(s.hunt)?'Resting':s.hunt.respawn?(a.siege?'Wave clear':a.rooms?'Room clear':'Victory'):((speed-s.elapsed)/1000).toFixed(1)+'s'
     timerFill(el('progress'),s.elapsed,speed,!s.hunt.respawn)
     return
   }
@@ -107,11 +107,11 @@ export function welcome(result,data) {
   }
   const actions=log.map(g=>{
     const a=data.actions[g.id],local=g.readyQuest&&Object.values(data.quests||{}).find(q=>q.title===g.readyQuest)?.local
-    return `<section class="awayStep"><div class="between"><b>${a.foe&&!a.rooms?a.foe.name:a.name}</b> <span>${fmt(g.count,false)} ${a.rooms?'clears':a.foe?'defeated':a.fort?'steps built':'completed'}</span></div>
+    return `<section class="awayStep"><div class="between"><b>${a.foe&&!a.rooms?a.foe.name:a.name}</b> <span>${fmt(g.count,false)} ${a.siege?'won':a.rooms?'clears':a.foe?'defeated':a.fort?'steps built':'completed'}</span></div>
       <small>${data.skills[a.skill].name} +${fmt(g.xp,false)} XP ${g.after>g.before?' · Level '+g.before+' → '+g.after:''}</small>
       ${g.forge?'<small>Blacksmithing +'+fmt(g.forge.xp,false)+' XP'+(g.forge.after>g.forge.before?' · Level '+g.forge.before+' → '+g.forge.after:'')+'</small>':''}
       ${g.built?'<strong class="plus">'+g.built.name+' · Level '+g.built.rank+' finished</strong>':''}
-      ${a.rooms&&g.count?'<small class="plus">+'+fmt(g.count*(a.heroic?2:1),false)+' dungeon marks</small>':''}
+      ${a.rooms&&g.count?'<small class="plus">+'+fmt(g.count*(a.heroic?2:1),false)+(a.siege?' battle':' dungeon')+' marks</small>':''}
       ${g.classXP?'<small>'+g.className+' +'+fmt(g.classXP,false)+' XP'+(g.trialReady?' · Trial complete':'')+'</small>':''}
       ${g.profession?.stars?'<small class="plus">+'+g.profession.stars+' mastery ★ '+g.profession.unlocks.join(' · ')+'</small>':''}
       ${g.profession?.extra?'<small>Mastery · +'+g.profession.extra+' included in loot</small>':''}

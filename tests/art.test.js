@@ -27,7 +27,7 @@ test('every bow and crossbow has its own pixel sprite',()=>{
 })
 test('every cloak, trinket, ring and necklace has its own pixel sprite',()=>{
   const items=Object.entries(d.items).filter(([,item])=>['back','trinket','ring','neck'].includes(item.slot))
-  assert.equal(items.length,142)
+  assert.equal(items.length,152)
   const seen=new Map()
   for(const [id,item] of items){
     const art=icon(item.icon,40)

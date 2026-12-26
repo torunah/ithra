@@ -119,7 +119,8 @@ const guidePages={
       '<b>Kitchen:</b> cooked meals heal 2, 4 or 6% more.',
       '<b>Workshop:</b> every 50th, 25th or 17th craft of each recipe uses no materials.',
       '<b>Storehouse:</b> 4, 8 or 12 more bag slots.',
-      '<b>Watchtower:</b> opens fort battles in a later update.'
+      '<b>Watchtower:</b> each level opens a harder fort battle, at Combat 20, 35 and 50.',
+      '<b>Battles:</b> win every wave for planks, bars and one mark, with a chance of gear. Bring cooked meals from Combat 35.'
     ]]
   ]],
   apothecary:['Herbalism and Alchemy',[

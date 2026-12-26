@@ -1,10 +1,14 @@
 # Development roadmap
 
+## Update 111 • The Unlit
+
+Three fort battles, nine pieces of battle gear with marks, and the final Larkhold quest.
+
+Next to consider: XP in the older dungeons, which pay less per hour than hunting.
+
 ## Update 110 • Dust at Larkhold
 
 Building cards list every requirement, and the fort picture shows builders, dust and the new level rising.
-
-Next: Update 111 adds fort battles against the Unlit through the Watchtower, their own loot and the final quest that relights the tower. Then XP in the older dungeons.
 
 ## Update 109 • Room to breathe
 

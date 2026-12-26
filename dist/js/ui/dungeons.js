@@ -1,7 +1,7 @@
 import { riskLabel } from './survival.js'
 import { setView,compareView } from './armory.js'
 import { itemLevel } from '../systems/quality.js'
-import { combatPhase,readyFood,balance,attributes,specialPower,fightStats,dungeonMarks,missingClear,combatGain,fortPerk,level } from '../core/formulas.js'
+import { siegeOpen,combatPhase,readyFood,balance,attributes,specialPower,fightStats,dungeonMarks,missingClear,combatGain,fortPerk,level } from '../core/formulas.js'
 import { modal,icon,coins,fmt } from './common.js'
 
 export function moveInfo(f){
@@ -19,6 +19,7 @@ export function selectDifficulty(mode){
 function readiness(s,d,a){
   const equipped=attributes(s.equipped,d,s)
   const stats=fightStats(a.foe,s.xp.adventuring,equipped)
+  if(!a.guidance)return ''
   const [armour,dps,meal]=a.guidance[a.heroic?'hero':'normal']
   const gear=Object.values(s.equipped).filter(Boolean)
   const avg=Math.round(gear.reduce((n,id)=>n+itemLevel(d.items[id]),0)/Math.max(1,gear.length))
@@ -48,18 +49,21 @@ export function dungeonCards(s,data){
     <button data-difficulty="heroic" aria-pressed="${heroic}">${icon('ui-trophy',18)} Heroic</button>
     </div><small>${heroic?'Clear each dungeon on Normal to unlock its Heroic run. Exclusive chests · Double marks.':'First clear unlocks Heroic. Previewing a difficulty keeps your current run.'}</small>
     ${warning?'<button data-command="meals">'+icon('dish-chowder',22)+warning+' →</button>':''}</div>`
-  return head+Object.entries(data.dungeons).filter(([,a])=>!!a.heroic===heroic).map(([id,a])=>{
+  return head+Object.entries(data.dungeons).filter(([,a])=>!a.siege&&!!a.heroic===heroic).map(([id,a])=>dungeonCard(s,data,id,a)).join('')
+}
+export function dungeonCard(s,data,id,a){
+    const heroic=!!a.heroic
     const prior=missingClear(s,a)
     const story=a.story&&s.quests[a.story]!=='done'
     let next=story&&data.quests[a.story]
     while(next?.requires?.length===1&&s.quests[next.requires[0]]!=='done')next=data.quests[next.requires[0]]
-    const locked=story||prior||level(s.xp[a.gate],false,a.gate)<a.required,active=s.active===id
+    const shut=!siegeOpen(s,a),locked=shut||story||prior||level(s.xp[a.gate],false,a.gate)<a.required,active=s.active===id
     const gate=data.skills[a.gate].name+' '+a.required
-    const label=story?'Finish '+data.quests[a.story].title:prior?'Clear '+data.dungeons[prior].name+(prior===a.heroic?' on Normal':''):locked?'Requires '+gate:active&&s.defeat?'Retry dungeon':active?(s.running?'Return to run':'Resume run'):'Enter dungeon'
+    const label=shut?'Build Watchtower '+a.siege:story?'Finish '+data.quests[a.story].title:prior?'Clear '+data.dungeons[prior].name+(prior===a.heroic?' on Normal':''):locked?'Requires '+gate:active&&s.defeat?(a.siege?'Retry battle':'Retry dungeon'):active?(s.running?'Return to run':'Resume run'):a.siege?'Start battle':'Enter dungeon'
     return `<article class="frame dungeonCard">
       <div class="dungeonBanner" style="background-image:linear-gradient(90deg,#14100eee,#14100e55),url(art/${a.art}.png)">
-        <span>Dungeon · ${gate}</span><h2>${a.name}</h2>
-        ${a.lore?`<p>${a.lore}</p>`:''}<small>${fmt(s.counts[id],false)} clears · Auto-repeat</small>
+        <span>${a.siege?'Watchtower '+a.siege:'Dungeon'} · ${gate}</span><h2>${a.name}</h2>
+        ${a.lore?`<p>${a.lore}</p>`:''}<small>${fmt(s.counts[id],false)} ${a.siege?'won':'clears'} · Auto-repeat</small>
       </div>
       ${roomStrip(a,active?s.hunt.room:-1)}
       ${a.guidance?readiness(s,data,a):''}
@@ -72,17 +76,33 @@ export function dungeonCards(s,data){
       ${a.rooms.some(f=>f.move)?`<details class="vaultRecord"><summary>Enemy abilities · ${[...new Set(a.rooms.filter(f=>f.move).map(f=>f.move.element))].join(' · ')}</summary>
         <p>These replace a normal attack. Matching resistances reduce the entire special by up to 50%.</p>
         ${a.rooms.filter(f=>f.move).map(f=>`<p><b>${f.name}</b> · ${moveInfo(f)}</p>`).join('')}</details>`:''}
-      <div class="dungeonPay">+${combatGain(a,s.xp[a.skill],1,fortPerk(s,'barracks'))} ${data.skills[a.skill].name} XP ${coins(a.copper)} <span>${heroic?'1 exclusive item + 2 marks':'1 item + 1 mark'} per clear</span>${locked?'':'1 min without food · '+riskLabel(s,data,a)}</div>
+      <div class="dungeonPay">+${combatGain(a,s.xp[a.skill],1,fortPerk(s,'barracks'))} ${data.skills[a.skill].name} XP ${coins(a.copper)} <span>${a.siege?Object.entries(a.items).map(([k,n])=>n+' × '+data.items[k].name).join(' · ')+' · 1 mark':heroic?'1 exclusive item + 2 marks':'1 item + 1 mark'} per ${a.siege?'win':'clear'}</span>${locked?'':'1 min without food · '+riskLabel(s,data,a)}</div>
       ${locked?'':'<button class="wide" data-forecast="'+id+'">Simulate 1 hour</button>'}
-      <div class="dungeonActions"><button data-loot="${id}">${icon('bag')} Chest odds</button>
-      <button data-quarter="${s.role||'vanguard'}">${icon('seal')} Quartermaster · ${fmt(dungeonMarks(s,a.heroic||id),false)} marks</button>
+      <div class="dungeonActions"><button data-loot="${id}">${icon('bag')} ${a.siege?'Loot':'Chest'} odds</button>
+      <button ${a.siege?`data-siege-store="${id}"`:`data-quarter="${s.role||'vanguard'}"`}>${icon('seal')} ${a.siege?'Marks':'Quartermaster'} · ${fmt(dungeonMarks(s,a.heroic||id),false)} marks</button>
       <button class="primary" data-hunt="${id}" ${locked?'disabled':''}>${locked?icon('lock',15):icon('play',15)}${label}</button></div>
     </article>`
-  }).join('')
+}
+// Battle gear fits every class, so its marks have one short list.
+export function siegeStore(s,d,source,review){
+  const marks=dungeonMarks(s,source),ids=Object.keys(d.items).filter(id=>d.items[id].markSource===source&&(!review||id===review))
+  modal(d.dungeons[source].name+' · '+fmt(marks,false)+' marks',`<p>${review?'Spend marks for one copy? It goes to your shared bag or overflow.':'Every win earns one mark, also while you are away. Every class can wear these.'}</p>
+    ${ids.map(id=>{
+      const item=d.items[id],owned=Object.values(s.equipped).includes(id)?'Equipped':s.items[id]?'In bag':s.overflow[id]?'In overflow':''
+      return `<section class="markPiece tier${item.rarity}">
+        <div>${icon(item.icon,42)}<div><b>${item.name}</b><small>${d.slots[item.slot]||'Trinket'} · Combat ${item.requiredCombat}${owned?' · '+owned:''}</small>
+        <small>${Object.entries(item.stats).map(([stat,n])=>'+'+n+' '+d.attributes[stat]).join(' · ')} · ${item.ward.percent}% ${item.ward.element} resistance</small>
+        <div class="diff">${s.role?compareView(s,d,item.slot,id):''}</div></div></div>
+        <div><div><small>${fmt(marks,false)} / ${item.cost} marks</small><progress value="${Math.min(marks,item.cost)}" max="${item.cost}" aria-label="${item.name} marks"></progress></div>
+        <button class="primary" ${marks<item.cost?'disabled':''} data-${review?'redeem':'inspect-mark'}="${id}">${review?'Spend '+item.cost:marks<item.cost?(item.cost-marks)+' to go':'Review'}</button></div>
+      </section>`
+    }).join('')}
+    ${review?`<button class="wide" data-siege-store="${source}">Cancel</button>`:''}`)
 }
 export function roomStrip(a,current){
+  const step=a.siege?'Wave ':'Room '
   return `<div class="roomStrip">${a.rooms.map((f,i)=>`<div class="${current===i?'currentRoom':''}" title="${f.name} · ${f.health} HP" ${current===i?'aria-current="step"':''}>
-    <img class="pixel" alt="" src="art/${f.art}.png"><span><small>${i<current?'Cleared':f.mini?'Miniboss':f.boss?'Boss':'Room '+(i+1)+' · ×3'}</small>${f.title}</span></div>`).join('')}</div>`
+    <img class="pixel" alt="" src="art/${f.art}.png"><span><small>${i<current?'Cleared':f.mini?'Miniboss':f.boss?'Boss':step+(i+1)+' · ×3'}</small>${f.title}</span></div>`).join('')}</div>`
 }
 
 export function quartermaster(s,d,role,review){

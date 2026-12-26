@@ -10,7 +10,7 @@ export function riskLabel(s,data,a){
 }
 export function defeatText(loss,data){
   const a=data.actions[loss.id],foe=a.rooms?.[loss.room]||a.foe
-  return `Defeated by ${foe.name}${a.rooms?' in '+foe.title+'. Run failed. Retry from room 1':''}. Respawned at full health. Combat stopped. Food recovers in 4s of activity. All earned loot kept.`
+  return `Defeated by ${foe.name}${a.rooms?' in '+foe.title+'. Run failed. Retry from '+(a.siege?'wave':'room')+' 1':''}. Respawned at full health. Combat stopped. Food recovers in 4s of activity. All earned loot kept.`
 }
 export function recoveryPanel(s,data,a){
   return `<section class="supplies">

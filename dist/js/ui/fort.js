@@ -2,6 +2,7 @@ import { fortPerks,fortRank,level } from '../core/formulas.js'
 import { fortNeeds,fortOffer,fortOpen,nextStage } from '../systems/fort.js'
 import { questInReach,questStatus } from '../systems/quests.js'
 import { buildingCost } from './cottage.js'
+import { dungeonCard } from './dungeons.js'
 import { el,icon,coins,modal,timeText } from './common.js'
 
 const fortArt=file=>new URL('art/fort-'+file+'.png',document.baseURI).href
@@ -34,6 +35,12 @@ function fortBurst([x,y,w,h]){
   const wide=Math.max(w*1.35,64),tall=wide*64/104
   return `<span class="fortBurst passing" style="${place([x+w/2-wide/2,y+h-tall*.95,wide,tall])}"></span>`
 }
+const relit=s=>s.quests.fort4==='done'
+// Cold lanterns wait in the trees until the tower burns again. Places are [x,y] in the scene.
+function fortLights(s){
+  if(relit(s))return `<span class="fortGlow"></span><span class="fortFire" style="${place([79.5,16,13,11])}"></span>`
+  return fortRank(s,'tower')?[[28,88],[12,104],[338,92],[350,110],[6,84]].map(([x,y],i)=>`<span class="coldLight" style="${place([x,y,3,3])};--wait:${i*1.7}s"></span>`).join(''):''
+}
 // before holds what the picture showed last. Changed buildings swap inside a cloud of dust.
 export function fortScene(s,d,labels=false,before=null){
   const light=fortLight(s),buildings=Object.entries(d.fort.buildings),active=d.actions[s.active]?.fort
@@ -44,7 +51,7 @@ export function fortScene(s,d,labels=false,before=null){
       const frame=fortFrame(s,key),swap=changed.some(([id])=>id===key)
       return `<span style="${place(b.box)}">${swap?fortSprite(d,key,before.frames[key],'leaving passing'):''}<span class="fortNow${swap?' arriving':''}">${fortSprite(d,key,frame)}${frame%2?`<span class="fortRise" data-rise="${key}">${fortSprite(d,key,frame+1)}</span>`:''}</span></span>`
     }).join('')}
-    <img src="${fortArt('front'+light)}" alt="">${fade('front')}
+    <img src="${fortArt('front'+light)}" alt="">${fade('front')}${fortLights(s)}
     ${active?fortCrew(active,d.fort.buildings[active].box):''}${changed.map(([,b])=>fortBurst(b.box)).join('')}
     ${labels?Object.entries(d.fort.buildings).map(([key,b])=>`<button data-fort-view="${key}" style="${place(b.box)}" aria-label="${b.name}, level ${fortRank(s,key)}" title="${b.name} · Level ${fortRank(s,key)}"></button>`).join(''):''}</div>`
 }
@@ -53,7 +60,7 @@ const pictures={}
 export function paintFort(s,d,id,labels=false){
   const host=el(id),active=d.actions[s.active]?.fort||''
   const frames=Object.fromEntries(Object.keys(d.fort.buildings).map(key=>[key,fortFrame(s,key)])),light=fortLight(s)
-  const look=JSON.stringify([light,frames,active,labels])
+  const look=JSON.stringify([light,frames,active,labels,relit(s)])
   if(host.dataset.look!==look){
     const before=host.dataset.look?pictures[id]:null
     host.innerHTML=fortScene(s,d,labels,before)
@@ -72,7 +79,7 @@ export function paintFort(s,d,id,labels=false){
 export function fortGain(d,key,rank){
   const b=d.fort.buildings[key],n=fortPerks[key]?.[rank-1]
   if(key==='hall')return rank?'Allows level '+rank+' buildings':'No bonus yet'
-  if(key==='tower')return rank?'Ready for fort battles':'No bonus yet'
+  if(key==='tower')return rank?'Opens '+d.dungeons['siege'+rank].name:'No battles yet'
   if(!rank)return 'No bonus yet'
   return key==='shop'?'Every '+n+'th craft is free':'+'+n+b.unit
 }
@@ -92,6 +99,7 @@ function fortCard(s,d,key){
     <div class="fortHead"><span class="fortThumb">${fortSprite(d,key,fortFrame(s,key))}</span>
       <div><h2>${b.name}</h2>${pips(rank)}<b>${fortGain(d,key,rank)}</b></div></div>
     <p>${b.text}</p>
+    ${key==='tower'&&rank?'<button data-fort-tab="battles">View battles →</button>':''}
     ${!next?'<strong class="fortDone">Finished</strong>':`<div class="fortNext"><small>Level ${rank+1}</small><b>${fortGain(d,key,rank+1)}</b></div>
     ${next.paid?`<div class="between"><b>${share}% built</b><small>${left} of work left</small></div><div class="questTrack"><i style="width:${share}%"></i></div>
       <button class="primary wide" data-fort-work="${next.id}">${icon(working&&s.running?'pause':'play',14)} ${working&&s.running?'Pause building':next.done?'Continue building':'Start building'}</button>`
@@ -108,6 +116,8 @@ export function drawFort(s,d){
   }
   paintFort(s,d,'fortView',fortOpen(s,d))
 }
+let fortTab='build'
+export function selectFortTab(tab){fortTab=tab==='battles'?'battles':'build'}
 export function fortPage(s,d){
   const open=fortOpen(s,d),q=d.quests[d.fort.quest],{stage}=questStatus(s,d.fort.quest,q)
   const total=Object.keys(d.fort.buildings).reduce((n,key)=>n+fortRank(s,key),0),most=Object.keys(d.fort.buildings).length*d.fort.stages.length
@@ -116,8 +126,12 @@ export function fortPage(s,d){
     <p>Somewhere past the fen stands a border fort that nobody has kept for years. Find it, then rebuild it one building at a time. All your heroes share it.</p>
     <p><b>${stage==='offer'?rank<d.fort.required?'Reach Adventuring '+d.fort.required+' to search for it. You are at '+rank+'.':'Bren in Highmere knows where to look.':stage==='ready'?'You found the gate. Tell Bren in Highmere.':'Gather in Blackreed Fen to search the old road.'}</b></p>
     ${stage==='active'?`<button class="primary" data-objective="${d.fort.quest}">Search Blackreed Fen →</button>`:stage==='ready'||questInReach(s,d,q)&&rank>=d.fort.required?`<button class="primary" data-page="city" data-stall="quests">${q.title} →</button>`:'<button data-page="home">Go adventuring →</button>'}</section>`}
-  return {Head:`<div class="skillHead"><h1>Larkhold</h1><b>${total} / ${most} levels built</b></div>`,Body:`<p class="fortHint">Pay for a level, then your hero builds it. This also works while you are away. Select a missing material to plan a batch.</p>
-    <div class="fortGrid">${['hall',...Object.keys(d.fort.buildings).filter(key=>key!=='hall')].map(key=>fortCard(s,d,key)).join('')}</div>`}
+  return {Head:`<div class="skillHead"><h1>Larkhold</h1><b>${total} / ${most} levels built</b></div>`,Body:`<div class="switch bookTabs fortTabs" role="group" aria-label="Larkhold">
+      <button data-fort-tab="build" aria-pressed="${fortTab==='build'}">Buildings</button>
+      <button data-fort-tab="battles" aria-pressed="${fortTab==='battles'}">${icon('ui-adventuring',18)} Battles</button></div>
+    ${fortTab==='battles'?`<p class="fortHint">The Unlit still walk their rounds. Win every wave to earn supplies, marks and gear. Your hero repeats the battle, also while you are away.</p>
+      <div class="fortBattles">${Object.entries(d.dungeons).filter(([,a])=>a.siege).map(([id,a])=>dungeonCard(s,d,id,a)).join('')}</div>`:`<p class="fortHint">Pay for a level, then your hero builds it. This also works while you are away. Select a missing material to plan a batch.</p>
+    <div class="fortGrid">${['hall',...Object.keys(d.fort.buildings).filter(key=>key!=='hall')].map(key=>fortCard(s,d,key)).join('')}</div>`}`}
 }
 export function reviewFort(s,d,key){
   const p=fortOffer(s,d,key)

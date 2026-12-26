@@ -107,7 +107,7 @@ function battlefield(s,data){
       <div class="battleGear">${slots}</div>
     </div>`,`<button data-page="equipment">${icon('gear-vest')} Manage equipment</button>`)
   const size=encounterSize(a,s.size,s.hunt.room)
-  const controls=a.foe.elite?'<div class="bossMode">Elite · Solo</div>':a.foe.rare?'<div class="bossMode">Rare encounter · Solo</div>':a.rooms?`<div class="bossMode">Room ${s.hunt.room+1} / ${a.rooms.length} · ${f.mini?'Miniboss':f.boss?'Solo boss':'Pack ×'+size}</div>`:f.boss?`<div class="bossMode">${icon('boss-crown.png',23)} Zone boss · Solo</div>`:`<div class="switch encounter" aria-label="Group size" title="Changing size restarts this encounter">
+  const controls=a.foe.elite?'<div class="bossMode">Elite · Solo</div>':a.foe.rare?'<div class="bossMode">Rare encounter · Solo</div>':a.rooms?`<div class="bossMode">${a.siege?'Wave':'Room'} ${s.hunt.room+1} / ${a.rooms.length} · ${f.mini?'Miniboss':f.boss?'Solo boss':'Pack ×'+size}</div>`:f.boss?`<div class="bossMode">${icon('boss-crown.png',23)} Zone boss · Solo</div>`:`<div class="switch encounter" aria-label="Group size" title="Changing size restarts this encounter">
         <button data-size="1" aria-pressed="${size===1}">Solo</button>
         <button data-size="3" aria-pressed="${size===3}">Pack ×3</button>
       </div>`
@@ -116,11 +116,11 @@ function battlefield(s,data){
       <div class="rule">${icon('ui-adventuring',24)}Encounter</div>
       ${combatPhase(f,0)?'<div id="warPhase" class="warPhase"></div>':''}
       <div class="between">Damage <b id="enemyDamage"></b></div>
-      <div class="between">${a.rooms?"Dungeon clears":"Total kills"} <b id="huntCount"></b></div>
+      <div class="between">${a.siege?"Battles won":a.rooms?"Dungeon clears":"Total kills"} <b id="huntCount"></b></div>
       <div class="between">Attack interval <b>${seconds(f.swing)}</b></div>
       ${f.move?`<div class="moveHint">${moveInfo(f)}<strong id="incomingMove"></strong></div>`:''}
       ${controls}
-      <div class="rule">${a.rooms?'Chest per clear':'Loot per kill'}</div>
+      <div class="rule">${a.siege?'Loot per win':a.rooms?'Chest per clear':'Loot per kill'}</div>
       ${huntRewards(a,data,s)}
       <div class="battleLoot">${odds}</div>
     </div>`,`<button data-loot="${s.target}">${icon('bag',18)} Full loot table</button>`,size)
@@ -130,7 +130,7 @@ function battlefield(s,data){
     <section class="theatre plate">
       <div class="crest" style="background-image:linear-gradient(90deg,#0c1512e6,#0c151299),url(art/${z.art}.png)">
           <button id="map" aria-label="Change zone" title="Change zone">${icon('ui-world',24)}Change zone</button>
-          <div class="nameplate"><small>${a.rooms?'Dungeon':'World Zones'} &nbsp; ◆ &nbsp; ${data.region}</small><h1>${z.name}</h1></div>
+          <div class="nameplate"><small>${a.siege?'Fort battle':a.rooms?'Dungeon':'World Zones'} &nbsp; ◆ &nbsp; ${data.region}</small><h1>${z.name}</h1></div>
           <button data-command="log" aria-label="Loot history" title="Loot history">${icon('ui-book',24)} Loot history</button>
       </div>
       <div class="warband">${hero.vitals}
@@ -247,7 +247,7 @@ export function updateFight(s,data){
     line.textContent=h.respawn?'Cleared':(left===1?'Next swing':left+' swings left')+' · '+stats.ward+'% resisted'+(foe.move.mode==='fury'&&h.wounds*2>=foe.health?' · Fury':'')
     line.classList.toggle('minus',left===1&&!h.respawn)
   }
-  el('huntStatus').textContent=slain?'Victory':s.defeat?'Defeated':!active?'Idle':!s.running?'Paused':isResting(h)?'Resting to heal':h.respawn?(action.rooms?'Room cleared':'Victory'):'Fighting'
+  el('huntStatus').textContent=slain?'Victory':s.defeat?'Defeated':!active?'Idle':!s.running?'Paused':isResting(h)?'Resting to heal':h.respawn?(action.siege?'Wave cleared':action.rooms?'Room cleared':'Victory'):'Fighting'
   const dps=n=>(h.time?1000*n/h.time:0).toFixed(2)+' DPS'
   el('damageTotals').textContent=fmt(h.dealt,s.options.compact)+' dealt · '+fmt(h.taken,s.options.compact)+' taken'
   el('dealtDps').textContent=dps(h.dealt)

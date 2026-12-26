@@ -44,9 +44,9 @@ import { drawStage,updateStage } from './ui/stage.js'
 import { guideFor } from './ui/guides.js'
 import { beginnerPage,drawFirstSteps,hideSteps } from './ui/beginner.js'
 import { skillsPage } from './ui/board.js'
-import { drawFort,reviewFort,showBuilding } from './ui/fort.js'
+import { selectFortTab,drawFort,reviewFort,showBuilding } from './ui/fort.js'
 import { payFort,nextStage } from './systems/fort.js'
-import { quartermaster,dungeonCards,selectDifficulty } from './ui/dungeons.js'
+import { siegeStore,quartermaster,dungeonCards,selectDifficulty } from './ui/dungeons.js'
 import { patchNotes, journal, settings, exportBox, importBox, resetBox } from './ui/pages.js'
 
 import { renderHunts, updateFight, selectMap, viewingMap } from './ui/hunts.js'
@@ -345,7 +345,7 @@ bus.on('reward',result=>{
   dirty=true
 })
 bus.on('level',({skill,rank})=>{ if(!recovering){
-  const unlocked=Object.values(data.actions).filter(a=>a.rooms?a.gate===skill&&a.required===rank:a.skill===skill&&(a.foe?.level??a.level)===rank)
+  const unlocked=Object.values(data.actions).filter(a=>a.siege?false:a.rooms?a.gate===skill&&a.required===rank:a.skill===skill&&(a.foe?.level??a.level)===rank)
   toast(data.skills[skill].name+' level '+rank+' reached!'+(unlocked.length?' Unlocked · '+unlocked.map(a=>a.rooms?a.name:a.foe?.name||a.name).join(' & '):''))
 } })
 bus.on('change',()=>{save();render()})
@@ -595,7 +595,17 @@ document.addEventListener('click',event=>{
     return toast(ok?'Order delivered · '+data.items[b.dataset.deliver].name:'Order unavailable')
   }
   if(b.dataset.edit||b.dataset.adminTab||b.dataset.turn||b.dataset.qty)return adminCommand(b.dataset)
-  if(b.dataset.fortView)return showBuilding(b.dataset.fortView)
+  if(b.dataset.fortTab){
+    selectFortTab(b.dataset.fortTab)
+    if(el('dialog').open)el('dialog').close()
+    return page==='fort'?render():go('fort')
+  }
+  if(b.dataset.siegeStore)return siegeStore(state,data,b.dataset.siegeStore)
+  if(b.dataset.fortView){
+    selectFortTab('build')
+    render()
+    return showBuilding(b.dataset.fortView)
+  }
   if(b.dataset.fortReview)return reviewFort(state,data,b.dataset.fortReview)
   if(b.dataset.fortPay){
     el('dialog').close()
@@ -739,6 +749,7 @@ document.addEventListener('click',event=>{
   }
   if(b.dataset.objective){
     const target=data.quests[b.dataset.objective].actions[0]
+    if(data.actions[target].siege){selectFortTab('battles');return go('fort')}
     if(data.actions[target].foe){
       const ids=data.quests[b.dataset.objective].actions
       const here=ids.find(k=>data.actions[k].zone===state.zone)
@@ -803,10 +814,14 @@ document.addEventListener('click',event=>{
   }
   if(b.dataset.command){menu(false);return command(b.dataset.command)}
   if(b.id==='saveNow'){menu(false);return save(true)}
-  if(page==='dungeons'){
+  if(page==='dungeons'||page==='fort'){
     const {quarter,inspectMark,redeem}=b.dataset
     if(quarter)return quartermaster(state,data,quarter)
     const item=data.items[inspectMark||redeem]
+    if(item&&data.dungeons[item.markSource]?.siege){
+      if(redeem&&game.manage('redeem',redeem))toast(item.name+(state.overflow[redeem]?' · In overflow':' · In inventory'))
+      return siegeStore(state,data,item.markSource,inspectMark)
+    }
     if(item?.markSource){
       if(inspectMark)return quartermaster(state,data,item.role,inspectMark)
       if(game.manage('redeem',redeem))toast(item.name+(state.overflow[redeem]?' · In overflow':' · In inventory'))

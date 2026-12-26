@@ -10,7 +10,7 @@ export function milestones(s,d){
   const bosses=new Set()
   for(const [id,n] of Object.entries(s.counts)){
     const a=d.actions[id]
-    if(a.rooms){progress[id]=n;progress.clears+=n}
+    if(a.rooms){progress[id]=n;if(!a.siege)progress.clears+=n}
     else if(a.foe){
       progress.kills+=n
       if(n&&a.foe.boss)bosses.add(a.zone)

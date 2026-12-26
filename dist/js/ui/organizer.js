@@ -1,6 +1,6 @@
 import { paidCrafts,workPeriod } from '../core/formulas.js'
 import { planBatch,returnGear,validOrder,saleOffer,protectedItem } from '../systems/organizer.js'
-import { duration,miningPeriod,missingClear,level,craftLimit } from '../core/formulas.js'
+import { duration,miningPeriod,siegeOpen,missingClear,level,craftLimit } from '../core/formulas.js'
 import { standing } from '../systems/world.js'
 import { timeText,el,icon,modal,toast,coins,fmt } from './common.js'
 
@@ -57,6 +57,7 @@ function blockReason(s,d,id){
   const a=d.actions[id]
   if(a.foe&&!s.role)return 'Choose a class'
   if(a.story&&s.quests[a.story]!=='done')return 'Finish '+d.quests[a.story].title
+  if(!siegeOpen(s,a))return 'Build Watchtower '+a.siege
   if(missingClear(s,a))return 'Clear '+d.dungeons[missingClear(s,a)].name
   if(a.foe?.rare&&s.tracks[a.zone]!==-1)return 'Find rare tracks'
   if(a.province&&standing(s,d,a.province).rank<2)return 'Requires Trusted standing'

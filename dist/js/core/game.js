@@ -12,7 +12,7 @@ import { storeItem,roomFor,purchaseBag,collectStack } from '../systems/bags.js'
 import { trainingAction } from '../systems/training.js'
 import { recoverAtRest,eatRation,newHunt,advanceHunt,encounterSize } from '../systems/combat.js'
 import { redeemGear,swapGear,outfitChange } from '../systems/equipment.js'
-import { fortPerk,fortSteps,wildlifeReward,professionPay,toolExtras,toolOffer,paidCrafts,workPeriod,apothecaryYield,missingClear,combatGain, invest,masteryLevel,trainKills,fishingDrops,fightStats,craftLimit,craftBatch,skillCurve, miningPeriod, miningDrops, attributes, tradePrice, tradeLimit, rollLoot, balance, duration, level, rewards } from './formulas.js'
+import { siegeOpen,fortPerk,fortSteps,wildlifeReward,professionPay,toolExtras,toolOffer,paidCrafts,workPeriod,apothecaryYield,missingClear,combatGain, invest,masteryLevel,trainKills,fishingDrops,fightStats,craftLimit,craftBatch,skillCurve, miningPeriod, miningDrops, attributes, tradePrice, tradeLimit, rollLoot, balance, duration, level, rewards } from './formulas.js'
 import { consumeTicks } from './tick.js'
 
 export function createGame(state,data,bus) {
@@ -38,7 +38,7 @@ export function createGame(state,data,bus) {
     if(hunt?.fort&&!fortSteps(state,data,hunt))return false
     if(hunt?.level && level(state.xp[hunt.skill],false,hunt.skill)<hunt.level)return false
     if(hunt?.foe){
-      if(missingClear(state,hunt)||hunt.story&&state.quests[hunt.story]!=="done")return false
+      if(!siegeOpen(state,hunt)||missingClear(state,hunt)||hunt.story&&state.quests[hunt.story]!=="done")return false
       if(hunt.rooms ? level(state.xp[hunt.gate],false,hunt.gate)<hunt.required : level(state.xp[hunt.skill],false,hunt.skill)<hunt.foe.level)return false
       state.zone=hunt.zone
       state.target=id

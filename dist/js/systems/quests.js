@@ -12,7 +12,7 @@ export function questStatus(s,id,q){
   const count=Math.min(q.goal,Math.max(0,questCount(s,q)-start))
   return {stage:count===q.goal?'ready':'active',count}
 }
-export const questTally=(q,count)=>q.whole?Math.floor(100*count/q.goal)+'%':count+' / '+q.goal
+export const questTally=(q,count)=>q.whole&&q.goal>99?Math.floor(100*count/q.goal)+'%':count+' / '+q.goal
 // The board offers work close to your level. Accepted quests stay visible at any level.
 export function questNeeds(d,q){
   const a=d.actions[q.actions[0]]

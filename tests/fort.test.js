@@ -6,6 +6,8 @@ import { createGame } from '../dist/js/core/game.js'
 import { createBus } from '../dist/js/core/events.js'
 import { catchUp } from '../dist/js/systems/offline.js'
 import { capacity } from '../dist/js/systems/bags.js'
+import { redeemGear } from '../dist/js/systems/equipment.js'
+import { dungeonCards } from '../dist/js/ui/dungeons.js'
 import { milestones } from '../dist/js/systems/achievements.js'
 import { questAction,questStatus } from '../dist/js/systems/quests.js'
 import { fortNeeds,fortOffer,nextStage,payFort } from '../dist/js/systems/fort.js'
@@ -206,4 +208,89 @@ test('older saves gain an empty fort and forged forts are refused',()=>{
     const bad=structuredClone(s);spoil(bad)
     assert.throws(()=>reload(bad))
   }
+})
+
+// A strong hero with a finished tower.
+function defender(tower=3){
+  const {s,game}=builder(55)
+  s.quests.fort2=s.quests.fort3='done'
+  for(let n=0;n<tower;n++)for(const key of ['hall','tower'])raise(s,game,key)
+  for(const [slot,id] of [['main','cellar_vanguard'],...['head','chest','hands','feet'].map(k=>[k,'cellar_vanguard_'+k])]){s.items[id]=1;game.equip(slot,id)}
+  s.items.meal_frost=5000;s.food='meal_frost';s.autoEat=70
+  // Loading records the titles this hero has earned.
+  const ready=reload(s)
+  return {s:ready,game:createGame(ready,d,createBus())}
+}
+
+test('each Watchtower level opens one fort battle',()=>{
+  const {s,game}=defender(1)
+  assert.equal(game.choose('siege2'),false)
+  assert.notEqual(game.choose('siege1'),false)
+  assert.equal(s.active,'siege1')
+  assert.deepEqual(reload(s),s)
+  const forged=structuredClone(s)
+  forged.active=forged.target=forged.zone='siege2'
+  assert.throws(()=>reload(forged))
+  const {s:young,game:other}=builder(30)
+  assert.equal(other.choose('siege1'),false)
+  assert.equal(young.active,null)
+})
+
+test('fort battles pay the same live, in one step, across a reload and while away',()=>{
+  const {s,game}=defender()
+  game.choose('siege3')
+  const total=2*3600e3,copy=()=>structuredClone(s)
+  const live=copy(),bulk=copy(),split=copy(),away=copy()
+  const a=createGame(live,d,createBus());for(let n=0;n<total/50000;n++)a.advance(50000)
+  createGame(bulk,d,createBus()).advance(total)
+  createGame(split,d,createBus()).advance(total/2-350)
+  const again=reload(split);createGame(again,d,createBus()).advance(total/2+350)
+  assert.ok(live.counts.siege3>10,live.counts.siege3)
+  assert.equal(live.deaths,0)
+  assert.equal(live.items.board_star-s.items.board_star,2*live.counts.siege3)
+  assert.deepEqual(bulk,live)
+  assert.deepEqual(again,live)
+  const now=Date.now();away.savedAt=now-total
+  catchUp(away,now,createGame(away,d,createBus()).advance)
+  for(const key of ['counts','items','xp','copper','quests','lootRoll'])assert.deepEqual(away[key],live[key],key)
+})
+
+test('marks buy battle gear and wins stay out of the dungeon records',()=>{
+  const {s}=defender()
+  s.counts.siege1=80
+  assert.equal(milestones(s,d).clears,0)
+  assert.equal(milestones(s,d).siege1,80)
+  assert.ok(redeemGear(s,d,'siege1_trinket'))
+  assert.equal(redeemGear(s,d,'siege1_back'),false)
+  assert.equal(s.items.siege1_trinket,1)
+  assert.equal(s.spentMarks.siege1,80)
+  for(const id of Object.keys(d.dungeons).filter(id=>d.dungeons[id].siege)){
+    const table=Object.values(d.dungeons[id].foe.loot).reduce((a,b)=>a+b,0)
+    assert.ok(table<=250000)
+  }
+  globalThis.document={baseURI:'https://ithra.example/'}
+  assert.doesNotMatch(dungeonCards(s,d),/data-hunt="siege/)
+  delete globalThis.document
+})
+
+test('winning the last battle relights the tower',()=>{
+  const {s}=defender()
+  globalThis.document={baseURI:'https://ithra.example/'}
+  assert.match(fortScene(s,d),/coldLight/)
+  assert.doesNotMatch(fortScene(s,d),/fortFire/)
+  assert.ok(questAction(s,d,'fort4','accept'))
+  assert.equal(questStatus(s,'fort4',d.quests.fort4).stage,'active')
+  s.counts.siege3=1
+  assert.ok(questAction(s,d,'fort4','claim'))
+  assert.equal(s.items.fortyOne,1)
+  assert.match(fortScene(s,d),/fortFire/)
+  assert.doesNotMatch(fortScene(s,d),/coldLight/)
+  delete globalThis.document
+})
+
+test('a save from before the battles keeps everything',()=>{
+  const {s}=defender()
+  const old=JSON.parse(JSON.stringify(s))
+  for(const field of ['counts','items'])for(const id of Object.keys(old[field]))if(/^siege|fortyOne/.test(id))delete old[field][id]
+  assert.deepEqual(restore(JSON.stringify(old),d),s)
 })

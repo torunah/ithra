@@ -144,8 +144,7 @@ def tower(l,x,g,s):
     if s==2 and LEVEL==3:
         for i in(2,21):l.rect(x+i,g-h-20,2,14,WOOD[1])
         gable(l,x-1,g-h-19,28,14,ROOF['red'],ROOF['red'],2)
-        for j in range(7):
-            for i in range(-3+j//2,4-j//2):l.put(x+12+i,g-h-9-j,HOT if abs(i)<2 and j<4 else GLOW if j<5 else c('#f08838'))
+        # The brazier stays cold. The page lights it once the last quest is done.
         l.rect(x+8,g-h-9,10,2,WOOD[3]);banner(l,x+16,g-55,'#3c68a8',13)
     if s==1:scaffold(l,x-4,g,33,h+6);l.rect(x+w-2,g-h-16,2,16,WOOD[1]);l.line(x+w-2,g-h-16,x+4,g-h-13,WOOD[0],2);l.rect(x+5,g-h-12,1,9,PLAST[1]);l.rect(x+2,g-h-3,7,4,STONE[0])
 def workshop(l,x,g,s):

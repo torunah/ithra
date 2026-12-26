@@ -23,6 +23,7 @@ const relicEmblems={
   star:'..c.../..c.../cceec./..e.../.e.e..',
   stars:'c....c/..w.../....c./.c..../...w..',
   sun:'c.c.c./.eee../cewec./.eee../c.c.c.',
+  lark:'....cc/c..ccw/cccccc/.cccc./...c..',
   wave:'..cc../.c..e./.c..../ee..ce/..ee..'
 }
 // Cut, cloth, trim, gem and the emblem stitched on hooded backs.
@@ -44,6 +45,9 @@ const cloakDesigns={
   heroic_moonfall_back:['noble','#3c4c94','#c8d4f0','#a05ac8'],
   heroic_bellvault_back:['hood','#38505c','#ffc16d','#67eddf','bell'],
   heroic_cellar_back:['hood','#4c7c48','#e0a040','#ffb84c','leaf'],
+  siege1_back:['cape','#56637c','#b89c60','#6cd8e8'],
+  siege2_back:['hood','#7c4058','#d8b868','#6cd8e8','lark'],
+  siege3_back:['noble','#3c4c70','#d8b868','#6cd8e8'],
   heroic_court_back:['noble','#6a4a9c','#ffc070','#e0568a']
 }
 // Body, trim, gem, drawing and an optional mark.
@@ -81,6 +85,9 @@ const trinketDesigns={
   heroic_bellvault_trinket:['#3c3450','#c8a050','#67eddf','|.....tt/....tt./....ttt/...lltt/..llmmm/..lmmme/..lmmec/..lmmme/.llmmme/.tttttt/lllmmmm/......./.....ce'],
   heroic_cellar_trinket:['#b06c34','#e0a040','#ffac34','|....lll/...lllc/..llccc/.llccxc/.lwwccx/.lwwwcx/.lcwwwx/.lccwwx/.lcwwcx/.mccccx/..mcccc/...mmcc/....mmm'],
   heroic_court_trinket:['#6a4a9c','#ffa030','#e87a3c','|......h/.h....h/..h..hh/....hhh/...hhhw/h..hhww/.hhhwww/..hhwww/lllllll/.mmmmmm/...ehhh/..mmmmm/....eee/...mmmm'],
+  siege1_trinket:['#6c7690','#9c7c50','#6cd8e8','|....tt/...t../...t../..tttt/.tuuuu/.lexxx/.lexcc/.leccw/.lexcc/.lexxx/.tuuuu/..mmmm'],
+  siege2_trinket:['#7c4058','#d8b868','#6cd8e8','|.....t/....tt/..tttt/.thhhh/thhhhh/.leexx/.lexcc/.lxccw/.lxcww/.lxccw/.lexcc/thhhhh/..mmmm'],
+  siege3_trinket:['#3c4c70','#e0c070','#6cd8e8','|......h/.....hh/t...hhh/tt.thhh/.tthxxx/..thxec/..thxcw/..thxww/..thxcw/.tthxec/tt.thhh/t..uuuu/...uu..'],
   relic_rime:['#1c4c80','#d8ecf8','#4aa8f0','|......c/.e...cc/..e.ttt/..ettxx/..ttxxx/.etxxxx/cctxxxx/cctxxxx/.etxxxx/..ttxxx/..ettxx/..e.ttt/.e...cc/......c','.....w/....ww/..www./..eee./.ee.../.e....']
 }
 // Each regional march has a badge, compass and reliquary in its own colors.

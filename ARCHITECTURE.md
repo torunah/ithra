@@ -130,3 +130,7 @@ fortPerk in js/core/formulas.js reads every bonus. The Workshop's free crafts sh
 tools/atlas/fort.py draws all fort artwork and prints the boxes used in data/fort.js. Each building sheet has seven frames: ruin, then a building site and a finished picture per level.
 
 paintFort in js/ui/fort.js owns the picture on the fort page and on the stage. It rebuilds only when a building, the light or the active site changes, so CSS animations keep running between steps, and then plays a dust cloud over whatever changed. Each step only updates --rise, which reveals the next level in whole pixel rows. fortNeeds in js/systems/fort.js is the one list of requirements, used by the card and by fortOffer.
+
+Fort battles siege1 to siege3 are dungeon entries with a siege field that names the Watchtower level they need. siegeOpen in js/core/formulas.js is the one check, used by game.choose, the queue and save validation. They share rooms, marks and offline play with dungeons, but stay off the Dungeons page and out of the dungeon run records. Their loot tables may add up to less than a full roll, so a win can drop no gear. siegeStore in js/ui/dungeons.js sells battle gear for marks. The tower fire shows once quest fort4 is done, so the tower artwork itself has a cold brazier.
+
+tools/atlas/siege.py draws the six Unlit, the yard at night and the fire. It imports fort.py for the buildings.

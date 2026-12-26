@@ -470,6 +470,15 @@ body[data-page] #fort .fortScene>button:is(:hover,:focus-visible){background:#ff
 .fortDone{color:var(--teal)}
 #scene #stageFort{position:absolute;inset:0}
 #scene #stageFort>.fortScene{position:absolute;left:0;top:72%;transform:translateY(-72%)}
+.fortScene :is(.coldLight,.fortFire,.fortGlow){pointer-events:none}
+.coldLight{border-radius:50%;background:#e4fcff;box-shadow:0 0 8px 4px #6cd8e8aa}
+.fortFire{background:url(../art/fort-fire.png) 0 0/600% 100% no-repeat;image-rendering:pixelated}
+.fortGlow{left:0;top:-32%;width:48%;height:84%;background:radial-gradient(closest-side,#ffd27066,#ff9a3c26 55%,transparent)}
+@keyframes coldLight{0%,100%{opacity:0;transform:none}30%,60%{opacity:1}80%{opacity:0;transform:translateX(300%)}}
+@keyframes fortFire{0%{background-position:0 0}16.7%{background-position:20% 0}33.4%{background-position:40% 0}50%{background-position:60% 0}66.7%{background-position:80% 0}83.4%,100%{background-position:100% 0}}
+@keyframes fortGlow{50%{opacity:.7}}
+.fortTabs{margin-bottom:12px}
+.fortBattles{display:grid;gap:12px}
 /* A new level rises over its building site. Clouds of dust cover every change of picture. */
 .fortScene>span>*,.fortNow>*,.fortRise>*{position:absolute;inset:0;display:block}
 .fortScene .fortRise{clip-path:inset(calc(100% - var(--rise,0%)) 0 0 0)}
@@ -491,6 +500,9 @@ body[data-page] #fort .fortScene>button:is(:hover,:focus-visible){background:#ff
  .fortPuff.puff1{animation-duration:9.7s;animation-delay:2.3s}
  .fortPuff.puff2{animation-duration:14.3s;animation-delay:5.1s}
  .fortBurst{animation:fortBurst 1.3s step-end}
+ .coldLight{animation:coldLight 7s ease-in-out var(--wait,0s) infinite}
+ .fortFire{animation:fortFire .72s step-end infinite}
+ .fortGlow{animation:fortGlow 2.6s ease-in-out infinite}
  .fortFade{animation:fortFade 1.4s ease-in both}
  .fortScene .leaving{animation:fortLeave 1.3s step-end}
  .fortNow.arriving{animation:fortArrive 1.3s step-end}

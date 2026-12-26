@@ -600,6 +600,8 @@ export const fortPerks={barracks:[2,4,6],kitchen:[2,4,6],store:[4,8,12],shop:[50
 export const fortRank=(s,key)=>s.fort?.ranks?.[key]||0
 export const fortPerk=(s,key)=>fortPerks[key]?.[fortRank(s,key)-1]||0
 // Steps left on a paid building level, or none.
+// Each Watchtower level opens one fort battle.
+export function siegeOpen(s,a){return !a.siege||fortRank(s,'tower')>=a.siege}
 export function fortSteps(s,d,a){
   return s.fort.paid.includes(a.fort)&&fortRank(s,a.fort)===a.rank-1?d.fort.stages[a.rank-1].steps-s.counts['fort_'+a.fort+a.rank]:0
 }

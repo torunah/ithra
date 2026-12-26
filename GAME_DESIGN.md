@@ -4,7 +4,7 @@ Ithra is an original fantasy world. The current playable continent is Aelvar. Ai
 
 This file records design intent. The first sections describe the current game. The numbered update sections are kept as history, and ROADMAP.md has the notes for Updates 50–81.
 
-## Current limits (Update 110)
+## Current limits (Update 111)
 
 - All twelve skills cap at 60, including Combat and Adventuring. Excess XP on older characters stays on file.
 - The Combat level-gap XP reduction compares the player up to level 60.
@@ -17,7 +17,7 @@ This file records design intent. The first sections describe the current game. T
 - Six buildings with three levels. A level costs 3, 30 or 120 gold plus planks and bars of level 20, 35 or 50, then 30 minutes, 3 hours or 10 hours of work. The whole fort costs 918 gold, about a third of what one hero earns from kills between Combat 20 and 60.
 - No other building may be a higher level than the Great hall. Bonuses stay small, so level 60 remains a long grind: at most 6% Combat XP, 6% meal healing, one free craft in 17 and 12 bag slots.
 - Building gives Carpentry and Blacksmithing XP at about 40% each of what crafting its planks from the tree would give.
-- Fort battles against the Unlit come next, through the Watchtower.
+- Three fort battles, one per Watchtower level, match dungeons of Combat 20, 35 and 50 in difficulty and pay. From 35 on most heroes need food to survive them, and weaker gear needs cooked meals. A win gives two planks, two bars and one mark, and a 15 to 24% chance of one of three pieces. Marks buy all three in about 110 to 140 wins.
 
 ## Player loop
 

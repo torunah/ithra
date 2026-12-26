@@ -43,7 +43,7 @@ export function finderResults(s,d,query){
   for(const [id,a] of Object.entries(d.actions)){
     if(a.foe){
       const label=a.rooms?a.name:a.foe.name
-      add(label,(a.rooms?'Dungeon':d.zones[a.zone].name)+' · Lv. '+a.foe.level,a.foe.art+'.png',a.rooms?'data-page="dungeons" data-mode="'+(a.heroic?'heroic':'normal')+'"':'data-hunts-key="'+a.zone+'"',a.foe.name)
+      add(label,(a.siege?'Fort battle':a.rooms?'Dungeon':d.zones[a.zone].name)+' · Lv. '+a.foe.level,a.foe.art+'.png',a.siege?'data-fort-tab="battles"':a.rooms?'data-page="dungeons" data-mode="'+(a.heroic?'heroic':'normal')+'"':'data-hunts-key="'+a.zone+'"',a.foe.name)
     }else if(d.tools[a.skill]){
       const info=a.inputs?' · '+craftLimit(s,a,id)+' ready':''
       add(a.label||a.name,d.skills[a.skill].name+' · Lv. '+a.level+info,a.icon,'data-resource="'+id+'"',a.name+' '+Object.keys(a.inputs||{}).map(k=>d.items[k].name).join(' '))

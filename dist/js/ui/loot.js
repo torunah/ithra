@@ -25,7 +25,7 @@ export function lootTable(data,id,s,book){
       <strong>${lootChance(weight)}</strong></div>`
   }).join('')
   const guaranteed=Object.entries(data.actions[id].items).map(([key,n])=>lootLabel(data,key,n)).join('')
-  const info=data.actions[id].rooms?'One guaranteed gear roll and '+(data.actions[id].heroic?'two dungeon marks':'one dungeon mark')+' per clear. All rooms repeat automatically, including offline.':foe.rare?'One fight per sighting. Gather in the region to find new tracks.':foe.boss?'Solo boss · Level '+foe.level+'. Each victory can drop up to one piece of gear. The fight repeats automatically, including offline.':'Each kill rolls once for gear, even offline. Every enemy in a pack rolls separately.'
+  const info=data.actions[id].siege?'A chance of one piece and one mark per win. Marks buy the pieces you still miss. Battles repeat automatically, including offline.':data.actions[id].rooms?'One guaranteed gear roll and '+(data.actions[id].heroic?'two dungeon marks':'one dungeon mark')+' per clear. All rooms repeat automatically, including offline.':foe.rare?'One fight per sighting. Gather in the region to find new tracks.':foe.boss?'Solo boss · Level '+foe.level+'. Each victory can drop up to one piece of gear. The fight repeats automatically, including offline.':'Each kill rolls once for gear, even offline. Every enemy in a pack rolls separately.'
   modal(foe.name+' loot',`<p>${info}</p>
     <button class="wide" data-forecast="${id}">Simulate 1 hour</button><div class="lootSheet">
       ${guaranteed?'<div class="between">'+guaranteed+'<small>Guaranteed</small></div>':''}
