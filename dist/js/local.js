@@ -238,12 +238,23 @@ function progression(points){
   }
   return Object.freeze(result)
 }
-// About 130 to 140 hours of Combat per hero and 120 of Adventuring to level 60.
-const combatCurve=progression([[1,0],[2,240],[5,3200],[10,23000],[20,260000],[30,2100000],[40,9300000],[50,32000000],[60,76000000],[99,260000000],[120,800000000]])
-const routeCurve=progression([[1,0],[2,180],[5,2600],[10,17000],[20,115000],[30,460000],[40,1400000],[50,7700000],[60,19500000],[99,60000000],[120,240000000]])
-const classCurve=progression([[1,0],[2,180],[3,800],[5,2300],[10,14000],[20,125000],[30,700000],[40,2500000],[50,7000000],[60,15000000],[99,45000000],[120,160000000]])
+// Up to level 30 each level costs a steady percentage more than the last, so the
+// road starts short and climbs without steps. Later milestones use progression().
+function road(early,late){
+  const result=[...progression([early.at(-1),...late])]
+  result[0]=result[1]=0
+  for(let i=1;i<early.length;i++){
+    const [from,startXP]=early[i-1],[to,endXP]=early[i]
+    for(let n=from+1;n<=to;n++)result[n]=Math.round(startXP?startXP*(endXP/startXP)**((n-from)/(to-from)):endXP)
+  }
+  return Object.freeze(result)
+}
+// Level 10 takes minutes, 20 an evening, and 60 about 130 hours of Combat per hero or 120 of Adventuring.
+const combatCurve=road([[1,0],[2,90],[5,850],[10,7500],[20,110000],[30,1600000]],[[40,9300000],[50,32000000],[60,76000000],[99,260000000],[120,800000000]])
+const routeCurve=road([[1,0],[2,60],[5,600],[10,4500],[20,55000],[30,335000]],[[40,1400000],[50,7700000],[60,19500000],[99,60000000],[120,240000000]])
+const classCurve=road([[1,0],[2,70],[5,650],[10,5500],[20,70000],[30,560000]],[[40,2500000],[50,7000000],[60,15000000],[99,45000000],[120,160000000]])
 // Version 42 XP at levels 5, 10, 20, 30, 40, 50 and 60. Migrations read these.
-// professionStretch turns them into today's road: about 120 hours of gathering
+// professionStretch sets the later milestones: about 120 hours of gathering
 // or 180 of crafting, materials included, to level 60.
 const professionTotals={
   mining:[1800,11000,81000,370000,1300000,4400000,14000000],
@@ -259,13 +270,25 @@ const professionTotals={
 }
 const professionStretch=[1,1,1.2,1.6,1.85,2,2]
 const tradeCurve=n=>progression([[1,0],...[5,10,20,30,40,50,60].map((lv,i)=>[lv,n[i]]),[99,n[6]*4],[120,n[6]*12]])
-const professionCurves=Object.fromEntries(Object.entries(professionTotals).map(([key,n])=>
-  [key,tradeCurve(n.map((xp,i)=>Math.round(xp*professionStretch[i])))]))
+const stretched=Object.entries(professionTotals).map(([key,n])=>[key,n.map((xp,i)=>Math.round(xp*professionStretch[i]))])
+// Share of the version 43 road at levels 5, 10, 20 and 30. From 40 on it is unchanged.
+const professionStart=[.28,.35,.5,.75]
+const professionCurves=Object.fromEntries(stretched.map(([key,n])=>{
+  const [five,ten,twenty,thirty]=professionStart.map((share,i)=>Math.round(n[i]*share))
+  return [key,road([[1,0],[2,Math.round(five*.13)],[5,five],[10,ten],[20,twenty],[30,thirty]],[[40,n[4]],[50,n[5]],[60,n[6]],[99,n[6]*4],[120,n[6]*12]])]
+}))
 // Frozen thresholds for saves up to version 42. Never retune these.
 const earlierCurves=Object.freeze({
   adventuring:progression([[1,0],[2,240],[5,3200],[10,23000],[20,240000],[30,1400000],[40,5000000],[50,16000000],[60,38000000],[99,130000000],[120,400000000]]),
   wayfinding:progression([[1,0],[2,180],[5,2600],[10,17000],[20,115000],[30,460000],[40,1400000],[50,3200000],[60,7000000],[99,22000000],[120,120000000]]),
   ...Object.fromEntries(Object.entries(professionTotals).map(([key,n])=>[key,tradeCurve(n)]))
+})
+// Frozen thresholds for version 43 saves, class training included. Never retune these.
+const longRoadCurves=Object.freeze({
+  adventuring:progression([[1,0],[2,240],[5,3200],[10,23000],[20,260000],[30,2100000],[40,9300000],[50,32000000],[60,76000000],[99,260000000],[120,800000000]]),
+  wayfinding:progression([[1,0],[2,180],[5,2600],[10,17000],[20,115000],[30,460000],[40,1400000],[50,7700000],[60,19500000],[99,60000000],[120,240000000]]),
+  class:progression([[1,0],[2,180],[3,800],[5,2300],[10,14000],[20,125000],[30,700000],[40,2500000],[50,7000000],[60,15000000],[99,45000000],[120,160000000]]),
+  ...Object.fromEntries(stretched.map(([key,n])=>[key,tradeCurve(n)]))
 })
 // Historic save IDs predate the rename of Wayfinding to Adventuring.
 function skillCurve(skill){
@@ -4680,7 +4703,7 @@ function fieldRecords(s,d){
 
 
 const SAVE_KEY='ithra.wayfinding'
-const VERSION=43
+const VERSION=44
 const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
 const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
@@ -4766,7 +4789,7 @@ const migrations={
   21: old=>({...old,version:22,...newOrganizer()}),
   22: old=>{
     for(const id of ['adventuring','wayfinding'])old.xp[id]=rebaseXP(Object.hasOwn(old.xp,id)?old.xp[id]:0,curve,earlierCurves[id])
-    for(const record of Object.values(old.training))record.xp=rebaseXP(record.xp,curve,skillCurve('class'))
+    for(const record of Object.values(old.training))record.xp=rebaseXP(record.xp,curve,longRoadCurves.class)
     return {...old,version:23}
   },
   23: (old,d)=>{
@@ -4775,8 +4798,10 @@ const migrations={
       if(role===old.role)continue
       guard(Object.hasOwn(d.classes,role))
       // Pre-24 saves tracked class XP separately, but only one Combat XP total.
-      const rank=level(number(r.xp),false,'class')
-      const from=skillCurve('class'),to=earlierCurves.adventuring
+      const from=longRoadCurves.class,to=earlierCurves.adventuring
+      number(r.xp)
+      let rank=1
+      while(rank<balance.maxLevel&&from[rank+1]<=r.xp)rank++
       const part=(r.xp-from[rank])/(from[rank+1]-from[rank])
       const xp=Math.min(old.xp.adventuring,to[rank]+Math.floor(part*(to[rank+1]-to[rank])))
       reserves[role]={xp,injury:0,foodClock:0,fed:0,power:0,size:d.classes[role].jobs[r.selected]?.targets||1}
@@ -4839,14 +4864,34 @@ const migrations={
       if(!Object.hasOwn(xp,key))continue
       const from=earlierCurves[key]
       if(key!=='adventuring'&&key!=='wayfinding')guard(number(xp[key])<=from[skill.cap])
-      xp[key]=rebaseXP(xp[key],from,skillCurve(key))
+      xp[key]=rebaseXP(xp[key],from,longRoadCurves[key])
     }
     guard(old.reserves&&typeof old.reserves==='object'&&!Array.isArray(old.reserves))
     for(const [role,hero] of Object.entries(old.reserves)){
       guard(hero&&typeof hero==='object')
-      reserves[role]={...hero,xp:rebaseXP(hero.xp,earlierCurves.adventuring,skillCurve('adventuring'))}
+      reserves[role]={...hero,xp:rebaseXP(hero.xp,earlierCurves.adventuring,longRoadCurves.adventuring)}
     }
     return {...old,version:43,xp,reserves}
+  },
+  // A quicker start, class training included. Levels and progress bars stay put.
+  43: (old,d)=>{
+    const xp={...old.xp},reserves={},training={}
+    const move=(value,key)=>rebaseXP(value,longRoadCurves[key],skillCurve(key))
+    for(const [key,skill] of Object.entries(d.skills)){
+      if(!Object.hasOwn(xp,key))continue
+      if(key!=='adventuring'&&key!=='wayfinding')guard(number(xp[key])<=longRoadCurves[key][skill.cap])
+      xp[key]=move(xp[key],key)
+    }
+    for(const part of [old.reserves,old.training])guard(part&&typeof part==='object'&&!Array.isArray(part))
+    for(const [role,hero] of Object.entries(old.reserves)){
+      guard(hero&&typeof hero==='object')
+      reserves[role]={...hero,xp:move(hero.xp,'adventuring')}
+    }
+    for(const [role,record] of Object.entries(old.training)){
+      guard(record&&typeof record==='object')
+      training[role]={...record,xp:move(record.xp,'class')}
+    }
+    return {...old,version:44,xp,reserves,training}
   }
 }
 function guard(ok) {

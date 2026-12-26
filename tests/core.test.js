@@ -17,7 +17,7 @@ import '../dist/data/equipment.js'
 import {fresh,restore,encodeSave,decodeSave} from '../dist/js/core/save.js'
 import {createGame} from '../dist/js/core/game.js'
 import {createBus} from '../dist/js/core/events.js'
-import {earlierCurves,skillCurve,curve,combatCurve,routeCurve,classCurve,combatGain,xpProgress,level,splitCoins} from '../dist/js/core/formulas.js'
+import {earlierCurves,longRoadCurves,skillCurve,curve,combatCurve,routeCurve,classCurve,combatGain,xpProgress,level,splitCoins} from '../dist/js/core/formulas.js'
 import {catchUp} from '../dist/js/systems/offline.js'
 
 const data=globalThis.IthraData
@@ -79,7 +79,7 @@ test('a level-up event fires once on crossing the threshold',()=>{
   bus.on('level',e=>levels.push(e.rank))
   game.advance(45000)
   assert.equal(state.xp.wayfinding,180)
-  assert.deepEqual(levels,[2])
+  assert.deepEqual(levels,[3])
 })
 test('12-hour catch-up matches tick-by-tick play and cannot double-count',()=>{
   const a=setup(),b=setup()
@@ -108,7 +108,7 @@ test('v1 migrates, v2 roundtrips, future and malformed saves are rejected',()=>{
   const old={...structuredClone(state),version:1,wallet:state.copper}
   delete old.copper
   delete old.remainder
-  state.xp.wayfinding=52
+  state.xp.wayfinding=17
   assert.deepEqual(restore(JSON.stringify(old),data),state)
   assert.deepEqual(decodeSave(encodeSave(state),data),state)
   for(const change of [{version:state.version+1},{active:'missing'},{elapsed:-1},{copper:1.9},{options:{...state.options,cap:99}}]){
@@ -127,7 +127,7 @@ test('a pre-Adventuring save keeps the route, coins, inventory and XP',()=>{
   delete old.counts.reach
   delete old.items.tusk
   delete old.items.pelt
-  state.xp.wayfinding=156
+  state.xp.wayfinding=52
   assert.deepEqual(restore(JSON.stringify(old),data),state)
 })
 test('first kills, no free rewards on switching, and restore of a paused hunt',()=>{
@@ -285,7 +285,7 @@ test('legacy saves and free class changes preserve earned loot and do not interr
   for(const key of ['role','job','size'])delete legacy[key]
   delete legacy.hunt.others;delete legacy.hunt.cooldown
   for(const e of legacy.hunt.log){delete e.special;delete e.targets;delete e.kills}
-  state.xp.adventuring=52
+  state.xp.adventuring=19
   assert.deepEqual(restore(JSON.stringify(legacy),data),{...state,lootRoll:fresh(data,0).lootRoll})
   game.choose('deliver')
   game.advance(7500)
@@ -312,7 +312,7 @@ test('v6 starter save keeps its active hunt, loadout and earned gear',()=>{
   for(const id of Object.keys(old.counts))if(data.actions[id].foe?.level>1)delete old.counts[id]
   for(const id of Object.keys(old.items))if(!old.items[id])delete old.items[id]
   old.items.fang=0
-  state.xp.adventuring=2284
+  state.xp.adventuring=521
   assert.deepEqual(restore(JSON.stringify(old),data),{...state,mastery:{},lootRoll:fresh(data,0).lootRoll})
 })
 test('new zones have two regular hunts and a boss, and blocked hunts preserve the active encounter',()=>{
@@ -707,7 +707,7 @@ test('Hollowdeep requires Adventuring alone, resumes rooms and awards one item p
   assert.ok(gain.count>0)
   assert.equal(gain.count,state.counts.hollowdeep)
   assert.equal(Object.values(gain.items).reduce((a,b)=>a+b,0),gain.count)
-  assert.equal(state.xp.adventuring,combatCurve[10]+a.xp*gain.count)
+  assert.equal(state.xp.adventuring,combatCurve[10]+combatGain(a,combatCurve[10],gain.count))
   assert.equal(state.copper,a.copper*gain.count)
   assert.equal(Object.values(a.foe.loot).reduce((a,b)=>a+b,0),lootScale)
   assert.deepEqual(restore(JSON.stringify(state),data),state)
@@ -1501,8 +1501,8 @@ test('v23 migration keeps the active hunt and assigns only spare copies to inact
   s.version=23
   s.xp.adventuring=earlierCurves.adventuring[15]
   delete s.reserves
-  s.training.arcanist={...s.training.ranger,xp:classCurve[8]}
-  s.training.vanguard={...s.training.ranger,xp:classCurve[18]}
+  s.training.arcanist={...s.training.ranger,xp:longRoadCurves.class[8]}
+  s.training.vanguard={...s.training.ranger,xp:longRoadCurves.class[18]}
   s.items.moon=1
   s.overflow.fang=1
   s.loadouts.arcanist={...s.equipped,ring1:'moon',ring2:'moon',neck:'fang'}
@@ -1557,7 +1557,7 @@ test('v24 active and resting heroes return illegal gear once with a full bag',()
     if(!item.slot&&!item.bound&&!item.recipe&&!s.items[id]&&Object.values(s.items).filter(Boolean).length<s.bagBase)s.items[id]=1
   }
   const copy=decodeSave(encodeSave(s),data)
-  assert.equal(copy.version,43)
+  assert.equal(copy.version,44)
   assert.equal(copy.hunt.injury,49)
   assert.equal(copy.equipped.main,null)
   assert.equal(copy.loadouts.ranger.main,null)

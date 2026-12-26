@@ -11,7 +11,7 @@ The runtime is entirely in dist. index.html loads data scripts in order into glo
 
 ## Persistence
 
-js/core/save.js stores version 43 at ithra.wayfinding. VERSION in that file is the source of truth. Older saves run through one migration per version, then restore validates every field. An unreadable save is kept for recovery and blocks writing. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
+js/core/save.js stores version 44 at ithra.wayfinding. VERSION in that file is the source of truth. Older saves run through one migration per version, then restore validates every field. An unreadable save is kept for recovery and blocks writing. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
 
 ## Assets and validation
 
@@ -103,7 +103,7 @@ Each profession has its own XP curve, built from professionTotals in js/core/for
 
 Equip Best reads reachableGear in js/systems/equipment.js, which treats overflow gear as collected. outfitChange moves only the chosen pieces out of overflow. upgradeWaiting drives the gold dot and is cached until owned gear, the hero or the target changes.
 
-earlierCurves in js/core/formulas.js holds the version 42 thresholds and must never be retuned. Migrations before 42 end on them, and migration 42 moves XP from them to the live curves. To change pacing again, freeze the live curves the same way and add a migration.
+earlierCurves in js/core/formulas.js holds the version 42 thresholds and must never be retuned. Migrations before 42 end on them, and migration 42 moves XP from them to longRoadCurves, the version 43 thresholds, which are frozen too and include class training. Migration 43 moves XP from those to the live curves. road() builds the live curves: a steady percentage per level up to 30, then progression(). To change pacing again, freeze the live curves the same way and add a migration.
 
 heroArt.js draws the heroes. heroBodies are the three bodies without a weapon, and each frame adds an arm plus an item turned around the hand. Weapons and shields come from their inventory pictures, so new gear needs no extra artwork. heroFrames returns the scene frames: work frames loop in CSS, and fight frames play when stage.js marks a blow. dressHeroes publishes each hero's portrait as --look-<role>, which classes.css reads, with the original SVG as the fallback. A hero with an empty weapon slot shows a plain training weapon.
 

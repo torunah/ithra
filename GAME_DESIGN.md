@@ -4,7 +4,7 @@ Ithra is an original fantasy world. The current playable continent is Aelvar. Ai
 
 This file records design intent. The first sections describe the current game. The numbered update sections are kept as history, and ROADMAP.md has the notes for Updates 50–81.
 
-## Current limits (Update 99)
+## Current limits (Update 100)
 
 - All twelve skills cap at 60, including Combat and Adventuring. Excess XP on older characters stays on file.
 - The Combat level-gap XP reduction compares the player up to level 60.
@@ -23,7 +23,7 @@ Historical: Update 69 replaced the level 99 cap and the level 49 comparison ceil
 
 Combat and Adventuring have separate XP curves, with levels to 99 and optional virtual levels to 120. Class training caps at 60. Combat compares the player up to level 49 against the enemy or dungeon boss. A lead of 0–5 levels gives full XP, 6–10 gives 60%, 11–15 gives 30%, and 16+ gives 10%, rounded per kill. Loot and coin stay unchanged. Class training uses its own gap and starts from 75% of base XP. Specialization mastery is independent.
 
-A long-term completionist run of 1,400–2,000 hours is the target. Update 95 estimates 1,300–2,050 hours to bring all 12 skills and three heroes to 60, depending on how many gathered materials feed crafting. Keep the early levels approachable. Retest pacing when adding zones or changing the level 49 comparison ceiling.
+A long-term completionist run of 1,400–2,000 hours is the target. Update 95 estimates 1,300–2,050 hours to bring all 12 skills and three heroes to 60, depending on how many gathered materials feed crafting. Update 100 shortens the start: with good play, Combat 10 takes 10 to 25 minutes, 20 takes 1 to 2 hours and 30 takes 8 to 12 hours. Gathering reaches 10 in under 10 minutes and 20 in about an hour. From 40 on the thresholds are unchanged. Keep the early levels approachable. Retest pacing when adding zones or changing the level 49 comparison ceiling.
 
 ## Update 42 • Class passives
 

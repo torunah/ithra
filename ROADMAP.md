@@ -1,10 +1,14 @@
 # Development roadmap
 
+## Update 100 • A quicker start
+
+Levels up to 40 need less XP in all skills and class training, with each stretch longer than the last. Levels 40 to 60 are unchanged. Save schema 44 keeps every level and progress bar.
+
+Next to consider: late uses for coins, then XP in the older dungeons.
+
 ## Update 99 • First steps
 
 New characters follow nine first steps and everyone can read a Beginner guide. The quest board offers quests up to two levels above the hero and lists the rest by level. Tools and one-sided axes lead with the working edge, and arms keep one length while the hero leans into the work.
-
-Next to consider: late uses for coins, then XP in the older dungeons.
 
 ## Update 98 • Hands on
 
