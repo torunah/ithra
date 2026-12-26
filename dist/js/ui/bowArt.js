@@ -74,7 +74,7 @@ function bowGrid(shape,gem,nocked){
   if(gem){dot('e',[10,4],[10,5],[11,5]);dot('w',[11,4])}
   return grid.map(row=>row.join(''))
 }
-function blendInk(a,b,k){
+export function blendInk(a,b,k){
   return '#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('')
 }
 const bowSprites=new Map()

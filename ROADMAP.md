@@ -1,10 +1,16 @@
 # Development roadmap
 
+## Update 84 • Cloaks and curios
+
+All 17 cloaks and the 54 trinkets that used smooth fallback shapes have their own 16-pixel sprite. Heroic dungeon cloaks and trinkets now use their item ID as the icon key. The empty cloak and trinket slots use the same art. Patch Notes no longer stretches emblem icons. Item IDs, stats, drops and the save schema (41) are unchanged.
+
+Proposed next: rings and necklaces, then helmets and early blades. 169 equipment pieces still use the smooth fallback shapes.
+
 ## Update 83 • Strung and true
 
 All 45 ranged weapons have their own 16-pixel sprite built from five bow shapes and one crossbow. Previously 19 used a smooth vector silhouette and 13 shared a single picture. Boss, hunt and legendary bows now use their item ID as the icon key. The empty ranged slot uses the same art. Item IDs, stats, drops and the save schema (41) are unchanged.
 
-Proposed next: pixel cloaks, trinkets and rings, then helmets and early blades. 240 equipment pieces still use the smooth fallback shapes.
+At this release 240 other equipment pieces still used the smooth fallback shapes.
 
 ## Update 82 • The well-packed bag
 

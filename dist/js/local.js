@@ -1635,14 +1635,152 @@ function bowSprite(id,size){
 }
 
 
+// ui/relicArt.js
+
+
+
+// Cloaks and trinkets on the same 16-pixel grid as the bows, one design per item ID.
+// A leading | mirrors the left half in shade. A leading + mirrors one quarter evenly.
+// l m d x body from light to dark, h t u trim, w white, c e f gem, r cord or wood.
+const cloakTiles={
+  cape:'|.....tt./....lltt/...llmhc/..lllmdt/..llmmdf/..llmdmf/..llmdff/.lllmdff/.llmmdff/.llmdmff/.llmdmff/lllmdfff/llmmdfff/llmdmfff/ttttt.ff',
+  fur:'|...l.ll./..llwlll/.llwlllh/.wlllmlc/.lmlmmdt/..mmmdxx/..mmdmxx/..mmdmxx/.mmmdxxx/.mmdmxxx/.mmdmxxx/mmmdmxxx/mmdmmxxx/mlmdm.xx/l.l.l..x',
+  hood:'|......ll/.....lmm/....llxx/....lmxx/....lmxx/....llmx/...tthtc/...llmdm/..lllmdm/..llmmdm/..llmdmm/.lllmdmm/.llmmdmd/.llmdmmd/.ttttttt',
+  rag:'|......ll/.....lmm/....llxx/....lmxx/....lmxx/....llmx/...llmmm/...llmdm/..lllmdm/..llmmdm/..llmdmm/.lllmdmm/.l.mmd.d/.l.m.d.d/...m....',
+  noble:'|...hh.../..hhth.t/..thhtth/.lttttuc/.lllmmdt/..llmdff/..llmdff/..llmdff/.lllmdff/.llmmdef/.llmdmff/.llmdfff/lllmdffe/llmdmfff/hthtt.ff',
+  scale:'|.....tt./....llht/...lmltc/..lmllmt/..mllmdf/..llmlff/..lmllff/.lmllmff/.mllmlff/.llmllff/.lmllmff/lmllmfff/mllmlfff/.dm.dfff/......ff'
+}
+const relicEmblems={
+  bell:'..h.../.htu../.htu../htttu./..e...',
+  flake:'c.c.c./.ccc../cc.cc./.ccc../c.c.c.',
+  flame:'..e.../.ee.../.ece../eecce./.ece..',
+  leaf:'...cc./.ccee./.cece./.ceee./c.....',
+  peak:'..c.../.ccc../.cee../ceeee./e.e.ee',
+  reeds:'c...c./c.e.c./.ce.e./.e.e../.eee..',
+  scarab:'e.e.e./.ccc../.cee../.cee../e...e.',
+  star:'..c.../..c.../cceec./..e.../.e.e..',
+  stars:'c....c/..w.../....c./.c..../...w..',
+  sun:'c.c.c./.eee../cewec./.eee../c.c.c.',
+  wave:'..cc../.c..e./.c..../ee..ce/..ee..'
+}
+// Cut, cloth, trim, gem and the emblem stitched on hooded backs.
+const cloakDesigns={
+  cloak:['fur','#7e8894','#c9a050'],
+  veil:['hood','#4a4698','#e8d28a','#d8dcff','stars'],
+  furwrap:['fur','#9a6c44','#7a4b32'],
+  marshhide:['scale','#5c7c46','#a88a4c','#8a7440'],
+  shroud:['rag','#6c7686','#8a929c'],
+  rimecloak:['noble','#5a94c8','#e6f5ff','#8fd8ff'],
+  starveil:['hood','#6c3f9c','#ffd76a','#ffe9a0','star'],
+  fox0:['fur','#c8622c','#e8c890'],
+  bear0:['cape','#7c5236','#b88a58','#5a3a2c'],
+  scorpion0:['rag','#c89a5c','#8a5a38','#7a3c24','scarab'],
+  drake0:['scale','#b04a3c','#e8b84a','#4a5a9c'],
+  choirCloak:['noble','#8c3848','#e8c060','#5a3a9c'],
+  heroic_hollowdeep_back:['rag','#5a4a48','#ff8a3c','#ff7a30','flame'],
+  heroic_belfry_back:['hood','#2f7c74','#d8c070','#b8e08a','reeds'],
+  heroic_moonfall_back:['noble','#3c4c94','#c8d4f0','#a05ac8'],
+  heroic_bellvault_back:['hood','#38505c','#ffc16d','#67eddf','bell'],
+  heroic_court_back:['noble','#6a4a9c','#ffc070','#e0568a']
+}
+// Body, trim, gem, drawing and an optional mark.
+const trinketDesigns={
+  charm:['#4fae54','#d8e08a','#6fe3ff','..........ll/.......lllml/.....llllmml/....lllmtmm/...lllmtmmd/..lllmtmmd/..lllttmmd/..lltmmmd/..ltmmmdd/..tmddd/.tt/tt'],
+  idol:['#d89a3c','#e8a83c','#ff5a3c','|......h/..h...t/...h.hh/....hhh/.h.hhtt/..hhkkt/...hhtt/....hku/..hhutt/.hhtttc/.ht.tce/.ht.ttc/..hhuuu/.hhtttt/.uuuuuu'],
+  hagstone:['#7c8290','#c0a878','#8cff9c','|......r/.....rr/...lllr/..lllmm/.lllmme/.llmme./.llme../.llme../.lmmme./.lmmmme/..mmmmm/...dddd'],
+  pyreheart:['#e8502c','#ffb83c','#6fe3ff','......l...../..l..ll..l../..ll.lml.ll./.lmlllmllml./.lmmhmmhmmm./llmhwhhwhmml/lmmhhwwhhmmm/.mmhhwwhhmm./.dmmhhhhmmd./..dmmhhmmd../...dmmmmd.../....dmmd..../.....dd.....'],
+  bead:['#c0583c','#f0d080','#4fb8c8','rr........../.rr........./..rrlll...../...lllmm..../..lltttmmm../.lltteettmm./.llmttttmmd./.ttmmmmmttd./..uttttttu../...mmmddrr../....ddd..rr./..........rr'],
+  purse:['#e8d8b0','#d89a34','#6fe3ff','|...tttt/.tthhhh/.thhhtt/thhttxx/thhtxll/thhtxlx/thhtlll/thhttxl/thhtxll/.thhhtt/.uthhhh/...uuuu'],
+  totem:['#a06c3c','#4f9c78','#ffd76a','|l...ll/lllllm/llkwlm/lllllm/.lmttt/..llll/tttttt/.lkelm/.lllmm/.llkkk/.lllmm/..tttt/..uuuu'],
+  cutpurse:['#d8d0c0','#a04ac0','#6fe3ff','.lllllm......./lkkllkkm....../lkkllkkm....../llllllmm....../lkkllkkm....../lkkllkkhhhhhh./.mmmmmhwwhhwwt/......hwwhhwwt/......hhhhhhtt/......hwwhhwwt/......hwwhhwwt/.......uuuuuu.'],
+  ironjaw:['#e0d0ac','#d89a3c','#6fe3ff','..........ttt./.........thxxt/.........thxxt/t........lttt./tt......lllm../.ll.....llmm../.lll...lllm.../..llltllllmm.../..lllhtlmmm..../...lmhtmmm...../....mmmdd......'],
+  eclipse:['#2c1c48','#ffa030','#6fe3ff','+......h/.h...tt/..t.thw/...thwx/..thwxx/.tthxxx/htwxxxx'],
+  fallingStar:['#4a6cc0','#ffd34a','#6fa8ff','............ee/..........ece./.....h...ec..e/.....h..ec..e./....hhhec..e../hhhhwwhhhh..../.hhwwwwhht...../..hhwwhht....../..hhhhhht....../.hhht.hhtt...../.tt.....tt.....'],
+  glassEye:['#dfe8ec','#e8902c','#ffd060','|t...ll./.tlllll/.llllll/.llhhhh/llhhtth/llhttuk/llhttkk/llhttkk/llhttuk/.lhhtth/.mlhhhh/.tmmmmm/t...dd.'],
+  nightPrism:['#5a3cb0','#c0a8ff','#ffe9ff','......l...../.....lld..../.....lld..../....llldd.../....lllmd.../...llllmdd../...lcllmmd../..llllemmdd./..lllllmcmd./.llellllmmdd/.lllllllmmmd/llllllllmmmdd/.mmmmmmddddd'],
+  relic_vale:['#5c8c4c','#b8863c','#7cc05c','|.....tt/....tt./....ttt/...hhtt/..hhttt/..hhttt/..hhttt/..heett/.heeeet/.uuuuuu/hhhtttt/......./......u'],
+  relic_reach:['#d8502c','#ffb03c','#6fe3ff','....llll..../..lllllmm.../.llmm.mmmd../.lm.....mmd./.l......tttu./........mmd./.......lmmd./......ttttu./.....llmmd../....lllmmd../....ttttu.../.....mmd....'],
+  relic_downs:['#c09030','#e8b84a','#6fe3ff','|....ttt/..tthhh/.thhhhh/.thhuuh/.hkkkhh/.hhkkht/.hhhhht/.hhhhht/..hhkkk/..uhhhh/...uttt/.....uu'],
+  relic_pass:['#9aa6b4','#e0ac4c','#6fe3ff','.llll........./llllmm......../ll..mm......../ll..mm......../lmmmhht......./.mmmh.tt..w.../....tt..w...../.....t.w.t..../.....w..tt..../...w..hh.tlll./.......hhlllmm/........ll..mm/........ll..mm/........lmmmmm/.........mmmm.'],
+  relic_fen:['#1c2c44','#a8794a','#5ab8ff','|.....rr/....r../...tttt/..uuuuu/...txxe/...txxe/...txec/...txec/...teec/...txee/..uuuuu/..ttttt'],
+  relic_grove:['#7a6cd8','#e8d28a','#b8c8ff','+......c/......c/...e..c/....e.w/.....ew/..e.eww/ccccwww'],
+  relic_keep:['#c03c3c','#e0c894','#6fe3ff','..hhhhhhhhh./.hhhhhhhhhht/.uuhhhhhhhht/...hhhhhhhh./...hrrrrrhh./...hhhhhhhh./...hrrrhhhh./...hhhhhhll./..hhhhhhlmml/.hhhhhhhlmmm/.uuuuuuu.dd.'],
+  relic_shoal:['#c88a9c','#e8d28a','#d8c8e8','|...ll.l/.lllmll/llmllml/llmmlml/.lmmlml/..mmdmd/...xxww/..xxwww/ddxxwww/lmdxwww/.lmmdcc/..ddmmm'],
+  relic_crag:['#2a2040','#ffe45a','#9a5ae0','....rrrr..../....uuuu..../....wxxw..../...wxxxxw.../..wxxxhxxw../.wxxxhhxxxw./.wxxhhhhxxw./.weeeehheew./.weeehheeef./.weeeheeeef./..weeeeeef../...wffffw...'],
+  relic_nave:['#5cc8c8','#e8d28a','#6fe3ff','|..lll../.lwwll./lwwllll/lwlllmm/llllmmm/lllmmmd/.llmmdd/..lmmdd/...mmdd/....mdd/.....dd/......d'],
+  relic_briarwild:['#6cb84c','#d09448','#6fe3ff','....ll..ll../...llmllmd../....lmmmd.../......md..../.....rrrr..../...rrrrrrrr../..rururururu./..hhhhtttttu./..hwhhttttuu./...hhhttttu../...hhhtttuu../....hhtuu.../......uu....'],
+  relic_cinder:['#5c4c50','#e0ac4c','#ff8a2c','.....ll.mm../..ll.ll.md../.llllllmmdd./llllellmmmdd/lllleellmedd/llmmmecmeedd/.lmmeccemdd./.lmmmecmddd./..mmeemmdd../...memmdd.../....edd...../.....d......'],
+  relic_zenith:['#2c2440','#e8b84a','#6fe3ff','|.tttttt/..uuuuu/...wxxx/...wxhh/...wxhh/....whh/.....wh/....wxh/...wxxh/...wxhh/...whhh/..uuuuu/.tttttt'],
+  vaultChime:['#3fb8b0','#ffc16d','#6fe3ff','|.....tt/.....t./hhhhttt/uuuuuuu/.r..r../.ll.ll./.lm.lm./.lm.lm./.lm.lm./.ll.lm./....lm./....ll.'],
+  heroic_hollowdeep_trinket:['#5c5074','#9c6c50','#ff8a2c','|..l..../..ll..l/...llll/..lllmm/..leelm/..lleem/..lllmm/...lkek/....lmm/..lllmm/.llmdme/.lm.dee/.ll.dme/...llmm/.tttttt'],
+  heroic_belfry_trinket:['#5c8c7c','#7c9c8c','#8cf0d0','...tt......./..t..t....../..t..t....../...tt......./...hht....../....hht...../.....hht..../......hhelt./.....ehhttttu/.....hhhtettu/.....hhetttuu/......htttuu./.......uuu..'],
+  heroic_moonfall_trinket:['#30386c','#d8c070','#6fb8ff','....tttttt../..tt..e..ctt/.t...e..cc.t/.t..e.eccc.t/t...eeccc...t/t..eewwce...t/t..ewwwe....t/t..ewwe.....t/.t..ee.....t./.tt.......tt./..uttttttu../....uuuu....'],
+  heroic_bellvault_trinket:['#3c3450','#c8a050','#67eddf','|.....tt/....tt./....ttt/...lltt/..llmmm/..lmmme/..lmmec/..lmmme/.llmmme/.tttttt/lllmmmm/......./.....ce'],
+  heroic_court_trinket:['#6a4a9c','#ffa030','#e87a3c','|......h/.h....h/..h..hh/....hhh/...hhhw/h..hhww/.hhhwww/..hhwww/lllllll/.mmmmmm/...ehhh/..mmmmm/....eee/...mmmm'],
+  relic_rime:['#1c4c80','#d8ecf8','#4aa8f0','|......c/.e...cc/..e.ttt/..ettxx/..ttxxx/.etxxxx/cctxxxx/cctxxxx/.etxxxx/..ttxxx/..ettxx/..e.ttt/.e...cc/......c','.....w/....ww/..www./..eee./.ee.../.e....']
+}
+// Each regional march has a badge, compass and reliquary in its own colors.
+const relicRegions=[
+  ['shoal','#3c86a8','#d8c890','#7df0ff','wave'],
+  ['crag','#6f8a86','#cc7a48','#a8f0c8','peak'],
+  ['nave','#6a5a8c','#c8a050','#d09cff','bell'],
+  ['rime','#5a94c0','#d0e4f0','#b8f0ff','flake'],
+  ['briarwild','#5c8038','#b88848','#c8f07a','leaf'],
+  ['cinder','#8a3c30','#e8983c','#ff9a3c','flame'],
+  ['zenith','#c08a34','#fff0b0','#ffe48a','sun']
+]
+const relicBadge='|...tttt/..tlllm/.tllmmm/tllmmmm/tlmmmmm/tlmmmmm/tlmmmmm/tlmmmmd/tllmmdd/.tlmddd/..tlddd/...tldd/....utt/......u'
+const relicCompass='|......t/.....t./....uttt/..tthhhh/.thhxxxx/.thxxxxx/thxxxxxx/thxxxxxx/thxxxxxx/thxxxxxx/.thxxxxx/.thhxxxx/..uthhhh/....uuuu'
+const relicShrine='|......hh/.h...hhc/.hh.hhte/..hhhttt/...thhhh/..thxxxx/.hthxxxx/hhhxxxxx/.hhxxxxx/..hxxxxx/..thxxxx/.hhtxxxx/hhttuuuu/.uuuuttt'
+const relicNeedle='.....w/....ww/..www./..eee./.ee.../.e....'
+
+const relicDesigns=new Map()
+for(const [id,[cut,cloth,trim,gem,emblem]] of Object.entries(cloakDesigns))relicDesigns.set(id,[cloakTiles[cut],relicInk(cloth,trim,gem),relicEmblems[emblem],9])
+for(const [id,[body,trim,gem,tile,mark]] of Object.entries(trinketDesigns))relicDesigns.set(id,[tile,relicInk(body,trim,gem),mark,5])
+for(const [id,body,trim,gem,emblem] of relicRegions){
+  relicDesigns.set(id+'Token',[relicBadge,relicInk(body,trim,gem),relicEmblems[emblem],4])
+  relicDesigns.set(id+'Charm',[relicCompass,{...relicInk(body,trim,gem),x:relicShade(body,.6)},relicNeedle,6])
+  relicDesigns.set(id+'Crown',[relicShrine,relicInk(body,blendInk(trim,'#f0b440',.55),gem),relicEmblems[emblem],7])
+}
+function relicShade(color,k){return blendInk(blendInk(color,'#000000',k),'#2a1840',.2)}
+function relicInk(body,trim='#e0ac4c',gem='#6fe3ff'){
+  return {k:'#07060c',l:blendInk(body,'#fff2c8',.38),m:body,d:relicShade(body,.38),x:relicShade(body,.62),h:blendInk(trim,'#ffffff',.5),t:trim,u:relicShade(trim,.42),
+    w:'#f8fcff',c:blendInk(gem,'#ffffff',.55),e:gem,f:relicShade(gem,.42),r:'#8a5a38'}
+}
+function relicGrid(tile,mark,top){
+  const shaded={l:'m',m:'d',d:'x',h:'t',t:'u',c:'e',e:'f'}
+  let rows=tile.replace(/^[|+]/,'').split('/')
+  if(tile[0]==='|')rows=rows.map(row=>row+[...row].reverse().map(ink=>shaded[ink]||ink).join(''))
+  if(tile[0]==='+'){
+    rows=rows.map(row=>row+[...row].reverse().join(''))
+    rows=[...rows,...rows.slice().reverse()]
+  }
+  const left=16-Math.max(...rows.map(row=>row.length))>>1,up=16-rows.length>>1
+  const grid=Array.from({length:16},()=>Array(16).fill('.'))
+  const stamp=(lines,x0,y0)=>lines.forEach((row,y)=>[...row].forEach((ink,x)=>{if(ink!=='.')grid[y+y0][x+x0]=ink}))
+  stamp(rows,left,up)
+  if(mark)stamp(mark.split('/'),5,top)
+  return grid.map(row=>row.join('')).join('\n')
+}
+const relicSprites=new Map()
+function hasRelicArt(id){return relicDesigns.has(id)}
+function relicSprite(id,size){
+  if(!relicSprites.has(id)){
+    const [tile,ink,mark,top]=relicDesigns.get(id)
+    relicSprites.set(id,compileTile(relicGrid(tile,mark,top),ink))
+  }
+  return `<svg width="${size}" height="${size}" ${relicSprites.get(id)}</svg>`
+}
+
+
 // ui/gearIcons.js
+
 
 
 // Each silhouette has a base, a lit face and trim. Empty slots reuse the same art.
 const gearShapes={
   chest:['M4 10 16 4 24 11 32 4 44 10 37 22 38 41 24 45 10 41 11 22Z','M6 11 15 6 22 13 22 29 12 25ZM26 13 33 6 42 11 34 24 26 29','M9 29 22 32 37 29 37 34 24 37 10 34ZM18 12 24 15 30 12 24 24Z'],
   feet:['M7 4 23 5 20 23 26 30 23 36 4 36 4 24ZM25 9 42 8 39 30 46 36 44 42 23 42 23 29Z','M8 8 16 9 12 24 5 29ZM26 13 35 14 31 30 24 36','M6 4 23 5 22 11 5 9ZM24 9 43 7 43 14 24 15ZM25 25 40 22 40 26 24 29Z'],
-  back:['M16 5 31 5 38 11 34 16 44 41 31 38 24 45 17 40 4 43 14 16 9 12Z','M17 8 25 9 15 38 8 40ZM24 16 32 34 24 42','M10 12 24 16 38 10 34 17 24 22 14 17Z'],
   neck:['M4 6 8 5Q24 37 40 5L44 6Q37 24 26 25L27 31 20 31 22 25Q10 22 4 6','M6 6Q22 40 42 6Q23 34 6 6','M15 25 25 21 32 27Q31 38 17 45Q23 33 15 25'],
   hands:['M4 23 7 17 16 21 11 7 16 5 22 17 21 4 27 3 29 16 33 6 38 9 35 21 42 16 44 21 34 34 34 43 14 43 15 34Z','M6 22 12 21 24 30 17 32ZM17 18 31 16 33 26 25 29','M13 33 35 31 35 39 13 41Z'],
   ring:['M7 28A17 17 0 1 1 41 28A17 17 0 1 1 7 28M14 28A10 10 0 1 0 34 28A10 10 0 1 0 14 28','M10 35Q3 16 23 13L20 17Q10 21 10 35','M11 10 17 3 31 3 37 10 24 23Z'],
@@ -1650,11 +1788,12 @@ const gearShapes={
   off:['M4 10 24 3 44 10 40 31 24 46 8 31Z','M8 13 23 7 23 40 12 29','M24 12 34 23 24 35 14 23Z'],
   head:['M4 28 7 14 16 6 31 6 41 15 44 29 39 39 28 44 30 28 24 24 17 28 20 44 9 39Z','M9 18 18 8 24 8 18 21 6 25','M20 4 28 4 26 31 22 34ZM4 28 17 22 17 26 6 33ZM44 28 32 22 32 26 42 33Z'],
   legs:['M8 4 40 4 39 43 26 43 23 24 21 43 8 43Z','M10 12 22 13 15 40 10 40ZM28 14 38 11 30 38','M7 5 41 5 41 11 7 11ZM7 29 21 32 21 36 7 34ZM26 32 40 29 40 34 26 36Z'],
-  shoulders:['M2 25 7 11 16 6 22 11 19 30 6 38ZM46 25 41 11 32 6 26 11 29 30 42 38Z','M5 22 10 12 16 9 20 13ZM29 13 33 8 40 13 44 21','M2 24 22 15 20 23 3 30ZM26 15 46 24 45 30 28 23Z'],
-  trinket:['M17 5 30 5 37 12 35 35 24 45 12 34 10 12Z','M14 13 22 7 20 36 15 32','M24 10 33 22 24 36 15 22Z']
+  shoulders:['M2 25 7 11 16 6 22 11 19 30 6 38ZM46 25 41 11 32 6 26 11 29 30 42 38Z','M5 22 10 12 16 9 20 13ZM29 13 33 8 40 13 44 21','M2 24 22 15 20 23 3 30ZM26 15 46 24 45 30 28 23Z']
 }
 function gearIcon(type,rarity=0,size=40){
   if(type==='ranged')return bowSprite('bow',size)
+  if(type==='back')return relicSprite('bear0',size)
+  if(type==='trinket')return relicSprite('shoalToken',size)
   const [base,face,trim]=gearShapes[type]
   const [body,light,metal]=[
     ['#393833','#53514a','#777266'],['#804123','#d48942','#ffdc87'],['#125a49','#56b579','#ffda7e'],
@@ -1865,6 +2004,7 @@ function runeSprite(key,size){
 
 
 
+
 const el=id=>document.getElementById(id)
 const shapes={
   compass:'M12 3a9 9 0 1 1-.01 0M16 8l-2.8 5.2L8 16l2.8-5.2Z',
@@ -1910,6 +2050,7 @@ function icon(name,size=20) {
   }
   if(name?.endsWith('.png'))return `<img class="pixel" width="${size}" height="${size}" alt="" src="art/${name}">`
   if(name?.startsWith('gear-')&&hasBowArt(name.slice(5)))return bowSprite(name.slice(5),size)
+  if(name?.startsWith('gear-')&&hasRelicArt(name.slice(5)))return relicSprite(name.slice(5),size)
   if(name?.startsWith('gear-')){const item=globalThis.IthraData.items[name.slice(5)];return armoryGlyph(name.slice(5),size)||gearIcon(item.slot,item.rarity,size)}
   if(['compass','book','bag','pick','anvil','helm','shop','star','scroll','seal','pelt','tusk'].includes(name))
     return `<img class="pixel" width="${size}" height="${size}" alt="" src="art/${name}.png">`

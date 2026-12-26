@@ -61,13 +61,13 @@ if(globalThis.IthraData.frontier){
     const late=t>=3
     if(base==='court')foe.move.power=185
     for(const [slot,name,art,stats,rarity,weight] of [
-      ['back',cloak,'choirCloak',{stamina:2*t+1,armour:9*t},late?4:3,650000],
+      ['back',cloak,null,{stamina:2*t+1,armour:9*t},late?4:3,650000],
       ['ring',ring,'vesperRing',{strength:2*t+2,agility:2*t+2,intelligence:2*t+2,spellPower:2*t},4,late?320000:250000],
-      ['trinket',charm,'vaultChime',{stamina:3*t,armour:6*t,agility:t+1,strength:t+1,intelligence:t+1},late?5:4,late?30000:100000]
+      ['trinket',charm,null,{stamina:3*t,armour:6*t,agility:t+1,strength:t+1,intelligence:t+1},late?5:4,late?30000:100000]
     ]){
       const key=id+'_'+slot
       if(base==='court')for(const stat of Object.keys(stats))stats[stat]=Math.ceil(stats[stat]*1.6)
-      d.items[key]={name,slot,stats,rarity,icon:d.items[art].icon,requiredCombat:foe.level,
+      d.items[key]={name,slot,stats,rarity,icon:art?d.items[art].icon:'gear-'+key,requiredCombat:foe.level,
         ward:{element,percent:12}}
       loot[key]=weight
     }

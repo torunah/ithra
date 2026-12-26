@@ -1,11 +1,11 @@
-# Ithra • Update 83 — Strung and true
+# Ithra • Update 84 — Cloaks and curios
 
 A single-player idle RPG set in Aelvar. Play directly from **dist/index.html**, or run **npm run dev** (npm start is the same) and open http://localhost:5173/. The checked-in game is ready to play. No account, external assets or package installation needed.
 Check Enemy abilities before a run. Every listed attack replaces a regular swing. Each matching ward cuts that special by 12% up to 50%. Inspect gear in Equipment and review dungeon achievements in Vault records.
 
-## Current release • Update 83 (Strung and true)
+## Current release • Update 84 (Cloaks and curios)
 
-The complete playable release is in dist, including Bellvault test mode at dist/bellvault.html. The root GitHub Pages landing page redirects to dist. Update 83 redraws all 45 bows and crossbows as pixel art. Update 82 repairs saves affected by the bag tab bug, adds a phone details sheet and lets you sell from Inventory. It includes the level-60 endgame and the Update 81 visual overhaul. Browser saves are local and must be exported and imported manually when changing origins.
+The complete playable release is in dist, including Bellvault test mode at dist/bellvault.html. The root GitHub Pages landing page redirects to dist. Update 84 redraws all 17 cloaks and 54 trinkets as pixel art. Update 83 redraws all 45 bows and crossbows as pixel art. Update 82 repairs saves affected by the bag tab bug, adds a phone details sheet and lets you sell from Inventory. It includes the level-60 endgame and the Update 81 visual overhaul. Browser saves are local and must be exported and imported manually when changing origins.
 
 ## Exploring the Eastern Marches
 

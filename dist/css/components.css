@@ -106,7 +106,7 @@ h2{font-size:16px}.switch button{padding:6px 8px;font-size:12px}
 .patchList summary:hover,.patchList details[open]{background:#be944413}
 .patchList summary:after{content:'+';color:var(--gold);font-size:21px}
 .patchList details[open] summary:after{content:'−'}
-.patchList summary span{flex:1}
+.patchList summary>span:not(.emblem38){flex:1}
 .patchList summary small{display:block;color:var(--dim);font-size:14px;margin-bottom:3px}
 .patchList summary em{font-size:14px;color:var(--teal);font-style:normal}
 .patchList details[open] b,.patchList li::marker{color:var(--gold)}
