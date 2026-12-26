@@ -19,7 +19,12 @@
   }
   for(const [id,a] of Object.entries(d.dungeons))if(a.heroic){
     add(id,"Dungeons",a.name,a.title,"ui-dungeons",id,1,"Clear "+a.name)
-    add(id+"_ten","Dungeons",a.foe.move.name,{hollowdeep:"Forgeborn",belfry:"Choirmaster",moonfall:"Astral Sovereign",bellvault:"Warden of Silence",court:"the Unsetting"}[a.heroic],"ui-trophy",id,10,"Clear "+a.name+" 10 times")
+    add(id+"_ten","Dungeons",a.foe.move.name,{hollowdeep:"Forgeborn",belfry:"Choirmaster",moonfall:"Astral Sovereign",bellvault:"Warden of Silence",cellar:"Ringbearer",court:"the Unsetting"}[a.heroic],"ui-trophy",id,10,"Clear "+a.name+" 10 times")
+  }
+  if(d.dungeons.cellar){
+    add("clear_cellar","Dungeons","Tap the first cask","Cellarer","ui-dungeons","cellar",1,"Clear The Amber Cellar")
+    add("master_cellar","Dungeons","Count the rings","Keeper of Rings","ui-dungeons","cellar",10,"Clear The Amber Cellar 10 times")
+    add("sleep","Dungeons","Let her sleep","Friend of the Orchard","pet-cellar","cellar",50,"Clear The Amber Cellar 50 times")
   }
   if(d.dungeons.court){
     add("courtClear","Dungeons","Beyond sunset","Nightwatch","ui-dungeons","court",1,"Clear The Sunless Court")

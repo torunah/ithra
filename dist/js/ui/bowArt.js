@@ -6,6 +6,7 @@ const bowTail=['..s...ddmmhh','...s....dgg','....s','.....s','......s']
 const bowHalves={
   short:['','..lllll','.tmmmmlll','.s.ddmmmll',...bowTail],
   long:['.t','.tllll','.smmmlll','.s...dmmll','..s....dmmhh','...s....dgg','....s','.....s','......s'],
+  graft:['.t..t','.tllll.t','.smmhhll','.s...hmmll.t','..s....dmmhh','...s....dgg','....s','.....s','......s'],
   recurve:['..tt','.lm','.smlllll','.s.dmmmmll',...bowTail],
   thorn:['..t..t','..lllll.t','.tmmmmlll.t','.s.ddmmmlll',...bowTail],
   wing:['.tt.l..l','.tlllll.l','.smmmmlll','.s.d.dmmml',...bowTail]
@@ -48,6 +49,7 @@ const bowDesigns={
   witchCrossbow:['crossbow','#5a9a5a','#9be07a'],
   lichCrossbow:['crossbow','#8fb8d8','#c8f0ff'],
   vault_ranger:['long','#3fb8b0','#ffd27a','#67eddf',true],
+  cellar_ranger:['graft','#94603c','#8cc850','#ffc24c',true],
   court_ranger:['wing','#7a70d8','#ffe698','#ffd35a',true],
   legend_ranger:['thorn','#2fbf96','#f6e7b0','#5dfad8',true]
 }

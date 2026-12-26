@@ -1576,6 +1576,7 @@ const bowTail=['..s...ddmmhh','...s....dgg','....s','.....s','......s']
 const bowHalves={
   short:['','..lllll','.tmmmmlll','.s.ddmmmll',...bowTail],
   long:['.t','.tllll','.smmmlll','.s...dmmll','..s....dmmhh','...s....dgg','....s','.....s','......s'],
+  graft:['.t..t','.tllll.t','.smmhhll','.s...hmmll.t','..s....dmmhh','...s....dgg','....s','.....s','......s'],
   recurve:['..tt','.lm','.smlllll','.s.dmmmmll',...bowTail],
   thorn:['..t..t','..lllll.t','.tmmmmlll.t','.s.ddmmmlll',...bowTail],
   wing:['.tt.l..l','.tlllll.l','.smmmmlll','.s.d.dmmml',...bowTail]
@@ -1618,6 +1619,7 @@ const bowDesigns={
   witchCrossbow:['crossbow','#5a9a5a','#9be07a'],
   lichCrossbow:['crossbow','#8fb8d8','#c8f0ff'],
   vault_ranger:['long','#3fb8b0','#ffd27a','#67eddf',true],
+  cellar_ranger:['graft','#94603c','#8cc850','#ffc24c',true],
   court_ranger:['wing','#7a70d8','#ffe698','#ffd35a',true],
   legend_ranger:['thorn','#2fbf96','#f6e7b0','#5dfad8',true]
 }
@@ -1707,6 +1709,7 @@ const cloakDesigns={
   heroic_belfry_back:['hood','#2f7c74','#d8c070','#b8e08a','reeds'],
   heroic_moonfall_back:['noble','#3c4c94','#c8d4f0','#a05ac8'],
   heroic_bellvault_back:['hood','#38505c','#ffc16d','#67eddf','bell'],
+  heroic_cellar_back:['hood','#4c7c48','#e0a040','#ffb84c','leaf'],
   heroic_court_back:['noble','#6a4a9c','#ffc070','#e0568a']
 }
 // Body, trim, gem, drawing and an optional mark.
@@ -1742,6 +1745,7 @@ const trinketDesigns={
   heroic_belfry_trinket:['#5c8c7c','#7c9c8c','#8cf0d0','...tt......./..t..t....../..t..t....../...tt......./...hht....../....hht...../.....hht..../......hhelt./.....ehhttttu/.....hhhtettu/.....hhetttuu/......htttuu./.......uuu..'],
   heroic_moonfall_trinket:['#30386c','#d8c070','#6fb8ff','....tttttt../..tt..e..ctt/.t...e..cc.t/.t..e.eccc.t/t...eeccc...t/t..eewwce...t/t..ewwwe....t/t..ewwe.....t/.t..ee.....t./.tt.......tt./..uttttttu../....uuuu....'],
   heroic_bellvault_trinket:['#3c3450','#c8a050','#67eddf','|.....tt/....tt./....ttt/...lltt/..llmmm/..lmmme/..lmmec/..lmmme/.llmmme/.tttttt/lllmmmm/......./.....ce'],
+  heroic_cellar_trinket:['#b06c34','#e0a040','#ffac34','|....lll/...lllc/..llccc/.llccxc/.lwwccx/.lwwwcx/.lcwwwx/.lccwwx/.lcwwcx/.mccccx/..mcccc/...mmcc/....mmm'],
   heroic_court_trinket:['#6a4a9c','#ffa030','#e87a3c','|......h/.h....h/..h..hh/....hhh/...hhhw/h..hhww/.hhhwww/..hhwww/lllllll/.mmmmmm/...ehhh/..mmmmm/....eee/...mmmm'],
   relic_rime:['#1c4c80','#d8ecf8','#4aa8f0','|......c/.e...cc/..e.ttt/..ettxx/..ttxxx/.etxxxx/cctxxxx/cctxxxx/.etxxxx/..ttxxx/..ettxx/..e.ttt/.e...cc/......c','.....w/....ww/..www./..eee./.ee.../.e....']
 }
@@ -1854,6 +1858,7 @@ const jewelTops={
   wingem:'l......m/ll.tt.mm/lllccmmd/.llceemd/..ceef../...ef...',
   ashlink:'..llmm../.lm..md./.lm..md./.lm..md./..mmdd../..ecce../...ef...',
   icefang:'hhhttttu/.cc..ce./.cw..ce./.ce..ee./..e..e../..e..f..',
+  seedpod:'...hh.../..httu../.mccced./.mccwed./mcceceed/mcehheed/mcehteed/.meheed./..mddd..',
   locket:'.ll..mm./lllhmmmd/llceemmd/lmceemmd/.lmemmd./..lmmd../...md...',
   shard:'...hu.../..cce.../..cwee../.ccwee../.cceeef./..ceef../..cef.../...ef.../...f....',
   kite:'...lm.../..llmm../.lllmmm./hhhttuuu/.lllmmd./..llmd../...ld.../...e..../....e...',
@@ -1871,6 +1876,8 @@ const jewelDesigns={
   seedheart:['cord','locket','#c8a050','#8c5a34','#7ccc50'],
   lensShard:['fineChain','shard','#e0ac4c','#8a8ac8','#c0a0ff'],
   outfit_crag:['cord','kite','#d8b050','#4a9a94','#f0785a'],
+  firstSeed:['fineChain','seedpod','#a9cf58','#94603c','#ffac34'],
+  heroic_cellar_ring:['twist','amber','#b07840','#8a4c24','#ffac34'],
   umbraHeart:['heavyChain','umbra','#ffa030','#2c1c48','#ffd060'],
   moon:['plain','cab','#b8c4d4','#9cb0d0','#b8d0f0'],
   ruby:['plain','emerald','#c8784a','#8a3c30','#e0482c'],
@@ -1979,6 +1986,7 @@ const armTiles={
   candleaxe:'......llll/......lllll/......llllm/.......lmmm/........lmm.c/........ttt.ccc/trrrrrrrttthlwwc/........uuu.cce/........mm..e/.........mm/..........m',
   glassaxe:'.......ccccc/......cccccce/......cwccccce/......cccccee/.......hcceh/........hhh/........ttt/trrrrrrrttctrh/........uuu/.........h',
   frostaxe:'......ccccccc/......cwlllllc/.......clllllc/........llllm/.........lmm/.........ttt/trrrrrrrrtettrw/.........uuu/.........mmm/........mmmmd/.......eddddde/......eeddddde/.......eeeeee',
+  cideraxe:'........lllllll/.......lllllllw/.......llllllmw/........llllmw/.........hcc/.........cwce/trrhrrhrrrcee/.........tee/.........uddd/..........ddd/...........d',
   maul:'.......hhhh/.......hhhh/.......llmm/.......llmm/.......hhtt/.......llmm/.......lcem/.......lcem/trrrrrrlcwemth/.......lcem/.......lcem/.......mmmd/.......tttu/.......mmmd/.......mmmd/.......tttu/.......tttu'
 }
 // Helmets are left halves, mirrored in shade.
@@ -2009,6 +2017,8 @@ const helmCrests={
   spikes:['..h....h/..h..h.h/..hh.hhh/..hhhhtt',0],
   lamp:['......hh/.....hcc/.....hcw/.....hee/......tt',4],
   star:['.......c/......cw/.......c',4],
+  sprout:['.ee...e./.cee.ce./..ce.ec./...h.h.h/..hhhhhh',0],
+  feelers:['..h...../.h....../.h....../..h...../...h....',0],
   beak:['......ll/.....llh/......hh/......tt/.......u',4]
 }
 const helmFeather='...........cc./..........cce./.........ccee./.........cee../........cee...'
@@ -2044,6 +2054,7 @@ const armDesigns={
   koboldAxe:['candleaxe','#98a0a8','#a87840','#ffa838','#7c5838'],
   witchAxe:['glassaxe','#5c8050','#a88850','#80e060','#5c5038'],
   lichAxe:['frostaxe','#c8ccd0','#6888a8','#60d8ff','#505468'],
+  cellar_vanguard:['cideraxe','#8c98ac','#8cc850','#ffa834','#80583c'],
   vault_vanguard:['maul','#a8583c','#f0c888','#ff9a50','#5c4038']
 }
 // Shape, body, trim, gem and crests.
@@ -2065,6 +2076,9 @@ const helmDesigns={
   vault_vanguard_head:['great','#a8583c','#f0c888','#f89b5d','wall'],
   vault_ranger_head:['hood','#24707c','#e8b060','#67eddf','reeds'],
   vault_arcanist_head:['hood','#6c509c','#a6e8dc','#e0b8ff','mitre'],
+  cellar_vanguard_head:['great','#7c5438','#e0a040','#8cc850','sprout'],
+  cellar_ranger_head:['hood','#4c3c38','#ffc24c','#a9d860','feelers'],
+  cellar_arcanist_head:['cowl','#3c7058','#e0a040','#ffb43c','shards'],
   court_vanguard_head:['great','#4c4680','#ffe698','#c8b0ff','crescent'],
   court_ranger_head:['hood','#342f58','#a69af5','#ffe698','crescent'],
   court_arcanist_head:['cowl','#443c78','#ffe698','#ff9ac0','halo'],
@@ -2096,6 +2110,7 @@ const staffHeads={
   honeycomb:'.......w/...hh.w/..hccht/.hccceht/.hcwceet/.hcceeet/..tcett/.hhtt/h',
   bolt:'.....cccc/....ccce/...ccce/..cccccc/....cce/.h.cce.t/.hhce.tt/.hhtttt/h',
   petals:'...ll/..llll.ll/...lmhlll/.llmhwhmm/.lllhhmm/..ll.mmm/.u...mm/.uu/h',
+  mothamber:'...hhhh/..hceeet/.hwexewet/.hwwxwwet/.heexeeet/..heeeet/...hhtt/.hht/h',
   songnote:'...cccccc/...ceeeec/...c....c/...c....e/.ccc..cce/ccwe.ccwe/ccce.ccce/.eehh.ee/h',
   spindle:'.......hh/....lllh/...lcmlm/..lmlcmm/..lclmlm/..mlcmm/.hhmmm/.hhh/h',
 }
@@ -2107,6 +2122,7 @@ const staffDesigns={
   lastRegentStaff:['sunrise','#f0b850','#f0b850','#fff0a0','#a85c3c',0],drakeStaff:['dragonclaw','#c0483c','#e0ac4c','#ffa040','#6c3834',0],
   koboldStaff:['candle','#e8dcc0','#a87840','#ffa838','#7c5838',0],witchStaff:['bottle','#5c8050','#a88850','#80e060','#5c5038',0],
   lichStaff:['skull','#d0d4d8','#6888a8','#60d8ff','#505468',0],vault_arcanist:['songnote','#a080d8','#e8c068','#b090ff','#5c4880',0],
+  cellar_arcanist:['mothamber','#80583c','#a87040','#ffac34','#80583c',0],
   court_arcanist:['spindle','#5c50a0','#ffe698','#c0b0ff','#40386c',0],
   bearWand:['honeycomb','#c88838','#d89838','#ffd050','#80583c',3],shamanWand:['bolt','#5c78a8','#8094b8','#ffe860','#5c5468',3],spellbladeWand:['petals','#b868b8','#f0c868','#ffffff','#54684c',3],
 }
@@ -2214,6 +2230,7 @@ const wornTiles={
   capelet:'.....hhh/...hhllh/..hlllmh/.hllcmmh/.lllmmht/hllmmmhc/hlcmm.he/hllmm..h/hhhtt/c.c.c'
 }
 const wornMarks={
+  stripes:['.....hhh/......../....hhhh/......../....hhhh/......../.....hhh',5],
   heart:['.....cc/....cccc/....cccc/.....cce/......ce/.......e',3],sun:['.....h.h/......hc/....hhcc/......hc/.....h.h',3],
   crown:['....h..h/....hh.h/....hhhc/....tttt',4],spikes:['w......./hw....../.hh',0],slash:['..c..c/..cc.cc/...c..c/...cc.cc/....c..c/....cc.c',3],
   gem:['......hh/.....hcc/.....hce/......tt',4],pads:['hhhh/hllhh/hhhht/.ttt',1],
@@ -2265,6 +2282,9 @@ const wornDesigns={
   guard:['spaulder','#94683c','#d0c0a0'],bones:['garrison','#6c6478','#b0a48c'],tempest:['storm','#4c6090','#a8b8dc','#ffec70'],warpauldrons:['jaw','#6c7080','#b05038'],outfit_briarwild:['briar','#6c5038','#68a050','#f05870'],
   shield:['plank','#a06c40','#8c98a4','#ffffff'],buckler:['dented','#8c8c90','#b0b4b8','#d8d8d8'],cavern:['crag','#64748c','#a890d8','#70e8ff','gem'],bulwark:['bastion','#5c7ca8','#f0c050','#fff0a0'],
   rushguard:['crag','#b45038','#e0a060','#ffc070','chevron'],pyreguard:['kite','#5c3c40','#e08838','#ffa030','flame'],watchshield:['tower','#507098','#b0b4bc','#ffffff','gate'],brasswall4:['tower','#a86c38','#f0c458','#5ae0c0','boss','studs'],
+  cellar_vanguard_chest:['cuirass','#7c5438','#e0a040','#8cc850','gem','pads'],cellar_vanguard_hands:['gauntlet','#7c5438','#e0a040','#8cc850','backgem'],cellar_vanguard_feet:['sabaton','#7c5438','#e0a040','#8cc850','cuffgem'],
+  cellar_ranger_chest:['jerkin','#4c3c38','#ffc24c','#a9d860','stripes'],cellar_ranger_hands:['claw','#4c3c38','#ffc24c','#a9d860'],cellar_ranger_feet:['runner','#4c3c38','#ffc24c','#a9d860'],
+  cellar_arcanist_chest:['robe','#3c7058','#e0a040','#ffb43c'],cellar_arcanist_hands:['mitt','#3c7058','#e0a040','#ffb43c','backgem'],cellar_arcanist_feet:['moon','#3c7058','#e0a040','#ffb43c'],
   court_vanguard_chest:['cuirass','#4c4680','#ffe698','#c8b0ff','eclipse','pads'],court_vanguard_hands:['plated','#4c4680','#ffe698','#c8b0ff','backgem'],court_vanguard_feet:['court','#4c4680','#ffe698','#c8b0ff'],
   court_vanguard_legs:['greaves','#4c4680','#ffe698','#c8b0ff','knees','beltgem'],court_vanguard_shoulders:['eclipseguard','#4c4680','#ffe698','#c8b0ff'],
   court_ranger_chest:['straps','#443c70','#a69af5','#ffe698'],court_ranger_hands:['grip','#443c70','#a69af5','#ffe698','backgem'],court_ranger_feet:['strider','#443c70','#a69af5','#ffe698'],
@@ -2543,6 +2563,7 @@ function icon(name,size=20) {
   if(name==='ui-enchanting')return runeSprite('spire',size)
   if(name?.startsWith('rune-'))return runeSprite(name.slice(5),size)
   if(name==='pet-bellvault')return icon('pell.png',size)
+  if(name==='pet-cellar')return icon('treacle.png',size)
   if(name?.startsWith('pet-'))return petSprite(name.slice(4),size)
   if(name?.startsWith('wood-bow_'))return bowSprite(name.slice(5),size)
   if(name?.startsWith('wood-'))return timberSprite(name.slice(5),size)
@@ -3113,6 +3134,7 @@ function journeyPage(s,d){
   }else if(tasks.some(t=>t.stage==='offer'&&!t.q.local))goals.push(link('ui-quest','Visit the quest board','New work in Highmere','data-page="city" data-stall="quests"'))
   if(rank<60)goals.push(link('ui-world','Explore '+zone.name,'Combat '+zone.range.join('–'),'data-hunts-key="'+Object.keys(d.zones).find(k=>d.zones[k]===zone)+'"'))
   if(routes<60)goals.push(link('compass','Train Adventuring','Level '+routes+' / 60 · unlock dungeon routes','data-page="home"'))
+  if(!s.counts.cellar&&rank>=50&&rank<60)goals.push(link('ui-dungeons','The Amber Cellar',s.quests.briarwild3==='done'?'Six rooms · Combat 50':'Finish Prune the Crown in the Northroad','data-page="dungeons" data-mode="normal"'))
   if(!s.counts.court&&rank===60)goals.push(link('ui-dungeons','The Sunless Court',s.quests.zenith3==='done'?'Requires Adventuring 60':'Finish Let Evening Fall in the Northroad','data-page="dungeons" data-mode="normal"'))
   const target=s.raids.active||(rank<45?'flood':!s.counts.court?'veil':'spire')
   goals.push(link('boss-crown.png',d.raids[target].name,(target==='spire'?'Raid · Three heroes':'World boss · Solo')+' · Lv. '+d.raids[target].level,'data-expedition="'+target+'"'))
@@ -7587,7 +7609,7 @@ function dungeonCards(s,data){
       ${roomStrip(a,active?s.hunt.room:-1)}
       ${a.guidance?readiness(s,data,a):''}
       ${next?`<button class="wide" data-page="city" data-stall="${next.vendor}">${data.zones[next.zone]?.north?'The Missing Sun':'The Drowned Bell'} · ${next.title} →</button>`:''}
-      ${a.badges?`<details class="vaultRecord"><summary>Vault records · ${a.badges.filter(([,n])=>s.counts[id]>=n).length} / ${a.badges.length} achievements · Pell ${s.town.pets.includes(id)?'found':'1 in '+data.wildlife.habitats[id].odds}</summary>
+      ${a.badges?`<details class="vaultRecord"><summary>Dungeon records · ${a.badges.filter(([,n])=>s.counts[id]>=n).length} / ${a.badges.length} achievements · ${data.wildlife.habitats[id].name} ${s.town.pets.includes(id)?'found':'1 in '+data.wildlife.habitats[id].odds}</summary>
         ${a.badges.map(([title,n])=>`<div class="recordLine"><span>${s.counts[id]>=n?'✓':'◇'} ${title}</span><b>${Math.min(n,s.counts[id])} / ${n}</b></div>`).join('')}
         <h4>Enemies defeated</h4>
         ${a.rooms.map((f,i)=>`<div class="recordLine"><span>${f.name}</span><b>${fmt(f.boss&&!f.mini?s.counts[id]:s.roomKills[id+'-'+i]||0,false)}</b></div>`).join('')}

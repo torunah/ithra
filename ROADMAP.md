@@ -1,12 +1,16 @@
 # Development roadmap
 
+## Update 96 • The Amber Cellar
+
+A Combat 50 dungeon fills the gap between the Bellvault and the Sunless Court: six rooms, three class sets, three weapons, a necklace, a Heroic version and Treacle the companion.
+
+Next to consider: late uses for coins, then XP in the older dungeons.
+
+Proposed next: show the equipped weapon in the character's hands.
+
 ## Update 95 • The longer road
 
 The road to 60 doubles: about 120 hours per gathering skill, 180 per craft with materials, 130 to 140 of Combat per hero and 120 of Adventuring. The first ten levels are unchanged. Class training keeps its own curve. Save schema 43 keeps every level.
-
-Next to consider: a dungeon or goal between Combat 40 and 60, now about 100 hours apart, then dungeon XP and late uses for coins.
-
-Proposed next: show the equipped weapon in the character's hands.
 
 ## Update 94 • Nothing left behind
 

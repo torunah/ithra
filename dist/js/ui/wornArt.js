@@ -37,6 +37,7 @@ const wornTiles={
   capelet:'.....hhh/...hhllh/..hlllmh/.hllcmmh/.lllmmht/hllmmmhc/hlcmm.he/hllmm..h/hhhtt/c.c.c'
 }
 const wornMarks={
+  stripes:['.....hhh/......../....hhhh/......../....hhhh/......../.....hhh',5],
   heart:['.....cc/....cccc/....cccc/.....cce/......ce/.......e',3],sun:['.....h.h/......hc/....hhcc/......hc/.....h.h',3],
   crown:['....h..h/....hh.h/....hhhc/....tttt',4],spikes:['w......./hw....../.hh',0],slash:['..c..c/..cc.cc/...c..c/...cc.cc/....c..c/....cc.c',3],
   gem:['......hh/.....hcc/.....hce/......tt',4],pads:['hhhh/hllhh/hhhht/.ttt',1],
@@ -88,6 +89,9 @@ const wornDesigns={
   guard:['spaulder','#94683c','#d0c0a0'],bones:['garrison','#6c6478','#b0a48c'],tempest:['storm','#4c6090','#a8b8dc','#ffec70'],warpauldrons:['jaw','#6c7080','#b05038'],outfit_briarwild:['briar','#6c5038','#68a050','#f05870'],
   shield:['plank','#a06c40','#8c98a4','#ffffff'],buckler:['dented','#8c8c90','#b0b4b8','#d8d8d8'],cavern:['crag','#64748c','#a890d8','#70e8ff','gem'],bulwark:['bastion','#5c7ca8','#f0c050','#fff0a0'],
   rushguard:['crag','#b45038','#e0a060','#ffc070','chevron'],pyreguard:['kite','#5c3c40','#e08838','#ffa030','flame'],watchshield:['tower','#507098','#b0b4bc','#ffffff','gate'],brasswall4:['tower','#a86c38','#f0c458','#5ae0c0','boss','studs'],
+  cellar_vanguard_chest:['cuirass','#7c5438','#e0a040','#8cc850','gem','pads'],cellar_vanguard_hands:['gauntlet','#7c5438','#e0a040','#8cc850','backgem'],cellar_vanguard_feet:['sabaton','#7c5438','#e0a040','#8cc850','cuffgem'],
+  cellar_ranger_chest:['jerkin','#4c3c38','#ffc24c','#a9d860','stripes'],cellar_ranger_hands:['claw','#4c3c38','#ffc24c','#a9d860'],cellar_ranger_feet:['runner','#4c3c38','#ffc24c','#a9d860'],
+  cellar_arcanist_chest:['robe','#3c7058','#e0a040','#ffb43c'],cellar_arcanist_hands:['mitt','#3c7058','#e0a040','#ffb43c','backgem'],cellar_arcanist_feet:['moon','#3c7058','#e0a040','#ffb43c'],
   court_vanguard_chest:['cuirass','#4c4680','#ffe698','#c8b0ff','eclipse','pads'],court_vanguard_hands:['plated','#4c4680','#ffe698','#c8b0ff','backgem'],court_vanguard_feet:['court','#4c4680','#ffe698','#c8b0ff'],
   court_vanguard_legs:['greaves','#4c4680','#ffe698','#c8b0ff','knees','beltgem'],court_vanguard_shoulders:['eclipseguard','#4c4680','#ffe698','#c8b0ff'],
   court_ranger_chest:['straps','#443c70','#a69af5','#ffe698'],court_ranger_hands:['grip','#443c70','#a69af5','#ffe698','backgem'],court_ranger_feet:['strider','#443c70','#a69af5','#ffe698'],

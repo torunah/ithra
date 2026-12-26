@@ -4,11 +4,11 @@ Ithra is an original fantasy world. The current playable continent is Aelvar. Ai
 
 This file records design intent. The first sections describe the current game. The numbered update sections are kept as history, and ROADMAP.md has the notes for Updates 50–81.
 
-## Current limits (Update 95)
+## Current limits (Update 96)
 
 - All twelve skills cap at 60, including Combat and Adventuring. Excess XP on older characters stays on file.
 - The Combat level-gap XP reduction compares the player up to level 60.
-- Five dungeons have Normal and Heroic versions. The Ember Spire is a raid for all three heroes. The Rising Fen and Glassfall are solo boss events.
+- Six dungeons have Normal and Heroic versions. The Ember Spire is a raid for all three heroes. The Rising Fen and Glassfall are solo boss events.
 - One activity runs at a time, including raids. Offline progress covers up to 12 hours.
 
 ## Player loop
@@ -60,3 +60,7 @@ Each base ore gives a cut stone. Make jewellery from two matching stones and a b
 Seven regions supply two herbs each. Each pair produces a Fury potion from three of the first herb, Guard from three of the second, and Renewal from two of each. Both skills cap at 60. Each plant and recipe earns an extra unit every ten actions through 50, then every five.
 
 Potion auto-use defaults off and is independent per hero. A dose occupies the slot for 180 combat seconds, including room transitions. It stacks with food. Resting and gathering freeze the timer. Changing selection only affects the next dose. Defeat consumes any remaining duration. Inventory is shared.
+
+## The Amber Cellar
+
+The Amber Cellar opens at Combat 50 after Prune the Crown and bridges the Bellvault and the Sunless Court. Its gate is Combat, not Adventuring. Each clear pays 22,000 Combat XP and one item. In found gear its XP is about a sixth to a quarter below the best level 50 hunts, so its draw is the loot. Set pieces cost 40 marks and sit between Bellvault and Court power. The three weapons and First Seed are 0.55% each. At Combat 50 all three classes clear it in found gear with regular meals. Rations alone cost the Arcanist about six defeats an hour. Heroic expects the four-piece set and good meals.

@@ -39,6 +39,7 @@ const armTiles={
   candleaxe:'......llll/......lllll/......llllm/.......lmmm/........lmm.c/........ttt.ccc/trrrrrrrttthlwwc/........uuu.cce/........mm..e/.........mm/..........m',
   glassaxe:'.......ccccc/......cccccce/......cwccccce/......cccccee/.......hcceh/........hhh/........ttt/trrrrrrrttctrh/........uuu/.........h',
   frostaxe:'......ccccccc/......cwlllllc/.......clllllc/........llllm/.........lmm/.........ttt/trrrrrrrrtettrw/.........uuu/.........mmm/........mmmmd/.......eddddde/......eeddddde/.......eeeeee',
+  cideraxe:'........lllllll/.......lllllllw/.......llllllmw/........llllmw/.........hcc/.........cwce/trrhrrhrrrcee/.........tee/.........uddd/..........ddd/...........d',
   maul:'.......hhhh/.......hhhh/.......llmm/.......llmm/.......hhtt/.......llmm/.......lcem/.......lcem/trrrrrrlcwemth/.......lcem/.......lcem/.......mmmd/.......tttu/.......mmmd/.......mmmd/.......tttu/.......tttu'
 }
 // Helmets are left halves, mirrored in shade.
@@ -69,6 +70,8 @@ const helmCrests={
   spikes:['..h....h/..h..h.h/..hh.hhh/..hhhhtt',0],
   lamp:['......hh/.....hcc/.....hcw/.....hee/......tt',4],
   star:['.......c/......cw/.......c',4],
+  sprout:['.ee...e./.cee.ce./..ce.ec./...h.h.h/..hhhhhh',0],
+  feelers:['..h...../.h....../.h....../..h...../...h....',0],
   beak:['......ll/.....llh/......hh/......tt/.......u',4]
 }
 const helmFeather='...........cc./..........cce./.........ccee./.........cee../........cee...'
@@ -104,6 +107,7 @@ const armDesigns={
   koboldAxe:['candleaxe','#98a0a8','#a87840','#ffa838','#7c5838'],
   witchAxe:['glassaxe','#5c8050','#a88850','#80e060','#5c5038'],
   lichAxe:['frostaxe','#c8ccd0','#6888a8','#60d8ff','#505468'],
+  cellar_vanguard:['cideraxe','#8c98ac','#8cc850','#ffa834','#80583c'],
   vault_vanguard:['maul','#a8583c','#f0c888','#ff9a50','#5c4038']
 }
 // Shape, body, trim, gem and crests.
@@ -125,6 +129,9 @@ const helmDesigns={
   vault_vanguard_head:['great','#a8583c','#f0c888','#f89b5d','wall'],
   vault_ranger_head:['hood','#24707c','#e8b060','#67eddf','reeds'],
   vault_arcanist_head:['hood','#6c509c','#a6e8dc','#e0b8ff','mitre'],
+  cellar_vanguard_head:['great','#7c5438','#e0a040','#8cc850','sprout'],
+  cellar_ranger_head:['hood','#4c3c38','#ffc24c','#a9d860','feelers'],
+  cellar_arcanist_head:['cowl','#3c7058','#e0a040','#ffb43c','shards'],
   court_vanguard_head:['great','#4c4680','#ffe698','#c8b0ff','crescent'],
   court_ranger_head:['hood','#342f58','#a69af5','#ffe698','crescent'],
   court_arcanist_head:['cowl','#443c78','#ffe698','#ff9ac0','halo'],
@@ -156,6 +163,7 @@ const staffHeads={
   honeycomb:'.......w/...hh.w/..hccht/.hccceht/.hcwceet/.hcceeet/..tcett/.hhtt/h',
   bolt:'.....cccc/....ccce/...ccce/..cccccc/....cce/.h.cce.t/.hhce.tt/.hhtttt/h',
   petals:'...ll/..llll.ll/...lmhlll/.llmhwhmm/.lllhhmm/..ll.mmm/.u...mm/.uu/h',
+  mothamber:'...hhhh/..hceeet/.hwexewet/.hwwxwwet/.heexeeet/..heeeet/...hhtt/.hht/h',
   songnote:'...cccccc/...ceeeec/...c....c/...c....e/.ccc..cce/ccwe.ccwe/ccce.ccce/.eehh.ee/h',
   spindle:'.......hh/....lllh/...lcmlm/..lmlcmm/..lclmlm/..mlcmm/.hhmmm/.hhh/h',
 }
@@ -167,6 +175,7 @@ const staffDesigns={
   lastRegentStaff:['sunrise','#f0b850','#f0b850','#fff0a0','#a85c3c',0],drakeStaff:['dragonclaw','#c0483c','#e0ac4c','#ffa040','#6c3834',0],
   koboldStaff:['candle','#e8dcc0','#a87840','#ffa838','#7c5838',0],witchStaff:['bottle','#5c8050','#a88850','#80e060','#5c5038',0],
   lichStaff:['skull','#d0d4d8','#6888a8','#60d8ff','#505468',0],vault_arcanist:['songnote','#a080d8','#e8c068','#b090ff','#5c4880',0],
+  cellar_arcanist:['mothamber','#80583c','#a87040','#ffac34','#80583c',0],
   court_arcanist:['spindle','#5c50a0','#ffe698','#c0b0ff','#40386c',0],
   bearWand:['honeycomb','#c88838','#d89838','#ffd050','#80583c',3],shamanWand:['bolt','#5c78a8','#8094b8','#ffe860','#5c5468',3],spellbladeWand:['petals','#b868b8','#f0c868','#ffffff','#54684c',3],
 }

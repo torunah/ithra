@@ -5,7 +5,7 @@ import {skillCurve,combatCurve,routeCurve,level,lootScale} from '../dist/js/core
 import {catchUp} from '../dist/js/systems/offline.js'
 import assert from 'node:assert/strict'
 import {existsSync} from 'node:fs'
-for(const file of 'skills classes items monsters zones actions mining recipes dungeons fishing quests cooking world alchemy jewels timber frontier marches bellvault tactics equipment enchanting heroic achievements warfare raids legacy patches'.split(' '))await import('../dist/data/'+file+'.js')
+for(const file of 'skills classes items monsters zones actions mining recipes dungeons fishing quests cooking world alchemy jewels timber frontier marches bellvault tactics equipment enchanting cellar heroic achievements warfare raids legacy patches'.split(' '))await import('../dist/data/'+file+'.js')
 const d=globalThis.IthraData
 const build=s=>createGame(s,d,createBus())
 import { legacyPage,legacyClick } from '../dist/js/ui/legacy.js'

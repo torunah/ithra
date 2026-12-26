@@ -50,8 +50,9 @@ if(globalThis.IthraData.frontier){
     ['bellvault','Last Judgment','Shadow','Shroud of Silence','Othren’s Vow','Thirteenth Bell','the Bellbreaker','drain']
   ]
   if(d.dungeons.court)trials.push(['court','Black Sunrise','Shadow','Twilight Shroud','Ring of the Equinox','The Unsetting Star','Eclipse Bearer','fury'])
+  if(d.dungeons.cellar)trials.push(['cellar','Thousand-Year Bloom','Nature','Mantle of Fallen Leaves','Keeper’s Promise','The Sleeping Moth','the Evergreen','drain'])
   for(const [index,[base,move,element,cloak,ring,charm,title,mode]] of trials.entries()){
-    const normal=d.dungeons[base],id='heroic_'+base,t=index+1
+    const normal=d.dungeons[base],id='heroic_'+base,t=base==='cellar'?5:index+1
     const rooms=normal.rooms.map(f=>({...f,health:Math.ceil(f.health*(f.boss?1.65:1.4)),
       min:Math.ceil(f.min*1.2),max:Math.ceil(f.max*1.2),level:Math.min(60,f.level+4)}))
     const foe=rooms.at(-1)

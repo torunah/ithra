@@ -37,6 +37,7 @@ export function icon(name,size=20) {
   if(name==='ui-enchanting')return runeSprite('spire',size)
   if(name?.startsWith('rune-'))return runeSprite(name.slice(5),size)
   if(name==='pet-bellvault')return icon('pell.png',size)
+  if(name==='pet-cellar')return icon('treacle.png',size)
   if(name?.startsWith('pet-'))return petSprite(name.slice(4),size)
   if(name?.startsWith('wood-bow_'))return bowSprite(name.slice(5),size)
   if(name?.startsWith('wood-'))return timberSprite(name.slice(5),size)

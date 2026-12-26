@@ -6,7 +6,7 @@ import {createBus} from '../dist/js/core/events.js'
 import {combatCurve,routeCurve,lootScale} from '../dist/js/core/formulas.js'
 import {catchUp} from '../dist/js/systems/offline.js'
 import assert from 'node:assert/strict'
-for(const file of 'skills classes items monsters zones actions mining recipes dungeons fishing quests cooking world alchemy jewels timber marches bellvault tactics equipment enchanting heroic achievements patches'.split(' '))await import('../dist/data/'+file+'.js')
+for(const file of 'skills classes items monsters zones actions mining recipes dungeons fishing quests cooking world alchemy jewels timber marches bellvault tactics equipment enchanting cellar heroic achievements patches'.split(' '))await import('../dist/data/'+file+'.js')
 const d=globalThis.IthraData
 const build=s=>createGame(s,d,createBus())
 const seed=()=>fresh(d,0)

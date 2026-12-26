@@ -43,6 +43,7 @@ const cloakDesigns={
   heroic_belfry_back:['hood','#2f7c74','#d8c070','#b8e08a','reeds'],
   heroic_moonfall_back:['noble','#3c4c94','#c8d4f0','#a05ac8'],
   heroic_bellvault_back:['hood','#38505c','#ffc16d','#67eddf','bell'],
+  heroic_cellar_back:['hood','#4c7c48','#e0a040','#ffb84c','leaf'],
   heroic_court_back:['noble','#6a4a9c','#ffc070','#e0568a']
 }
 // Body, trim, gem, drawing and an optional mark.
@@ -78,6 +79,7 @@ const trinketDesigns={
   heroic_belfry_trinket:['#5c8c7c','#7c9c8c','#8cf0d0','...tt......./..t..t....../..t..t....../...tt......./...hht....../....hht...../.....hht..../......hhelt./.....ehhttttu/.....hhhtettu/.....hhetttuu/......htttuu./.......uuu..'],
   heroic_moonfall_trinket:['#30386c','#d8c070','#6fb8ff','....tttttt../..tt..e..ctt/.t...e..cc.t/.t..e.eccc.t/t...eeccc...t/t..eewwce...t/t..ewwwe....t/t..ewwe.....t/.t..ee.....t./.tt.......tt./..uttttttu../....uuuu....'],
   heroic_bellvault_trinket:['#3c3450','#c8a050','#67eddf','|.....tt/....tt./....ttt/...lltt/..llmmm/..lmmme/..lmmec/..lmmme/.llmmme/.tttttt/lllmmmm/......./.....ce'],
+  heroic_cellar_trinket:['#b06c34','#e0a040','#ffac34','|....lll/...lllc/..llccc/.llccxc/.lwwccx/.lwwwcx/.lcwwwx/.lccwwx/.lcwwcx/.mccccx/..mcccc/...mmcc/....mmm'],
   heroic_court_trinket:['#6a4a9c','#ffa030','#e87a3c','|......h/.h....h/..h..hh/....hhh/...hhhw/h..hhww/.hhhwww/..hhwww/lllllll/.mmmmmm/...ehhh/..mmmmm/....eee/...mmmm'],
   relic_rime:['#1c4c80','#d8ecf8','#4aa8f0','|......c/.e...cc/..e.ttt/..ettxx/..ttxxx/.etxxxx/cctxxxx/cctxxxx/.etxxxx/..ttxxx/..ettxx/..e.ttt/.e...cc/......c','.....w/....ww/..www./..eee./.ee.../.e....']
 }

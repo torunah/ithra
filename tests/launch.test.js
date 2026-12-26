@@ -1346,7 +1346,7 @@ for(const width of [375,1440])test('Bellvault guide, rewards and companion at '+
   const view=element('dungeons').innerHTML
   assert.match(view,/Finish Let It Rest/)
   assert.match(view,/Thirteenth Toll/)
-  assert.match(view,/Vault records/)
+  assert.match(view,/Dungeon records/)
   assert.doesNotMatch(view,/undefined|NaN/)
   click({loot:'bellvault'})
   assert.match(element('dialog').innerHTML,/Whisperstring/)
