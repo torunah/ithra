@@ -390,3 +390,14 @@ body[data-page] :is(#nav,#quick,.outfitTools) button.upgrade{position:relative}
 body[data-page] :is(#nav,#quick,.outfitTools) button.upgrade:after{content:'';position:absolute;top:5px;right:5px;width:9px;height:9px;border-radius:50%;background:#ffcf5c;box-shadow:0 0 0 2px #14201a}
 body[data-page] #quick button.upgrade:after{right:calc(50% - 20px)}
 body[data-page] #nav button.upgrade:after{right:auto;left:32px;top:4px}
+
+/* Attack effects sit over both fighters. Shots land before the target flinches or falls. */
+#scene .hitArt{position:absolute;left:0;top:0;z-index:3;max-width:none;pointer-events:none;image-rendering:pixelated}
+@media(prefers-reduced-motion:no-preference){
+ #scene[data-blow=slash] #enemyBox[data-pulse]{animation-delay:.18s}
+ #scene[data-blow=arrow] #enemyBox[data-pulse]{animation-delay:.2s}
+ #scene[data-blow=fire] #enemyBox[data-pulse]{animation-delay:.3s}
+ #scene[data-blow=slash] .creature.down{transition-delay:.18s}
+ #scene[data-blow=arrow] .creature.down{transition-delay:.2s}
+ #scene[data-blow=fire] .creature.down{transition-delay:.3s}
+}

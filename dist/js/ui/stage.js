@@ -3,6 +3,7 @@ import { encounterSize } from '../systems/combat.js'
 import { raidBoss,raidTeam } from '../systems/raids.js'
 import { raidPortrait } from './raids.js'
 import { el,icon,fmt } from './common.js'
+import { blowKind,playBlow } from './hitArt.js'
 import { dressHeroes,heldGear,heroFrames } from './heroArt.js'
 
 // The scene above every page always shows what the hero is doing right now,
@@ -25,7 +26,7 @@ function lifeBar(id,name,size){
 }
 function foeOf(s,a){return a.rooms?.[s.hunt.room]||a.foe}
 
-let raidWounds=0
+let raidWounds=0,fallen=[]
 export function drawStage(s,d){
   const raid=s.raids.active,a=raid?null:d.actions[s.active]
   const boss=raid&&raidBoss(s.raids,d),foe=a?.foe&&foeOf(s,a)
@@ -38,12 +39,14 @@ export function drawStage(s,d){
   if(key!==staged){
     staged=key
     lastBlow=s.hunt.log[0]
+    fallen=[]
     const fighting=foe||boss,job=technique(d,s)
     const file=raid?d.zones[d.raids[raid].zone].art+'.png':sceneArt(s,d,a)
     const subject=boss?raidPortrait(boss.art)
       :foe?Array.from({length:size},(_,i)=>`<span id="mob${i}" class="creature mob${i}"></span>`).join('')
       :a&&!walking?icon(a.icon,96):''
     scene.dataset.fx=fighting&&job?.effect||''
+    scene.dataset.blow=fighting?blowKind(gear.kind):''
     const frames=heroFrames(d,s.role,s.equipped,foe||boss?'':a?.skill)
     scene.innerHTML=`<div class="clearing${walking?' walking':''}" style="--region:url('${artURL(file)}')">
       ${walking?'<div class="passing"><i></i><i></i><i></i><i></i></div>':''}
@@ -58,6 +61,15 @@ export function drawStage(s,d){
 }
 // Alternating names restart a CSS animation.
 function beat(node,name){node.dataset[name]=node.dataset[name]==='a'?'b':'a'}
+// Specials that hit one enemy use a larger version of the same blow.
+const strongBlows=['pierce','sunder','ember']
+function strikeAt(id,strong){
+  const box=el('enemyBox'),mob=id&&el(id),scene=el('scene')
+  if(!box?.offsetWidth)return
+  const spot={x:box.offsetLeft+(mob?.offsetLeft||0)+(mob?.offsetWidth||box.offsetWidth)/2,
+    y:box.offsetTop+(mob?.offsetTop||0)+(mob?.offsetHeight||box.offsetHeight)*.52}
+  playBlow(scene,scene.dataset.blow,el('playerBox'),spot,strong)
+}
 function setLife(id,ratio){
   el(id).style.width=100*Math.max(0,Math.min(1,ratio))+'%'
 }
@@ -65,7 +77,7 @@ export function updateStage(s,d){
   if(s.raids.active){
     const boss=raidBoss(s.raids,d)
     setLife('foeBar0',1-s.raids.wounds/boss.health)
-    if(s.raids.wounds>raidWounds)beat(el('playerBox'),'strike')
+    if(s.raids.wounds>raidWounds){beat(el('playerBox'),'strike');strikeAt('',false)}
     raidWounds=s.raids.wounds
     const hero=raidTeam(s,d).find(h=>h.role===s.role)
     if(hero?.stats)setLife('heroBar0',1-hero.unit.wounds/hero.stats.health)
@@ -77,9 +89,12 @@ export function updateStage(s,d){
   const {health}=fightStats(foe,s.xp.adventuring,attributes(s.equipped,d,s))
   const slain=foe.rare&&s.tracks[a.zone]!==-1
   setLife('heroBar0',1-h.injury/health)
+  let aim=''
   for(let i=0;i<encounterSize(a,s.size,h.room);i++){
     const wounds=slain?foe.health:i?h.others[i-1]:h.wounds
     setLife('foeBar'+i,1-wounds/foe.health)
+    if(!aim&&!fallen[i])aim='mob'+i
+    fallen[i]=wounds>=foe.health
     el('mob'+i).classList.toggle('down',wounds>=foe.health)
   }
   if(lastBlow===h.log[0])return
@@ -89,10 +104,14 @@ export function updateStage(s,d){
   for(const outgoing of [true,false]){
     const blow=h.log.find(e=>e.outgoing===outgoing)
     if(!blow||!fresh(blow))continue
-    if(outgoing)beat(el('playerBox'),'strike')
+    if(outgoing){
+      const effect=el('scene').dataset.fx
+      beat(el('playerBox'),'strike')
+      if(!blow.special||strongBlows.includes(effect))strikeAt(aim||'mob0',!!blow.special)
+    }
     if(blow.amount)beat(el(outgoing?'enemyBox':'playerBox'),'pulse')
   }
-  if(fresh(h.log.find(e=>e.special)))beat(el('enemyBox'),'cast')
+  if(!strongBlows.includes(el('scene').dataset.fx)&&fresh(h.log.find(e=>e.special)))beat(el('enemyBox'),'cast')
 }
 function drawUpNext(s,d){
   const waiting=s.queue.slice(s.scheduled&&s.running?1:0)

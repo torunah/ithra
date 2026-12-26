@@ -1,10 +1,14 @@
 # Development roadmap
 
+## Update 104 • Blow by blow
+
+Each class has its own attack effect: a sword arc, a fireball and an arrow. Rules, balance and saves are unchanged.
+
+Next to consider: more Highmere building levels as a late use for coins, then XP in the older dungeons.
+
 ## Update 103 • Food and forge
 
 In good gear, normal enemies never required food before level 59, and rations stopped mattering around level 20. Free healing drops to 4% per win and 2% every five seconds, rations heal 12% of health, and a hero without food rests when a fight ends below 80% health. Ember & Anvil sells a Rare kit at Combat 20, 30, 40 and 50, since most heroes kept one weapon from level 15 to 35.
-
-Next to consider: more Highmere building levels as a late use for coins, then XP in the older dungeons.
 
 ## Update 102 • Better early gear
 

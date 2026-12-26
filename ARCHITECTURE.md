@@ -114,3 +114,7 @@ Each class names its starter weapon in dist/data/classes.js. Items marked recrui
 ## Resting without food
 
 When a pack falls and the hero cannot eat, combat.js adds the time needed to heal to hunt.respawn. A respawn above balance.respawn means the hero is resting, which isResting reports to the UI. Rest shares the respawn clock so live play, time away and saves agree, and save.js accepts values up to longestRest. Food ends a rest early. Combat healing values are in balance in js/core/formulas.js.
+
+## Attack effects
+
+ui/hitArt.js draws the sword arc, fireball and arrow in code on one canvas over the scene. stage.js calls playBlow when a new blow appears in the combat log or a raid boss loses health. The weapon type picks the effect. paintBlow only depends on the time and positions, so tests can run it without a browser. The effects never touch game state or its random numbers, and stay off with reduced motion. Delays in stage.css keep the flinch in step with blowLands.
