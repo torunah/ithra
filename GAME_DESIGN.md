@@ -4,7 +4,7 @@ Ithra is an original fantasy world. The current playable continent is Aelvar. Ai
 
 This file records design intent. The first sections describe the current game. The numbered update sections are kept as history, and ROADMAP.md has the notes for Updates 50–81.
 
-## Current limits (Update 82)
+## Current limits (Update 83)
 
 - All twelve skills cap at 60, including Combat and Adventuring. Excess XP on older characters stays on file.
 - The Combat level-gap XP reduction compares the player up to level 60.

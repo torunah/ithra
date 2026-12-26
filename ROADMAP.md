@@ -1,5 +1,11 @@
 # Development roadmap
 
+## Update 83 • Strung and true
+
+All 45 ranged weapons have their own 16-pixel sprite built from five bow shapes and one crossbow. Previously 19 used a smooth vector silhouette and 13 shared a single picture. Boss, hunt and legendary bows now use their item ID as the icon key. The empty ranged slot uses the same art. Item IDs, stats, drops and the save schema (41) are unchanged.
+
+Proposed next: pixel cloaks, trinkets and rings, then helmets and early blades. 240 equipment pieces still use the smooth fallback shapes.
+
 ## Update 82 • The well-packed bag
 
 Creating a tab from Move to tab stored the text `${id}` instead of the item ID, which made the save fail validation on the next load. The button now files the item, and restore removes that exact text from tabs. Other unknown IDs are still rejected. The save schema stays at 41 and balance is unchanged.

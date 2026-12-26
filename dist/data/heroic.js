@@ -24,7 +24,7 @@ if(globalThis.IthraData.frontier){
     const key='court_'+role
     const set=d.gearSets[key]={name:title,role,ids:[],two:{stamina:12},four:{[stat]:10,guard:7}}
     const caster=role==='arcanist'
-    d.items[key]={name:weapon,weaponType:kind,weaponRole:role,slot,role,rarity:5,requiredCombat:60,icon:'gear-'+kind,
+    d.items[key]={name:weapon,weaponType:kind,weaponRole:role,slot,role,rarity:5,requiredCombat:60,icon:'gear-'+(slot==='ranged'?key:kind),
       stats:{[stat]:24,stamina:10,...(caster?{spellPower:22}:{})},weapon:{min,max:min+14,swing},proc:{name:'Afterglow',chance:18,power:130}}
     loot[key]=10000
     for(const [piece,label,n] of [['head','Crown',46],['chest','Coat',68],['hands','Grips',35],['feet','Boots',32]]){

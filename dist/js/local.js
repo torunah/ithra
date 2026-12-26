@@ -1524,7 +1524,6 @@ const timberTiles={
   saw:'........tttt/.......tbbbt/......wwt.bt/.....wwggttt/....wwggg/...wwggg/..wwgg.g/.wwgg./wwg.g/wg',
   log:'.......tttb/.....tttttbb/...ttbbtttbb/.ttttttbbbbb/ttwwttbbbbbd/twbbwtbbbd/twtbwtbd/twbbwtb/.ttttb',
   board:'.......tttt/.....ttttbb/...ttttbbbd/.ttttbbbd/tttbbbd.ttt/bbbbd.tttbb/.dd.tttbbbd/..tttbbbd/.ttbbbd/.bbbd',
-  bow:'..w/.ttt/.s.bt/.s..bt/.s...tg/.s...gg/.s....t/.s....t/.s...gg/.s...tg/.s..bt/.s.bt/.ttt/..w',
   staff:'........gg/.......gwlm/......glwmm/......gmmsg/.......gmg/......tgg/.....tb.g/....tb/..ggb/..gb/.tb/tb',
   guard:'....ggg/.gggwtwggg/ggtbtttbtgg/gtbbtgtbbtg/gtbtgwgtbtg/gtbtglgtbtg/.gtbtgtbtg/.ggbtttbgg/..ggbtbgg/...ggtgg/....ggg'
 }
@@ -1535,7 +1534,6 @@ function timberSprite(id,size){
     const shade=(hex,k)=>'#'+hex.match(/../g).map(c=>Math.round(parseInt(c,16)*k).toString(16).padStart(2,'0')).join('')
     const palette={l:'#'+wood.leaf,m:shade(wood.leaf,.73),s:shade(wood.leaf,.46),t:'#'+wood.bark,b:shade(wood.bark,.62),d:'#402b33',w:'#ffedbe',g:'#d9a14e'}
     if(['axe','saw'].includes(type)){palette.w='#e4faff';palette.g='#809db7'}
-    if(type==='bow')palette.s='#dbcfaa'
     const pixels=type==='tree'?treeTiles[key]:timberTiles[type]
     timberSprites.set(id,compileTile(pixels.replaceAll('/','\n'),palette))
   }
@@ -1543,10 +1541,105 @@ function timberSprite(id,size){
 }
 
 
+// ui/bowArt.js
+
+
+// Bows on a shared 16-pixel grid. Each half is mirrored across the grip, so both limbs match.
+// l light, m body, d shade, t trim, h trim light, g grip, s string.
+const bowTail=['..s...ddmmhh','...s....dgg','....s','.....s','......s']
+const bowHalves={
+  short:['','..lllll','.tmmmmlll','.s.ddmmmll',...bowTail],
+  long:['.t','.tllll','.smmmlll','.s...dmmll','..s....dmmhh','...s....dgg','....s','.....s','......s'],
+  recurve:['..tt','.lm','.smlllll','.s.dmmmmll',...bowTail],
+  thorn:['..t..t','..lllll.t','.tmmmmlll.t','.s.ddmmmlll',...bowTail],
+  wing:['.tt.l..l','.tlllll.l','.smmmmlll','.s.d.dmmml',...bowTail]
+}
+const crossbowTile=[
+  '................','...tllll....ww..','...smmmmll.www..','....s...mmaaw...','.....s...aam....','......s.aabmm...',
+  '.......aab..ml..','......aabs..ml..','.....aab..s.ml..','....aab....sml..','...ggb......st..','..aagg..........',
+  '.aab.g..........','.ab.............','................','................']
+
+// Shape, body, trim and gem. Nocked bows also carry an arrow and a few bright motes.
+const bowDesigns={
+  bow:['short','#a8683a','#6e4630'],
+  longbow:['thorn','#8d8fa8','#e8b84a','#c991ff'],
+  starbow:['wing','#3f9a72','#e8d28a','#8fe8ff'],
+  nightfall:['wing','#5a4aa8','#ffb040','#ff8f3a',true],
+  highwaybow:['recurve','#6d3f4f','#f0c050','#ffd76a'],
+  elmguard:['short','#9a7440','#4f9c58'],
+  highbow:['long','#5f86c0','#e8d28a'],
+  thornshot:['thorn','#7c8a3c','#d8e0a0'],
+  reedBow:['recurve','#2c9c94','#e6cf86','#8dffe9'],
+  bow_ash:['short','#dcc09a','#8a5a38'],
+  bow_oak:['recurve','#8a5428','#d8a050'],
+  bow_pine:['long','#b8663c','#d6f0ff'],
+  bow_willow:['long','#8fae6a','#e0d090'],
+  bow_yew:['recurve','#7a5cb8','#c9b0ff'],
+  bow_star:['wing','#7f88e8','#ffe698'],
+  bow_wyrm:['thorn','#b83c48','#f0b040'],
+  oarEaterBow:['recurve','#3c86a8','#e9dcb0','#7df0ff'],
+  skyBinderBow:['wing','#a8bdd0','#e8b84a','#9fd8ff'],
+  bellShadeBow:['long','#6a5a8c','#d9b45a','#c991ff'],
+  paleHartBow:['thorn','#cfe4ee','#8fc4e8','#7fdcff'],
+  orchardKingBow:['thorn','#6b8a3a','#c4643c','#ff7a5a'],
+  brassWardenBow:['recurve','#8a4638','#f0b040','#ff7a30'],
+  lastRegentBow:['wing','#e0b050','#fff0b8','#ff9a4a'],
+  bearBow:['short','#d08a34','#6a4326'],
+  shamanBow:['recurve','#5b78b8','#ffe06a'],
+  spellbladeBow:['wing','#b05a90','#6a3f78'],
+  drakeCrossbow:['crossbow','#b8443c','#f0b040'],
+  koboldCrossbow:['crossbow','#c09048','#8a5a38'],
+  witchCrossbow:['crossbow','#5a9a5a','#9be07a'],
+  lichCrossbow:['crossbow','#8fb8d8','#c8f0ff'],
+  vault_ranger:['long','#3fb8b0','#ffd27a','#67eddf',true],
+  court_ranger:['wing','#7a70d8','#ffe698','#ffd35a',true],
+  legend_ranger:['thorn','#2fbf96','#f6e7b0','#5dfad8',true]
+}
+// Crafted bows keep one silhouette. Better quality brings richer trim, then a gem.
+for(const [family,shape,body] of [['barbBow','thorn','#7f8794'],['silverBow','long','#9ec7dc'],['skybow','wing','#4a9ee8']])
+  ['#7a4b32','#4f9c58','#4d8fd6','#e8b84a'].forEach((trim,i)=>{bowDesigns[family+(i+1)]=[shape,body,trim,i===3?'#c991ff':undefined]})
+
+function bowGrid(shape,gem,nocked){
+  const grid=Array.from({length:16},()=>Array(16).fill('.'))
+  const dot=(ink,...spots)=>{for(const [x,y] of spots)grid[y][x]=ink}
+  bowHalves[shape].forEach((row,y)=>[...row].forEach((ink,x)=>{
+    if(ink==='.')return
+    grid[y][x]=ink
+    grid[15-x][15-y]={l:'m',m:'d',h:'g'}[ink]||ink
+  }))
+  if(nocked){
+    for(let x=4;x<13;x++)grid[15-x][x]='a'
+    dot('.',[4,12])
+    dot('a',[4,11],[3,12])
+    dot('w',[13,1],[14,1],[12,2],[13,2],[14,2],[13,3])
+    dot('e',[2,12],[1,13],[2,13],[3,13],[2,14],[7,0],[15,8])
+    dot('w',[13,5])
+  }
+  if(gem){dot('e',[10,4],[10,5],[11,5]);dot('w',[11,4])}
+  return grid.map(row=>row.join(''))
+}
+function blendInk(a,b,k){
+  return '#'+[1,3,5].map(i=>Math.round(parseInt(a.slice(i,i+2),16)*(1-k)+parseInt(b.slice(i,i+2),16)*k).toString(16).padStart(2,'0')).join('')
+}
+const bowSprites=new Map()
+function hasBowArt(id){return Object.hasOwn(bowDesigns,id)}
+function bowSprite(id,size){
+  if(!hasBowArt(id))id='bow'
+  if(!bowSprites.has(id)){
+    const [shape,body,trim,gem,nocked]=bowDesigns[id],crossbow=shape==='crossbow'
+    const grid=crossbow?crossbowTile:bowGrid(shape,gem,nocked)
+    bowSprites.set(id,compileTile(grid.join('\n'),{k:'#07060c',l:blendInk(body,'#fff2c8',.38),m:body,d:blendInk(blendInk(body,'#000000',.45),'#2a1840',.2),
+      t:trim,g:trim,h:blendInk(trim,'#ffffff',.5),s:'#cfc7b4',a:crossbow?'#d8c090':'#c98d4e',b:'#6e4630',w:'#f4fbff',e:gem||trim}))
+  }
+  return `<svg width="${size}" height="${size}" ${bowSprites.get(id)}</svg>`
+}
+
+
 // ui/gearIcons.js
+
+
 // Each silhouette has a base, a lit face and trim. Empty slots reuse the same art.
 const gearShapes={
-  ranged:['M5 10 16 6Q36 11 42 32L38 44 34 31Q30 19 16 14Z','M9 10 16 7Q37 12 41 32L37 29Q31 13 9 10','M20 14 29 9 28 17 20 21ZM31 7 42 5 39 15 36 11 8 40 5 37 34 9Z'],
   chest:['M4 10 16 4 24 11 32 4 44 10 37 22 38 41 24 45 10 41 11 22Z','M6 11 15 6 22 13 22 29 12 25ZM26 13 33 6 42 11 34 24 26 29','M9 29 22 32 37 29 37 34 24 37 10 34ZM18 12 24 15 30 12 24 24Z'],
   feet:['M7 4 23 5 20 23 26 30 23 36 4 36 4 24ZM25 9 42 8 39 30 46 36 44 42 23 42 23 29Z','M8 8 16 9 12 24 5 29ZM26 13 35 14 31 30 24 36','M6 4 23 5 22 11 5 9ZM24 9 43 7 43 14 24 15ZM25 25 40 22 40 26 24 29Z'],
   back:['M16 5 31 5 38 11 34 16 44 41 31 38 24 45 17 40 4 43 14 16 9 12Z','M17 8 25 9 15 38 8 40ZM24 16 32 34 24 42','M10 12 24 16 38 10 34 17 24 22 14 17Z'],
@@ -1561,6 +1654,7 @@ const gearShapes={
   trinket:['M17 5 30 5 37 12 35 35 24 45 12 34 10 12Z','M14 13 22 7 20 36 15 32','M24 10 33 22 24 36 15 22Z']
 }
 function gearIcon(type,rarity=0,size=40){
+  if(type==='ranged')return bowSprite('bow',size)
   const [base,face,trim]=gearShapes[type]
   const [body,light,metal]=[
     ['#393833','#53514a','#777266'],['#804123','#d48942','#ffdc87'],['#125a49','#56b579','#ffda7e'],
@@ -1580,12 +1674,6 @@ const armoryGlyphs={
     '.........kgkakgk','........kggggrk.','.......kgrkkk...','......kbak......',
     '.....kgrk.......','....kgrk........','...kbak.........','..kgrk..........',
     '.kgrk...........','kggk............','kbk.............','kk..............'],
-  reedBow:[
-    '...kk...........','...kgkk.........','...kbgdkk.......','...kkaggrk......',
-    '...k.kkrggkk....','...k...kkrrgkk..','...k.....kgbbk..','...k......kagkk.',
-    '...k.....kgbbk..','...k...kkrrgkk..','...k.kkrggkk....','...kkaggrk......',
-    '...kbgdkk.......','...kgkk.........','...kk...........','................'],
-
   spellstaff:[
     '..........kk....','.........kgwk...','........kbwwbk..','.......kgbaabgk.',
     '.......kgbbbbgk.','........kgbbgk..','.......kkgggk...','......kgdkkk....',
@@ -1595,15 +1683,10 @@ const armoryGlyphs={
     '.............kk.','............kwk.','...........kwbk.','..........kwbak.',
     '.........kwbak..','........kwbak...','...kk..kwbak....','...kgkkwbak.....',
     '....kggbak......','.....kggkk......','....krkgggk.....','...krk.kkgk.....',
-    '..krk....kk.....','.kgk............','.kk.............','................'],
-  thornshot:[
-    '....kkkk........','...kggddkk......','....kkgrrdk..kkk','......kkgrdk.kwk',
-    '........kgrkkgbk','.........kgggkk.','.........kggrk..','........kgkkgk..',
-    '.......kgk.krdk.','......kgk..krdk.','...kkkgk...kgdk.','..kbbgk....kgk..',
-    '.kbagbk...kgk...','kakkkbk..kgk....','kk..kk..kkk.....','................']
+    '..krk....kk.....','.kgk............','.kk.............','................']
 }
 Object.assign(armoryGlyphs,{
-  Sword:armoryGlyphs.oathsteel,Bow:armoryGlyphs.thornshot,Staff:armoryGlyphs.tideStaff,
+  Sword:armoryGlyphs.oathsteel,Staff:armoryGlyphs.tideStaff,
   Axe:[
     '.........kkk....','.......kkwwbk.k.','.....kkwwbakkgk.','....kwbbbakgrk..',
     '....kbbbakgrkk..','...kbaakgrkawk..','...kakkgrkabwk..','...kkkgrkaabwk..',
@@ -1613,12 +1696,7 @@ Object.assign(armoryGlyphs,{
     '..........kkk...','.........kbwbk..','......b.kbwwbak.','........kabbbak.',
     '.......kgkaakk..','.......krgkk..b.','........kggk....','.......kgkrk....',
     '......krkkk.....','..b..krk........','....kgk.........','...krk..........',
-    '..kgk...........','.kbk............','.kk.............','................'],
-  Crossbow:[
-    '....kk..........','...kgrkk....kkk.','....krgrkk.kwwk.','.....kkgrkkbbk..',
-    '......kkgkbkk...','.....kdkgbkgk...','....kdkgbkkrgk..','...kdkgbkdkkrk..',
-    '..kdkgakdk..kgk.','.kdkrgkdk...krk.','..kgrkdk.....kgk','..krgkk......krk',
-    '.krdk.........k.','kgdk............','kgk.............','.k..............']
+    '..kgk...........','.kbk............','.kk.............','................']
 })
 // Quartermaster silhouettes on a shared 16-pixel grid. Each order has its own trim.
 const regalia={
@@ -1677,13 +1755,13 @@ function armoryGlyph(id,size){
   if(id.startsWith('vault_ranger'))Object.assign(colors,{a:'#1e5963',b:'#67eddf',g:'#ffc16d'})
   if(id.startsWith('vault_arcanist'))Object.assign(colors,{a:'#574080',b:'#cf9ffb',g:'#a6ffef'})
   if(id==='legend_vanguard')Object.assign(colors,{b:'#ff4535',g:'#ffa645',r:'#c4412e'})
-  if(id==='legend_ranger'||id==='tideEye')Object.assign(colors,{b:'#5dfad8',a:'#16a784',g:'#f9cd78'})
+  if(id==='tideEye')Object.assign(colors,{b:'#5dfad8',a:'#16a784',g:'#f9cd78'})
   if(id==='legend_arcanist'||id==='glassSeal')Object.assign(colors,{a:'#6333a8',b:'#d69aff',g:'#ffe1a3'})
   if(id.startsWith('sunrise_vanguard'))Object.assign(colors,{a:'#782a34',b:'#f86448',g:'#ffd77a'})
   if(id.startsWith('sunrise_ranger'))Object.assign(colors,{a:'#145e60',b:'#59e8b3',g:'#ffca75'})
   if(id.startsWith('sunrise_arcanist'))Object.assign(colors,{a:'#723f87',b:'#f789de',g:'#91ebff'})
   if(id.startsWith('court_'))Object.assign(colors,{a:'#39335d',b:'#a69af5',g:'#ffe698',r:'#bd547b'})
-  if(['knellHammer','tideStaff','reedBow'].includes(id))Object.assign(colors,{a:'#16838c',b:'#69ffe1'})
+  if(['knellHammer','tideStaff'].includes(id))Object.assign(colors,{a:'#16838c',b:'#69ffe1'})
   return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${Object.entries(colors).map(([key,color])=>{
     let path=''
     grid.forEach((row,y)=>[...row].forEach((v,x)=>{if(v===key)path+='M'+x+' '+y+'h1v1h-1Z'}))
@@ -1698,11 +1776,6 @@ Object.assign(armoryGlyphs,{
     '.........kgwgrk.','.......kkgwgrk..','..kk..krgwgrk...','..kgkkkgwgrk....',
     '...kgggwgrk.....','...kgbggkk......','..krkgggrkk.....','.krdk..kkggk....',
     'kwdk.....kk.....','kgk.............','kk..............','................'],
-  legend_ranger:[
-    '...kk...........','..kbgkkk........','...kgggbkk......','....kwkkbbk..kkk',
-    '.....kw.kbgkkgwk','......kw.kgrkgkk','.......kwkgkgk..','........kgkgkk..',
-    '.......kgkgkwk..','......kgk.kkkwk.','.....kgk...kggwk','...kkgk.....kbgk',
-    '..kgbk.......kbk','.kbgk.........kk','.kkk............','................'],
   legend_arcanist:[
     '.........kkkkk..','........kgwwggk.','........kkbbakk.','.........kgagk..',
     '..........kwk...','.........kgbgk..','.......kkabbakk.','......kggwwgggk.',
@@ -1791,6 +1864,7 @@ function runeSprite(key,size){
 
 
 
+
 const el=id=>document.getElementById(id)
 const shapes={
   compass:'M12 3a9 9 0 1 1-.01 0M16 8l-2.8 5.2L8 16l2.8-5.2Z',
@@ -1821,6 +1895,7 @@ function icon(name,size=20) {
   if(name?.startsWith('rune-'))return runeSprite(name.slice(5),size)
   if(name==='pet-bellvault')return icon('pell.png',size)
   if(name?.startsWith('pet-'))return petSprite(name.slice(4),size)
+  if(name?.startsWith('wood-bow_'))return bowSprite(name.slice(5),size)
   if(name?.startsWith('wood-'))return timberSprite(name.slice(5),size)
   if(name==='ui-woodcutting'||name==='ui-carpentry')return icon(globalThis.IthraData.skills[name.slice(3)].icon,size)
   if(name==='ui-herbalism'||name==='ui-alchemy')return icon(globalThis.IthraData.skills[name.slice(3)].icon,size)
@@ -1834,6 +1909,7 @@ function icon(name,size=20) {
     return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" shape-rendering="crispEdges"><path fill="${metal}" stroke="#161321" d="M1 14 4 9 15 4 21 6 23 12 10 20 1 17Z"/><path fill="#fff7" d="M4 9 15 5 20 6 10 11Z"/><path fill="#21133277" d="M10 12 20 7 22 12 10 19Z"/></svg>`
   }
   if(name?.endsWith('.png'))return `<img class="pixel" width="${size}" height="${size}" alt="" src="art/${name}">`
+  if(name?.startsWith('gear-')&&hasBowArt(name.slice(5)))return bowSprite(name.slice(5),size)
   if(name?.startsWith('gear-')){const item=globalThis.IthraData.items[name.slice(5)];return armoryGlyph(name.slice(5),size)||gearIcon(item.slot,item.rarity,size)}
   if(['compass','book','bag','pick','anvil','helm','shop','star','scroll','seal','pelt','tusk'].includes(name))
     return `<img class="pixel" width="${size}" height="${size}" alt="" src="art/${name}.png">`

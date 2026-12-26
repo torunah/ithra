@@ -26,7 +26,7 @@
       if(role==='arcanist')stats.spellPower=power
       const min=n+(swing-1600)/200
       d.items[id]={name:prefix+' '+type,slot,role,weaponType:type,hunt:key,stats,rarity:3,
-        icon:'gear-'+type,weapon:{min,max:min+4+Math.floor(n/5),swing:swing+family*100}}
+        icon:'gear-'+(slot==='ranged'?id:type),weapon:{min,max:min+4+Math.floor(n/5),swing:swing+family*100}}
       foe.loot[id]=3000
     }
   }

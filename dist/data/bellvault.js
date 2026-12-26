@@ -26,7 +26,7 @@
     const key='vault_'+role,set=d.gearSets[key]={name:title,role,ids:[],two,four}
     const stats={[stat]:15,stamina:5}
     if(role==='arcanist')stats.spellPower=15
-    d.items[key]={name:weapon,weaponType:kind,role,slot,stats,weapon:{min,max:min+10,swing},icon:'gear-'+(kind==='Hammer'?'knellHammer':kind),rarity:5,requiredCombat:40}
+    d.items[key]={name:weapon,weaponType:kind,role,slot,stats,weapon:{min,max:min+10,swing},icon:'gear-'+(kind==='Hammer'?'knellHammer':slot==='ranged'?key:kind),rarity:5,requiredCombat:40}
     loot[key]=10000
     for(const [piece,label,armour] of [['head','Crown',25],['chest','Coat',38],['hands','Grips',18],['feet','Boots',17]]){
       const id=key+'_'+piece,stats={[stat]:8,stamina:6,armour:armour+(role==='vanguard'?12:role==='ranger'?5:0)}

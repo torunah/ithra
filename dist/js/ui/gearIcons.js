@@ -1,6 +1,7 @@
+import { bowSprite } from './bowArt.js'
+
 // Each silhouette has a base, a lit face and trim. Empty slots reuse the same art.
 const gearShapes={
-  ranged:['M5 10 16 6Q36 11 42 32L38 44 34 31Q30 19 16 14Z','M9 10 16 7Q37 12 41 32L37 29Q31 13 9 10','M20 14 29 9 28 17 20 21ZM31 7 42 5 39 15 36 11 8 40 5 37 34 9Z'],
   chest:['M4 10 16 4 24 11 32 4 44 10 37 22 38 41 24 45 10 41 11 22Z','M6 11 15 6 22 13 22 29 12 25ZM26 13 33 6 42 11 34 24 26 29','M9 29 22 32 37 29 37 34 24 37 10 34ZM18 12 24 15 30 12 24 24Z'],
   feet:['M7 4 23 5 20 23 26 30 23 36 4 36 4 24ZM25 9 42 8 39 30 46 36 44 42 23 42 23 29Z','M8 8 16 9 12 24 5 29ZM26 13 35 14 31 30 24 36','M6 4 23 5 22 11 5 9ZM24 9 43 7 43 14 24 15ZM25 25 40 22 40 26 24 29Z'],
   back:['M16 5 31 5 38 11 34 16 44 41 31 38 24 45 17 40 4 43 14 16 9 12Z','M17 8 25 9 15 38 8 40ZM24 16 32 34 24 42','M10 12 24 16 38 10 34 17 24 22 14 17Z'],
@@ -15,6 +16,7 @@ const gearShapes={
   trinket:['M17 5 30 5 37 12 35 35 24 45 12 34 10 12Z','M14 13 22 7 20 36 15 32','M24 10 33 22 24 36 15 22Z']
 }
 export function gearIcon(type,rarity=0,size=40){
+  if(type==='ranged')return bowSprite('bow',size)
   const [base,face,trim]=gearShapes[type]
   const [body,light,metal]=[
     ['#393833','#53514a','#777266'],['#804123','#d48942','#ffdc87'],['#125a49','#56b579','#ffda7e'],
@@ -34,12 +36,6 @@ const armoryGlyphs={
     '.........kgkakgk','........kggggrk.','.......kgrkkk...','......kbak......',
     '.....kgrk.......','....kgrk........','...kbak.........','..kgrk..........',
     '.kgrk...........','kggk............','kbk.............','kk..............'],
-  reedBow:[
-    '...kk...........','...kgkk.........','...kbgdkk.......','...kkaggrk......',
-    '...k.kkrggkk....','...k...kkrrgkk..','...k.....kgbbk..','...k......kagkk.',
-    '...k.....kgbbk..','...k...kkrrgkk..','...k.kkrggkk....','...kkaggrk......',
-    '...kbgdkk.......','...kgkk.........','...kk...........','................'],
-
   spellstaff:[
     '..........kk....','.........kgwk...','........kbwwbk..','.......kgbaabgk.',
     '.......kgbbbbgk.','........kgbbgk..','.......kkgggk...','......kgdkkk....',
@@ -49,15 +45,10 @@ const armoryGlyphs={
     '.............kk.','............kwk.','...........kwbk.','..........kwbak.',
     '.........kwbak..','........kwbak...','...kk..kwbak....','...kgkkwbak.....',
     '....kggbak......','.....kggkk......','....krkgggk.....','...krk.kkgk.....',
-    '..krk....kk.....','.kgk............','.kk.............','................'],
-  thornshot:[
-    '....kkkk........','...kggddkk......','....kkgrrdk..kkk','......kkgrdk.kwk',
-    '........kgrkkgbk','.........kgggkk.','.........kggrk..','........kgkkgk..',
-    '.......kgk.krdk.','......kgk..krdk.','...kkkgk...kgdk.','..kbbgk....kgk..',
-    '.kbagbk...kgk...','kakkkbk..kgk....','kk..kk..kkk.....','................']
+    '..krk....kk.....','.kgk............','.kk.............','................']
 }
 Object.assign(armoryGlyphs,{
-  Sword:armoryGlyphs.oathsteel,Bow:armoryGlyphs.thornshot,Staff:armoryGlyphs.tideStaff,
+  Sword:armoryGlyphs.oathsteel,Staff:armoryGlyphs.tideStaff,
   Axe:[
     '.........kkk....','.......kkwwbk.k.','.....kkwwbakkgk.','....kwbbbakgrk..',
     '....kbbbakgrkk..','...kbaakgrkawk..','...kakkgrkabwk..','...kkkgrkaabwk..',
@@ -67,12 +58,7 @@ Object.assign(armoryGlyphs,{
     '..........kkk...','.........kbwbk..','......b.kbwwbak.','........kabbbak.',
     '.......kgkaakk..','.......krgkk..b.','........kggk....','.......kgkrk....',
     '......krkkk.....','..b..krk........','....kgk.........','...krk..........',
-    '..kgk...........','.kbk............','.kk.............','................'],
-  Crossbow:[
-    '....kk..........','...kgrkk....kkk.','....krgrkk.kwwk.','.....kkgrkkbbk..',
-    '......kkgkbkk...','.....kdkgbkgk...','....kdkgbkkrgk..','...kdkgbkdkkrk..',
-    '..kdkgakdk..kgk.','.kdkrgkdk...krk.','..kgrkdk.....kgk','..krgkk......krk',
-    '.krdk.........k.','kgdk............','kgk.............','.k..............']
+    '..kgk...........','.kbk............','.kk.............','................']
 })
 // Quartermaster silhouettes on a shared 16-pixel grid. Each order has its own trim.
 const regalia={
@@ -131,13 +117,13 @@ export function armoryGlyph(id,size){
   if(id.startsWith('vault_ranger'))Object.assign(colors,{a:'#1e5963',b:'#67eddf',g:'#ffc16d'})
   if(id.startsWith('vault_arcanist'))Object.assign(colors,{a:'#574080',b:'#cf9ffb',g:'#a6ffef'})
   if(id==='legend_vanguard')Object.assign(colors,{b:'#ff4535',g:'#ffa645',r:'#c4412e'})
-  if(id==='legend_ranger'||id==='tideEye')Object.assign(colors,{b:'#5dfad8',a:'#16a784',g:'#f9cd78'})
+  if(id==='tideEye')Object.assign(colors,{b:'#5dfad8',a:'#16a784',g:'#f9cd78'})
   if(id==='legend_arcanist'||id==='glassSeal')Object.assign(colors,{a:'#6333a8',b:'#d69aff',g:'#ffe1a3'})
   if(id.startsWith('sunrise_vanguard'))Object.assign(colors,{a:'#782a34',b:'#f86448',g:'#ffd77a'})
   if(id.startsWith('sunrise_ranger'))Object.assign(colors,{a:'#145e60',b:'#59e8b3',g:'#ffca75'})
   if(id.startsWith('sunrise_arcanist'))Object.assign(colors,{a:'#723f87',b:'#f789de',g:'#91ebff'})
   if(id.startsWith('court_'))Object.assign(colors,{a:'#39335d',b:'#a69af5',g:'#ffe698',r:'#bd547b'})
-  if(['knellHammer','tideStaff','reedBow'].includes(id))Object.assign(colors,{a:'#16838c',b:'#69ffe1'})
+  if(['knellHammer','tideStaff'].includes(id))Object.assign(colors,{a:'#16838c',b:'#69ffe1'})
   return `<svg width="${size}" height="${size}" viewBox="0 0 16 16" shape-rendering="crispEdges" aria-hidden="true">${Object.entries(colors).map(([key,color])=>{
     let path=''
     grid.forEach((row,y)=>[...row].forEach((v,x)=>{if(v===key)path+='M'+x+' '+y+'h1v1h-1Z'}))
@@ -152,11 +138,6 @@ Object.assign(armoryGlyphs,{
     '.........kgwgrk.','.......kkgwgrk..','..kk..krgwgrk...','..kgkkkgwgrk....',
     '...kgggwgrk.....','...kgbggkk......','..krkgggrkk.....','.krdk..kkggk....',
     'kwdk.....kk.....','kgk.............','kk..............','................'],
-  legend_ranger:[
-    '...kk...........','..kbgkkk........','...kgggbkk......','....kwkkbbk..kkk',
-    '.....kw.kbgkkgwk','......kw.kgrkgkk','.......kwkgkgk..','........kgkgkk..',
-    '.......kgkgkwk..','......kgk.kkkwk.','.....kgk...kggwk','...kkgk.....kbgk',
-    '..kgbk.......kbk','.kbgk.........kk','.kkk............','................'],
   legend_arcanist:[
     '.........kkkkk..','........kgwwggk.','........kkbbakk.','.........kgagk..',
     '..........kwk...','.........kgbgk..','.......kkabbakk.','......kggwwgggk.',

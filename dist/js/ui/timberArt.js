@@ -21,7 +21,6 @@ const timberTiles={
   saw:'........tttt/.......tbbbt/......wwt.bt/.....wwggttt/....wwggg/...wwggg/..wwgg.g/.wwgg./wwg.g/wg',
   log:'.......tttb/.....tttttbb/...ttbbtttbb/.ttttttbbbbb/ttwwttbbbbbd/twbbwtbbbd/twtbwtbd/twbbwtb/.ttttb',
   board:'.......tttt/.....ttttbb/...ttttbbbd/.ttttbbbd/tttbbbd.ttt/bbbbd.tttbb/.dd.tttbbbd/..tttbbbd/.ttbbbd/.bbbd',
-  bow:'..w/.ttt/.s.bt/.s..bt/.s...tg/.s...gg/.s....t/.s....t/.s...gg/.s...tg/.s..bt/.s.bt/.ttt/..w',
   staff:'........gg/.......gwlm/......glwmm/......gmmsg/.......gmg/......tgg/.....tb.g/....tb/..ggb/..gb/.tb/tb',
   guard:'....ggg/.gggwtwggg/ggtbtttbtgg/gtbbtgtbbtg/gtbtgwgtbtg/gtbtglgtbtg/.gtbtgtbtg/.ggbtttbgg/..ggbtbgg/...ggtgg/....ggg'
 }
@@ -32,7 +31,6 @@ export function timberSprite(id,size){
     const shade=(hex,k)=>'#'+hex.match(/../g).map(c=>Math.round(parseInt(c,16)*k).toString(16).padStart(2,'0')).join('')
     const palette={l:'#'+wood.leaf,m:shade(wood.leaf,.73),s:shade(wood.leaf,.46),t:'#'+wood.bark,b:shade(wood.bark,.62),d:'#402b33',w:'#ffedbe',g:'#d9a14e'}
     if(['axe','saw'].includes(type)){palette.w='#e4faff';palette.g='#809db7'}
-    if(type==='bow')palette.s='#dbcfaa'
     const pixels=type==='tree'?treeTiles[key]:timberTiles[type]
     timberSprites.set(id,compileTile(pixels.replaceAll('/','\n'),palette))
   }

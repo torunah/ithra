@@ -1,0 +1,30 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import fs from 'node:fs'
+
+for(const [,file] of fs.readFileSync('dist/index.html','utf8').matchAll(/src="(data\/[^"?]+)/g))await import('../dist/'+file)
+const {icon}=await import('../dist/js/ui/common.js')
+const {hasBowArt}=await import('../dist/js/ui/bowArt.js')
+const {gearIcon}=await import('../dist/js/ui/gearIcons.js')
+const d=globalThis.IthraData
+const bows=Object.entries(d.items).filter(([,item])=>item.slot==='ranged')
+
+test('every bow and crossbow has its own pixel sprite',()=>{
+  assert.equal(bows.length,45)
+  const seen=new Map()
+  for(const [id,item] of bows){
+    assert.ok(hasBowArt(id),id+' has no design')
+    const art=icon(item.icon,40)
+    assert.match(art,/^<svg width="40" height="40" viewBox="0 0 18 18" shape-rendering="crispEdges"/,id)
+    assert.doesNotMatch(art,/undefined|NaN/,id)
+    assert.equal(seen.get(art),undefined,id+' repeats '+seen.get(art))
+    seen.set(art,id)
+  }
+})
+test('bow recipes and the empty ranged slot use the new art',()=>{
+  for(const [id,item] of bows)if(d.actions[id])assert.equal(icon(d.actions[id].icon,40),icon(item.icon,40),id)
+  assert.equal(gearIcon('ranged'),icon('gear-bow',40))
+})
+test('other weapons keep their icons',()=>{
+  for(const item of Object.values(d.items))if(item.slot&&item.slot!=='ranged')assert.match(icon(item.icon,40),/^<svg[\s\S]+<\/svg>$/,item.name)
+})

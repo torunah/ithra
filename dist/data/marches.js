@@ -86,7 +86,7 @@
         const weaponId=id+type,power=8+i*2,damage=16+i*3+(swing-1600)/200
         const stats={[stat]:power}
         if(role==='arcanist')stats.spellPower=power
-        d.items[weaponId]={name:prefix+' '+type,slot,role,weaponType:type,hunt:id,stats,rarity:4,icon:'gear-'+type,
+        d.items[weaponId]={name:prefix+' '+type,slot,role,weaponType:type,hunt:id,stats,rarity:4,icon:'gear-'+(slot==='ranged'?weaponId:type),
           weapon:{min:damage,max:damage+7+i,swing}}
         loot[weaponId]=5000
       }
