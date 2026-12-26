@@ -127,4 +127,7 @@ test('admin equips any piece for the current hero without copies piling up',()=>
     }
   }
   assert.throws(()=>edit('wear','copperOre'))
+  edit('wearSet','Starless')
+  assert.equal(Object.values(s.equipped).filter(id=>d.items[id]?.set==='Starless').length,6)
+  assert.throws(()=>edit('wearSet','Eventide'))
 })

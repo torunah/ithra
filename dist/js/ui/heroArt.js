@@ -1,7 +1,8 @@
 import { tierTints } from './tools.js'
+import { armourKey,dressBody } from './armourArt.js'
 import { icon } from './common.js'
 
-// Heroes are drawn without a weapon. Arms, equipped gear and hand tools are added per frame,
+// Heroes are drawn without a weapon. Armour, arms, equipped gear and hand tools are added per frame,
 // on the same pixel grid, so a new item appears in hand without extra artwork.
 // Palette first, then rows. k is the outline.
 const heroBodies={
@@ -131,13 +132,21 @@ function toolGrid(name,tier){
   }
   return itemGrids.get(key)
 }
-function heroFrame(role,{item,grip,pose:[px,py,degrees],size=1,bow,pull,shield,leg=0,step=0,line=0,lean=0}){
-  const [colors,tile]=heroBodies[role],ink={k:heroInk},arm=heroArms[role],grid=lookGrid()
-  for(const color of colors.split(' '))ink[color[0]]='#'+color.slice(1)
-  const rows=tile.split('/'),top=lookFloor-rows.length-step,tilt=y=>y<20?lean:y<26?lean>>1:0,body=lookGrid(),split=role==='ranger'?14:12
-  rows.forEach((row,y)=>[...row].forEach((v,x)=>{
-    if(v!=='.')body[y+top-(leg&&role!=='arcanist'&&y>=26&&(leg===1)===(x<split)?1:0)][x+lookLeft+tilt(y)]=ink[v]
-  }))
+const bareBodies=new Map()
+function bareBody(role){
+  if(!bareBodies.has(role)){
+    const [colors,tile]=heroBodies[role],ink={k:heroInk},cells=[]
+    for(const color of colors.split(' '))ink[color[0]]='#'+color.slice(1)
+    const rows=tile.split('/')
+    rows.forEach((row,y)=>[...row].forEach((v,x)=>{if(v!=='.')cells.push([x,y,v,ink[v]])}))
+    bareBodies.set(role,{cells,tall:rows.length})
+  }
+  return bareBodies.get(role)
+}
+function heroFrame(role,{item,grip,pose:[px,py,degrees],size=1,bow,pull,shield,armour,leg=0,step=0,line=0,lean=0}){
+  const {cells,arm,pad}=armour,grid=lookGrid(),body=lookGrid()
+  const top=lookFloor-bareBody(role).tall-step,tilt=y=>y<20?lean:y<26?lean>>1:0,split=role==='ranger'?14:12
+  for(const [x,y,ink] of cells)body[y+top-(leg&&role!=='arcanist'&&y>=26&&(leg===1)===(x<split)?1:0)][x+lookLeft+tilt(y)]=ink
   layer(grid,inkEdges(body))
   if(shield){
     const front=lookGrid()
@@ -168,7 +177,11 @@ function heroFrame(role,{item,grip,pose:[px,py,degrees],size=1,bow,pull,shield,l
     }
     layer(grid,front)
   }
-  return layer(grid,drawArm(arm,shoulder,hand))
+  layer(grid,drawArm(arm,shoulder,hand))
+  // The near shoulder plate sits on top of the arm.
+  const plate=lookGrid()
+  for(const [x,y,ink] of pad)plate[y+shoulder[1]][x+shoulder[0]]=ink
+  return layer(grid,inkEdges(plate))
 }
 function lookSVG(grid,box=[0,0,lookW,lookH]){
   const paths={}
@@ -184,7 +197,7 @@ function lookSVG(grid,box=[0,0,lookW,lookH]){
 // Heroes without a weapon still fight, so they carry their starter one.
 export function heldGear(d,role,worn){
   const wielded=worn?.[role==='ranger'?'ranged':'main'],id=d.items[wielded]?wielded:d.classes[role].starter,off=worn?.off,kind=d.items[id]?.weaponType
-  return {id,kind,shield:d.items[off]&&role==='vanguard'?off:''}
+  return {id,kind,shield:d.items[off]&&role==='vanguard'?off:'',armour:armourKey(worn)}
 }
 // Rest first, then the frames of one attack.
 function fightPoses(role,kind){
@@ -209,16 +222,17 @@ function remembered(key,make){
 export function heroFrames(d,role,worn,skill,tier=0){
   role||='ranger'
   const work=heroWork[skill],gear=heldGear(d,role,worn)
-  return remembered([role,work?skill+tier:gear.id+'/'+gear.shield].join('/'),()=>{
+  return remembered([role,work?skill+tier:gear.id+'/'+gear.shield,gear.armour].join('/'),()=>{
     const [tool,poses,extra={}]=work||['',fightPoses(role,gear.kind)]
     const options=work?{item:toolGrid(tool,tier),size:1.25,...extra,grip:[extra.grip||1,10]}:gearOptions(d,gear)
-    return poses.map(pose=>lookSVG(heroFrame(role,{...options,...pose[3],pose}))).join('')
+    const armour=dressBody(d,role,worn,bareBody(role).cells,heroArms[role])
+    return poses.map(pose=>lookSVG(heroFrame(role,{...options,armour,...pose[3],pose}))).join('')
   })
 }
 export function heroPortrait(d,role,worn){
   const gear=heldGear(d,role,worn)
-  return remembered('portrait/'+role+'/'+gear.id+'/'+gear.shield,()=>{
-    const grid=heroFrame(role,{...gearOptions(d,gear),pose:fightPoses(role,gear.kind)[0],...fightPoses(role,gear.kind)[0][3]})
+  return remembered(['portrait',role,gear.id,gear.shield,gear.armour].join('/'),()=>{
+    const grid=heroFrame(role,{...gearOptions(d,gear),armour:dressBody(d,role,worn,bareBody(role).cells,heroArms[role]),pose:fightPoses(role,gear.kind)[0],...fightPoses(role,gear.kind)[0][3]})
     const top=grid.findIndex(row=>row.some(Boolean))
     return lookSVG(grid,[2,top,46,lookH-top])
   })

@@ -51,6 +51,8 @@ Tool definitions and trial costs live in dist/data/mining.js. Save v29 preserves
 
 The tier colours live once in tierTints in js/ui/tools.js. Icons use them directly and tierInk in js/ui/heroArt.js derives light and dark shades for the tool in the hero's hands. The stage key includes the tier, so a new tool redraws the scene.
 
+Armour is painted in js/ui/armourArt.js. cellSlot assigns every cell of a hero's body to one armour slot. dressBody recolours those cells, stamps the shapes of the 15 class sets and returns the cells, the arm colours and the near shoulder plate. armourLooks is keyed by set name, so renaming a set also means renaming its look. Other pieces use iconColors, the two strongest colours of their own icon. A chest piece also covers empty shoulder, back and leg slots. armourKey is part of the portrait, frame and stage keys.
+
 ## Local admin panel
 
 F8 and Settings open the active browser save editor. This static game has no server identities. Any player can edit their own local save. The game validates drafts with restore before committing through the existing save guard. Each save slot has a separate .beforeEdit snapshot. Undo history is in memory and cleared when loading a different save. Restoring a snapshot also restores the queue and rolls back any later gains.

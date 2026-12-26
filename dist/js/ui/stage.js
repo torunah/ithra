@@ -37,7 +37,7 @@ export function drawStage(s,d){
   // Building at Larkhold uses the smith's hammer.
   const work=foe||boss?'':a?.fort?'smithing':a?.skill,tier=d.tools[work]?toolRank(s,work):0
   dressHeroes(s,d)
-  const key=[s.role,gear.id,gear.shield,s.job,raid,boss?.art,s.active,foe?.name,size,a?.fort||'',tier].join('/')
+  const key=[s.role,gear.id,gear.shield,gear.armour,s.job,raid,boss?.art,s.active,foe?.name,size,a?.fort||'',tier].join('/')
   const scene=el('scene')
   scene.classList.toggle('resting',!s.running&&!raid)
   if(key!==staged){

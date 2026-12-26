@@ -135,6 +135,28 @@ test('every tool tier looks different in the hero\'s hands',async()=>{
   }
   assert.equal(heroFrames(d,'vanguard',{},'wayfinding',0),heroFrames(d,'vanguard',{},'wayfinding'))
 })
+test('every armour piece shows on the hero, alone and mixed',async()=>{
+  const {heroFrames,heroPortrait,heroWork}=await import('../dist/js/ui/heroArt.js')
+  const slots=['head','shoulders','back','chest','hands','legs','feet']
+  for(const role of Object.keys(d.classes)){
+    const bare=heroPortrait(d,role,{}),sets={}
+    for(const [id,t] of Object.entries(d.items)){
+      if(!slots.includes(t.slot)||t.role&&t.role!==role)continue
+      const art=heroPortrait(d,role,{[t.slot]:id})
+      assert.doesNotMatch(art,/undefined|NaN/,id)
+      assert.notEqual(art,bare,role+' looks the same in '+id)
+      if(t.role&&t.set)(sets[t.set]??={})[t.slot]=id
+    }
+    const looks=Object.values(sets).filter(gear=>gear.chest)
+    assert.equal(looks.length,5)
+    assert.equal(new Set(looks.map(gear=>heroPortrait(d,role,gear))).size,5)
+    // Tall crests and wide shoulders must fit in every frame of every pose.
+    for(const gear of looks)for(const skill of ['',...Object.keys(heroWork)])assert.doesNotMatch(heroFrames(d,role,gear,skill),/undefined|NaN/)
+    const [one,two]=looks
+    const mixed=heroPortrait(d,role,{...one,head:two.head})
+    assert.ok(![one,two].map(gear=>heroPortrait(d,role,gear)).includes(mixed))
+  }
+})
 test('arms keep their length while working',async()=>{
   const {heroWork}=await import('../dist/js/ui/heroArt.js')
   for(const [skill,[,poses]] of Object.entries(heroWork))for(const [x,y] of poses){

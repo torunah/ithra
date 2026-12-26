@@ -1177,7 +1177,7 @@ for(const width of [375,1440])test('local admin tabs, main-save grants, undo and
   run()
   handlers.keydown({key:'F8',preventDefault(){}})
   assert.match(element('adminBox').innerHTML,/Main save/)
-  for(const adminTab of ['Larkhold','Weapons','Resources','Levels','Heroes','Tools','World','Quests','Activity','Items']){
+  for(const adminTab of ['Larkhold','Looks','Resources','Levels','Heroes','Tools','World','Quests','Activity','Items']){
     click({adminTab})
     assert.match(element('adminBox').innerHTML,new RegExp('data-admin-tab="'+adminTab+'" aria-pressed="true"'))
   }

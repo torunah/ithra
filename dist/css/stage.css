@@ -565,3 +565,4 @@ body[data-page] #adminBox .edPicks button{flex:1 0 56px;display:flex;flex-direct
  .edRow .edControls{grid-column:1/-1}
 }
 @media(max-width:900px){body[data-page] #adminBox[open]{height:52dvh}}
+.edPanel .edParts{margin-top:6px}

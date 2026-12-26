@@ -1,8 +1,12 @@
 # Development roadmap
 
+## Update 115 • Dressed for the Road
+
+Seven armour slots show on the hero. The 15 class sets are drawn by hand and the other pieces take their colours from their icons.
+
 ## Update 114 • Tools of the Trade
 
-The hero's work tools use the colours of their tier. Armour that shows on the hero remains an idea.
+The hero's work tools use the colours of their tier.
 
 ## Update 113 • Worth the Descent
 

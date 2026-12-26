@@ -7,8 +7,8 @@ import { capacity,stackCount } from '../systems/bags.js'
 import { standing } from '../systems/world.js'
 import { questStatus } from '../systems/quests.js'
 
-const adminTabs=['Larkhold','Weapons','Tools','Items','Resources','Levels','Heroes','World','Quests','Activity']
-let adminTab='Items',adminPage=0,adminQuery='',adminAmount=1,adminRole=''
+const adminTabs=['Larkhold','Looks','Tools','Items','Resources','Levels','Heroes','World','Quests','Activity']
+let adminTab='Items',adminPage=0,adminQuery='',adminAmount=1,adminRole='',adminPart='sets'
 const editButton=(op,id,text,field='',extra='')=>`<button data-edit="${op}" data-key="${id}" data-field="${field}" ${extra}>${text}</button>`
 const editNumber=(id,value,min=0,max=1e15)=>`<input type="number" aria-label="${id}" id="ed-${id}" min="${min}" max="${max}" value="${value}">`
 const editRow=(art,name,detail,controls)=>`<div class="edRow">${icon(art,30)}<div><b>${name}</b><small>${detail}</small></div><div class="edControls">${controls}</div></div>`
@@ -24,27 +24,38 @@ export function adminNavigate(b){
   if(amount&&Number.isSafeInteger(Number(amount)))adminAmount=Number(amount)
   if(b.adminTab){adminTab=b.adminTab;adminQuery='';adminPage=0}
   if(b.adminRole){adminRole=b.adminRole;adminPage=0}
+  if(b.adminPart){adminPart=b.adminPart;adminPage=0;adminQuery=''}
   if(b.turn)adminPage=Math.max(0,adminPage+Number(b.turn))
   if(b.qty){adminAmount=Number(b.qty);el('ed-amount').value=adminAmount;return true}
   return false
 }
-// Every weapon and shield, drawn in the hero's hands before anything changes.
+// Every piece that changes the picture, drawn on the hero before anything changes.
+const lookParts={sets:'Full sets',weapon:'Weapons',off:'Shields',head:'Helmets',shoulders:'Shoulders',back:'Cloaks',chest:'Chests',hands:'Gloves',legs:'Legs',feet:'Boots'}
 function lookCards(s,d,add){
   const role=adminRole||s.role||'vanguard',worn=(role===s.role?s.equipped:s.loadouts?.[role])||{},hand=role==='ranger'?'ranged':'main'
-  const list=Object.entries(d.items).filter(([id,t])=>(t.slot===hand||t.slot==='off'&&role==='vanguard')&&[undefined,role].includes(t.weaponRole||t.role)&&(!t.starter||s.items[id]||worn[hand]===id))
-  list.sort(([,a],[,b])=>(a.slot==='off')-(b.slot==='off')||(a.requiredCombat||0)-(b.requiredCombat||0)||a.rarity-b.rarity)
-  for(const [id,t] of list){
-    const slot=t.slot==='off'?'off':hand,on=worn[slot]===id
-    add([id,t.name,d.rarities[t.rarity],t.weaponType||'shield',t.set].join(' '),()=>`<div class="edLook${on?' on':''}">${heroPortrait(d,role,{...worn,[slot]:id})}
-      <b class="tier${t.rarity}">${t.name}</b><small>${t.weaponType||'Shield'} · Combat ${t.requiredCombat||1}</small>
-      ${on?'<strong>Worn</strong>':editButton('wear',id,'Equip','',role===s.role?'':'disabled')}</div>`)
+  const mine=t=>[undefined,role].includes(t.weaponRole||t.role),off=role===s.role?'':'disabled'
+  const card=(art,name,tier,detail,on,button)=>`<div class="edLook${on?' on':''}">${art}<b class="tier${tier}">${name}</b><small>${detail}</small>${on?'<strong>Worn</strong>':button}</div>`
+  if(adminPart==='sets'){
+    const sets={}
+    for(const [id,t] of Object.entries(d.items))if(t.role===role&&t.set&&Object.hasOwn(lookParts,t.slot))(sets[t.set]??={})[t.slot]=id
+    for(const [name,gear] of Object.entries(sets).sort(([,a],[,b])=>d.items[a.chest].requiredCombat-d.items[b.chest].requiredCombat)){
+      const {rarity,requiredCombat}=d.items[gear.chest]
+      add(name,()=>card(heroPortrait(d,role,{[hand]:worn[hand],...gear}),name,rarity,Object.keys(gear).length+' pieces · Combat '+requiredCombat,
+        Object.entries(gear).every(([slot,id])=>worn[slot]===id),editButton('wearSet',name,'Equip set','',off)))
+    }
+    return
   }
+  const slot=adminPart==='weapon'?hand:adminPart
+  const list=Object.entries(d.items).filter(([id,t])=>t.slot===slot&&mine(t)&&(slot!=='off'||role==='vanguard')&&(!t.starter||s.items[id]||worn[slot]===id))
+  list.sort(([,a],[,b])=>(a.requiredCombat||0)-(b.requiredCombat||0)||a.rarity-b.rarity)
+  for(const [id,t] of list)add([id,t.name,d.rarities[t.rarity],t.weaponType,t.set].join(' '),()=>card(heroPortrait(d,role,{...worn,[slot]:id}),t.name,t.rarity,
+    (t.weaponType||t.set||d.rarities[t.rarity]||'Common')+' · Combat '+(t.requiredCombat||1),worn[slot]===id,editButton('wear',id,'Equip','',off)))
 }
 function adminList(s,d){
   const words=adminQuery.trim().toLowerCase().split(/\s+/)
   const rows=[]
   function add(text,draw){if(words.every(w=>text.toLowerCase().includes(w)))rows.push(draw)}
-  if(adminTab==='Weapons')lookCards(s,d,add)
+  if(adminTab==='Looks')lookCards(s,d,add)
   else if(adminTab==='Items'){
     for(const [id,t] of Object.entries(d.items)){
       if(t.starter)continue
@@ -63,10 +74,10 @@ function adminList(s,d){
       add([id,a.name,skill].join(' '),()=>editRow(a.icon||'compass',a.name,skill+' · '+s.counts[id]+' completed',adminTab==='Resources'?editButton('materials',id,'Give inputs','amount'):editValue('count',id,s.counts[id],1e15,'Set',0)))
     }
   }
-  const size=adminTab==='Weapons'?12:10
+  const size=adminTab==='Looks'?12:10
   const pages=Math.max(1,Math.ceil(rows.length/size))
   adminPage=Math.min(adminPage,pages-1)
-  return `<div class="between"><small>${rows.length} results</small><div class="edControls"><button data-turn="-1" ${adminPage?'':'disabled'}>Prev</button> ${adminPage+1} / ${pages} <button data-turn="1" ${adminPage+1<pages?'':'disabled'}>Next</button></div></div>`+(rows.length?`<div class="${adminTab==='Weapons'?'edLooks':''}">${rows.slice(adminPage*size,adminPage*size+size).map(draw=>draw()).join('')}</div>`:'<p>No matches. Try a shorter search.</p>')
+  return `<div class="between"><small>${rows.length} results</small><div class="edControls"><button data-turn="-1" ${adminPage?'':'disabled'}>Prev</button> ${adminPage+1} / ${pages} <button data-turn="1" ${adminPage+1<pages?'':'disabled'}>Next</button></div></div>`+(rows.length?`<div class="${adminTab==='Looks'?'edLooks':''}">${rows.slice(adminPage*size,adminPage*size+size).map(draw=>draw()).join('')}</div>`:'<p>No matches. Try a shorter search.</p>')
 }
 function fortLooks(s,d){
   const lit=s.quests.fort4==='done'&&s.fort.ranks.tower===3,most=d.fort.stages.length
@@ -98,7 +109,7 @@ function adminBody(s,d){
   }).join('')
   if(adminTab==='World')return '<small>Complete grants the regional seal, story prerequisites, hunt goals, discovery and standing. Dungeon marks also increase clears.</small>'+Object.entries(d.dungeons).map(([k,a])=>editRow('ui-dungeons',a.name,dungeonMarks(s,a.heroic||k)+' shared marks',editValue('marks',k,10,999999,a.heroic?'Add Heroic clears':'Add marks'))).join('')+Object.keys(d.provinces).map(k=>editRow('ui-world',d.zones[k].name,standing(s,d,k).score+' reputation'+(s.seals.includes(k)?' · Sealed':''),editButton('rare',k,'Reveal rare')+editButton('region',k,'Complete'))).join('')
   const top={
-    Weapons:'Each picture shows the hero holding the item. Armour changes stats but not the picture. Equip adds a copy if needed and raises Combat to its level.',
+    Looks:'Each picture shows the hero wearing the item. Equip adds a copy if needed and raises Combat to its level.',
     Items:'Give adds the quantity. Set replaces the stored stack. Use 0 to clear it. Equipped items stay equipped.',
     Resources:'Grant all ingredients and any required plan for a recipe. Quantity is the number of crafts.',
     Quests:'Complete includes prerequisites and skips rewards.',
@@ -106,7 +117,7 @@ function adminBody(s,d){
   }
   const amount=['Items','Resources'].includes(adminTab)
   const role=adminRole||s.role||'vanguard'
-  return (adminTab==='Weapons'?`<div class="edControls">${Object.entries(d.classes).map(([id,c])=>`<button data-admin-role="${id}" aria-pressed="${id===role}">${c.name}</button>`).join('')}</div>${role===s.role?'':'<p>Play as '+d.classes[role].name+' to equip these.</p>'}`:'')+
+  return (adminTab==='Looks'?`<div class="edControls">${Object.entries(d.classes).map(([id,c])=>`<button data-admin-role="${id}" aria-pressed="${id===role}">${c.name}</button>`).join('')}</div><div class="edControls edParts">${Object.entries(lookParts).filter(([id])=>id!=='off'||role==='vanguard').map(([id,name])=>`<button data-admin-part="${id}" aria-pressed="${id===adminPart}">${name}</button>`).join('')}</div>${role===s.role?'':'<p>Play as '+d.classes[role].name+' to equip these.</p>'}`:'')+
     (adminTab==='Resources'?editRow('shop','Wallet',coins(s.copper,false,true),editValue('gold','',10,1e9,'Add gold')+editValue('wallet','',s.copper,1e15,'Set copper',0))+
     editRow('bag','Inventory',stackCount(s)+' / '+capacity(s,d),editButton('bags','','Expand to all items')):'')+
     (adminTab==='Activity'?editRow('clock',d.actions[s.active]?.name||'Idle',s.running?'Running':'Paused',editValue('time','',60,720,'Advance min')):'')+

@@ -163,6 +163,12 @@ function wear(s,d,id){
   if(!swapGear(s,d,slot,id))throw Error('Requires '+(d.classes[item.weaponRole||item.role]?.name||'another hero')+'.')
   return item.name+' equipped'+note
 }
+function wearSet(s,d,name){
+  const pieces=Object.entries(d.items).filter(([,t])=>t.set===name&&t.role===s.role&&t.slot)
+  if(!pieces.length)throw Error('Choose a set for the current hero.')
+  for(const [id,t] of pieces)if(s.equipped[t.slot]!==id)wear(s,d,id)
+  return name+' equipped · '+pieces.length+' pieces'
+}
 function applyAdmin(s,d,op,id,n){
   switch(op){
     case 'give':return grant(s,d,id,integer(n,1))
@@ -192,6 +198,7 @@ function applyAdmin(s,d,op,id,n){
       if(a.plan&&!s.items[a.plan]&&!s.overflow[a.plan])grant(s,d,a.plan,1)
       return 'Supplies for '+n+' × '+a.label+' · Check overflow if bags are full'
     }
+    case 'wearSet':return wearSet(s,d,id)
     case 'wear':return wear(s,d,id)
     case 'fort':return setFort(s,d,id,n)
     case 'fortAll':

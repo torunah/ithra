@@ -414,7 +414,7 @@ function adminCommand(b={}){
     if(!b.edit){
       if(adminNavigate(b))return
       panel()
-      if(b.adminTab||b.turn||b.adminRole)el('edScroll').scrollTop=0
+      if(b.adminTab||b.turn||b.adminRole||b.adminPart)el('edScroll').scrollTop=0
       return
     }
     if(b.edit==='backup')return panel('Backup · '+new Date(JSON.parse(backup).savedAt).toLocaleString(),true)
@@ -602,7 +602,7 @@ document.addEventListener('click',event=>{
     return toast(ok?'Order delivered · '+data.items[b.dataset.deliver].name:'Order unavailable')
   }
   if(b.dataset.adminFold)return foldAdmin()
-  if(b.dataset.edit||b.dataset.adminTab||b.dataset.adminRole||b.dataset.turn||b.dataset.qty)return adminCommand(b.dataset)
+  if(b.dataset.edit||b.dataset.adminTab||b.dataset.adminRole||b.dataset.adminPart||b.dataset.turn||b.dataset.qty)return adminCommand(b.dataset)
   if(b.dataset.fortTab){
     selectFortTab(b.dataset.fortTab)
     if(el('dialog').open)el('dialog').close()
