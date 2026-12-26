@@ -2,6 +2,15 @@
 
 Ithra is an original fantasy world. The current playable continent is Aelvar. Aim for the sense of a long journey through distinct regions, with useful loot even on return trips. Use crisp pixel creatures, equipment and profession art. Keep readable, rounded panels and compact controls. Avoid oversized or stretched portraits.
 
+This file records design intent. The first sections describe the current game. The numbered update sections are kept as history, and ROADMAP.md has the notes for Updates 50–81.
+
+## Current limits (Update 81)
+
+- All twelve skills cap at 60, including Combat and Adventuring. Excess XP on older characters stays on file.
+- The Combat level-gap XP reduction compares the player up to level 60.
+- Five dungeons have Normal and Heroic versions. The Ember Spire is a raid for all three heroes. The Rising Fen and Glassfall are solo boss events.
+- One activity runs at a time, including raids. Offline progress covers up to 12 hours.
+
 ## Player loop
 
 Choose Ranger, Vanguard or Arcanist. Begin in Briarwood Vale or the alternate boar hunting region. Hunt solo or train for packs, equip drops, complete local chains, earn standing and return to Highmere for training and trading. Adventuring opens Hollowdeep Mine at 10 and the Sunken Belfry at 20. Normal dungeon rooms have three foes and bosses fight alone. Class lessons begin at class level 3 and specialization trials at 10. Only the active class earns class XP.
@@ -9,6 +18,8 @@ Choose Ranger, Vanguard or Arcanist. Begin in Briarwood Vale or the alternate bo
 Mining supplies Blacksmithing. Fishing supplies Cooking. Keep ore acquisition tied to play. Players can queue work, organize and lock items, expand bags and track discoveries. One active action at a time keeps planning meaningful. Keep reward previews accurate.
 
 ## Update 41 balance
+
+Historical: Update 69 replaced the level 99 cap and the level 49 comparison ceiling below with 60.
 
 Combat and Adventuring have separate XP curves, with levels to 99 and optional virtual levels to 120. Class training caps at 60. Combat compares the player up to level 49 against the enemy or dungeon boss. A lead of 0–5 levels gives full XP, 6–10 gives 60%, 11–15 gives 30%, and 16+ gives 10%, rounded per kill. Loot and coin stay unchanged. Class training uses its own gap and starts from 75% of base XP. Specialization mastery is independent.
 

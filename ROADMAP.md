@@ -22,7 +22,7 @@ The visual release adds region-specific pixel-art scenery, a compact sidebar, sh
 
 The two solo events award 150 and 950 copper before surge bonuses. The three-hero raid pays 18,000 copper per full clear. Compare sessions using identical gear and repeat settings. These encounters share the active action slot. Combat and Adventuring stay capped at 60. Legacy is shared within one local save.
 
-Rebuild with `npm run portable`, run `npm test` and `node tools/audit.mjs`, then check My journey, Legacy and Raids & bosses on desktop and phone. For save testing, compare an interrupted raid with an uninterrupted run and confirm old characters retain their existing progress. Bellvault uses separate test storage.
+Rebuild with `npm run portable`, run `npm test` and `node tools/audit.mjs`, then check My journey, Legacy and Raids & bosses on desktop and phone. For save testing, compare an interrupted raid with an uninterrupted run and confirm old characters retain their existing progress. Save v41 starts older characters with empty legacy and raid records. Bellvault uses separate test storage.
 
 ## Update 69 • The Missing Sun
 
@@ -170,6 +170,5 @@ Kill tests are separate ten-minute Shaman encounters with matched equipment and 
 
 ## Later candidates
 
-- Extend regional content toward level 60. Revisit the combat gap ceiling, rare encounters, quest continuity and dungeon rewards together.
 - Measure profession and collection completion times before changing grind length.
 - Review mobile navigation, accessibility and late-game inventory pressure. Keep rebirth optional and undecided.

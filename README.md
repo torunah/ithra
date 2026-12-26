@@ -1,7 +1,11 @@
-# Ithra • Update 60 — The enemy strikes back
+# Ithra • Update 81 — Lantern House
 
-A single-player idle RPG set in Aelvar. Play directly from **dist/index.html**, or run **npm run dev** and open http://localhost:5173/. The checked-in game is ready to play. No account, external assets or package installation needed.
+A single-player idle RPG set in Aelvar. Play directly from **dist/index.html**, or run **npm run dev** (npm start is the same) and open http://localhost:5173/. The checked-in game is ready to play. No account, external assets or package installation needed.
 Check Enemy abilities before a run. Every listed attack replaces a regular swing. Each matching ward cuts that special by 12% up to 50%. Inspect gear in Equipment and review dungeon achievements in Vault records.
+
+## Current release • Update 81 (Lantern House)
+
+The complete playable release is in dist, including Bellvault test mode at dist/bellvault.html. The root GitHub Pages landing page redirects to dist. Update 81 includes all changes through the level-60 endgame and the latest visual overhaul. Browser saves are local and must be exported and imported manually when changing origins.
 
 ## Exploring the Eastern Marches
 
@@ -17,7 +21,7 @@ Open World Zones → Eastern Marches or take the ferry from the Heartlands. Choo
 
 ## Development
 
-Run from the repository root. The optional native canvas package is only required by some art generators. The game, tests and portable exporter use no external packages.
+Run from the repository root. Some art generators need optional tools: @napi-rs/canvas, sharp or ImageMagick. The game, tests and portable exporter use no external packages.
 
     npm run portable
     npm test
@@ -33,15 +37,11 @@ On the original site, open Settings → Export save. Copy the complete Base64 st
 
 The in-game patch history is in dist/data/patches.js. Update 41 corresponds to Sites source 374907351319c2d0c3c3d9dc3bdb755eb121649e. The earlier Bolt project remains on backup/bolt-before-update-41. See ARCHITECTURE.md for runtime details. Bundled fonts have license files in dist/fonts.
 
-## Trying Updates 53–56
+## Trying the Guild Hall, home and companions
 
-For the development build, check out updates-53-56 and open dist/index.html. To try it with an existing character, export your save first and import a copy on a separate local origin. Update 52 cannot read a v34 save.
+These arrived in Updates 53–56 and are part of main. Saves now use version 41. Older saves upgrade when opened, but an older build cannot read a newer save. Export a backup before switching versions.
 
 1. Open Highmere → Guild Hall → Mining. Use Plan on the local order, add it to the queue and start the queue. Deliver 12 Copper ore from your bag. Guild ranks increase pay at 100, 400 and 1,200 reputation.
 2. Review Charters for optional permanent benefits. Supplier’s seal costs 1.5 gold, Export licence costs 5 gold and Guild patronage costs 12.5 gold. They reduce shop prices by 10%, increase eligible sale prices by 10% or add 50% guild reputation respectively.
 3. Build My home with 1 gold, 20 Ash planks and 12 Copper bars. Each workshop has two stages, each adding 5 percentage points to the relevant profession XP bonus. Both stages work offline.
-4. Gather in any of four professions or at a World Zone gathering site. Check Guild Hall → Companions for sightings and select Follow. Encounters grant 25 copper plus 5 per activity level. A new friend averages one per 8,192 actions in its habitat, with no guaranteed deadline. Check Collections → Companions and the Welcome back report.
-
-## Current release • Update 81 (Lantern House)
-
-The complete playable release is in dist, including Bellvault test mode. Run npm start for local HTTP or open dist/index.html directly. The root GitHub Pages landing page redirects to dist. Update 81 includes all changes through the level-60 endgame and the latest visual overhaul. Browser saves are local and must be exported/imported manually when changing origins.
+4. Gather in any of four professions or at a World Zone gathering site. Check Guild Hall → Companions for sightings and select Follow. Encounters grant 25 copper plus 5 per activity level. A new friend averages one per 8,192 actions in its habitat, with no guaranteed deadline. Check Records → Companions and the Welcome back report.

@@ -11,7 +11,7 @@ The runtime is entirely in dist. index.html loads data scripts in order into glo
 
 ## Persistence
 
-js/core/save.js stores version 34 at ithra.wayfinding. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
+js/core/save.js stores version 41 at ithra.wayfinding. VERSION in that file is the source of truth. Older saves run through one migration per version, then restore validates every field. An unreadable save is kept for recovery and blocks writing. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
 
 ## Assets and validation
 
@@ -68,3 +68,19 @@ Save v30 initializes missing skill XP and keeps previous counts, inventory, tool
 - Use tradePrice with player state for actual sales and purchases. Omitting state gives base prices for guild quotes. The producer premium and guild premium are mutually exclusive. Keep stock out of order lists and require a gathered or dropped input for crafted goods.
 - All XP previews use professionRank and workXP. professionPay passes the fixed workshop bonus through mastery boundaries. Count only guaranteed extra output for batch planning.
 - Each eligible completion advances wildSeed once. A single uniform draw tests both the encounter threshold and its smaller adoption threshold. Repeated encounters award coins once through the regular reward object. Pets use no slots. petArt.js compiles and caches the pixel tiles. The existing Pebble mining drop remains a separate item.
+
+## Combat, gear and endgame saves (v35–41)
+
+| Version | Update | Migration |
+|---|---|---|
+| 35 | 60 | Adds the enemy attack step to the current hunt |
+| 36 | 61 | Rescales wounds to the new enemy health |
+| 37 | 62 | Adds quality counts and their random stream |
+| 38 | 63 | Adds empty rune bindings |
+| 39 | 64 | Adds achievement unlocks and hero titles |
+| 40 | 68 | Adds an empty tempering ledger |
+| 41 | 70–80 | Adds legacy and raid records |
+
+js/systems/legacy.js and js/systems/raids.js create and validate their own records. Raids keep separate wounds, clocks and a random stream, and use the same advance path live and offline. An active raid cannot run alongside another activity or the queue. Update 81 is visual only and keeps version 41.
+
+css/lantern.css holds the Update 81 theme. bellvault.html loads the same game through js/trial-save.js, which stores to its own key.
