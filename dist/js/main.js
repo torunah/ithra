@@ -4,7 +4,7 @@ import { legacyPage,legacyClick } from './ui/legacy.js'
 import { raidsPage,raidsClick } from './ui/raids.js'
 import { forgeClick } from './ui/tempering.js'
 import { showForecast } from './ui/forecast.js'
-import { adminPanel,adminNavigate,adminNumber,adminSearch } from './ui/admin.js'
+import { adminPanel,adminNavigate,adminNumber,adminSearch,adminOpen,placeAdmin,foldAdmin,dragAdmin,nudgeAdmin } from './ui/admin.js'
 import { adminDraft } from './systems/admin.js'
 import { drawTools } from './ui/tools.js'
 import { openFinder,finderResults } from './ui/finder.js'
@@ -377,7 +377,8 @@ function debugCommand(name){
       el('debugBadge').hidden=saveKey!==testKey
       el('dialog').close()
       load(next)
-      if(!testing && !blocked && !el('dialog').open)panel()
+      if(adminOpen())adminCommand()
+      else if(!testing && !blocked && !el('dialog').open)panel()
       return
     }
     if(!testing)return
@@ -409,11 +410,11 @@ function adminCommand(b={}){
   const key=saveKey+'.beforeEdit'
   try{
     let backup=localStorage.getItem(key)
-    const panel=(message,confirm=false)=>adminPanel(state,data,saveKey===testKey,adminUndo.length,!!backup,message,confirm)
+    const panel=(message,confirm=false)=>adminPanel(state,data,saveKey===testKey,!!localStorage.getItem(testKey),adminUndo.length,!!backup,message,confirm)
     if(!b.edit){
       if(adminNavigate(b))return
       panel()
-      if(b.adminTab||b.turn)el('edScroll').scrollTop=0
+      if(b.adminTab||b.turn||b.adminRole)el('edScroll').scrollTop=0
       return
     }
     if(b.edit==='backup')return panel('Backup · '+new Date(JSON.parse(backup).savedAt).toLocaleString(),true)
@@ -444,7 +445,13 @@ function adminCommand(b={}){
     historyRows=[]
     pendingGain=null
     pace.reset()
-    go(page)
+    // Stay where the player is looking, or show the fort when it changes.
+    if(b.edit.startsWith('fort')&&!el('dialog').open){selectFortTab('build');go('fort')}
+    else{
+      const top=window.scrollY
+      go(page)
+      window.scrollTo(0,top)
+    }
     panel(message)
   }catch(err){
     const status=el('edMessage')
@@ -594,7 +601,8 @@ document.addEventListener('click',event=>{
     render()
     return toast(ok?'Order delivered · '+data.items[b.dataset.deliver].name:'Order unavailable')
   }
-  if(b.dataset.edit||b.dataset.adminTab||b.dataset.turn||b.dataset.qty)return adminCommand(b.dataset)
+  if(b.dataset.adminFold)return foldAdmin()
+  if(b.dataset.edit||b.dataset.adminTab||b.dataset.adminRole||b.dataset.turn||b.dataset.qty)return adminCommand(b.dataset)
   if(b.dataset.fortTab){
     selectFortTab(b.dataset.fortTab)
     if(el('dialog').open)el('dialog').close()
@@ -860,6 +868,11 @@ document.addEventListener('keydown',e=>{
     }
     return
   }
+  if(nudgeAdmin(e))return
+  if(adminOpen()&&(e.key==='F8'&&!e.repeat||e.key==='Escape'&&e.target?.closest?.('#adminBox'))){
+    e.preventDefault()
+    return el('adminBox').close()
+  }
   if(e.key==='F8'&&!e.repeat){
     e.preventDefault();step()
     if(!blocked){menu(false);adminCommand()}
@@ -903,6 +916,8 @@ document.addEventListener('visibilitychange',()=>document.hidden?suspend():wake(
 window.addEventListener('pagehide',suspend)
 window.addEventListener('pageshow',wake)
 
+for(const type of ['pointerdown','pointermove','pointerup','pointercancel'])document.addEventListener(type,dragAdmin)
+window.addEventListener('resize',placeAdmin)
 for(const type of ['pointerdown','pointerup','pointercancel'])document.addEventListener(type,()=>{held=type==='pointerdown'?Date.now():0},true)
 for(const node of document.querySelectorAll('[data-icon]')) node.innerHTML=icon(node.dataset.icon)
 el('nav').innerHTML=navigation(data)

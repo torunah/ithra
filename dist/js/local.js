@@ -4719,6 +4719,1349 @@ function showForecast(s,d,id){
 }
 
 
+// ui/cottage.js
+
+
+
+
+const cottageArt=compileTile(`................s....
+...............s.....
+.............ss......
+.......rr.....bb.....
+......rwwr....dd.....
+.....rwgggrrrrbbrr...
+....rwgffggrrrrrrrr..
+...rwggffgggrprrrrpr.
+..rwgggggggggrrrprrrr
+.rrrrrrrrrrrrrppppppp
+..bwbwwwwwbwbddwddwb.
+..bwbwbbbwwbwbfffffwb.
+..bwbwdtdwbwbdfdfdwb.
+.gbwbwdtdwbwbfffffwb.
+ggbwbwdtfwbwbdwdwdwb.
+ggbbbbdtwdbbbbbbbbbbgg
+.ggssstttssssssssgggg
+...ggtttttgggggggg...`,{
+  s:'#96abae',b:'#59363e',r:'#bd5135',p:'#843445',w:'#f4cc84',f:'#ffed85',
+  t:'#a36745',g:'#458576',d:'#724246'
+})
+function buildingCost(s,d,p,plan){
+  return `<div class="buildCosts">${Object.entries(p.materials).map(([id,n])=>{
+    const issue=materialIssue(s,d,id,n),missing=n-s.items[id]
+    const body=`${icon(d.items[id].icon,26)}<span><b>${d.items[id].name} · ${s.items[id]} / ${n}</b>
+      <small>${missing>0&&plan?'Plan '+missing:issue||'Ready'}</small></span>`
+    return plan&&missing>0?`<button data-plan-batch="${id}" data-amount="${missing}">${body}</button>`:`<div>${body}</div>`
+  }).join('')}</div>`
+}
+function cottageView(s,d){
+  const built=s.town.built,ids=Object.keys(d.hall.buildings)
+  return `<div class="guildHero"><svg width="104" height="90" ${cottageArt}</svg>
+    <div><small>Millstream Lane · Highmere</small><h2>Lantern Cottage</h2>
+    ${built.length} / ${ids.length} built · ${coins(s.copper,false)}</div></div>
+    <p>${built.length?'Choose a workshop to improve.':'Build the cottage to unlock three workshops.'} Each stage adds 5% XP, including offline. Select missing supplies to plan a batch.</p>
+    <div class="homePlans">${ids.map(id=>{
+      const p=projectOffer(s,d,id),done=built.includes(id)
+      return `<section class="frame guildBook"><div class="hallItem">${icon(p.icon,36)}
+        <div><h2>${p.name}</h2><small>${p.detail}</small></div></div>
+        ${done?'<strong>Built · Active</strong>':buildingCost(s,d,p,true)+
+          `<div class="between">${coins(p.price,false)}<button data-review="${id}" ${p.issue?'disabled':''}>${p.issue||'Review'}</button></div>`}
+      </section>`
+    }).join('')}</div>`
+}
+
+
+// ui/hitArt.js
+// Pixel effects for hero attacks: a sword arc, a fireball and an arrow.
+// Everything is drawn in code on one small canvas over the scene.
+// Times are milliseconds from the start of a blow. Positions are effect pixels.
+const blowLength={slash:700,fire:960,arrow:760}
+const blowLands={slash:190,fire:300,arrow:210}
+const blowStep=33,lessMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
+const blowKind=kind=>kind==='Bow'||kind==='Crossbow'?'arrow':kind==='Staff'||kind==='Wand'?'fire':'slash'
+
+// The same number always gives the same spark, so frames of one blow agree.
+const scatter=n=>{const v=Math.sin(n*127.1+31.7)*43758.5453;return v-Math.floor(v)}
+const part=(t,from,to)=>Math.max(0,Math.min(1,(t-from)/(to-from)))
+
+function blob(put,x,y,r,color){
+  for(let j=-Math.ceil(r);j<=r;j++)for(let i=-Math.ceil(r);i<=r;i++)if(i*i+j*j<=r*r+.4)put(x+i,y+j,color)
+}
+function halo(put,x,y,r,color,gap=0){
+  const steps=Math.ceil(r*7)
+  for(let i=0;i<steps;i++)if(!gap||i%gap)put(x+Math.cos(i/steps*6.2832)*r,y+Math.sin(i/steps*6.2832)*r,color)
+}
+function sparks(put,x,y,age,count,reach,colors,seed,fall=0){
+  if(age<=0||age>=1)return
+  for(let i=0;i<count;i++){
+    if(scatter(seed+i*3+2)<age*.9)continue
+    const angle=scatter(seed+i*3)*6.2832,far=reach*(.35+.65*scatter(seed+i*3+1))*Math.sqrt(age)
+    put(x+Math.cos(angle)*far,y+Math.sin(angle)*far*.8+fall*age*age,colors[Math.min(colors.length-1,Math.floor(age*colors.length))])
+  }
+}
+const hot=['#ffffff','#fff3a6','#ffc04a','#ee7a32']
+
+function slashArt(time,put,from,to,size){
+  // Wait for the raised blade to come down.
+  const t=time-60
+  if(t<0)return
+  const r=size*.5,cx=to.x-r*.62,cy=to.y,start=-2.05,end=1.15
+  const head=start+(end-start)*part(t,40,130),tail=start+(end-start)*part(t,190,470),span=end-start
+  for(let a=start;a<head;a+=.5/r){
+    const along=(a-start)/span,wide=Math.sin(Math.PI*Math.min(1,along*.94+.03))*size*.13
+    const x=Math.cos(a),y=Math.sin(a)
+    if(t<200)for(let k=0;k<wide;k++)put(cx+x*(r-k),cy+y*(r-k),k<wide*.6?'#ffffff':'#fff3a6')
+    // Thin afterglow lines close up behind the blade.
+    if(t>=100&&a>tail)[['#fff3a6',.02],['#ffd65c',.1],['#f8a83e',.18],['#e8622c',.27]].forEach(([color,inset],i)=>{
+      if(inset*size<wide*2.4&&(t<240||scatter(Math.round(a*r)+i*91)>part(t,240,560)))put(cx+x*(r-inset*size),cy+y*(r-inset*size),color)
+    })
+  }
+  const hx=cx+Math.cos(.35)*r,hy=cy+Math.sin(.35)*r,age=part(t,130,620)
+  if(t>=100&&t<200)blob(put,hx,hy,size*.09,'#ffffff')
+  if(t>=165&&t<300)halo(put,hx,hy,size*(.1+.16*part(t,165,300)),'#ffffff')
+  if(t>=200&&t<430)for(let i=0;i<size*.3*(1-part(t,250,430));i++)put(hx+i*.9,hy+i*.6,'#ffffff')
+  sparks(put,hx,hy,age,20,size*.42,hot,7,size*.12)
+  sparks(put,cx+r*.4,cy-r*.85,age,10,size*.3,hot,83,size*.08)
+}
+function fireArt(t,put,from,to,size){
+  const go=part(t,90,300),x=from.x+(to.x-from.x)*go,y=from.y+(to.y-from.y)*go-Math.sin(go*Math.PI)*size*.07
+  if(t<110){
+    const pull=1-part(t,0,110)
+    for(let i=0;i<11;i++){
+      const angle=scatter(i+5)*6.2832,far=size*.2*pull*(.5+scatter(i+40))
+      put(from.x+Math.cos(angle)*far,from.y+Math.sin(angle)*far,hot[1+i%3])
+    }
+    blob(put,from.x,from.y,1+2*(1-pull),'#fff3a6')
+  }
+  if(t>=90&&t<300){
+    const r=size*.062
+    for(let i=9;i>0;i--){
+      const back=i*size*.02
+      blob(put,x-back,y+Math.sin(i+t/40)*size*.008,Math.max(.4,r*(1-i/11)),i>5?'#ee7a32':'#ffc04a')
+    }
+    for(let i=0;i<7;i++)put(x-size*(.18+.24*scatter(i+Math.floor(t/66)*9)),y+(scatter(i+60)-.5)*size*.09,'#e8622c')
+    blob(put,x,y,r,'#ffc04a');blob(put,x+r*.15,y,r*.75,'#fff3a6');blob(put,x+r*.25,y,r*.42,'#ffffff')
+  }
+  if(t<300)return
+  if(t<350)return blob(put,to.x,to.y,size*.19,'#ffffff')
+  // Smoke first, so the flames stay on top.
+  if(t>430)for(let i=0;i<7;i++){
+    const age=part(t,430,900),angle=i*.9+scatter(i+20),far=size*(.13+.13*age),r=size*(.045+.035*scatter(i+70))*(1-age*.45)
+    if(scatter(i+130)<age*.8)continue
+    const px=to.x+Math.cos(angle)*far,py=to.y+Math.sin(angle)*far*.8-size*.14*age
+    blob(put,px,py,r,'#493d45cc');blob(put,px-1,py-1,r*.55,'#665660cc')
+  }
+  const bloom=part(t,350,520)
+  if(bloom<1)for(let i=0;i<5;i++){
+    const angle=i*1.257+.4,far=size*(.08+.11*bloom),r=size*(.085+.02*scatter(i))*(1-bloom*.75)
+    const px=to.x+Math.cos(angle)*far,py=to.y+Math.sin(angle)*far
+    blob(put,px,py,r,'#ee7a32');blob(put,px,py,r*.75,'#ffc04a');blob(put,px,py,r*.4,'#fff3a6')
+  }
+  if(t<470)halo(put,to.x,to.y,size*(.2+.14*part(t,350,470)),'#fff3a6',t>410?3:0)
+  sparks(put,to.x,to.y,part(t,350,940),34,size*.46,['#fff3a6','#ffc04a','#ee7a32','#c8482a'],11,size*.2)
+}
+// Tail to tip along the flight line. Row 0 is the shaft.
+// Doubled pixels match the size of the hero's own.
+function arrowSprite(place,left,top,length,buried=0){
+  const x=0,y=0,put=(i,j,color)=>{if(i<=-buried)for(const [u,v] of [[0,0],[1,0],[0,1],[1,1]])place(left+i*2+u,top+j*2+v,color)}
+  for(let i=0;i<length;i++)put(x-i,y,i<1?'#ffffff':i<4?'#c8d4dc':i%5===4?'#8a5a34':'#b98550')
+  put(x-2,y-1,'#e8f0f4');put(x-3,y-1,'#c8d4dc');put(x-2,y+1,'#8c9aa8');put(x-3,y+1,'#8c9aa8')
+  for(let i=0;i<4;i++){
+    put(x-length+i,y-1,i%2?'#f4ead8':'#c8443c');put(x-length+i,y+1,i%2?'#d8c8b0':'#98302c')
+    if(i<3){put(x-length-1+i,y-2,'#f4ead8');put(x-length-1+i,y+2,'#d8c8b0')}
+  }
+}
+function arrowArt(t,put,from,to,size){
+  const go=part(t,30,210),length=Math.max(10,Math.round(size*.19))
+  const x=Math.round(from.x+(to.x-from.x)*go),y=Math.round(from.y+(to.y-from.y)*go-Math.sin(go*Math.PI)*size*.05)
+  if(go<1){
+    if(go>0){
+      for(let i=0;i<size*.3*go;i+=2)put(x-length*2-6-i,y+(i%4?0:1),'#ffffff77')
+      arrowSprite(put,x,y,length)
+    }
+    return
+  }
+  // The shaft quivers where it struck, then breaks up.
+  if(t<620||Math.floor(t/45)%2)arrowSprite(put,x+6,y+(t<400?Math.round(Math.sin(t/16)*(1-part(t,210,400))):0),length,4)
+  if(t<265)blob(put,x,y,size*.065,'#ffffff')
+  else if(t<400)halo(put,x,y,size*(.07+.13*part(t,265,400)),'#fff6dc',t>335?3:0)
+  sparks(put,x,y,part(t,210,560),18,size*.32,['#ffffff','#fff6dc','#e8c890','#b98550'],29,size*.14)
+}
+const blowArt={slash:slashArt,fire:fireArt,arrow:arrowArt}
+function paintBlow(kind,t,put,from,to,size){
+  if(t>=0&&t<blowLength[kind])blowArt[kind](t,put,from,to,size)
+}
+
+let blowTurn=0
+// Plays one blow from the hero to a target. A new blow replaces the last one.
+function playBlow(scene,kind,hero,target,strong=false){
+  const field=scene?.querySelector?.('.clearing')
+  if(!field?.clientWidth||!hero||!target||lessMotion?.matches||globalThis.document?.hidden)return false
+  let canvas=field.querySelector('.hitArt')
+  if(!canvas){
+    canvas=document.createElement('canvas')
+    canvas.className='hitArt'
+    canvas.setAttribute('aria-hidden','true')
+    field.append(canvas)
+  }
+  const pen=canvas.getContext('2d')
+  if(!pen)return false
+  const tall=hero.offsetHeight,cell=Math.max(2,Math.round(tall/62))
+  canvas.width=Math.ceil(field.clientWidth/cell)
+  canvas.height=Math.ceil(field.clientHeight/cell)
+  canvas.style.width=canvas.width*cell+'px'
+  canvas.style.height=canvas.height*cell+'px'
+  const from={x:(hero.offsetLeft+hero.offsetWidth*(kind==='fire'?1.02:.98))/cell,y:(hero.offsetTop+tall*(kind==='fire'?.3:.5))/cell}
+  const to={x:target.x/cell,y:target.y/cell},size=tall/cell*(strong?1.25:.95)
+  const put=(x,y,color)=>{pen.fillStyle=color;pen.fillRect(Math.round(x),Math.round(y),1,1)}
+  const turn=++blowTurn,start=performance.now()
+  let shown=-1
+  function step(now){
+    if(turn!==blowTurn||!canvas.isConnected)return
+    const t=Math.max(0,now-start)
+    if(t>=blowLength[kind])return pen.clearRect(0,0,canvas.width,canvas.height)
+    const frame=Math.floor(t/blowStep)
+    if(frame!==shown){
+      shown=frame
+      pen.clearRect(0,0,canvas.width,canvas.height)
+      paintBlow(kind,frame*blowStep,put,from,to,size)
+    }
+    requestAnimationFrame(step)
+  }
+  requestAnimationFrame(step)
+  return true
+}
+
+
+// ui/heroArt.js
+
+
+// Heroes are drawn without a weapon. Arms, equipped gear and hand tools are added per frame,
+// on the same pixel grid, so a new item appears in hand without extra artwork.
+// Palette first, then rows. k is the outline.
+const heroBodies={
+  ranger:['a116457 b22ae78 c8af084 d113838 ec8ffb4 f231d37 g41233a h834331 ieb3932 j951e37 lff7851 mffda66 nbd6234 offf4c2 pb5dbde qed963c r6482a0 s392262 t374862','........kkkkkkkk/......kkabbccbbakk/....kkdabeccbbaaabk/...kddaccbbaadddabak/...kdacbbaadkkkkkkaak/..kdaebbadkkffffffkd/..kdabbadkfffkkkkffk/..kdabbakffkkkeekkek/...kdabdkffkkkcckkck/...kddaakfggkkkkkkfk/....kdaddkhhgggghhk/...kkdadddkkkkkkddk/..kijjkkkkiiillliikk/.kjlliiijjmmiiijjjik/kijjkkmnnnomnjkkkjak/kjkkpbaaanqhddbbddar/kk.krbccbbhhnaabaast/..kaddaadaanqnbaaakr/..kddakkddddnqhmmakk/.kdabbkrkdaaanqhddkk/.kdaakrrrkdabbhhadk/kdaaaktrrkhhhhmmhhk/kdaddkfffknnnqmmqnk/kdaddkhhqkaaddddaak/kddaddkkdaaddkkkdaak/kdadddkdabbak..kabak/kdddkkkhnnhhk..knnhk/kkkk..khmqnhk..khmqhk/......khhhghk..khhghhk/.....kghhhhgk..kghhhhgk/.....kkkkkkkk..kkkkkkkk'],
+  vanguard:['a951e37 beb3932 cff7851 dffda66 e6482a0 fb5dbde gf5fcff hed963c i374862 jfff4c2 lbd6234 m834331','......kkkkkkkk/....kkaabbcccabk/...kabbcbbbbbaabk/..kbbakkaaaakabk/..kak...kkakkdk/..kk...kkefgddfkkk/......kegffedhffgfk/.....kegffeedhfeffek/.....keffeeidheeeeek/.....kheedddjdddddhk/.....kefkkkkdhkkkkik/.....keikkcbkhkcbkik/....kkieikkklhkkkeik/..kkdakefeikmmkiefk/.khdddhhkeeiiiiikdh/kdeffggeddkkmmkkefe/khefffeeihdddjddhei/klddhhddlkeefdfdeki/kaakeeekefeedhdei/kabkiikkieeeddeik/kaakeefikiieeeikk/kabkifefkmmmddmmk/kaaakieikllhddhlk/kabakkkkeeeeeeeikk/kaaakkfeiiekkkiefek/kaaakeefefk...kefek/kabkeeiffek...kefeik/kaakidddhlk...khddlk/kakkiieeek....keiiek/kk.kieefek....keeifek/..kieeeeek....kieeeeik/..kkkkkkkk....kkkkkkkk'],
+  arcanist:['aaf79fb b4fe7ff cf9a2ff d6441bd e392262 f231d37 gfff4c2 hffda66 if5fcff j6482a0 lb5dbde med963c n834331 o374862','..........kk/.........kak......b/........kcadk/.......kaaddek/......kaddeddk/.....kcadefeddk/....kaaddefeeddk/....kadeeddeddadk/...kaddddaaccadddk/..kdddaacggghhhaadk/.kkaaghddeeddeehhaakkk/kachddeekkkkkkkkkdddaak/.kddeeffkkkbbkkbbkeeek/..kkkedfkfkiikkiikfkk/....kajakfkkkkkkkfk/...kkaladkeeeddeekk/..kadhlhaahhhhhhhdd/.kdaadaddmddhbddmdd/.kadddekdedhbbdhded/kdeedakfdeddhddedke/keeeakjdkeeedheedkk/keedkkjlknnnhghnnk/keeakkokddaahhaaddk/kedak.kdeeddhmdeedk/kedk.kddedddhmddedk/kedkkadedaadhmddedak/keekadeddaddhmdddedak/kkkadeddaddehmedddeddk/..kdedaaddeehmeeddaddak/.kahhhmhhhhhghhhhmhhhmk/.kddeeeddddkkkdddeddddk/..kkkkkkkkk...kkkkkkkk']
+}
+const heroInk='#120f20',bowString='#e9e2d0',lookW=54,lookH=46,lookLeft=9,lookFloor=45
+// Sleeve from light to dark, cuff, then hand from dark to light.
+const heroArms={
+  ranger:{sleeve:['#25b07a','#13675a','#103b3d'],cuff:'#ee9a3a',hand:['#8a4a33','#c4652f']},
+  vanguard:{sleeve:['#b5dce0','#6484a8','#3a4a68'],cuff:'#ffd866',hand:['#6484a8','#b5dce0']},
+  arcanist:{sleeve:['#b27cff','#6541bd','#3a2362'],cuff:'#ffd866',hand:['#3a4a68','#6484a8']}
+}
+const shoulderAt=[18,17]
+// Hand tools lie flat with the grip on the left and the working edge below,
+// so the edge leads the swing: forward when raised, down when it lands.
+// Weapons use their inventory pictures.
+const handTools={
+  pick:'......ml/.......lll/.........ll/.........mll/.........tlm/rRrrrRrrrtTlm/.........tmm/.........mmm/.........mm/.......mmm/......dm',
+  axe:'.........m/........ttt/rRrrrRrrrtTt/........ttt/........mmm/.......wlllm/.......wllll/.......lllll',
+  hammer:'......dmmd/......mmmm/......TTTT/rRrrrrTTTT/......TTTT/......mlll/......mlll/......lwww',
+  small:'......mmm/......TTT/rRrrrrTTT/......TTT/......mll/......lww',
+  rod:'...hh/RRRrrrrrrrrrrrtttttttt/...uu',
+  saw:'.tt/t..tllllllllll/R..twwwwwwwwwww/t..tmmmmmmmmmm/.tt.d.d.d.d.d',
+  sickle:'........mm/......mmmmmm/.....ttt..mmm/RrRrrt......ml/...........ml/..........mml/.........mmll/.......lllwll/.........lll',
+  ladle:'..........mm/.........ll.mm/rRrrrrrrrtl..mm/.........lloomm/..........ooo',
+  flask:'....hh.eee/....h.eeeee/RrtttheeeccE/....h.eeeEE/....hh.EEE',
+  wand:'............c/.........c.wcw/RrRrrrhrrt.ccwcc/.........C.wcw/............c',
+  stick:'..............hhh/.............h..Th/rRrrrRrrrrrrRrrh.TTh/.............h..h/..............hh'
+}
+const handInk={r:'#a8683a',R:'#6e4028',l:'#cdd8ea',m:'#8593b4',d:'#55607f',w:'#ffffff',t:'#c98d3c',T:'#ffd866',h:'#e8d2a0',u:'#8a5a30',o:'#e06a34',e:'#ff6d8e',E:'#b52a55',c:'#6fe8ff',C:'#b27cff'}
+// Hand position from the shoulder, then the angle of whatever it holds.
+const swing=[[4,-5,72],[6,-2,28],[5,3,-18,{lean:2}],[6,-1,24,{lean:1}]]
+const heroWork={
+  mining:['pick',swing],woodcutting:['axe',swing],smithing:['hammer',swing],jewels:['small',[[5,-2,58],[6,0,18],[6,2,-22,{lean:1}],[6,0,18]]],
+  carpentry:['saw',[[4,4,-6],[6,3,-6,{lean:2}]]],herbalism:['sickle',[[6,1,25],[5,3,-24,{lean:2}]]],cooking:['ladle',[[5,0,-42],[6,0,-56,{lean:1}]]],
+  alchemy:['flask',[[6,-1,10],[6,0,-38,{lean:1}]]],enchanting:['wand',[[4,-5,72],[6,-1,15,{lean:1}]]],
+  fishing:['rod',[[6,1,38],[5,-2,56]],{size:1,line:40}],
+  wayfinding:['stick',[[6,2,88,{leg:1}],[6,1,80,{step:1}],[6,2,88,{leg:2}],[6,1,80,{step:1}]],{grip:9}]
+}
+
+const lookGrid=(w=lookW,h=lookH)=>Array.from({length:h},()=>Array(w).fill(''))
+function eachInk(grid,visit){grid.forEach((row,y)=>row.forEach((ink,x)=>{if(ink)visit(ink,x,y)}))}
+function layer(base,top){eachInk(top,(ink,x,y)=>{if(base[y])base[y][x]=ink});return base}
+function inkEdges(grid){
+  const out=grid.map(row=>[...row]),solid=ink=>ink&&ink!==heroInk&&ink!==bowString
+  grid.forEach((row,y)=>row.forEach((ink,x)=>{if(!ink&&[[0,1],[1,0],[0,-1],[-1,0]].some(([i,j])=>solid(grid[y+j]?.[x+i])))out[y][x]=heroInk}))
+  return out
+}
+// Doubling with corner detection keeps turned pixels clean.
+function smoothDouble(g){
+  const out=lookGrid(g[0].length*2,g.length*2)
+  g.forEach((row,y)=>row.forEach((p,x)=>{
+    const a=g[y-1]?.[x]||'',b=row[x+1]||'',c=row[x-1]||'',e=g[y+1]?.[x]||''
+    out[2*y][2*x]=c===a&&c!==e&&a!==b?a:p
+    out[2*y][2*x+1]=a===b&&a!==c&&b!==e?b:p
+    out[2*y+1][2*x]=e===c&&e!==b&&c!==a?c:p
+    out[2*y+1][2*x+1]=b===e&&b!==a&&e!==c?e:p
+  }))
+  return out
+}
+function turnItem(item,[gx,gy],[hx,hy],degrees,size){
+  const out=lookGrid(),src=smoothDouble(smoothDouble(item)),t=degrees*Math.PI/180,c=Math.cos(t),s=Math.sin(t)
+  out.forEach((row,y)=>row.forEach((_,x)=>{
+    const dx=x-hx,dy=y-hy
+    row[x]=src[Math.floor((gy+.5+(dx*s+dy*c)/size)*4)]?.[Math.floor((gx+.5+(dx*c-dy*s)/size)*4)]||''
+  }))
+  return inkEdges(out)
+}
+function drawArm(arm,[sx,sy],[hx,hy]){
+  const out=lookGrid(),n=Math.max(Math.abs(hx-sx),Math.abs(hy-sy))*2||1,flat=Math.abs(hx-sx)>=Math.abs(hy-sy)
+  const dot=(x,y,ink)=>{if(out[y])out[y][x]=ink}
+  for(let i=0;i<=n;i++)for(const k of [0,1,2])
+    dot(Math.round(sx+(hx-sx)*i/n)+(flat?0:k-1),Math.round(sy+(hy-sy)*i/n)+(flat?k-1:0),i/n>.62&&i/n<.84?arm.cuff:arm.sleeve[k])
+  for(const [u,v,k] of [[0,-1,1],[1,-1,1],[0,0,0],[1,0,0],[0,1,0]])dot(hx+u,hy+v,arm.hand[k])
+  return inkEdges(out)
+}
+function drawLine(grid,[x,y],[u,v],ink){
+  const n=Math.max(Math.abs(u-x),Math.abs(v-y))||1
+  for(let i=0;i<=n;i++)grid[Math.round(y+(v-y)*i/n)][Math.round(x+(u-x)*i/n)]=ink
+}
+// Inventory pictures are pixel tiles with their own outline, which the turned copy redraws.
+const itemGrids=new Map()
+function itemGrid(d,id){
+  if(!itemGrids.has(id)){
+    const art=icon(d.items[id].icon,40),[,w,h]=art.match(/viewBox="0 0 (\d+) (\d+)"/).map(Number),grid=lookGrid(18,18)
+    const left=w>=16?(18-w)/2:2,top=18-h-(w>=16?(18-h)/2:0)
+    for(const [,ink,path] of art.matchAll(/<path fill="(#[0-9a-f]{6})" d="([^"]+)"/gi)){
+      if(/^#(07060c|190f26|100e18)$/i.test(ink))continue
+      for(const [,x,y] of path.matchAll(/M(\d+) (\d+)h1/g))if(grid[+y+top])grid[+y+top][+x+left]=ink
+    }
+    // One-sided axes are mirrored along the handle so the blade faces the enemy.
+    if(d.items[id].weaponType==='Axe'){
+      let back=0
+      eachInk(grid,(ink,x,y)=>{back+=x+y<17?1:x+y>17?-1:0})
+      if(back>0){
+        const turned=lookGrid(18,18)
+        eachInk(grid,(ink,x,y)=>{turned[17-x][17-y]=ink})
+        turned.forEach((row,y)=>{grid[y]=row})
+      }
+    }
+    itemGrids.set(id,grid)
+  }
+  return itemGrids.get(id)
+}
+function toolGrid(name){
+  if(!itemGrids.has('tool/'+name)){
+    const rows=handTools[name].split('/'),middle=rows.findIndex(row=>/^[rR]/.test(row)),grid=lookGrid(24,24)
+    rows.forEach((row,j)=>[...row].forEach((ink,i)=>{if(ink!=='.')grid[10+j-middle][i]=handInk[ink]}))
+    itemGrids.set('tool/'+name,grid)
+  }
+  return itemGrids.get('tool/'+name)
+}
+function heroFrame(role,{item,grip,pose:[px,py,degrees],size=1,bow,pull,shield,leg=0,step=0,line=0,lean=0}){
+  const [colors,tile]=heroBodies[role],ink={k:heroInk},arm=heroArms[role],grid=lookGrid()
+  for(const color of colors.split(' '))ink[color[0]]='#'+color.slice(1)
+  const rows=tile.split('/'),top=lookFloor-rows.length-step,tilt=y=>y<20?lean:y<26?lean>>1:0,body=lookGrid(),split=role==='ranger'?14:12
+  rows.forEach((row,y)=>[...row].forEach((v,x)=>{
+    if(v!=='.')body[y+top-(leg&&role!=='arcanist'&&y>=26&&(leg===1)===(x<split)?1:0)][x+lookLeft+tilt(y)]=ink[v]
+  }))
+  layer(grid,inkEdges(body))
+  if(shield){
+    const front=lookGrid()
+    eachInk(shield,(v,x,y)=>{front[y+top+14][x+lookLeft-6]=v})
+    layer(grid,inkEdges(front))
+  }
+  const shoulder=[shoulderAt[0]+lookLeft+lean,shoulderAt[1]+top],hand=[shoulder[0]+px,shoulder[1]+py]
+  if(item){
+    // The painted string and arrow are removed so the string can follow the other hand.
+    const held=bow?item.map(row=>row.map(v=>['#cfc7b4','#c98d4e','#f4fbff'].includes(v)?'':v)):item
+    const front=turnItem(held,grip,hand,degrees,size)
+    if(bow){
+      const tips=[]
+      front.forEach((row,y)=>{const x=row.findIndex(v=>v&&v!==heroInk);if(x>=0)tips.push([x,y])})
+      const nock=[pull?shoulder[0]-5:tips[0][0]-1,hand[1]]
+      for(const tip of [tips[0],tips.at(-1)])drawLine(front,tip,nock,bowString)
+      if(pull){
+        const y=nock[1]-1,end=hand[0]+4
+        for(let x=nock[0];x<=end+1;x++)front[y][x]=x>=end?'#ffffff':x<nock[0]+3?'#ff7a4d':'#e0a860'
+        front[y-1][end]='#dfe9ef';front[y+1][end]='#8a9aae'
+        layer(front,drawArm(arm,[lookLeft+7,shoulder[1]],[nock[0]+1,y]))
+      }
+    }
+    if(line){
+      let tip=[0,lookH]
+      eachInk(front,(v,x,y)=>{if(v!==heroInk&&y<tip[1])tip=[x,y]})
+      drawLine(front,[tip[0]+1,tip[1]+1],[tip[0]+1,Math.min(lookFloor-8,tip[1]+line)],bowString)
+    }
+    layer(grid,front)
+  }
+  return layer(grid,drawArm(arm,shoulder,hand))
+}
+function lookSVG(grid,box=[0,0,lookW,lookH]){
+  const paths={}
+  grid.forEach((row,y)=>{
+    for(let x=0,end;x<lookW;x=end){
+      end=x+1
+      while(end<lookW&&row[end]===row[x])end++
+      if(row[x])paths[row[x]]=(paths[row[x]]||'')+'M'+x+' '+y+'h'+(end-x)+'v1H'+x+'z'
+    }
+  })
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+box.join(' ')+'" shape-rendering="crispEdges">'+Object.entries(paths).map(([ink,path])=>'<path fill="'+ink+'" d="'+path+'"/>').join('')+'</svg>'
+}
+// Heroes without a weapon still fight, so they carry their starter one.
+function heldGear(d,role,worn){
+  const wielded=worn?.[role==='ranger'?'ranged':'main'],id=d.items[wielded]?wielded:d.classes[role].starter,off=worn?.off,kind=d.items[id]?.weaponType
+  return {id,kind,shield:d.items[off]&&role==='vanguard'?off:''}
+}
+// Rest first, then the frames of one attack.
+function fightPoses(role,kind){
+  if(kind==='Bow')return [[9,0,-45,{pull:true}],[9,0,-45]]
+  if(kind==='Crossbow')return [[9,0,-45],[7,-1,-38]]
+  if(kind==='Staff'||kind==='Wand')return [[7,3,45],[8,1,14]]
+  return [[4,4,0],[5,-6,40],[6,3,-52]]
+}
+function gearOptions(d,{id,kind,shield}){
+  return {item:itemGrid(d,id),bow:kind==='Bow',shield:shield?itemGrid(d,shield):null,
+    ...(kind==='Bow'?{grip:[10,7],size:1.35}:kind==='Crossbow'?{grip:[8,9],size:1.2}:kind==='Staff'||kind==='Wand'?{grip:[7,10],size:1.3}:{grip:[4,13],size:1})}
+}
+const lookCache=new Map()
+function remembered(key,make){
+  if(!lookCache.has(key)){
+    if(lookCache.size>60)lookCache.clear()
+    lookCache.set(key,make())
+  }
+  return lookCache.get(key)
+}
+// Frames for the scene. Work frames loop in CSS; fight frames play when a blow lands.
+function heroFrames(d,role,worn,skill){
+  role||='ranger'
+  const work=heroWork[skill],gear=heldGear(d,role,worn)
+  return remembered([role,work?skill:gear.id+'/'+gear.shield].join('/'),()=>{
+    const [tool,poses,extra={}]=work||['',fightPoses(role,gear.kind)]
+    const options=work?{item:toolGrid(tool),size:1.25,...extra,grip:[extra.grip||1,10]}:gearOptions(d,gear)
+    return poses.map(pose=>lookSVG(heroFrame(role,{...options,...pose[3],pose}))).join('')
+  })
+}
+function heroPortrait(d,role,worn){
+  const gear=heldGear(d,role,worn)
+  return remembered('portrait/'+role+'/'+gear.id+'/'+gear.shield,()=>{
+    const grid=heroFrame(role,{...gearOptions(d,gear),pose:fightPoses(role,gear.kind)[0],...fightPoses(role,gear.kind)[0][3]})
+    const top=grid.findIndex(row=>row.some(Boolean))
+    return lookSVG(grid,[2,top,46,lookH-top])
+  })
+}
+// Every portrait reads --look-<role>, so one update dresses the whole interface.
+let dressed=''
+function dressHeroes(s,d,root=globalThis.document?.documentElement){
+  const worn=role=>role===s.role?s.equipped:s.loadouts?.[role]
+  const key=Object.keys(heroBodies).map(role=>Object.values(heldGear(d,role,worn(role))).join()).join('/')
+  if(key===dressed||!root?.style?.setProperty)return
+  dressed=key
+  for(const role of Object.keys(heroBodies))root.style.setProperty('--look-'+role,'url("data:image/svg+xml,'+encodeURIComponent(heroPortrait(d,role,worn(role)))+'")')
+}
+
+
+// ui/stage.js
+
+
+
+
+
+
+
+
+
+// The scene above every page always shows what the hero is doing right now,
+// so browsing a shop or another profession never hides the running activity.
+const workshops={smithing:'forge0.svg',jewels:'forge0.svg',carpentry:'forge0.svg',cooking:'hearth0.svg',enchanting:'belfry.png',mining:'mine.png'}
+let staged='',lastBlow=null
+
+function sceneArt(s,d,a){
+  if(!a)return (d.zones[s.zone]?.art||'vale-hunt')+'.png'
+  if(a.foe)return (d.zones[a.zone]||a).art+'.png'
+  if(a.fort)return 'fort-back1.png'
+  if(workshops[a.skill])return workshops[a.skill]
+  if(a.skill==='fishing')return 'water'+a.water+'.svg'
+  if(a.skill==='wayfinding')return a.region?d.zones[a.region].art+'.png':a.icon==='tower'?'tower.png':'vale-hunt.png'
+  const zone=a.skill==='woodcutting'?d.timber[a.wood].zone:d.actions[a.inputs?Object.keys(a.inputs)[0]:s.active].bed
+  return (d.zones[zone]?.art||'vale-hunt')+'.png'
+}
+const artURL=file=>new URL('art/'+file,document.baseURI).href
+function lifeBar(id,name,size){
+  return `<div class="stageLife ${id}Life"><b>${name}</b>${Array.from({length:size},(_,i)=>`<span class="track redBar"><i id="${id}Bar${i}"></i></span>`).join('')}</div>`
+}
+function foeOf(s,a){return a.rooms?.[s.hunt.room]||a.foe}
+
+let raidWounds=0,fallen=[]
+function drawStage(s,d){
+  const raid=s.raids.active,a=raid?null:d.actions[s.active]
+  const boss=raid&&raidBoss(s.raids,d),foe=a?.foe&&foeOf(s,a)
+  const size=foe?encounterSize(a,s.size,s.hunt.room):1
+  const gear=heldGear(d,s.role||'ranger',s.equipped),walking=a?.skill==='wayfinding'
+  dressHeroes(s,d)
+  const key=[s.role,gear.id,gear.shield,s.job,raid,boss?.art,s.active,foe?.name,size,a?.fort||''].join('/')
+  const scene=el('scene')
+  scene.classList.toggle('resting',!s.running&&!raid)
+  if(key!==staged){
+    staged=key
+    lastBlow=s.hunt.log[0]
+    fallen=[]
+    const fighting=foe||boss,job=technique(d,s)
+    const file=raid?d.zones[d.raids[raid].zone].art+'.png':sceneArt(s,d,a)
+    const subject=boss?raidPortrait(boss.art)
+      :foe?Array.from({length:size},(_,i)=>`<span id="mob${i}" class="creature mob${i}"></span>`).join('')
+      :a?.fort?icon(d.items[Object.keys(d.fort.stages[a.rank-1].materials)[0]].icon,96):a&&!walking?icon(a.icon,96):''
+    scene.dataset.fx=fighting&&job?.effect||''
+    scene.dataset.blow=fighting?blowKind(gear.kind):''
+    const frames=heroFrames(d,s.role,s.equipped,foe||boss?'':a?.fort?'smithing':a?.skill)
+    scene.innerHTML=`<div class="clearing${walking?' walking':''}" style="--region:url('${artURL(file)}')">
+      ${a?.fort?'<div id="stageFort"></div>':''}
+      ${walking?'<div class="passing"><i></i><i></i><i></i><i></i></div>':''}
+      <div class="unit ${s.role||'hunter'}" id="playerBox"><span class="heroSprite ${fighting?'fighting':a?'working':''} poses${frames.split('<svg').length-1}">${frames}</span></div>
+      ${subject?`<div class="unit ${foe?'wildMob'+(foe.boss?' bossPortrait':size===3?' pack':''):boss?'raidFoe':'workpiece'}" id="enemyBox" ${foe?`style="--creature:url('${artURL(foe.art+'.png')}')"`:''}>${subject}
+        <div class="castFX"><i></i><i></i><i></i></div></div>`:''}
+      ${fighting?lifeBar('hero',job?.name||d.classes[s.role]?.name||'Wayfarer',1)+lifeBar('foe',(foe||boss).name+(size>1?' ×'+size:''),size):''}
+    </div>`
+  }
+  if(a?.fort)paintFort(s,d,'stageFort')
+  updateStage(s,d)
+  drawUpNext(s,d)
+}
+// Alternating names restart a CSS animation.
+function beat(node,name){node.dataset[name]=node.dataset[name]==='a'?'b':'a'}
+// Specials that hit one enemy use a larger version of the same blow.
+const strongBlows=['pierce','sunder','ember']
+function strikeAt(id,strong){
+  const box=el('enemyBox'),mob=id&&el(id),scene=el('scene')
+  if(!box?.offsetWidth)return
+  const spot={x:box.offsetLeft+(mob?.offsetLeft||0)+(mob?.offsetWidth||box.offsetWidth)/2,
+    y:box.offsetTop+(mob?.offsetTop||0)+(mob?.offsetHeight||box.offsetHeight)*.52}
+  playBlow(scene,scene.dataset.blow,el('playerBox'),spot,strong)
+}
+function setLife(id,ratio){
+  el(id).style.width=100*Math.max(0,Math.min(1,ratio))+'%'
+}
+function updateStage(s,d){
+  if(s.raids.active){
+    const boss=raidBoss(s.raids,d)
+    setLife('foeBar0',1-s.raids.wounds/boss.health)
+    if(s.raids.wounds>raidWounds){beat(el('playerBox'),'strike');strikeAt('',false)}
+    raidWounds=s.raids.wounds
+    const hero=raidTeam(s,d).find(h=>h.role===s.role)
+    if(hero?.stats)setLife('heroBar0',1-hero.unit.wounds/hero.stats.health)
+    return
+  }
+  const a=d.actions[s.active]
+  if(!a?.foe||!staged)return
+  const foe=foeOf(s,a),h=s.hunt
+  const {health}=fightStats(foe,s.xp.adventuring,attributes(s.equipped,d,s))
+  const slain=foe.rare&&s.tracks[a.zone]!==-1
+  setLife('heroBar0',1-h.injury/health)
+  let aim=''
+  for(let i=0;i<encounterSize(a,s.size,h.room);i++){
+    const wounds=slain?foe.health:i?h.others[i-1]:h.wounds
+    setLife('foeBar'+i,1-wounds/foe.health)
+    if(!aim&&!fallen[i])aim='mob'+i
+    fallen[i]=wounds>=foe.health
+    el('mob'+i).classList.toggle('down',wounds>=foe.health)
+  }
+  if(lastBlow===h.log[0])return
+  const previous=lastBlow
+  lastBlow=h.log[0]
+  const fresh=e=>e&&e.at>(previous?.at??-1)&&h.time-e.at<400
+  for(const outgoing of [true,false]){
+    const blow=h.log.find(e=>e.outgoing===outgoing)
+    if(!blow||!fresh(blow))continue
+    if(outgoing){
+      const effect=el('scene').dataset.fx
+      beat(el('playerBox'),'strike')
+      if(!blow.special||strongBlows.includes(effect))strikeAt(aim||'mob0',!!blow.special)
+    }
+    if(blow.amount)beat(el(outgoing?'enemyBox':'playerBox'),'pulse')
+  }
+  if(!strongBlows.includes(el('scene').dataset.fx)&&fresh(h.log.find(e=>e.special)))beat(el('enemyBox'),'cast')
+}
+function drawUpNext(s,d){
+  const waiting=s.queue.slice(s.scheduled&&s.running?1:0)
+  const left=s.scheduled&&s.queue[0]?fmt(s.queue[0].left)+' left':''
+  const picture=id=>{const a=d.actions[id];return a.foe?a.foe.art+'.png':a.skill==='wayfinding'?d.items[Object.keys(a.items)[0]].icon:a.icon}
+  el('queueFoot').innerHTML=`<span class="queueLabel">${waiting.length?'Up next':'Queue'}<small>${left||(waiting.length?waiting.length+(waiting.length===1?' step':' steps'):'Empty')}</small></span>
+    ${waiting.slice(0,3).map(q=>`<span class="queued" title="${d.actions[q.id].name} ×${q.left}">${icon(picture(q.id),30)}</span>`).join('')}`
+}
+
+// Quick counts for the selected activity. They use the ordinary queue, so they also work offline.
+function countButtons(s,d,id,points,goal){
+  const a=d.actions[id],limit=a.inputs?craftLimit(s,a,id):Infinity
+  if(!limit)return ''
+  const counts=(a.inputs?[1,10,50]:[10,100,1000]).filter(n=>n<=limit).map(n=>[n,fmt(n,false)])
+  if(a.inputs&&limit<Infinity&&!counts.some(([n])=>n===limit))counts.push([Math.min(limit,999999),'All '+fmt(limit)])
+  const need=goal&&points?Math.ceil(goal.left/points):0
+  if(need&&need<=Math.min(limit,999999))counts.push([need,'To level '+goal.level])
+  return `<div class="countRow"><small>Do a set number, then stop or continue the queue</small><div>${counts.map(([n,label])=>`<button data-run-for="${id}" data-times="${n}" title="${fmt(n,false)} actions">${label}</button>`).join('')}</div></div>`
+}
+
+
+// ui/board.js
+
+
+
+
+// One card layout for every profession. Selecting a card previews it.
+// The round button starts, pauses or resumes that activity straight away.
+function pointsFor(s,d,skill,a){
+  const guild=d.tools[skill]?professionRank(s,d,skill).current:null
+  return guild?workXP(a,guild):a.xp
+}
+function workBoard(s,d,skill,{entries,attr,selected,blocked=()=>'',note=()=>''}){
+  const rank=level(s.xp[skill],false,skill),capped=rank>=d.skills[skill].cap
+  const list=entries.slice().sort((x,y)=>(x[1].level||1)-(y[1].level||1))
+  const info=list.map(([id,a])=>{
+    const ms=workPeriod(a,s,d),points=pointsFor(s,d,skill,a),limit=a.inputs?craftLimit(s,a,id):Infinity
+    const picture=skill==='wayfinding'?d.items[Object.keys(a.items)[0]].icon:a.icon
+    return {id,a,ms,limit,picture,name:a.label||d.items[id]?.name||a.name,need:a.level||1,why:blocked(id,a),rate:capped?0:points*3600000/ms}
+  })
+  const open=info.filter(x=>x.need<=rank),shut=info.filter(x=>x.need>rank)
+  const best=open.filter(x=>!x.why&&x.limit>0&&x.rate).sort((x,y)=>y.rate-x.rate)[0]
+  const steps=d.professionMastery.stars
+  const card=x=>{
+    const {id,a}=x,running=s.running&&s.active===id,paused=!s.running&&s.active===id
+    const stars=activityStars(d,s.counts[id]),base=steps[stars-1]||0,goal=steps[stars]
+    const progress=goal?100*(s.counts[id]-base)/(goal-base):100
+    const stock=note(id)||(a.inputs?(x.why||(x.limit?fmt(x.limit)+' ready':'Missing items')):fmt(s.items[Object.keys(a.items||{})[0]||id]||0)+' in bag')
+    const idle=!running&&(x.why||!x.limit)
+    return `<div class="workCell${running?' going':''}${idle?' short':''}">
+      <button class="workCard" ${attr(id)} aria-pressed="${id===selected}">
+        <span class="workArt">${icon(x.picture,64)}${x===best&&open.length>1?'<em>Best XP</em>':''}</span>
+        <span class="workText"><b>${x.name}</b><span>${x.rate?fmt(Math.round(x.rate))+' XP/h · ':''}${+(x.ms/1000).toFixed(1)}s</span><small>${stock}</small></span>
+        <span class="workStars" title="${stars} of ${steps.length} mastery stars · ${fmt(s.counts[id],false)} done"><i style="width:${progress}%"></i><small>${stars}★</small></span>
+      </button>
+      ${idle?'':`<button class="workGo${running?' stop':''}" data-route="${id}" title="${running?'Pause':paused?'Resume':'Start'} · ${x.name}" aria-label="${running?'Pause':paused?'Resume':'Start'} ${x.name}">${icon(running?'pause':'play',16)}</button>`}
+    </div>`
+  }
+  const next=shut[0],curve=skillCurve(skill)
+  const upcoming=next?`<div class="workCell locked"><button class="workCard" ${attr(next.id)} aria-pressed="${next.id===selected}">
+      <span class="workArt">${icon(next.picture,64)}</span>
+      <span class="workText"><b>${next.name}</b><span>Unlocks at level ${next.need}</span><small>${fmt(curve[next.need]-s.xp[skill])} XP to go</small></span>
+      <span class="workStars"><i style="width:${100*s.xp[skill]/curve[next.need]}%"></i></span></button></div>`:''
+  const later=shut.slice(1).map(x=>`<button class="laterTile" ${attr(x.id)} aria-pressed="${x.id===selected}" title="${x.name} · Level ${x.need}" aria-label="${x.name}, level ${x.need}">${icon(x.picture,34)}<small>Lv. ${x.need}</small></button>`).join('')
+  return `<div class="workGrid">${open.map(card).join('')}${upcoming}</div>${later?`<div class="laterRow"><small>Later</small>${later}</div>`:''}`
+}
+function workCounts(s,d,skill,id){
+  const a=d.actions[id],rank=level(s.xp[skill],false,skill)
+  if(rank<(a.level||1))return ''
+  const goal=rank<d.skills[skill].cap?{level:rank+1,left:skillCurve(skill)[rank+1]-s.xp[skill]}:null
+  return countButtons(s,d,id,pointsFor(s,d,skill,a),goal)
+}
+// The phone's first tab: every skill on one screen instead of a long menu.
+function skillsPage(s,d,groups){
+  el('skills').innerHTML=`<div class="skillHead"><h1>Skills</h1></div>${groups.map(([title,ids])=>`<h2 class="skillGroup">${title}</h2><div class="skillTiles">${ids.filter(id=>d.skills[id]).map(id=>{
+    const rank=level(s.xp[id],false,id),curve=skillCurve(id),cap=rank>=d.skills[id].cap
+    const running=s.running&&d.actions[s.active]?.skill===id
+    return `<button data-page="${{adventuring:'hunts',wayfinding:'home'}[id]||id}" data-hue="${id}" class="${running?'training':''}">${icon('ui-'+id,44)}<b>${d.skills[id].name}</b><strong>${rank}</strong><i style="width:${cap?100:100*(s.xp[id]-curve[rank])/(curve[rank+1]-curve[rank])}%"></i></button>`
+  }).join('')}</div>`).join('')}`
+}
+
+
+// ui/professions.js
+
+
+
+
+const guildMedals=[]
+function medal(rank,size){
+  if(!guildMedals[rank]){
+    const face=['#a2acbb','#dd8856','#88d3ed','#68dca1','#b897ff','#ffbf44'][rank]
+    const pixels=[
+      '..rrr...rrr..','..rrrs.srrr..','...rrrsrrr...','...ssrrrss...',
+      '....wwmmm....','...wmdddmw...','..wmddwddmm..','..mddwwwddm..',
+      '..mdwwwwwdm..','..mddwwwddm..','..mmwdmdwmm..','...mmdddmm...','....mmmmm....'
+    ]
+    guildMedals[rank]=compileTile(pixels.join('\n'),{r:'#347c8d',s:'#27506c',m:face,d:'#273547',w:'#fff4c2'})
+  }
+  return `<svg width="${size}" height="${size}" ${guildMedals[rank]}</svg>`
+}
+function rankButton(s,d,key){
+  const {stars,index,current,next}=professionRank(s,d,key)
+  return `<button data-page="guild" data-discipline="${key}"><span>${current.name}</span><small>Mastery · ${stars}${next?' / '+next.stars:''} stars${current.workshop?' · Home +'+current.workshop+'% XP':''}</small>${medal(index,28)}</button>`
+}
+function guildPage(s,d,key){
+  const {stars,index,current,next}=professionRank(s,d,key)
+  const {stars:steps,ranks,commissionPerLevel}=d.professionMastery
+  const ids=professionIds(d,key),total=ids.length*steps.length
+  const name=d.skills[key].name,skillLevel=level(s.xp[key],false,key)
+  const entries=ids.map(id=>({id,a:d.actions[id],done:s.counts[id],earned:activityStars(d,s.counts[id])}))
+  const geared=entries.some(({a})=>commission(d,a))
+  const tabs=Object.keys(d.tools).map(k=>`<button data-page="guild" data-discipline="${k}" aria-pressed="${key===k}">${icon('ui-'+k,24)}${d.skills[k].name}</button>`).join('')
+  const track=ranks.slice(1).map((r,i)=>`<div class="guildStep ${r===next?'upNext':''}">
+    ${medal(i+1,36)}<div><b>${r.name}</b><small>+${r.xp}% XP${r.every?' · Bonus every '+r.every:''}</small></div>
+    <strong>${i<index?'✓':r.stars+' ★'}</strong></div>`).join('')
+  const rows=entries.sort((x,y)=>x.a.level-y.a.level).map(({id,a,done,earned})=>{
+    const goal=steps[earned],base=steps[earned-1]||0,fee=commission(d,a)
+    const active=s.running&&s.active===id
+    const bonus=current.every?current.every-done%current.every:0
+    return `<button class="guildRow" data-resource="${id}" ${active?'aria-current="true"':''}>
+      ${icon(a.icon,36)}<span><b>${a.label||a.name}</b><small>${active?'Active':(a.level>skillLevel?'Requires Lv. ':'Lv. ')+a.level} · ${fmt(done,false)} done</small></span>
+      <span class="starStrip" aria-label="${earned} of ${steps.length} stars"><strong>${'★'.repeat(earned)}</strong>${'☆'.repeat(steps.length-earned)}
+      <small>${goal?fmt(goal-done,false)+' to next star':'Complete'}</small></span>
+      <span class="guildBar"><i style="width:${goal?100*(done-base)/(goal-base):100}%"></i></span>
+      ${bonus?`<small class="guildBonus">${fee?coins(fee,false,true):'+1 output'} in ${bonus}</small>`:''}</button>`
+  }).join('')
+  el('guild').innerHTML=`<div class="skillHead"><h1>Profession mastery</h1></div>
+    <div class="guildTabs">${tabs}</div>
+    <div class="guildLayout"><section class="frame guildRanks">
+      <div class="guildHero">${medal(index,66)}<div><small>${name} · ${stars} / ${total} ★</small><h2>${current.name}</h2>
+      ${next?next.stars-stars+' stars to '+next.name:'All passives unlocked'}</div></div>
+      ${track}
+      <p>Each rank replaces the previous bonus. It applies to all ${name} activities, alongside your tools and recipe bonuses.</p>
+      <p>Bonus actions give one extra output.${geared?' Equipment earns '+commissionPerLevel+' copper per recipe level instead.':''} Each activity has its own counter.</p>
+      <button data-page="${key}" class="wide">Open ${name}</button>
+    </section><section class="frame guildBook"><h2>${name} records</h2>
+      <p>Earn a star at ${steps.map(n=>fmt(n,false)).join(' · ')} completions of each activity. Select a row to preview it.</p>
+      ${rows}</section></div>`
+}
+
+
+// ui/tools.js
+
+
+
+
+const silhouettes={
+  enchanting:'.........s/........sws/.......smms/......ggms/.....mggh/....wmmd/...wmmd/..wmmd/.wmmd/.ggd/gd',
+  woodcutting:'...mm..g/..wwwmgmm/.wwmmmggmm/mwmmmdghmmm/wmdd..gh.dm/m....gh/....gh/...gh/..gh/.gh/gd',
+  carpentry:'........gggg/.......ghhhg/......wmghhg/.....wmmdggg/....wmmmd/...wmmmd/..wmmdm/.wmmd/wmdm/md',
+
+  mining:'..wwmm/....mmmd/......dmmd/......ghmmd/.....gh..dm/....gh....d/...gh/..gh/.gh/gg',
+  fishing:'.......wmmm/......wm..s/.....wm...s/....wm....s/...wm.....s/...gh.....s/..gmmd....g/.ghwmd...gd/gh.dd.....g/g',
+  smithing:'....wwm/....wmmm/...dmggmm/....dmggmw/....ghdmmw/...gh..dm/..gh/.gh/gd',
+  cooking:'.....wwmm/....wmddmm/...wmddggdm/...mddgwgdm/...mdddgddm/...dmddddm/..ghdmmmd/.gh/gh/g',
+  herbalism:'...wwmm/......mmm/.......dmm/........wm/.......wmm/......wmm/....gmmmd/...ghdd/..gh/.gh/gd',
+  alchemy:'...gggg/...dmm/....wm/....wm/...wmmmss/..wmddmm.s/.wmgwwgmm.s/.wmggggdm.g/.dmgggddm/..dddddd',
+  jewels:'....wgggg/...gwmmssg/..gwmwsdmsg/..gmswdmmsg/..gsdmmmsg/...gsmmmg/..ghdggg/.gh/gh/g'
+}
+const toolArt=new Map()
+function toolSprite(key,i,size){
+  const id=key+i
+  if(!toolArt.has(id)){
+    const m=['#98a0a9','#df8255','#bdcfe0','#76aace','#65e8c1','#b69efa','#ff576b','#ffc84b'][i]
+    toolArt.set(id,compileTile(silhouettes[key].replaceAll('/','\n'),{m,d:'#504861',w:'#fff9da',g:i===7?'#68ffdb':'#efa651',h:'#914831',s:'#74def8'}))
+  }
+  return `<svg width="${size}" height="${size}" ${toolArt.get(id)}</svg>`
+}
+function benefit(s,d,key,i){
+  const step=toolInterval(s,key,i)
+  if(!step)return 'Standard speed'
+  const bonus=key==='fishing'?i+'% Lanternfin chance':d.tools[key].effect+' every '+step
+  return '−'+d.tools[key].tiers[i].speed+'% time · '+bonus
+}
+function toolShortcut(s,d,key){
+  const i=toolRank(s,key),tool=d.tools[key]
+  return `<button data-page="workshop" data-prof="${key}"><span>${tool.tiers[i].name} ${tool.type}</span><small>${benefit(s,d,key,i)}</small>${toolSprite(key,i,28)}</button>`
+}
+function drawTools(s,d,key){
+  const scroll=el('toolRack')?.scrollLeft||0
+  const {type,tiers,trials}=d.tools[key],i=toolRank(s,key),offer=toolOffer(s,d,key)
+  const menu=Object.entries(d.tools).map(([k,t])=>{
+    const rank=toolRank(s,k)
+    return `<button data-page="workshop" data-prof="${k}" aria-pressed="${key===k}">${toolSprite(k,rank,34)}<span>${d.skills[k].name}<small>${t.tiers[rank].name} ${t.type}</small></span><b>${rank+1}/8</b></button>`
+  }).join('')
+  let deal='<h2>Legendary tool complete</h2>'
+  if(offer){
+    const {next,inputs,ready,trial,stage}=offer
+    const row=(name,n,need,art)=>`<div class="between"><span>${art} ${name}</span><strong class="${n>=need?'plus':'minus'}">${n} / ${need}</strong></div>`
+    deal=`<h2>${trial?trial.name:next.name+' '+type}</h2><p>${benefit(s,d,key,i+1)}</p>
+      ${row(d.skills[key].name,level(s.xp[key],false,key),next.level,icon(d.skills[key].icon,24))}
+      ${trial?row(d.dungeons[trial.zone].name+' marks',dungeonMarks(s,trial.zone),trial.marks,icon('seal',24)):''}
+      ${Object.entries(inputs).map(([id,n])=>row(d.items[id].name,s.items[id],n,icon(d.items[id].icon,24))).join('')}
+      <button class="wide primary" data-improve="${key}" data-rank="${i}" data-stage="${stage}" ${ready?'':'disabled'}>${trial?'Turn in · '+(stage+1)+' / 3':next.price?'Buy · '+coins(next.price,false):'Craft & equip'}</button>
+      <small>${trial?'Each stage spends the listed marks and materials. Complete all three to equip the legendary tool.':next.price?'Sold by the Highmere toolwright.':'Crafting consumes the materials shown.'}</small>`
+  }
+  const ladder=tiers.map((t,r)=>`<div class="between" ${r===i?'aria-current="true"':''}><span>${toolSprite(key,r,26)} ${t.name}</span><small>Lv. ${t.level} · −${t.speed}% ${r<=i?'✓':''}</small></div>`).join('')
+  el('workshop').innerHTML=`<div class="skillHead"><h1>Profession tools</h1></div>
+    <div class="toolGrid"><div class="toolRack" id="toolRack">${menu}</div>
+    <section class="frame toolBench"><div class="toolHero">${toolSprite(key,i,66)}<div><small>Highmere · Equipped</small><h2>${tiers[i].name} ${type}</h2>${benefit(s,d,key,i)}</div></div>
+    ${deal}<button data-page="${key}">Open ${d.skills[key].name}</button></section>
+    <section class="frame toolPath"><h2>${type} progression</h2>${ladder}
+    <small>Shared by all heroes. Tools switch automatically, including offline. Times round to 0.1s. Milestones count separately for each recipe or resource.</small>
+    <h3>Legendary trials</h3>${trials.map((t,j)=>`<small>${i===7||j<(s.trials[key]||0)?'✓ ':''}${t.name} · ${t.marks} ${d.dungeons[t.zone].name} marks</small>`).join('')}</section></div>`
+  el('toolRack').scrollLeft=scroll
+}
+
+
+// ui/finder.js
+
+
+
+
+
+// A destination only opens a preview. Starting an action always takes another click.
+const destinations=[
+  ['journey','Journey · Next objectives','compass'],
+  ['raids','Raids · World bosses · Ember Spire','ui-dungeons'],
+  ['fort','Larkhold · Fort · Buildings','ui-carpentry'],
+  ['legacy','Legacy · Factions · Legendary weapons · Mounts · Specializations','ui-trophy'],
+  ['hall','Guild Hall · Crafting orders','ui-quest'],
+  ['guild','Profession mastery','ui-trophy'],
+  ['workshop','Profession tools','anvil'],
+  ['hunts','Combat','ui-adventuring'],['inventory','Inventory','ui-inventory'],
+  ['equipment','Equipment','ui-equipment'],['classes','Hero roster','helm'],
+  ['dungeons','Dungeons','ui-dungeons'],['home','Adventuring','compass'],
+  ['city','Trading Post','ui-city','goods'],['city','Quests','ui-quest','quests'],
+  ['city','Training Quarter','ui-adventuring','training'],['city','Ember & Anvil','anvil','forge'],
+  ['beginner','Beginner guide · How to play','book'],['stats','Statistics','ui-book'],['unlocks','Unlocks','lock'],['rates','Session rates','star'],
+  ['armory','Armory · Loot guide · Gear sets','book'],['finds','Loot history','ui-quest'],
+  ['mastery','Mastery & talents','ui-gem'],['journal','Journal','ui-book'],['settings','Settings','ui-settings']
+]
+function finderResults(s,d,query){
+  const words=query.trim().toLowerCase().split(/\s+/)
+  const rows=[]
+  function add(name,detail,art,attr,more=''){
+    const text=[name,detail,more].join(' ').toLowerCase()
+    if(!words.every(w=>text.includes(w)))return
+    rows.push({name,detail,art,attr,priority:name.toLowerCase().startsWith(words[0])?0:1})
+  }
+  add('Achievements &amp; Titles','Hero milestones','ui-trophy','data-folio="awards"','collections')
+  add('Titles','Equip a title','seal','data-folio="titles"')
+  add('Completion log','Records and Bestiary','book','data-folio="log"','collections')
+  add('Market charters','Highmere','shop','data-page="hall" data-wing="charters"')
+  add('Profession pets · Companions','Highmere','pet-fishing','data-page="hall" data-wing="pets"')
+  add('My home · Lantern Cottage','Highmere','ui-city','data-page="hall" data-wing="house"')
+  for(const [page,name,art,stall] of destinations)add(name,stall?'Highmere':'Open page',art,'data-page="'+page+'"'+(stall?' data-stall="'+stall+'"':''))
+  for(const [key,skill] of Object.entries(d.skills)){
+    if(d.tools[key])add(skill.name,'Level '+level(s.xp[key],false,key)+' / '+skill.cap,skill.icon,'data-page="'+key+'"')
+  }
+  for(const [key,z] of Object.entries(d.zones))add(z.name,'World Zones · Lv. '+z.range.join('–'),'ui-world','data-area-key="'+key+'"',d.provinces[key]?.town)
+  for(const [id,a] of Object.entries(d.actions)){
+    if(a.foe){
+      const label=a.rooms?a.name:a.foe.name
+      add(label,(a.siege?'Fort battle':a.rooms?'Dungeon':d.zones[a.zone].name)+' · Lv. '+a.foe.level,a.foe.art+'.png',a.siege?'data-fort-tab="battles"':a.rooms?'data-page="dungeons" data-mode="'+(a.heroic?'heroic':'normal')+'"':'data-hunts-key="'+a.zone+'"',a.foe.name)
+    }else if(d.tools[a.skill]){
+      const info=a.inputs?' · '+craftLimit(s,a,id)+' ready':''
+      add(a.label||a.name,d.skills[a.skill].name+' · Lv. '+a.level+info,a.icon,'data-resource="'+id+'"',a.name+' '+Object.keys(a.inputs||{}).map(k=>d.items[k].name).join(' '))
+    }
+  }
+  const results=(query.trim()?rows:rows.slice(0,22)).sort((a,b)=>a.priority-b.priority)
+  el('findList').innerHTML=results.map(r=>`<button ${r.attr}>${icon(r.art,28)}<span>${r.name}<small>${r.detail}</small></span>${icon('right',14)}</button>`).join('')||'<p>No results. Try a skill, ingredient or region.</p>'
+  el('findList').scrollTop=0
+}
+function openFinder(s,d){
+  modal('Quick find','<input id="findGame" type="search" aria-label="Search Ithra" placeholder="Skill, recipe, ingredient, enemy or zone…" autocomplete="off"><div id="findList"></div>')
+  finderResults(s,d,'')
+  el('findGame').focus()
+}
+function professionHeading(s,d,skill){
+  const rank=level(s.xp[skill],false,skill),info=d.skills[skill]
+  const next=Object.values(d.actions).filter(a=>a.skill===skill&&a.level>rank).sort((a,b)=>a.level-b.level)[0]
+  const target=next?.level||info.cap
+  const gap=skillCurve(skill)[target]-s.xp[skill]
+  const cap=rank>=info.cap,curve=skillCurve(skill),span=cap?1:curve[rank+1]-curve[rank]
+  return `<div class="workHeading"><h1>${icon(info.icon,40)}${info.name}</h1>
+   <div class="workLevel"><div class="track" role="progressbar" aria-label="${info.name} experience" aria-valuemin="0" aria-valuemax="100"><i style="width:${cap?100:100*(s.xp[skill]-curve[rank])/span}%"></i></div>
+   <small>${cap?'Max level · '+fmt(s.xp[skill],false)+' XP':fmt(curve[rank+1]-s.xp[skill],false)+' XP to level '+(rank+1)}</small></div>
+   <strong class="workRank" title="Level ${rank} of ${info.cap}">${rank}<small> / ${info.cap}</small></strong>
+   <div class="workLinks">${toolShortcut(s,d,skill)}${rankButton(s,d,skill)}${petShortcut(s,d,skill)}
+   <button data-command="unlocks"><span>${next?'Next · '+(next.label||next.name):gap?'Next · Max level':'Max level reached'}</span>
+   <small>Lv. ${target}${gap>0?' · '+fmt(gap,false)+' XP left':''}</small>${icon('right',14)}</button>
+   <button data-command="stats"><span>Records</span><small>${info.name} totals</small>${icon('book',26)}</button></div></div>`
+}
+
+function petShortcut(s,d,key){
+  const pet=s.town.follower,w=d.wildlife
+  if(!pet&&!w.habitats[key])return ''
+  const caption=w.habitats[key]?'Encounter · 1 / '+w.encounter:'Companion'
+  return `<button data-page="hall" data-wing="pets"><span>${pet?w.habitats[pet].name:'Companions'}</span>
+    <small>${caption}</small>${icon('pet-'+(pet||key),34)}</button>`
+}
+
+
+// ui/apothecary.js
+
+
+
+
+
+
+
+const bench={}
+function openBench(s,d,skill,id){
+  bench[skill]=id||(d.actions[s.active]?.skill===skill?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill===skill))
+}
+function potionLabel(s,d){
+  const slot=s.flasks[s.role]
+  if(slot?.active)return d.items[slot.active].name+' · '+Math.ceil(slot.remaining/1000)+'s'
+  return slot?.selected?d.items[slot.selected].name+' ×'+s.items[slot.selected]:'Potions · Off'
+}
+function potionPicker(s,d){
+  if(!s.role)return modal('Potions','<p>Recruit a hero to choose their potion.</p>')
+  const slot=s.flasks[s.role]
+  const choices=Object.entries(d.items).filter(([id,item])=>item.potion&&(s.items[id]||id===slot?.selected))
+  modal(d.classes[s.role].name+' · Potions',`<p>Choose the next potion. Auto-use drinks one at the start of combat and renews it when it expires. Turning it off keeps the current effect. Defeat removes it.</p>
+    <p>${potionLabel(s,d)}</p><div class="mealChoices">
+    <button data-flask="off" aria-pressed="${!slot?.selected}">Auto-use off</button>
+    ${choices.map(([id,item])=>`<button data-flask="${id}" aria-pressed="${id===slot?.selected}">${icon(item.icon,30)}<span>${item.name} ×${s.items[id]}<small>${item.description}</small></span>${id===slot?.selected?'✓':''}</button>`).join('')}
+    </div><button class="wide" data-bench="alchemy">Open Alchemy</button>`)
+}
+function drawBench(s,d,skill){
+  if(!['herbalism','alchemy'].includes(skill))return
+  const guild=professionRank(s,d,skill).current
+  const brew=skill==='alchemy',id=bench[skill],a=d.actions[id],item=d.items[id]
+  const rank=level(s.xp[skill],false,skill),{name,cap}=d.skills[skill],running=s.running&&s.active===id
+  const recipes=Object.entries(d.actions).filter(([,r])=>r.skill===skill)
+  const list=workBoard(s,d,skill,{entries:recipes,attr:key=>`data-bench="${key}" title="${d.actions[key].category||d.actions[key].place}"`,selected:id})
+  const n=s.counts[id],{mastery,expertExtra,extra}=d.alchemy
+  const interval=n>=mastery?expertExtra:extra
+  const region=d.actions[brew?Object.keys(a.inputs)[0]:id].bed
+  const need=rank<a.level?'Requires '+name+' '+a.level:brew&&!craftLimit(s,a)?'Missing herbs':''
+  const materials=brew?Object.entries(a.inputs).map(([k,q])=>`<button class="wide between" data-bench="${k}">${icon(d.items[k].icon,28)}${d.items[k].name} · ${s.items[k]} / ${q} ›</button>`).join(''):
+    Object.entries(d.actions).filter(([,r])=>r.skill==='alchemy'&&r.inputs[id]).map(([k,r])=>`<button class="wide between" data-bench="${k}">${icon(r.icon,28)}${r.label} · ${r.inputs[id]} needed ›</button>`).join('')
+  el(skill).innerHTML=`${professionHeading(s,d,skill)}<div class="mineLayout">
+    <section class="workList">${list}</section>
+    <section class="frame"><div class="botanicalScene" style="background-image:linear-gradient(#121a23a3,#07121ce6),url(art/${d.zones[region].art}.png)">
+    <small>${d.zones[region].name}</small>${icon(item.icon,90)}<h2>${a.label}</h2>
+    <span>Lv. ${a.level} · +${rank===cap?0:workXP(a,guild)} XP · ${workPeriod(a,s,d)/1000}s · ${s.items[id]} in bag</span></div>
+    <div class="mineInfo"><b>${brew?item.description:'Gather one '+a.label+' per action.'}</b>
+    <div class="track" role="progressbar" aria-label="${name} progress"><i id="${skill}Fill" data-recipe="${id}"></i></div>
+    <button class="wide ${running?'stop':'primary'}" data-route="${id}" ${need&&!running?'disabled':''}>${running?'Pause':need||a.name}</button>
+    ${workCounts(s,d,skill,id)}
+    <button class="wide" data-plan-batch="${id}">${brew?'Plan batch · '+craftLimit(s,a)+' ready':'Add to queue'}</button>
+    ${brew?`    <button class="wide" data-command="potions">${potionLabel(s,d)} ▾</button>`:''}
+    <div class="cutMaster"><div class="between"><b>${n>=mastery?'Expert':'Apprentice'} · ${n} ${brew?'brews':'gathers'}</b><small>Bonus in ${interval-n%interval}</small></div>
+    <progress max="${interval}" value="${n%interval}"></progress><small>+1 every ${interval} actions${n<mastery?' · Every '+expertExtra+' after '+mastery:''}</small></div>
+    <h2>${brew?'Ingredients':'Used in Alchemy'}</h2>${materials}</div></section></div>`
+}
+
+
+// ui/survival.js
+
+
+
+
+
+const healingText=()=>`${balance.regen*100}% every 5s (max ${balance.regenCap}) · ${balance.victoryHeal*100}% on victory`
+function riskLabel(s,data,a){
+  const label=danger(a,s.xp.adventuring,attributes(s.equipped,data,s),s.size)
+  return `<span class="risk ${label}" title="One minute from full health without food or potions. A sample, not a guarantee.">${label}</span>`
+}
+function defeatText(loss,data){
+  const a=data.actions[loss.id],foe=a.rooms?.[loss.room]||a.foe
+  return `Defeated by ${foe.name}${a.rooms?' in '+foe.title+'. Run failed. Retry from '+(a.siege?'wave':'room')+' 1':''}. Respawned at full health. Combat stopped. Food recovers in 4s of activity. All earned loot kept.`
+}
+function recoveryPanel(s,data,a){
+  return `<section class="supplies">
+    <div class="between"><button data-command="meals" id="rationCount"></button><button data-command="provisions">Restock</button></div>
+    <div class="foodButtons"><button id="eat" title="${data.items.ration.description}"></button>
+    <button id="autoEat" title="Cycle automatic eating at 35%, 50%, 70% HP or Off"></button></div>
+    <button class="wide" data-command="potions" id="potionSlot">Potions</button>
+    <small id="fed">${healingText()}</small>
+    <div class="between"><span>1 min · no supplies</span>${riskLabel(s,data,a)}</div>
+  </section>`
+}
+function refreshFood(s,active,health,data){
+  const h=s.hunt
+  const id=readyFood(s,data)
+  el('rationCount').textContent=data.items[id].name+' ×'+s.items[id]+' ▾'
+  el('potionSlot').textContent=potionLabel(s,data)+' ▾'
+  el('eat').title=data.items[id].description
+  el('fed').textContent=isResting(h)?'Resting to heal · '+Math.ceil(h.respawn/1000)+'s':s.fed?'Well Fed · +'+s.power+' damage · '+Math.ceil(s.fed/1000)+'s':healingText()
+  el('eat').disabled=!active||!h.injury||!s.items[id]||!!h.foodClock
+  el('eat').textContent=h.foodClock?'Eat · '+(h.foodClock/1000).toFixed(1)+'s':'Eat +'+foodHealing(s,data,health)+' HP'
+  el('autoEat').textContent='Auto · '+(s.autoEat?s.autoEat+'%':'Off')
+}
+
+
+// ui/armory.js
+
+
+
+
+
+const effectNames={penetration:'armour penetration',block:'block chance',siphon:'of actual damage restored as HP',precision:'critical chance',criticalBonus:'critical damage',guard:'damage reduction',recovery:'max HP restored on victory'}
+function describeBonus(d,stats){
+  return Object.entries(stats).map(([k,n])=>'+'+n+(effectNames[k]?'% '+effectNames[k]:' '+d.attributes[k])).join(' · ')
+}
+// The compact detail pane and keyboard/mouse tooltip share the same item facts.
+function gearFacts(d,item,hero){
+  const {weapon,ward,effect,proc}=item
+  const role=item.weaponRole||item.role
+  const bonus=d.armourTypes?.[item.armourType]
+  const meta=['Item level '+itemLevel(item),item.weaponType||item.armourType,
+    item.requiredCombat?'Combat '+item.requiredCombat:'',role?d.classes[role].name+' only':''].filter(Boolean)
+  const stats=[],traits=[]
+  if(weapon)stats.push(['Damage',weapon.min+'–'+weapon.max],['Attack time',(weapon.swing/1000).toFixed(1)+'s'])
+  for(const [key,n] of Object.entries(item.stats||{}))stats.push([d.attributes[key],(n>0?'+':'')+n])
+  if(ward)stats.push([ward.element+' resistance','+'+ward.percent+'%'])
+  if(bonus){
+    const inactive=bonus.role&&hero!==undefined&&bonus.role!==hero
+    traits.push([(bonus.role?d.classes[bonus.role].name:'Armour')+' bonus',
+      '+'+bonus.amount+' '+d.attributes[bonus.stat]+(inactive?' (inactive)':''),inactive])
+  }
+  if(effect)traits.push([effect[0],describeBonus(d,{[effect[1]]:effect[2]})])
+  if(proc)traits.push([proc.name,proc.chance+'% on hit for '+proc.power+'% extra weapon damage'])
+  if(item.set)traits.push(['Set',item.set])
+  return {meta,stats,traits}
+}
+function equipmentNote(d,item){
+  if(!item.slot)return ''
+  const {meta,traits}=gearFacts(d,item)
+  return [...meta,item.ward?item.ward.element+' resistance +'+item.ward.percent+'%':'',
+    ...traits.map(([label,value])=>label+' · '+value)].filter(Boolean).join(' · ')
+}
+function gearSheet(s,d,item){
+  const {meta,stats,traits}=gearFacts(d,item,s.role)
+  const section=(title,rows)=>rows.length?`<section class="gearFacts"><h4>${title}</h4><dl>${rows.map(([key,value,inactive])=>
+    `<div${inactive?' class="inactiveTrait"':''}><dt>${key}</dt><dd>${value}</dd></div>`).join('')}</dl></section>`:''
+  return '<div class="gearMeta">'+meta.map(label=>'<span>'+label+'</span>').join('')+'</div>'+
+    section('Base stats',stats)+section('Effects & bonuses',traits)
+}
+function armoryStatsView(s,d,equipped=s.equipped){
+  const gear=attributes(equipped,d,s)
+  const enemy=currentOpponent(s,d)
+  const stats=fightStats(enemy,s.xp.adventuring,gear)
+  return {gear,stats,ehp:stats.effectiveHealth,enemy:enemy.level}
+}
+function compareView(s,d,slot,id){
+  const item=d.items[id]
+  const lock=gearLock(s,d,id)
+  if(lock&&(item.weaponRole||item.role)&&(item.weaponRole||item.role)!==s.role)return '<small class="minus">'+lock+'</small>'
+  const candidate={...s.equipped,[slot]:id}
+  const previewGrades=gradePlan(s,candidate,false,slot).worn
+  const old=armoryStatsView(s,d),next=armoryStatsView({...s,previewGrades},d,candidate)
+  const changes=[]
+  for(const set of Object.values(d.gearSets)){
+    const before=setPieces(set,s.equipped),after=setPieces(set,{...s.equipped,[slot]:id})
+    for(const [n,bonus] of [[2,set.two],[3,set.three],[4,set.four],[6,set.six]]){
+      if(!bonus||(before>=n)===(after>=n))continue
+      changes.push(`<small class="${after>=n?'plus':'minus'}">${after>=n?'Gain':'Lose'} ${set.name} (${n}) · ${describeBonus(d,bonus)}</small>`)
+    }
+  }
+  const diff=(n,label,precision=0)=>{
+    const value=Number(n.toFixed(precision))
+    return value?`<span class="${value>0?'plus':'minus'}">${value>0?'+':''}${value} ${label}</span>`:''
+  }
+  return [lock?'<small class="minus">'+lock+' · Preview</small>':'',...Object.entries(d.attributes).map(([key,label])=>diff(next.gear[key]-old.gear[key],label)),
+    diff(next.stats.ward-old.stats.ward,'% resistance vs current special'),
+    diff(next.stats.dps-old.stats.dps,'est. DPS',2),diff(next.ehp-old.ehp,'effective HP'),
+    diff(100*((next.gear.recovery||0)-(old.gear.recovery||0)),'% victory heal',1),diff(100*(next.stats.siphon-old.stats.siphon),'% life steal',1),...changes].filter(Boolean).join(' ')||'<small>No stat change</small>'
+}
+function setView(s,d,set){
+  const count=setPieces(set,s.equipped)
+  return `<section class="setInfo"><b>${set.name} · ${count}/${set.ids.length}</b>
+    <div class="setIcons">${set.ids.map(id=>`<span title="${d.items[id].name}" class="${Object.values(s.equipped).includes(id)?'wornPiece':''}">${icon(d.items[id].icon,28)}</span>`).join('')}</div>
+    <small class="${count>=2?'plus':''}">2 pieces · ${describeBonus(d,set.two)}</small>
+    ${set.three?`<small class="${count>=3?'plus':''}">3 pieces · ${describeBonus(d,set.three)}</small>`:''}
+    <small class="${count>=4?'plus':''}">4 pieces · ${describeBonus(d,set.four)}</small>
+    ${set.six?`<small class="${count>=6?'plus':''}">6 pieces · ${describeBonus(d,set.six)}</small>
+      <small class="${count>=6&&s.job===set.resonance.job?'plus':''}">6 + ${d.classes[set.role].jobs[set.resonance.job].name} · ${d.classes[set.role].jobs[set.resonance.job].ability} +${set.resonance.damage}% weapon damage</small>`:''}</section>`
+}
+function gearBook(s,d,sets=false){
+  const hunts=Object.entries(d.items).filter(([,item])=>item.hunt&&item.role===s.role)
+    .map(([id,item])=>{
+      const a=d.actions[item.hunt],lock=gearLock(s,d,id)
+      return `<button class="codexRow tier${item.rarity}" data-loot="${item.hunt}" data-codex="yes">
+        ${icon(item.icon,40)}<span><b>${item.name}</b><small>${a.foe.name} · ${d.zones[a.zone].name}</small>
+        <small class="${lock?'minus':'plus'}">${lock||'Combat '+item.requiredCombat}${s.found[id]?' · Collected':''}</small></span>
+        <small>${lootChance(a.foe.loot[id])} ›</small></button>`
+    }).join('')
+  const guide=hunts?`<details class="weaponGuide"><summary>${d.classes[s.role].name} weapon hunts</summary>${hunts}</details>`:''
+  const encounters=Object.entries(d.actions).filter(([,a])=>a.foe?.boss)
+    .sort(([,a],[,b])=>a.foe.level-b.foe.level)
+  const rows=encounters.map(([id,a])=>`<button class="codexRow" data-loot="${id}" data-codex="yes">
+    ${icon(a.foe.art+'.png',46)}<span><b>${a.foe.name}</b><small>${a.rooms?a.name:d.zones[a.zone].name} · Lv. ${a.foe.level}</small></span>
+    <small>${s.counts[id]} ${a.rooms?'clears':'kills'} ›</small></button>`).join('')
+  const setsList=Object.values(d.gearSets).map(set=>'<article>'+setView(s,d,set)+set.ids.map(id=>{
+    const a=Object.values(d.actions).find(x=>x.foe?.loot[id])
+    return `<div class="between setSource"><span>${d.items[id].name}</span><small>${d.items[id].markSource||!a?d.items[id].description:a.rooms?a.name:a.foe.name}</small></div>`
+  }).join('')+'</article>').join('')
+  modal('Armory',`<div class="switch bookTabs"><button data-book="bosses" aria-pressed="${!sets}">Loot guide</button><button data-book="sets" aria-pressed="${sets}">Gear sets</button></div>
+    <p>${sets?'Each unique piece counts once. Duplicate rings and trinkets keep their stats but repeat no named effect.':'Select a boss for drop rates and equipment effects. Compare gear against your current loadout.'}</p>
+    <div class="armoryRows">${sets?setsList:guide+rows}</div>`)
+}
+
+
+// ui/dungeons.js
+
+
+
+
+
+
+function moveInfo(f){
+  const m=f.move
+  if(!m)return ''
+  return m.name+' · '+m.element+' · '+m.power+'% every '+m.every+' swings'+
+    (m.execute?' · +'+m.execute+' points at or below half player HP':'')+
+    (m.mode==='fury'?' · +35 points below half boss HP':m.mode==='drain'?' · heals 35% of damage dealt':'')
+}
+let difficulty
+function currentDifficulty(){return difficulty}
+function selectDifficulty(mode){
+  difficulty=mode==='heroic'?'heroic':'normal'
+}
+function readiness(s,d,a){
+  const equipped=attributes(s.equipped,d,s)
+  const stats=fightStats(a.foe,s.xp.adventuring,equipped)
+  if(!a.guidance)return ''
+  const [armour,dps,meal]=a.guidance[a.heroic?'hero':'normal']
+  const gear=Object.values(s.equipped).filter(Boolean)
+  const avg=Math.round(gear.reduce((n,id)=>n+itemLevel(d.items[id]),0)/Math.max(1,gear.length))
+  const target=a.foe.level-5
+  const power=specialPower(a.foe,{injury:stats.health,wounds:a.foe.health},stats)
+  const phase=combatPhase(a.foe,a.foe.health)?.power||1
+  const peak=Math.max(1,Math.round(2*phase*stats.enemyMax*power/100*(1-stats.reduction)))
+  const stage=(name,current,goal)=>`<div><small>${name}</small><strong class="${current>=goal?'plus':''}">${current} / ${goal}</strong><progress value="${Math.min(current,goal)}" max="${goal}" aria-label="${name}"></progress></div>`
+  return `<div class="runCheck">
+    <div class="warChecks">${stage('Armour',equipped.armour,armour)}${stage('DPS vs boss',Math.round(stats.dps),dps)}${stage('Avg. item level',avg,target)}</div>
+    <span>Combat <b>${level(s.xp.adventuring,false,'adventuring')} / ${a.foe.level}</b></span>
+
+    <span>${a.foe.move.element} resist <b>${stats.ward}% / 50%</b></span>
+    <small>Suggested meal · ${d.items[meal].name} (+${d.items[meal].heal} HP). Boss bypasses ${Math.round(stats.bypass*100)}% armour.</small>
+    <small>Frenzy at 50% HP (+15% damage) · Enrage at 25% (+35% instead).</small>
+    <small>${moveInfo(a.foe)}</small>
+    <small>Peak enraged crit before potions · ${peak} damage (${Math.ceil(100*peak/stats.health)}% HP). Bring food and set auto-eat to 70%.</small>
+  </div>`
+}
+function dungeonCards(s,data){
+  const heroic=difficulty?difficulty==='heroic':!!data.actions[s.active]?.heroic
+  const food=readyFood(s,data)
+  const warning=food==='ration'?(s.food!=='ration'?data.items[s.food].name+' depleted. ':'')+
+    (s.items.ration?'Trail rations heal only '+balance.rationPart*100+'% of your health.':'No food left.')+' Pack cooked meals before entering.':''
+  const head=`<div class="runModes"><div class="switch bookTabs" role="group" aria-label="Dungeon difficulty">
+    <button data-difficulty="normal" aria-pressed="${!heroic}">Normal</button>
+    <button data-difficulty="heroic" aria-pressed="${heroic}">${icon('ui-trophy',18)} Heroic</button>
+    </div><small>${heroic?'Clear each dungeon on Normal to unlock its Heroic run. Exclusive chests · Double marks.':'First clear unlocks Heroic. Previewing a difficulty keeps your current run.'}</small>
+    ${warning?'<button data-command="meals">'+icon('dish-chowder',22)+warning+' →</button>':''}</div>`
+  return head+Object.entries(data.dungeons).filter(([,a])=>!a.siege&&!!a.heroic===heroic).map(([id,a])=>dungeonCard(s,data,id,a)).join('')
+}
+function dungeonCard(s,data,id,a){
+    const heroic=!!a.heroic
+    const prior=missingClear(s,a)
+    const story=a.story&&s.quests[a.story]!=='done'
+    let next=story&&data.quests[a.story]
+    while(next?.requires?.length===1&&s.quests[next.requires[0]]!=='done')next=data.quests[next.requires[0]]
+    const shut=!siegeOpen(s,a),locked=shut||story||prior||level(s.xp[a.gate],false,a.gate)<a.required,active=s.active===id
+    const gate=data.skills[a.gate].name+' '+a.required
+    const label=shut?'Build Watchtower '+a.siege:story?'Finish '+data.quests[a.story].title:prior?'Clear '+data.dungeons[prior].name+(prior===a.heroic?' on Normal':''):locked?'Requires '+gate:active&&s.defeat?(a.siege?'Retry battle':'Retry dungeon'):active?(s.running?'Return to run':'Resume run'):a.siege?'Start battle':'Enter dungeon'
+    return `<article class="frame dungeonCard">
+      <div class="dungeonBanner" style="background-image:linear-gradient(90deg,#14100eee,#14100e55),url(art/${a.art}.png)">
+        <span>${a.siege?'Watchtower '+a.siege:'Dungeon'} · ${gate}</span><h2>${a.name}</h2>
+        ${a.lore?`<p>${a.lore}</p>`:''}<small>${fmt(s.counts[id],false)} ${a.siege?'won':'clears'} · Auto-repeat</small>
+      </div>
+      ${roomStrip(a,active?s.hunt.room:-1)}
+      ${a.guidance?readiness(s,data,a):''}
+      ${next?`<button class="wide" data-page="city" data-stall="${next.vendor}">${data.zones[next.zone]?.north?'The Missing Sun':'The Drowned Bell'} · ${next.title} →</button>`:''}
+      ${a.badges?`<details class="vaultRecord"><summary>Dungeon records · ${a.badges.filter(([,n])=>s.counts[id]>=n).length} / ${a.badges.length} achievements · ${data.wildlife.habitats[id].name} ${s.town.pets.includes(id)?'found':'1 in '+data.wildlife.habitats[id].odds}</summary>
+        ${a.badges.map(([title,n])=>`<div class="recordLine"><span>${s.counts[id]>=n?'✓':'◇'} ${title}</span><b>${Math.min(n,s.counts[id])} / ${n}</b></div>`).join('')}
+        <h4>Enemies defeated</h4>
+        ${a.rooms.map((f,i)=>`<div class="recordLine"><span>${f.name}</span><b>${fmt(f.boss&&!f.mini?s.counts[id]:s.roomKills[id+'-'+i]||0,false)}</b></div>`).join('')}
+        <p>${Object.keys(a.foe.loot).filter(k=>s.found[k]).length} / ${Object.keys(a.foe.loot).length} chest items collected · ${s.spentMarks[id]||0} marks spent</p></details>`:''}
+      ${a.rooms.some(f=>f.move)?`<details class="vaultRecord"><summary>Enemy abilities · ${[...new Set(a.rooms.filter(f=>f.move).map(f=>f.move.element))].join(' · ')}</summary>
+        <p>These replace a normal attack. Matching resistances reduce the entire special by up to 50%.</p>
+        ${a.rooms.filter(f=>f.move).map(f=>`<p><b>${f.name}</b> · ${moveInfo(f)}</p>`).join('')}</details>`:''}
+      <div class="dungeonPay">+${combatGain(a,s.xp[a.skill],1,fortPerk(s,'barracks'))} ${data.skills[a.skill].name} XP ${coins(a.copper)} <span>${a.siege?Object.entries(a.items).map(([k,n])=>n+' × '+data.items[k].name).join(' · ')+' · 1 mark':heroic?'1 exclusive item + 2 marks':'1 item + 1 mark'} per ${a.siege?'win':'clear'}</span>${locked?'':'1 min without food · '+riskLabel(s,data,a)}</div>
+      ${locked?'':'<button class="wide" data-forecast="'+id+'">Simulate 1 hour</button>'}
+      <div class="dungeonActions"><button data-loot="${id}">${icon('bag')} ${a.siege?'Loot':'Chest'} odds</button>
+      <button ${a.siege?`data-siege-store="${id}"`:`data-quarter="${s.role||'vanguard'}"`}>${icon('seal')} ${a.siege?'Marks':'Quartermaster'} · ${fmt(dungeonMarks(s,a.heroic||id),false)} marks</button>
+      <button class="primary" data-hunt="${id}" ${locked?'disabled':''}>${locked?icon('lock',15):icon('play',15)}${label}</button></div>
+    </article>`
+}
+// Battle gear fits every class, so its marks have one short list.
+function siegeStore(s,d,source,review){
+  const marks=dungeonMarks(s,source),ids=Object.keys(d.items).filter(id=>d.items[id].markSource===source&&(!review||id===review))
+  modal(d.dungeons[source].name+' · '+fmt(marks,false)+' marks',`<p>${review?'Spend marks for one copy? It goes to your shared bag or overflow.':'Every win earns one mark, also while you are away. Every class can wear these.'}</p>
+    ${ids.map(id=>{
+      const item=d.items[id],owned=Object.values(s.equipped).includes(id)?'Equipped':s.items[id]?'In bag':s.overflow[id]?'In overflow':''
+      return `<section class="markPiece tier${item.rarity}">
+        <div>${icon(item.icon,42)}<div><b>${item.name}</b><small>${d.slots[item.slot]||'Trinket'} · Combat ${item.requiredCombat}${owned?' · '+owned:''}</small>
+        <small>${Object.entries(item.stats).map(([stat,n])=>'+'+n+' '+d.attributes[stat]).join(' · ')} · ${item.ward.percent}% ${item.ward.element} resistance</small>
+        <div class="diff">${s.role?compareView(s,d,item.slot,id):''}</div></div></div>
+        <div><div><small>${fmt(marks,false)} / ${item.cost} marks</small><progress value="${Math.min(marks,item.cost)}" max="${item.cost}" aria-label="${item.name} marks"></progress></div>
+        <button class="primary" ${marks<item.cost?'disabled':''} data-${review?'redeem':'inspect-mark'}="${id}">${review?'Spend '+item.cost:marks<item.cost?(item.cost-marks)+' to go':'Review'}</button></div>
+      </section>`
+    }).join('')}
+    ${review?`<button class="wide" data-siege-store="${source}">Cancel</button>`:''}`)
+}
+function roomStrip(a,current){
+  const step=a.siege?'Wave ':'Room '
+  return `<div class="roomStrip">${a.rooms.map((f,i)=>`<div class="${current===i?'currentRoom':''}" title="${f.name} · ${f.health} HP" ${current===i?'aria-current="step"':''}>
+    <img class="pixel" alt="" src="art/${f.art}.png"><span><small>${i<current?'Cleared':f.mini?'Miniboss':f.boss?'Boss':step+(i+1)+' · ×3'}</small>${f.title}</span></div>`).join('')}</div>`
+}
+
+function quartermaster(s,d,role,review){
+  const set=d.gearSets[role]
+  if(!set?.role)return
+  const outfit=role===s.role?s.equipped:s.loadouts[role]||{}
+  const tabs=Object.entries(d.classes).map(([key,c])=>
+    `<button data-quarter="${key}" aria-pressed="${key===role}">${c.name}</button>`).join('')
+  const sets=Object.values(d.gearSets).filter(v=>v.role===role&&v.ids.every(k=>d.items[k].markSource))
+  const rows=sets.slice().reverse().filter(v=>!review||v.ids.includes(review)).map(v=>{
+    const pieces=v.ids.filter(id=>!review||id===review).map(id=>{
+      const item=d.items[id],key=item.markSource,marks=dungeonMarks(s,key)
+      const owned=Object.values(outfit).includes(id)?'Equipped':s.items[id]?'In bag':s.overflow[id]?'In overflow':''
+      const stats=Object.entries(item.stats).map(([stat,n])=>'+'+n+' '+d.attributes[stat]).join(' · ')
+      const detail=role===s.role?compareView(s,d,item.slot,id):''
+      return `<section class="markPiece tier${item.rarity}">
+        <div>${icon(item.icon,42)}<div><b>${item.name}</b>
+        <small>${item.armourType} · Combat ${item.requiredCombat} ${owned?' · '+owned:''}</small>
+        <small>${stats}</small><div class="diff">${detail}</div></div></div>
+        <div><div><small>${d.dungeons[key].name} · ${fmt(marks,false)} / ${item.cost} marks</small>
+        <progress value="${Math.min(marks,item.cost)}" max="${item.cost}" aria-label="${item.name} marks"></progress></div>
+        <button class="primary" ${marks<item.cost?'disabled':''} data-${review?'redeem':'inspect-mark'}="${id}">${review?'Spend '+item.cost:marks<item.cost?(item.cost-marks)+' to go':'Review'}</button></div>
+      </section>`
+    }).join('')
+    const card=setView({...s,job:s.training[role]?.selected,equipped:outfit},d,v)
+    const source=d.items[v.ids[0]].markSource
+    return review?card+pieces:`<details class="warSet"><summary>${icon(d.items[v.ids[0]].icon,30)}<span>${v.name}<small>${d.dungeons[source].name} · ${v.ids.length} pieces${v.resonance?' · '+d.classes[role].jobs[v.resonance.job].name:''}</small></span><b>${fmt(dungeonMarks(s,source),false)} marks</b></summary>${card}${pieces}</details>`
+  }).join('')
+  modal('Dungeon quartermaster',`<div class="switch bookTabs">${tabs}</div>
+    <p>${review?'Spend marks for one copy? It goes to your shared bag or overflow.':'Earn one mark on Normal or two on Heroic, including previous and offline runs. Marks are shared across heroes and specific to each dungeon.'}</p>
+    ${rows}
+    ${review?'<button class="wide" data-quarter="'+role+'">Cancel</button>':''}`)
+}
+
+
+// ui/fort.js
+
+
+
+
+
+
+
+const fortArt=file=>new URL('art/fort-'+file+'.png',document.baseURI).href
+// Each sheet has seven frames: ruin, then a building site and a finished picture for every level.
+function fortFrame(s,key){
+  const rank=fortRank(s,key)
+  return s.fort.paid.includes(key)?rank*2+1:rank*2
+}
+function fortSprite(d,key,frame,extra=''){
+  const [,,w,h]=d.fort.buildings[key].box
+  return `<i class="fortSprite ${extra}" style="aspect-ratio:${w}/${h};background-image:url('${fortArt(key)}');background-position:${frame/6*100}% 0"></i>`
+}
+// Grey while the hall is a ruin, daylight while you build, and dusk with every lamp lit at the end.
+function fortLight(s){
+  const hall=fortFrame(s,'hall')
+  return hall>5?3:hall>2?2:hall?1:0
+}
+// Percentages keep every piece in place at any width.
+const place=([x,y,w,h])=>`left:${x/3.6}%;top:${y/1.6}%;width:${w/3.6}%;height:${h/1.6}%`
+// A builder hammers at the foot of the wall and another fetches planks from the pile in the yard.
+// The tower stands behind the kitchen, so its planks come through the gap beside it.
+function fortCrew(key,[x,y,w,h]){
+  const foot=y+h-16,middle=x+w/2,fromRight=middle<196,[px,py]=key==='tower'?[84,122]:[196,126]
+  const walker=fromRight?middle+4:middle-22,walk=`--dx:${(px-walker)/.18}%;--dy:${(py-foot)/.18}%`
+  return `<span class="fortWorker" style="${place([middle-(fromRight?20:-2),foot,18,18])}"><i></i></span>
+    <span class="fortWalker" style="${place([walker,foot,18,18])};${walk}"><i class="laden"></i><i class="empty"></i></span>
+    ${[[-8,-4],[w/2-18,-h*.45],[w-26,-4]].map(([dx,dy],i)=>`<span class="fortPuff puff${i}" style="${place([x+dx,y+h-22+dy,36,24])}"></span>`).join('')}`
+}
+function fortBurst([x,y,w,h]){
+  const wide=Math.max(w*1.35,64),tall=wide*64/104
+  return `<span class="fortBurst passing" style="${place([x+w/2-wide/2,y+h-tall*.95,wide,tall])}"></span>`
+}
+const relit=s=>s.quests.fort4==='done'&&fortRank(s,'tower')===3
+// Cold lanterns wait in the trees until the tower burns again. Places are [x,y] in the scene.
+function fortLights(s){
+  if(relit(s))return `<span class="fortGlow"></span><span class="fortFire" style="${place([79.5,16,13,11])}"></span>`
+  return fortRank(s,'tower')?[[28,88],[12,104],[338,92],[350,110],[6,84]].map(([x,y],i)=>`<span class="coldLight" style="${place([x,y,3,3])};--wait:${i*1.7}s"></span>`).join(''):''
+}
+// before holds what the picture showed last. Changed buildings swap inside a cloud of dust.
+function fortScene(s,d,labels=false,before=null){
+  const light=fortLight(s),buildings=Object.entries(d.fort.buildings),active=d.actions[s.active]?.fort
+  const changed=before?buildings.filter(([key])=>before.frames[key]!==fortFrame(s,key)):[]
+  const fade=layer=>before&&before.light!==light?`<img class="fortFade passing" src="${fortArt(layer+before.light)}" alt="">`:''
+  return `<div class="fortScene"><img src="${fortArt('back'+light)}" alt="">${fade('back')}
+    ${buildings.map(([key,b])=>{
+      const frame=fortFrame(s,key),swap=changed.some(([id])=>id===key)
+      return `<span style="${place(b.box)}">${swap?fortSprite(d,key,before.frames[key],'leaving passing'):''}<span class="fortNow${swap?' arriving':''}">${fortSprite(d,key,frame)}${frame%2?`<span class="fortRise" data-rise="${key}">${fortSprite(d,key,frame+1)}</span>`:''}</span></span>`
+    }).join('')}
+    <img src="${fortArt('front'+light)}" alt="">${fade('front')}${fortLights(s)}
+    ${active?fortCrew(active,d.fort.buildings[active].box):''}${changed.map(([,b])=>fortBurst(b.box)).join('')}
+    ${labels?Object.entries(d.fort.buildings).map(([key,b])=>`<button data-fort-view="${key}" style="${place(b.box)}" aria-label="${b.name}, level ${fortRank(s,key)}" title="${b.name} · Level ${fortRank(s,key)}"></button>`).join(''):''}</div>`
+}
+// The picture stays in place between steps, so its animations never restart.
+const pictures={}
+function paintFort(s,d,id,labels=false){
+  const host=el(id),active=d.actions[s.active]?.fort||''
+  const frames=Object.fromEntries(Object.keys(d.fort.buildings).map(key=>[key,fortFrame(s,key)])),light=fortLight(s)
+  const look=JSON.stringify([light,frames,active,labels,relit(s)])
+  if(host.dataset.look!==look){
+    const before=host.dataset.look?pictures[id]:null
+    host.innerHTML=fortScene(s,d,labels,before)
+    host.dataset.look=look
+    pictures[id]={light,frames}
+    // Clear finished clouds, or they would play again when the page is shown again.
+    if(before)setTimeout(()=>host.querySelectorAll('.passing').forEach(node=>node.remove()),1600)
+  }
+  host.classList.toggle('idle',!s.running)
+  for(const node of host.querySelectorAll?.('[data-rise]')||[]){
+    const next=nextStage(s,d,node.dataset.rise),tall=d.fort.buildings[node.dataset.rise].box[3]
+    // Whole pixel rows only, from the ground up.
+    if(next)node.style.setProperty('--rise',100*Math.floor(tall*next.done/next.steps)/tall+'%')
+  }
+}
+function fortGain(d,key,rank){
+  const b=d.fort.buildings[key],n=fortPerks[key]?.[rank-1]
+  if(key==='hall')return rank?'Allows level '+rank+' buildings':'No bonus yet'
+  if(key==='tower')return rank?'Opens '+d.dungeons['siege'+rank].name:'No battles yet'
+  if(!rank)return 'No bonus yet'
+  return key==='shop'?'Every '+n+'th craft is free':'+'+n+b.unit
+}
+const pips=rank=>`<span class="fortPips" aria-label="Level ${rank} of 3">${[1,2,3].map(n=>`<i class="${n<=rank?'on':''}"></i>`).join('')}</span>`
+function needRow(s,next,need){
+  const name=need.id==='coin'?coins(next.price,false):need.name,have=need.id==='coin'?'You have '+coins(s.copper,false):need.have
+  const body=`<b>${name}</b><small>${need.met?'✓ ':''}${have}</small>`
+  if(need.met||need.id==='coin')return `<div class="${need.met?'met':'unmet'}">${body}</div>`
+  return `<button class="unmet" ${need.id==='hall'?'data-fort-view="hall"':`data-page="${need.id}"`}>${body}</button>`
+}
+function fortCard(s,d,key){
+  const b=d.fort.buildings[key],rank=fortRank(s,key),next=nextStage(s,d,key),offer=fortOffer(s,d,key)
+  const needs=fortNeeds(s,d,key,next),working=next&&s.active===next.id
+  const share=next?.paid?Math.floor(100*next.done/next.steps):0
+  const left=next&&timeText((next.steps-next.done)*d.fort.stepMs)
+  return `<article class="frame fortCard" id="fort-${key}">
+    <div class="fortHead"><span class="fortThumb">${fortSprite(d,key,fortFrame(s,key))}</span>
+      <div><h2>${b.name}</h2>${pips(rank)}<b>${fortGain(d,key,rank)}</b></div></div>
+    <p>${b.text}</p>
+    ${key==='tower'&&rank?'<button data-fort-tab="battles">View battles →</button>':''}
+    ${!next?'<strong class="fortDone">Finished</strong>':`<div class="fortNext"><small>Level ${rank+1}</small><b>${fortGain(d,key,rank+1)}</b></div>
+    ${next.paid?`<div class="between"><b>${share}% built</b><small>${left} of work left</small></div><div class="questTrack"><i style="width:${share}%"></i></div>
+      <button class="primary wide" data-fort-work="${next.id}">${icon(working&&s.running?'pause':'play',14)} ${working&&s.running?'Pause building':next.done?'Continue building':'Start building'}</button>`
+    :`<div class="fortNeeds"><small>Requirements · ${needs.filter(need=>need.met).length} of ${needs.length} ready</small>${needs.filter(need=>!need.material).map(need=>needRow(s,next,need)).join('')}</div>${buildingCost(s,d,next,true)}
+      <div class="between fortPrice"><small>${left} of work</small><button class="${offer.issue?'':'primary'}" data-fort-review="${key}" ${offer.issue?'disabled':''}>${offer.issue?'Not ready yet':'Review'}</button></div>`}`}
+  </article>`
+}
+function drawFort(s,d){
+  const page=fortPage(s,d)
+  // Unchanged parts stay as they are, so a button keeps its focus while the hero builds.
+  for(const part of ['Head','Body']){
+    const node=el('fort'+part)
+    if(node.drawn!==page[part])node.innerHTML=node.drawn=page[part]
+  }
+  paintFort(s,d,'fortView',fortOpen(s,d))
+}
+let fortTab='build'
+function selectFortTab(tab){fortTab=tab==='battles'?'battles':'build'}
+function fortPage(s,d){
+  const open=fortOpen(s,d),q=d.quests[d.fort.quest],{stage}=questStatus(s,d.fort.quest,q)
+  const total=Object.keys(d.fort.buildings).reduce((n,key)=>n+fortRank(s,key),0),most=Object.keys(d.fort.buildings).length*d.fort.stages.length
+  const rank=level(s.xp.wayfinding,false,'wayfinding')
+  if(!open)return {Head:'<div class="skillHead"><h1>Larkhold</h1></div>',Body:`<section class="frame fortIntro"><h2>A ruin beyond Blackreed Fen</h2>
+    <p>Somewhere past the fen stands a border fort that nobody has kept for years. Find it, then rebuild it one building at a time. All your heroes share it.</p>
+    <p><b>${stage==='offer'?rank<d.fort.required?'Reach Adventuring '+d.fort.required+' to search for it. You are at '+rank+'.':'Bren in Highmere knows where to look.':stage==='ready'?'You found the gate. Tell Bren in Highmere.':'Gather in Blackreed Fen to search the old road.'}</b></p>
+    ${stage==='active'?`<button class="primary" data-objective="${d.fort.quest}">Search Blackreed Fen →</button>`:stage==='ready'||questInReach(s,d,q)&&rank>=d.fort.required?`<button class="primary" data-page="city" data-stall="quests">${q.title} →</button>`:'<button data-page="home">Go adventuring →</button>'}</section>`}
+  return {Head:`<div class="skillHead"><h1>Larkhold</h1><b>${total} / ${most} levels built</b></div>`,Body:`<div class="switch bookTabs fortTabs" role="group" aria-label="Larkhold">
+      <button data-fort-tab="build" aria-pressed="${fortTab==='build'}">Buildings</button>
+      <button data-fort-tab="battles" aria-pressed="${fortTab==='battles'}">${icon('ui-adventuring',18)} Battles</button></div>
+    ${fortTab==='battles'?`<p class="fortHint">The Unlit still walk their rounds. Win every wave to earn supplies, marks and gear. Your hero repeats the battle, also while you are away.</p>
+      <div class="fortBattles">${Object.entries(d.dungeons).filter(([,a])=>a.siege).map(([id,a])=>dungeonCard(s,d,id,a)).join('')}</div>`:`<p class="fortHint">Pay for a level, then your hero builds it. This also works while you are away. Select a missing material to plan a batch.</p>
+    <div class="fortGrid">${['hall',...Object.keys(d.fort.buildings).filter(key=>key!=='hall')].map(key=>fortCard(s,d,key)).join('')}</div>`}`}
+}
+function reviewFort(s,d,key){
+  const p=fortOffer(s,d,key)
+  if(!p||p.issue)return
+  modal(d.fort.buildings[key].name+' · Level '+p.rank,`<p>${fortGain(d,key,p.rank)}. ${timeText(p.steps*d.fort.stepMs)} of work.</p>${buildingCost(s,d,p,false)}
+    <p>Price ${coins(p.price,false)}</p><p>Remaining balance ${coins(s.copper-p.price,false,true)}</p>
+    <div class="buttons"><button data-close>Cancel</button><button class="primary" data-fort-pay="${key}" data-rank="${p.rank}">Pay and start building</button></div>`)
+}
+// Selecting a building in the picture shows its card.
+function showBuilding(key){
+  const card=el('fort-'+key)
+  card?.scrollIntoView?.({behavior:'smooth',block:'center'})
+  card?.classList.add('spot')
+}
+
+
 // ui/admin.js
 
 
@@ -4726,8 +6069,11 @@ function showForecast(s,d,id){
 
 
 
-const adminTabs=['Items','Resources','Levels','Heroes','Tools','World','Quests','Activity']
-let adminTab='Items',adminPage=0,adminQuery='',adminAmount=1
+
+
+
+const adminTabs=['Larkhold','Weapons','Tools','Items','Resources','Levels','Heroes','World','Quests','Activity']
+let adminTab='Items',adminPage=0,adminQuery='',adminAmount=1,adminRole=''
 const editButton=(op,id,text,field='',extra='')=>`<button data-edit="${op}" data-key="${id}" data-field="${field}" ${extra}>${text}</button>`
 const editNumber=(id,value,min=0,max=1e15)=>`<input type="number" aria-label="${id}" id="ed-${id}" min="${min}" max="${max}" value="${value}">`
 const editRow=(art,name,detail,controls)=>`<div class="edRow">${icon(art,30)}<div><b>${name}</b><small>${detail}</small></div><div class="edControls">${controls}</div></div>`
@@ -4742,19 +6088,33 @@ function adminNavigate(b){
   const amount=el('ed-amount')?.value
   if(amount&&Number.isSafeInteger(Number(amount)))adminAmount=Number(amount)
   if(b.adminTab){adminTab=b.adminTab;adminQuery='';adminPage=0}
+  if(b.adminRole){adminRole=b.adminRole;adminPage=0}
   if(b.turn)adminPage=Math.max(0,adminPage+Number(b.turn))
   if(b.qty){adminAmount=Number(b.qty);el('ed-amount').value=adminAmount;return true}
   return false
+}
+// Every weapon and shield, drawn in the hero's hands before anything changes.
+function lookCards(s,d,add){
+  const role=adminRole||s.role||'vanguard',worn=(role===s.role?s.equipped:s.loadouts?.[role])||{},hand=role==='ranger'?'ranged':'main'
+  const list=Object.entries(d.items).filter(([id,t])=>(t.slot===hand||t.slot==='off'&&role==='vanguard')&&[undefined,role].includes(t.weaponRole||t.role)&&(!t.starter||s.items[id]||worn[hand]===id))
+  list.sort(([,a],[,b])=>(a.slot==='off')-(b.slot==='off')||(a.requiredCombat||0)-(b.requiredCombat||0)||a.rarity-b.rarity)
+  for(const [id,t] of list){
+    const slot=t.slot==='off'?'off':hand,on=worn[slot]===id
+    add([id,t.name,d.rarities[t.rarity],t.weaponType||'shield',t.set].join(' '),()=>`<div class="edLook${on?' on':''}">${heroPortrait(d,role,{...worn,[slot]:id})}
+      <b class="tier${t.rarity}">${t.name}</b><small>${t.weaponType||'Shield'} · Combat ${t.requiredCombat||1}</small>
+      ${on?'<strong>Worn</strong>':editButton('wear',id,'Equip','',role===s.role?'':'disabled')}</div>`)
+  }
 }
 function adminList(s,d){
   const words=adminQuery.trim().toLowerCase().split(/\s+/)
   const rows=[]
   function add(text,draw){if(words.every(w=>text.toLowerCase().includes(w)))rows.push(draw)}
-  if(adminTab==='Items'){
+  if(adminTab==='Weapons')lookCards(s,d,add)
+  else if(adminTab==='Items'){
     for(const [id,t] of Object.entries(d.items)){
       if(t.starter)continue
       const info=[d.rarities[t.rarity],t.slot,t.role||t.weaponRole,t.potion?'potion':'',t.recipe?'plan':''].filter(Boolean).join(' · ')
-      add([id,t.name,info,t.description].join(' '),()=>editRow(t.icon,`<span class="tier${t.rarity}">${t.name}</span>`,info+' · Owned '+(s.items[id]+(s.overflow[id]||0)),editButton('give',id,'+1')+editButton('give',id,'Give','amount','class="primary"')+editButton('set',id,'Set','amount')))
+      add([id,t.name,info,t.description].join(' '),()=>editRow(t.icon,`<span class="tier${t.rarity}">${t.name}</span>`,info+' · Owned '+(s.items[id]+(s.overflow[id]||0)),editButton('give',id,'+1')+editButton('give',id,'Give','amount','class="primary"')+editButton('set',id,'Set','amount')+(t.slot?editButton('wear',id,'Equip'):'')))
     }
   }else if(adminTab==='Quests'){
     for(const [id,q] of Object.entries(d.quests)){
@@ -4768,13 +6128,31 @@ function adminList(s,d){
       add([id,a.name,skill].join(' '),()=>editRow(a.icon||'compass',a.name,skill+' · '+s.counts[id]+' completed',adminTab==='Resources'?editButton('materials',id,'Give inputs','amount'):editValue('count',id,s.counts[id],1e15,'Set',0)))
     }
   }
-  const pages=Math.max(1,Math.ceil(rows.length/10))
+  const size=adminTab==='Weapons'?12:10
+  const pages=Math.max(1,Math.ceil(rows.length/size))
   adminPage=Math.min(adminPage,pages-1)
-  return `<div class="between"><small>${rows.length} results</small><div class="edControls"><button data-turn="-1" ${adminPage?'':'disabled'}>Prev</button> ${adminPage+1} / ${pages} <button data-turn="1" ${adminPage+1<pages?'':'disabled'}>Next</button></div></div>`+(rows.slice(adminPage*10,adminPage*10+10).map(draw=>draw()).join('')||'<p>No matches. Try a shorter search.</p>')
+  return `<div class="between"><small>${rows.length} results</small><div class="edControls"><button data-turn="-1" ${adminPage?'':'disabled'}>Prev</button> ${adminPage+1} / ${pages} <button data-turn="1" ${adminPage+1<pages?'':'disabled'}>Next</button></div></div>`+(rows.length?`<div class="${adminTab==='Weapons'?'edLooks':''}">${rows.slice(adminPage*size,adminPage*size+size).map(draw=>draw()).join('')}</div>`:'<p>No matches. Try a shorter search.</p>')
+}
+function fortLooks(s,d){
+  const lit=s.quests.fort4==='done'&&s.fort.ranks.tower===3,most=d.fort.stages.length
+  return `<div class="edControls"><b>Whole fort</b>${Array.from({length:most+1},(_,n)=>editButton('fortAll','',n?'Level '+n:'Ruin','',`data-n="${n}"`)).join('')}
+    <b>Tower fire</b>${editButton('fortFire','',lit?'Put out':'Light','',`data-n="${lit?0:1}"`)}</div>
+    <p>Choose a picture to see it in the fort. Pictures with scaffolding start building at 40%. A building above the hall raises the hall too.</p>
+    ${Object.entries(d.fort.buildings).map(([key,b])=>{
+      const now=fortFrame(s,key)
+      return `<section class="edStrip"><b>${b.name}</b><small>${now%2?'Building level '+(now+1)/2:now?'Level '+now/2:'Ruin'}</small><div class="edPicks">${Array.from({length:most*2+1},(_,n)=>{
+        const label=n%2?'Building '+(n+1)/2:n?'Level '+n/2:'Ruin'
+        return editButton('fort',key,`<span>${fortSprite(d,key,n)}</span><small>${label}</small>`,'',`data-n="${n}" aria-pressed="${n===now}" aria-label="${b.name} · ${label}"`)
+      }).join('')}</div></section>`
+    }).join('')}`
 }
 function adminBody(s,d){
   if(adminTab==='Levels')return '<small>Sets XP to the start of the level. Lowering levels can remove tools, unequip gear or stop locked actions.</small>'+Object.entries(d.skills).map(([id,t])=>editRow('ui-'+id,t.name,s.xp[id]+' XP · Max '+(t.cap||120),editValue('skill',id,level(s.xp[id],true,id),t.cap||120)+editButton('skill',id,'Max','',`data-n="${t.cap||120}"`))).join('')
-  if(adminTab==='Tools')return editButton('maxTools','','Equip all legendary tools')+'<p>Raises skill levels if needed. Replaces unfinished tool trials.</p>'+Object.entries(d.tools).map(([id,t])=>editRow('ui-'+id,d.skills[id].name,t.type,`<select id="ed-tier-${id}" aria-label="${t.type}">${t.tiers.map((v,i)=>`<option value="${i}" ${i===toolRank(s,id)?'selected':''}>${v.name} · ${v.level}</option>`).join('')}</select>`+editButton('tool',id,'Equip','tier-'+id))).join('')
+  if(adminTab==='Larkhold')return fortLooks(s,d)
+  if(adminTab==='Tools')return editButton('maxTools','','Equip all legendary tools')+'<p>Choose a picture to hold that tool. Raises the skill level if needed and replaces unfinished tool trials.</p>'+Object.entries(d.tools).map(([id,t])=>{
+    const now=toolRank(s,id)
+    return `<section class="edStrip"><b>${d.skills[id].name}</b><small>${t.tiers[now].name} ${t.type}</small><div class="edPicks">${t.tiers.map((v,i)=>editButton('tool',id,toolSprite(id,i,40)+`<small>${v.level}</small>`,'',`data-n="${i}" aria-pressed="${i===now}" title="${v.name} ${t.type} · Level ${v.level}" aria-label="${v.name} ${t.type}"`)).join('')}</div></section>`
+  }).join('')
   if(adminTab==='Heroes')return '<small>Recruiting selects the hero and ends a fight. Class levels include lessons and refund invalid builds. Setting mastery unlocks the path and raises class level to 10 if needed.</small>'+Object.entries(d.classes).map(([role,c])=>{
     const r=s.training[role]
     if(!r)return editRow(c.icon,c.name,'Unrecruited',editButton('recruit',role,'Recruit'))
@@ -4785,27 +6163,100 @@ function adminBody(s,d){
   }).join('')
   if(adminTab==='World')return '<small>Complete grants the regional seal, story prerequisites, hunt goals, discovery and standing. Dungeon marks also increase clears.</small>'+Object.entries(d.dungeons).map(([k,a])=>editRow('ui-dungeons',a.name,dungeonMarks(s,a.heroic||k)+' shared marks',editValue('marks',k,10,999999,a.heroic?'Add Heroic clears':'Add marks'))).join('')+Object.keys(d.provinces).map(k=>editRow('ui-world',d.zones[k].name,standing(s,d,k).score+' reputation'+(s.seals.includes(k)?' · Sealed':''),editButton('rare',k,'Reveal rare')+editButton('region',k,'Complete'))).join('')
   const top={
+    Weapons:'Each picture shows the hero holding the item. Armour changes stats but not the picture. Equip adds a copy if needed and raises Combat to its level.',
     Items:'Give adds the quantity. Set replaces the stored stack. Use 0 to clear it. Equipped items stay equipped.',
     Resources:'Grant all ingredients and any required plan for a recipe. Quantity is the number of crafts.',
     Quests:'Complete includes prerequisites and skips rewards.',
     Activity:'Set lifetime counts for kills, clears or profession mastery. Advancing time runs the actual queue, including deaths and consumables.'
   }
   const amount=['Items','Resources'].includes(adminTab)
-  return (adminTab==='Resources'?editRow('shop','Wallet',coins(s.copper,false,true),editValue('gold','',10,1e9,'Add gold')+editValue('wallet','',s.copper,1e15,'Set copper',0))+
+  const role=adminRole||s.role||'vanguard'
+  return (adminTab==='Weapons'?`<div class="edControls">${Object.entries(d.classes).map(([id,c])=>`<button data-admin-role="${id}" aria-pressed="${id===role}">${c.name}</button>`).join('')}</div>${role===s.role?'':'<p>Play as '+d.classes[role].name+' to equip these.</p>'}`:'')+
+    (adminTab==='Resources'?editRow('shop','Wallet',coins(s.copper,false,true),editValue('gold','',10,1e9,'Add gold')+editValue('wallet','',s.copper,1e15,'Set copper',0))+
     editRow('bag','Inventory',stackCount(s)+' / '+capacity(s,d),editButton('bags','','Expand to all items')):'')+
     (adminTab==='Activity'?editRow('clock',d.actions[s.active]?.name||'Idle',s.running?'Running':'Paused',editValue('time','',60,720,'Advance min')):'')+
     `<p>${top[adminTab]}</p><div class="edSearch"><input type="search" aria-label="Search" id="edSearch" placeholder="${adminTab==='Items'?'Name, rarity, slot, ID…':'Search '+adminTab.toLowerCase()+'…'}">${amount?'<label>Qty '+editNumber('amount',adminAmount)+'</label>'+[1,10,100,1000].map(n=>'<button data-qty="'+n+'">'+n+'</button>').join(''):''}</div><div id="edList">${adminList(s,d)}</div>`
 }
-function adminPanel(s,d,testing,undo,backup,message='',confirm=false){
-  const top=el('edScroll')?.scrollTop||0
-  modal('Admin panel',`<section class="edPanel"><div class="between"><strong>${testing?'Test copy':'Main save'} · Local edits</strong>${coins(s.copper,false,true)}
-    <div class="edControls">${editButton('heal','','Heal all')}${editButton('undo','','Undo','',undo?'':'disabled')}${editButton('backup','','Restore backup','',backup?'':'disabled')}</div></div>
+// The panel floats above the game without blocking it. Its place is a browser preference, not part of the save.
+const spotKey='ithra.adminPanel'
+let spot=null,grab=null
+const adminOpen=()=>!!el('adminBox').open
+function readSpot(){
+  try{
+    const v=JSON.parse(localStorage.getItem(spotKey))
+    spot={x:Number.isFinite(v?.x)?v.x:1e5,y:Number.isFinite(v?.y)?v.y:1e5,folded:v?.folded===true}
+  }catch{spot={x:1e5,y:1e5,folded:false}}
+}
+function keepSpot(){try{localStorage.setItem(spotKey,JSON.stringify(spot))}catch{}}
+// Always keep the whole title bar within reach.
+function placeAdmin(){
+  const box=el('adminBox')
+  if(!box.open||!box.offsetWidth)return
+  const limit=(n,most)=>Math.round(Math.max(8,Math.min(n,most-8)))
+  box.style.left=limit(spot.x,window.innerWidth-box.offsetWidth)+'px'
+  box.style.top=limit(spot.y,window.innerHeight-box.offsetHeight)+'px'
+}
+function foldAdmin(){
+  spot.folded=!spot.folded
+  keepSpot()
+  drawFold()
+}
+function drawFold(){
+  const box=el('adminBox')
+  box.classList.toggle('folded',spot.folded)
+  el('edFold').textContent=spot.folded?'Open':'Fold'
+  el('edFold').setAttribute('aria-expanded',!spot.folded)
+  placeAdmin()
+}
+function dragAdmin(e){
+  const box=el('adminBox')
+  if(e.type==='pointerdown'){
+    const bar=e.target.closest?.('.edHead')
+    if(!bar||e.button||e.target.closest('button'))return
+    const at=box.getBoundingClientRect()
+    grab={id:e.pointerId,x:e.clientX-at.left,y:e.clientY-at.top}
+    bar.setPointerCapture?.(e.pointerId)
+    e.preventDefault()
+    bar.focus()
+  }else if(grab&&e.pointerId===grab.id){
+    if(e.type==='pointermove')Object.assign(spot,{x:e.clientX-grab.x,y:e.clientY-grab.y})
+    else{
+      grab=null
+      const at=box.getBoundingClientRect()
+      Object.assign(spot,{x:at.left,y:at.top})
+      keepSpot()
+    }
+    placeAdmin()
+  }
+}
+// Arrow keys move the panel while its title bar has focus.
+function nudgeAdmin(e){
+  const move={ArrowLeft:[-24,0],ArrowRight:[24,0],ArrowUp:[0,-24],ArrowDown:[0,24]}[e.key]
+  if(!move||!e.target?.classList?.contains('edHead'))return false
+  const at=el('adminBox').getBoundingClientRect()
+  Object.assign(spot,{x:at.left+move[0],y:at.top+move[1]})
+  placeAdmin()
+  keepSpot()
+  e.preventDefault()
+  return true
+}
+function adminPanel(s,d,testing,copy,undo,backup,message='',confirm=false){
+  const top=el('edScroll')?.scrollTop||0,box=el('adminBox')
+  if(!spot)readSpot()
+  box.innerHTML=`<div class="edHead" tabindex="0" title="Drag to move"><b id="adminHeading">Admin panel</b><small>${testing?'Test copy':'Main save'}</small>
+      <button id="edFold" data-admin-fold="yes"></button><button class="plain" data-close aria-label="Close">${icon('x')}</button></div>
+    <section class="edPanel"><div class="edControls">${coins(s.copper,false,true)}${editButton('heal','','Heal all')}${editButton('undo','','Undo','',undo?'':'disabled')}${editButton('backup','','Restore backup','',backup?'':'disabled')}
+      ${testing?'<button data-command="debug-exit">Back to main save</button>':`<button data-command="debug-${copy?'resume':'copy'}">${copy?'Resume test copy':'Use a test copy'}</button>${copy?'<button data-command="debug-copy">New copy</button>':''}`}</div>
     <div class="edTabs">${adminTabs.map(t=>`<button data-admin-tab="${t}" aria-pressed="${t===adminTab}">${t}</button>`).join('')}</div>
     <div id="edMessage" role="status"></div>
     ${confirm?'<div class="edControls">Restore the entire save to before the last edit? <button data-admin-tab="'+adminTab+'">Cancel</button>'+editButton('restore','','Restore now')+'</div>':''}
-    <div id="edScroll">${adminBody(s,d)}</div></section>`)
-  el('edMessage').textContent=message||'Edits save immediately. Undo rolls back all progress since that edit.'
+    <div id="edScroll">${adminBody(s,d)}</div></section>`
+  if(!box.open)box.show()
+  el('edMessage').textContent=message||(testing?'Test copy. Your main save is not changed.':'Edits change your main save. A test copy keeps it safe.')
   if(el('edSearch'))el('edSearch').value=adminQuery
+  drawFold()
+  const tab=box.querySelector?.('.edTabs [aria-pressed=true]')
+  if(tab)tab.parentNode.scrollLeft=tab.offsetLeft-60
   el('edScroll').scrollTop=top
 }
 function adminNumber(b){
@@ -5450,6 +6901,7 @@ function decodeSave(code,data) {
 
 
 
+
 function integer(n,min=0,max=balance.xpLimit){
   if(!Number.isSafeInteger(n)||n<min||n>max)throw Error('Use a whole number from '+min+' to '+max+'.')
   return n
@@ -5549,6 +7001,62 @@ function completeStory(s,d,id){
   if(q.requires&&!q.requires.some(k=>s.quests[k]==='done'))completeStory(s,d,q.requires[0])
   s.quests[id]='done'
 }
+// Frames match the pictures: ruin, then a building site and a finished level, three times over.
+function placeFort(s,d,key,frame){
+  const rank=frame>>1,site=frame%2
+  if(rank)s.fort.ranks[key]=rank
+  else delete s.fort.ranks[key]
+  s.fort.paid=s.fort.paid.filter(k=>k!==key)
+  if(site)s.fort.paid.push(key)
+  for(const [id,a] of Object.entries(d.fort.steps))if(a.fort===key){
+    const goal=d.fort.stages[a.rank-1].steps
+    s.counts[id]=a.rank<=rank?goal:site&&a.rank===rank+1?Math.floor(goal*.4):0
+  }
+}
+// A building never stands above the hall, so the hall follows it up and pulls it down.
+function setFort(s,d,key,frame){
+  const b=entry(d.fort.buildings,key)
+  integer(frame,0,d.fort.stages.length*2)
+  completeStory(s,d,d.fort.quest)
+  placeFort(s,d,key,frame)
+  if(key==='hall'){
+    const hall=fortRank(s,'hall')
+    for(const id of Object.keys(d.fort.buildings))if(id!=='hall'&&fortRank(s,id)+s.fort.paid.includes(id)>hall)placeFort(s,d,id,hall*2)
+  }else if(Math.ceil(frame/2)>fortRank(s,'hall'))placeFort(s,d,'hall',Math.ceil(frame/2)*2)
+  stopFort(s,d)
+  if(frame%2){
+    const rank=(frame>>1)+1,a=d.actions['fort_'+key+rank],low=a.level&&level(s.xp[a.skill],false,a.skill)<a.level
+    if(low)setSkill(s,d,a.skill,a.level)
+    createGame(s,d,createBus()).choose('fort_'+key+rank)
+    return b.name+' · Building level '+rank+(low?' · '+d.skills[a.skill].name+' raised to '+a.level:'')
+  }
+  return b.name+(frame?' · Level '+frame/2:' · Ruin')
+}
+// Work or a battle that the new fort no longer allows ends here.
+function stopFort(s,d){
+  const a=d.actions[s.active],target=d.actions[s.target]
+  if(a?.fort&&!fortSteps(s,d,a)||a&&!siegeOpen(s,a)||target&&!siegeOpen(s,target))clearFight(s)
+}
+// Try on any piece the current hero can use, adding one copy if none is spare.
+function wear(s,d,id){
+  const item=entry(d.items,id),slot=Object.keys(d.slots).find(k=>fits(d,id,k))
+  if(!slot)throw Error('This item cannot be worn.')
+  if(s.equipped[slot]===id)throw Error(item.name+' is already worn.')
+  if(item.starter&&!s.items[id])throw Error('Starter gear is reserved for its hero.')
+  let note=''
+  if(level(s.xp.adventuring,false,'adventuring')<item.requiredCombat){
+    setSkill(s,d,'adventuring',item.requiredCombat)
+    note=' · Combat raised to '+item.requiredCombat
+  }
+  if(!s.items[id]){
+    if(s.overflow[id]){
+      if(!--s.overflow[id])delete s.overflow[id]
+    }
+    s.items[id]=1
+  }
+  if(!swapGear(s,d,slot,id))throw Error('Requires '+(d.classes[item.weaponRole||item.role]?.name||'another hero')+'.')
+  return item.name+' equipped'+note
+}
 function applyAdmin(s,d,op,id,n){
   switch(op){
     case 'give':return grant(s,d,id,integer(n,1))
@@ -5578,6 +7086,21 @@ function applyAdmin(s,d,op,id,n){
       if(a.plan&&!s.items[a.plan]&&!s.overflow[a.plan])grant(s,d,a.plan,1)
       return 'Supplies for '+n+' × '+a.label+' · Check overflow if bags are full'
     }
+    case 'wear':return wear(s,d,id)
+    case 'fort':return setFort(s,d,id,n)
+    case 'fortAll':
+      integer(n,0,d.fort.stages.length)
+      setFort(s,d,'hall',n*2)
+      for(const key of Object.keys(d.fort.buildings))setFort(s,d,key,n*2)
+      return n?'Every building at level '+n:'Larkhold is a ruin again'
+    case 'fortFire':
+      if(integer(n,0,1)){
+        completeStory(s,d,'fort4')
+        setFort(s,d,'tower',6)
+        return 'The tower burns again'
+      }
+      delete s.quests.fort4
+      return 'The tower is dark. Its last quest is open again'
     case 'quest':completeStory(s,d,id);return 'Story and prerequisites completed without rewards'
     case 'rare':entry(d.provinces,id);s.tracks[id]=-1;return 'Rare encounter revealed'
     case 'region':{
@@ -5614,218 +7137,6 @@ function adminDraft(state,d,op,id,n){
   const a=d.actions[s.active]
   if(a?.inputs&&!craftLimit(s,a))s.running=false
   return {next:restore(JSON.stringify(s),d),message}
-}
-
-
-// ui/tools.js
-
-
-
-
-const silhouettes={
-  enchanting:'.........s/........sws/.......smms/......ggms/.....mggh/....wmmd/...wmmd/..wmmd/.wmmd/.ggd/gd',
-  woodcutting:'...mm..g/..wwwmgmm/.wwmmmggmm/mwmmmdghmmm/wmdd..gh.dm/m....gh/....gh/...gh/..gh/.gh/gd',
-  carpentry:'........gggg/.......ghhhg/......wmghhg/.....wmmdggg/....wmmmd/...wmmmd/..wmmdm/.wmmd/wmdm/md',
-
-  mining:'..wwmm/....mmmd/......dmmd/......ghmmd/.....gh..dm/....gh....d/...gh/..gh/.gh/gg',
-  fishing:'.......wmmm/......wm..s/.....wm...s/....wm....s/...wm.....s/...gh.....s/..gmmd....g/.ghwmd...gd/gh.dd.....g/g',
-  smithing:'....wwm/....wmmm/...dmggmm/....dmggmw/....ghdmmw/...gh..dm/..gh/.gh/gd',
-  cooking:'.....wwmm/....wmddmm/...wmddggdm/...mddgwgdm/...mdddgddm/...dmddddm/..ghdmmmd/.gh/gh/g',
-  herbalism:'...wwmm/......mmm/.......dmm/........wm/.......wmm/......wmm/....gmmmd/...ghdd/..gh/.gh/gd',
-  alchemy:'...gggg/...dmm/....wm/....wm/...wmmmss/..wmddmm.s/.wmgwwgmm.s/.wmggggdm.g/.dmgggddm/..dddddd',
-  jewels:'....wgggg/...gwmmssg/..gwmwsdmsg/..gmswdmmsg/..gsdmmmsg/...gsmmmg/..ghdggg/.gh/gh/g'
-}
-const toolArt=new Map()
-function sprite(key,i,size){
-  const id=key+i
-  if(!toolArt.has(id)){
-    const m=['#98a0a9','#df8255','#bdcfe0','#76aace','#65e8c1','#b69efa','#ff576b','#ffc84b'][i]
-    toolArt.set(id,compileTile(silhouettes[key].replaceAll('/','\n'),{m,d:'#504861',w:'#fff9da',g:i===7?'#68ffdb':'#efa651',h:'#914831',s:'#74def8'}))
-  }
-  return `<svg width="${size}" height="${size}" ${toolArt.get(id)}</svg>`
-}
-function benefit(s,d,key,i){
-  const step=toolInterval(s,key,i)
-  if(!step)return 'Standard speed'
-  const bonus=key==='fishing'?i+'% Lanternfin chance':d.tools[key].effect+' every '+step
-  return '−'+d.tools[key].tiers[i].speed+'% time · '+bonus
-}
-function toolShortcut(s,d,key){
-  const i=toolRank(s,key),tool=d.tools[key]
-  return `<button data-page="workshop" data-prof="${key}"><span>${tool.tiers[i].name} ${tool.type}</span><small>${benefit(s,d,key,i)}</small>${sprite(key,i,28)}</button>`
-}
-function drawTools(s,d,key){
-  const scroll=el('toolRack')?.scrollLeft||0
-  const {type,tiers,trials}=d.tools[key],i=toolRank(s,key),offer=toolOffer(s,d,key)
-  const menu=Object.entries(d.tools).map(([k,t])=>{
-    const rank=toolRank(s,k)
-    return `<button data-page="workshop" data-prof="${k}" aria-pressed="${key===k}">${sprite(k,rank,34)}<span>${d.skills[k].name}<small>${t.tiers[rank].name} ${t.type}</small></span><b>${rank+1}/8</b></button>`
-  }).join('')
-  let deal='<h2>Legendary tool complete</h2>'
-  if(offer){
-    const {next,inputs,ready,trial,stage}=offer
-    const row=(name,n,need,art)=>`<div class="between"><span>${art} ${name}</span><strong class="${n>=need?'plus':'minus'}">${n} / ${need}</strong></div>`
-    deal=`<h2>${trial?trial.name:next.name+' '+type}</h2><p>${benefit(s,d,key,i+1)}</p>
-      ${row(d.skills[key].name,level(s.xp[key],false,key),next.level,icon(d.skills[key].icon,24))}
-      ${trial?row(d.dungeons[trial.zone].name+' marks',dungeonMarks(s,trial.zone),trial.marks,icon('seal',24)):''}
-      ${Object.entries(inputs).map(([id,n])=>row(d.items[id].name,s.items[id],n,icon(d.items[id].icon,24))).join('')}
-      <button class="wide primary" data-improve="${key}" data-rank="${i}" data-stage="${stage}" ${ready?'':'disabled'}>${trial?'Turn in · '+(stage+1)+' / 3':next.price?'Buy · '+coins(next.price,false):'Craft & equip'}</button>
-      <small>${trial?'Each stage spends the listed marks and materials. Complete all three to equip the legendary tool.':next.price?'Sold by the Highmere toolwright.':'Crafting consumes the materials shown.'}</small>`
-  }
-  const ladder=tiers.map((t,r)=>`<div class="between" ${r===i?'aria-current="true"':''}><span>${sprite(key,r,26)} ${t.name}</span><small>Lv. ${t.level} · −${t.speed}% ${r<=i?'✓':''}</small></div>`).join('')
-  el('workshop').innerHTML=`<div class="skillHead"><h1>Profession tools</h1></div>
-    <div class="toolGrid"><div class="toolRack" id="toolRack">${menu}</div>
-    <section class="frame toolBench"><div class="toolHero">${sprite(key,i,66)}<div><small>Highmere · Equipped</small><h2>${tiers[i].name} ${type}</h2>${benefit(s,d,key,i)}</div></div>
-    ${deal}<button data-page="${key}">Open ${d.skills[key].name}</button></section>
-    <section class="frame toolPath"><h2>${type} progression</h2>${ladder}
-    <small>Shared by all heroes. Tools switch automatically, including offline. Times round to 0.1s. Milestones count separately for each recipe or resource.</small>
-    <h3>Legendary trials</h3>${trials.map((t,j)=>`<small>${i===7||j<(s.trials[key]||0)?'✓ ':''}${t.name} · ${t.marks} ${d.dungeons[t.zone].name} marks</small>`).join('')}</section></div>`
-  el('toolRack').scrollLeft=scroll
-}
-
-
-// ui/professions.js
-
-
-
-
-const guildMedals=[]
-function medal(rank,size){
-  if(!guildMedals[rank]){
-    const face=['#a2acbb','#dd8856','#88d3ed','#68dca1','#b897ff','#ffbf44'][rank]
-    const pixels=[
-      '..rrr...rrr..','..rrrs.srrr..','...rrrsrrr...','...ssrrrss...',
-      '....wwmmm....','...wmdddmw...','..wmddwddmm..','..mddwwwddm..',
-      '..mdwwwwwdm..','..mddwwwddm..','..mmwdmdwmm..','...mmdddmm...','....mmmmm....'
-    ]
-    guildMedals[rank]=compileTile(pixels.join('\n'),{r:'#347c8d',s:'#27506c',m:face,d:'#273547',w:'#fff4c2'})
-  }
-  return `<svg width="${size}" height="${size}" ${guildMedals[rank]}</svg>`
-}
-function rankButton(s,d,key){
-  const {stars,index,current,next}=professionRank(s,d,key)
-  return `<button data-page="guild" data-discipline="${key}"><span>${current.name}</span><small>Mastery · ${stars}${next?' / '+next.stars:''} stars${current.workshop?' · Home +'+current.workshop+'% XP':''}</small>${medal(index,28)}</button>`
-}
-function guildPage(s,d,key){
-  const {stars,index,current,next}=professionRank(s,d,key)
-  const {stars:steps,ranks,commissionPerLevel}=d.professionMastery
-  const ids=professionIds(d,key),total=ids.length*steps.length
-  const name=d.skills[key].name,skillLevel=level(s.xp[key],false,key)
-  const entries=ids.map(id=>({id,a:d.actions[id],done:s.counts[id],earned:activityStars(d,s.counts[id])}))
-  const geared=entries.some(({a})=>commission(d,a))
-  const tabs=Object.keys(d.tools).map(k=>`<button data-page="guild" data-discipline="${k}" aria-pressed="${key===k}">${icon('ui-'+k,24)}${d.skills[k].name}</button>`).join('')
-  const track=ranks.slice(1).map((r,i)=>`<div class="guildStep ${r===next?'upNext':''}">
-    ${medal(i+1,36)}<div><b>${r.name}</b><small>+${r.xp}% XP${r.every?' · Bonus every '+r.every:''}</small></div>
-    <strong>${i<index?'✓':r.stars+' ★'}</strong></div>`).join('')
-  const rows=entries.sort((x,y)=>x.a.level-y.a.level).map(({id,a,done,earned})=>{
-    const goal=steps[earned],base=steps[earned-1]||0,fee=commission(d,a)
-    const active=s.running&&s.active===id
-    const bonus=current.every?current.every-done%current.every:0
-    return `<button class="guildRow" data-resource="${id}" ${active?'aria-current="true"':''}>
-      ${icon(a.icon,36)}<span><b>${a.label||a.name}</b><small>${active?'Active':(a.level>skillLevel?'Requires Lv. ':'Lv. ')+a.level} · ${fmt(done,false)} done</small></span>
-      <span class="starStrip" aria-label="${earned} of ${steps.length} stars"><strong>${'★'.repeat(earned)}</strong>${'☆'.repeat(steps.length-earned)}
-      <small>${goal?fmt(goal-done,false)+' to next star':'Complete'}</small></span>
-      <span class="guildBar"><i style="width:${goal?100*(done-base)/(goal-base):100}%"></i></span>
-      ${bonus?`<small class="guildBonus">${fee?coins(fee,false,true):'+1 output'} in ${bonus}</small>`:''}</button>`
-  }).join('')
-  el('guild').innerHTML=`<div class="skillHead"><h1>Profession mastery</h1></div>
-    <div class="guildTabs">${tabs}</div>
-    <div class="guildLayout"><section class="frame guildRanks">
-      <div class="guildHero">${medal(index,66)}<div><small>${name} · ${stars} / ${total} ★</small><h2>${current.name}</h2>
-      ${next?next.stars-stars+' stars to '+next.name:'All passives unlocked'}</div></div>
-      ${track}
-      <p>Each rank replaces the previous bonus. It applies to all ${name} activities, alongside your tools and recipe bonuses.</p>
-      <p>Bonus actions give one extra output.${geared?' Equipment earns '+commissionPerLevel+' copper per recipe level instead.':''} Each activity has its own counter.</p>
-      <button data-page="${key}" class="wide">Open ${name}</button>
-    </section><section class="frame guildBook"><h2>${name} records</h2>
-      <p>Earn a star at ${steps.map(n=>fmt(n,false)).join(' · ')} completions of each activity. Select a row to preview it.</p>
-      ${rows}</section></div>`
-}
-
-
-// ui/finder.js
-
-
-
-
-
-// A destination only opens a preview. Starting an action always takes another click.
-const destinations=[
-  ['journey','Journey · Next objectives','compass'],
-  ['raids','Raids · World bosses · Ember Spire','ui-dungeons'],
-  ['fort','Larkhold · Fort · Buildings','ui-carpentry'],
-  ['legacy','Legacy · Factions · Legendary weapons · Mounts · Specializations','ui-trophy'],
-  ['hall','Guild Hall · Crafting orders','ui-quest'],
-  ['guild','Profession mastery','ui-trophy'],
-  ['workshop','Profession tools','anvil'],
-  ['hunts','Combat','ui-adventuring'],['inventory','Inventory','ui-inventory'],
-  ['equipment','Equipment','ui-equipment'],['classes','Hero roster','helm'],
-  ['dungeons','Dungeons','ui-dungeons'],['home','Adventuring','compass'],
-  ['city','Trading Post','ui-city','goods'],['city','Quests','ui-quest','quests'],
-  ['city','Training Quarter','ui-adventuring','training'],['city','Ember & Anvil','anvil','forge'],
-  ['beginner','Beginner guide · How to play','book'],['stats','Statistics','ui-book'],['unlocks','Unlocks','lock'],['rates','Session rates','star'],
-  ['armory','Armory · Loot guide · Gear sets','book'],['finds','Loot history','ui-quest'],
-  ['mastery','Mastery & talents','ui-gem'],['journal','Journal','ui-book'],['settings','Settings','ui-settings']
-]
-function finderResults(s,d,query){
-  const words=query.trim().toLowerCase().split(/\s+/)
-  const rows=[]
-  function add(name,detail,art,attr,more=''){
-    const text=[name,detail,more].join(' ').toLowerCase()
-    if(!words.every(w=>text.includes(w)))return
-    rows.push({name,detail,art,attr,priority:name.toLowerCase().startsWith(words[0])?0:1})
-  }
-  add('Achievements &amp; Titles','Hero milestones','ui-trophy','data-folio="awards"','collections')
-  add('Titles','Equip a title','seal','data-folio="titles"')
-  add('Completion log','Records and Bestiary','book','data-folio="log"','collections')
-  add('Market charters','Highmere','shop','data-page="hall" data-wing="charters"')
-  add('Profession pets · Companions','Highmere','pet-fishing','data-page="hall" data-wing="pets"')
-  add('My home · Lantern Cottage','Highmere','ui-city','data-page="hall" data-wing="house"')
-  for(const [page,name,art,stall] of destinations)add(name,stall?'Highmere':'Open page',art,'data-page="'+page+'"'+(stall?' data-stall="'+stall+'"':''))
-  for(const [key,skill] of Object.entries(d.skills)){
-    if(d.tools[key])add(skill.name,'Level '+level(s.xp[key],false,key)+' / '+skill.cap,skill.icon,'data-page="'+key+'"')
-  }
-  for(const [key,z] of Object.entries(d.zones))add(z.name,'World Zones · Lv. '+z.range.join('–'),'ui-world','data-area-key="'+key+'"',d.provinces[key]?.town)
-  for(const [id,a] of Object.entries(d.actions)){
-    if(a.foe){
-      const label=a.rooms?a.name:a.foe.name
-      add(label,(a.siege?'Fort battle':a.rooms?'Dungeon':d.zones[a.zone].name)+' · Lv. '+a.foe.level,a.foe.art+'.png',a.siege?'data-fort-tab="battles"':a.rooms?'data-page="dungeons" data-mode="'+(a.heroic?'heroic':'normal')+'"':'data-hunts-key="'+a.zone+'"',a.foe.name)
-    }else if(d.tools[a.skill]){
-      const info=a.inputs?' · '+craftLimit(s,a,id)+' ready':''
-      add(a.label||a.name,d.skills[a.skill].name+' · Lv. '+a.level+info,a.icon,'data-resource="'+id+'"',a.name+' '+Object.keys(a.inputs||{}).map(k=>d.items[k].name).join(' '))
-    }
-  }
-  const results=(query.trim()?rows:rows.slice(0,22)).sort((a,b)=>a.priority-b.priority)
-  el('findList').innerHTML=results.map(r=>`<button ${r.attr}>${icon(r.art,28)}<span>${r.name}<small>${r.detail}</small></span>${icon('right',14)}</button>`).join('')||'<p>No results. Try a skill, ingredient or region.</p>'
-  el('findList').scrollTop=0
-}
-function openFinder(s,d){
-  modal('Quick find','<input id="findGame" type="search" aria-label="Search Ithra" placeholder="Skill, recipe, ingredient, enemy or zone…" autocomplete="off"><div id="findList"></div>')
-  finderResults(s,d,'')
-  el('findGame').focus()
-}
-function professionHeading(s,d,skill){
-  const rank=level(s.xp[skill],false,skill),info=d.skills[skill]
-  const next=Object.values(d.actions).filter(a=>a.skill===skill&&a.level>rank).sort((a,b)=>a.level-b.level)[0]
-  const target=next?.level||info.cap
-  const gap=skillCurve(skill)[target]-s.xp[skill]
-  const cap=rank>=info.cap,curve=skillCurve(skill),span=cap?1:curve[rank+1]-curve[rank]
-  return `<div class="workHeading"><h1>${icon(info.icon,40)}${info.name}</h1>
-   <div class="workLevel"><div class="track" role="progressbar" aria-label="${info.name} experience" aria-valuemin="0" aria-valuemax="100"><i style="width:${cap?100:100*(s.xp[skill]-curve[rank])/span}%"></i></div>
-   <small>${cap?'Max level · '+fmt(s.xp[skill],false)+' XP':fmt(curve[rank+1]-s.xp[skill],false)+' XP to level '+(rank+1)}</small></div>
-   <strong class="workRank" title="Level ${rank} of ${info.cap}">${rank}<small> / ${info.cap}</small></strong>
-   <div class="workLinks">${toolShortcut(s,d,skill)}${rankButton(s,d,skill)}${petShortcut(s,d,skill)}
-   <button data-command="unlocks"><span>${next?'Next · '+(next.label||next.name):gap?'Next · Max level':'Max level reached'}</span>
-   <small>Lv. ${target}${gap>0?' · '+fmt(gap,false)+' XP left':''}</small>${icon('right',14)}</button>
-   <button data-command="stats"><span>Records</span><small>${info.name} totals</small>${icon('book',26)}</button></div></div>`
-}
-
-function petShortcut(s,d,key){
-  const pet=s.town.follower,w=d.wildlife
-  if(!pet&&!w.habitats[key])return ''
-  const caption=w.habitats[key]?'Encounter · 1 / '+w.encounter:'Companion'
-  return `<button data-page="hall" data-wing="pets"><span>${pet?w.habitats[pet].name:'Companions'}</span>
-    <small>${caption}</small>${icon('pet-'+(pet||key),34)}</button>`
 }
 
 
@@ -6152,115 +7463,6 @@ function honourBook(s,d,view,group='all',missing=false){
 }
 
 
-// ui/armory.js
-
-
-
-
-
-const effectNames={penetration:'armour penetration',block:'block chance',siphon:'of actual damage restored as HP',precision:'critical chance',criticalBonus:'critical damage',guard:'damage reduction',recovery:'max HP restored on victory'}
-function describeBonus(d,stats){
-  return Object.entries(stats).map(([k,n])=>'+'+n+(effectNames[k]?'% '+effectNames[k]:' '+d.attributes[k])).join(' · ')
-}
-// The compact detail pane and keyboard/mouse tooltip share the same item facts.
-function gearFacts(d,item,hero){
-  const {weapon,ward,effect,proc}=item
-  const role=item.weaponRole||item.role
-  const bonus=d.armourTypes?.[item.armourType]
-  const meta=['Item level '+itemLevel(item),item.weaponType||item.armourType,
-    item.requiredCombat?'Combat '+item.requiredCombat:'',role?d.classes[role].name+' only':''].filter(Boolean)
-  const stats=[],traits=[]
-  if(weapon)stats.push(['Damage',weapon.min+'–'+weapon.max],['Attack time',(weapon.swing/1000).toFixed(1)+'s'])
-  for(const [key,n] of Object.entries(item.stats||{}))stats.push([d.attributes[key],(n>0?'+':'')+n])
-  if(ward)stats.push([ward.element+' resistance','+'+ward.percent+'%'])
-  if(bonus){
-    const inactive=bonus.role&&hero!==undefined&&bonus.role!==hero
-    traits.push([(bonus.role?d.classes[bonus.role].name:'Armour')+' bonus',
-      '+'+bonus.amount+' '+d.attributes[bonus.stat]+(inactive?' (inactive)':''),inactive])
-  }
-  if(effect)traits.push([effect[0],describeBonus(d,{[effect[1]]:effect[2]})])
-  if(proc)traits.push([proc.name,proc.chance+'% on hit for '+proc.power+'% extra weapon damage'])
-  if(item.set)traits.push(['Set',item.set])
-  return {meta,stats,traits}
-}
-function equipmentNote(d,item){
-  if(!item.slot)return ''
-  const {meta,traits}=gearFacts(d,item)
-  return [...meta,item.ward?item.ward.element+' resistance +'+item.ward.percent+'%':'',
-    ...traits.map(([label,value])=>label+' · '+value)].filter(Boolean).join(' · ')
-}
-function gearSheet(s,d,item){
-  const {meta,stats,traits}=gearFacts(d,item,s.role)
-  const section=(title,rows)=>rows.length?`<section class="gearFacts"><h4>${title}</h4><dl>${rows.map(([key,value,inactive])=>
-    `<div${inactive?' class="inactiveTrait"':''}><dt>${key}</dt><dd>${value}</dd></div>`).join('')}</dl></section>`:''
-  return '<div class="gearMeta">'+meta.map(label=>'<span>'+label+'</span>').join('')+'</div>'+
-    section('Base stats',stats)+section('Effects & bonuses',traits)
-}
-function armoryStatsView(s,d,equipped=s.equipped){
-  const gear=attributes(equipped,d,s)
-  const enemy=currentOpponent(s,d)
-  const stats=fightStats(enemy,s.xp.adventuring,gear)
-  return {gear,stats,ehp:stats.effectiveHealth,enemy:enemy.level}
-}
-function compareView(s,d,slot,id){
-  const item=d.items[id]
-  const lock=gearLock(s,d,id)
-  if(lock&&(item.weaponRole||item.role)&&(item.weaponRole||item.role)!==s.role)return '<small class="minus">'+lock+'</small>'
-  const candidate={...s.equipped,[slot]:id}
-  const previewGrades=gradePlan(s,candidate,false,slot).worn
-  const old=armoryStatsView(s,d),next=armoryStatsView({...s,previewGrades},d,candidate)
-  const changes=[]
-  for(const set of Object.values(d.gearSets)){
-    const before=setPieces(set,s.equipped),after=setPieces(set,{...s.equipped,[slot]:id})
-    for(const [n,bonus] of [[2,set.two],[3,set.three],[4,set.four],[6,set.six]]){
-      if(!bonus||(before>=n)===(after>=n))continue
-      changes.push(`<small class="${after>=n?'plus':'minus'}">${after>=n?'Gain':'Lose'} ${set.name} (${n}) · ${describeBonus(d,bonus)}</small>`)
-    }
-  }
-  const diff=(n,label,precision=0)=>{
-    const value=Number(n.toFixed(precision))
-    return value?`<span class="${value>0?'plus':'minus'}">${value>0?'+':''}${value} ${label}</span>`:''
-  }
-  return [lock?'<small class="minus">'+lock+' · Preview</small>':'',...Object.entries(d.attributes).map(([key,label])=>diff(next.gear[key]-old.gear[key],label)),
-    diff(next.stats.ward-old.stats.ward,'% resistance vs current special'),
-    diff(next.stats.dps-old.stats.dps,'est. DPS',2),diff(next.ehp-old.ehp,'effective HP'),
-    diff(100*((next.gear.recovery||0)-(old.gear.recovery||0)),'% victory heal',1),diff(100*(next.stats.siphon-old.stats.siphon),'% life steal',1),...changes].filter(Boolean).join(' ')||'<small>No stat change</small>'
-}
-function setView(s,d,set){
-  const count=setPieces(set,s.equipped)
-  return `<section class="setInfo"><b>${set.name} · ${count}/${set.ids.length}</b>
-    <div class="setIcons">${set.ids.map(id=>`<span title="${d.items[id].name}" class="${Object.values(s.equipped).includes(id)?'wornPiece':''}">${icon(d.items[id].icon,28)}</span>`).join('')}</div>
-    <small class="${count>=2?'plus':''}">2 pieces · ${describeBonus(d,set.two)}</small>
-    ${set.three?`<small class="${count>=3?'plus':''}">3 pieces · ${describeBonus(d,set.three)}</small>`:''}
-    <small class="${count>=4?'plus':''}">4 pieces · ${describeBonus(d,set.four)}</small>
-    ${set.six?`<small class="${count>=6?'plus':''}">6 pieces · ${describeBonus(d,set.six)}</small>
-      <small class="${count>=6&&s.job===set.resonance.job?'plus':''}">6 + ${d.classes[set.role].jobs[set.resonance.job].name} · ${d.classes[set.role].jobs[set.resonance.job].ability} +${set.resonance.damage}% weapon damage</small>`:''}</section>`
-}
-function gearBook(s,d,sets=false){
-  const hunts=Object.entries(d.items).filter(([,item])=>item.hunt&&item.role===s.role)
-    .map(([id,item])=>{
-      const a=d.actions[item.hunt],lock=gearLock(s,d,id)
-      return `<button class="codexRow tier${item.rarity}" data-loot="${item.hunt}" data-codex="yes">
-        ${icon(item.icon,40)}<span><b>${item.name}</b><small>${a.foe.name} · ${d.zones[a.zone].name}</small>
-        <small class="${lock?'minus':'plus'}">${lock||'Combat '+item.requiredCombat}${s.found[id]?' · Collected':''}</small></span>
-        <small>${lootChance(a.foe.loot[id])} ›</small></button>`
-    }).join('')
-  const guide=hunts?`<details class="weaponGuide"><summary>${d.classes[s.role].name} weapon hunts</summary>${hunts}</details>`:''
-  const encounters=Object.entries(d.actions).filter(([,a])=>a.foe?.boss)
-    .sort(([,a],[,b])=>a.foe.level-b.foe.level)
-  const rows=encounters.map(([id,a])=>`<button class="codexRow" data-loot="${id}" data-codex="yes">
-    ${icon(a.foe.art+'.png',46)}<span><b>${a.foe.name}</b><small>${a.rooms?a.name:d.zones[a.zone].name} · Lv. ${a.foe.level}</small></span>
-    <small>${s.counts[id]} ${a.rooms?'clears':'kills'} ›</small></button>`).join('')
-  const setsList=Object.values(d.gearSets).map(set=>'<article>'+setView(s,d,set)+set.ids.map(id=>{
-    const a=Object.values(d.actions).find(x=>x.foe?.loot[id])
-    return `<div class="between setSource"><span>${d.items[id].name}</span><small>${d.items[id].markSource||!a?d.items[id].description:a.rooms?a.name:a.foe.name}</small></div>`
-  }).join('')+'</article>').join('')
-  modal('Armory',`<div class="switch bookTabs"><button data-book="bosses" aria-pressed="${!sets}">Loot guide</button><button data-book="sets" aria-pressed="${sets}">Gear sets</button></div>
-    <p>${sets?'Each unique piece counts once. Duplicate rings and trinkets keep their stats but repeat no named effect.':'Select a boss for drop rates and equipment effects. Compare gear against your current loadout.'}</p>
-    <div class="armoryRows">${sets?setsList:guide+rows}</div>`)
-}
-
-
 // ui/collections.js
 
 
@@ -6341,57 +7543,6 @@ function outfitPreview(s,d,mode){
     <div class="buttons"><button data-close>Close</button>${changes.length?'<button class="primary" data-apply-best="'+mode+'">Equip '+changes.length+' pieces</button>':''}</div>`)
   el('dialog').scrollTop=0
   return next
-}
-
-
-// ui/cottage.js
-
-
-
-
-const cottageArt=compileTile(`................s....
-...............s.....
-.............ss......
-.......rr.....bb.....
-......rwwr....dd.....
-.....rwgggrrrrbbrr...
-....rwgffggrrrrrrrr..
-...rwggffgggrprrrrpr.
-..rwgggggggggrrrprrrr
-.rrrrrrrrrrrrrppppppp
-..bwbwwwwwbwbddwddwb.
-..bwbwbbbwwbwbfffffwb.
-..bwbwdtdwbwbdfdfdwb.
-.gbwbwdtdwbwbfffffwb.
-ggbwbwdtfwbwbdwdwdwb.
-ggbbbbdtwdbbbbbbbbbbgg
-.ggssstttssssssssgggg
-...ggtttttgggggggg...`,{
-  s:'#96abae',b:'#59363e',r:'#bd5135',p:'#843445',w:'#f4cc84',f:'#ffed85',
-  t:'#a36745',g:'#458576',d:'#724246'
-})
-function buildingCost(s,d,p,plan){
-  return `<div class="buildCosts">${Object.entries(p.materials).map(([id,n])=>{
-    const issue=materialIssue(s,d,id,n),missing=n-s.items[id]
-    const body=`${icon(d.items[id].icon,26)}<span><b>${d.items[id].name} · ${s.items[id]} / ${n}</b>
-      <small>${missing>0&&plan?'Plan '+missing:issue||'Ready'}</small></span>`
-    return plan&&missing>0?`<button data-plan-batch="${id}" data-amount="${missing}">${body}</button>`:`<div>${body}</div>`
-  }).join('')}</div>`
-}
-function cottageView(s,d){
-  const built=s.town.built,ids=Object.keys(d.hall.buildings)
-  return `<div class="guildHero"><svg width="104" height="90" ${cottageArt}</svg>
-    <div><small>Millstream Lane · Highmere</small><h2>Lantern Cottage</h2>
-    ${built.length} / ${ids.length} built · ${coins(s.copper,false)}</div></div>
-    <p>${built.length?'Choose a workshop to improve.':'Build the cottage to unlock three workshops.'} Each stage adds 5% XP, including offline. Select missing supplies to plan a batch.</p>
-    <div class="homePlans">${ids.map(id=>{
-      const p=projectOffer(s,d,id),done=built.includes(id)
-      return `<section class="frame guildBook"><div class="hallItem">${icon(p.icon,36)}
-        <div><h2>${p.name}</h2><small>${p.detail}</small></div></div>
-        ${done?'<strong>Built · Active</strong>':buildingCost(s,d,p,true)+
-          `<div class="between">${coins(p.price,false)}<button data-review="${id}" ${p.issue?'disabled':''}>${p.issue||'Review'}</button></div>`}
-      </section>`
-    }).join('')}</div>`
 }
 
 
@@ -6509,977 +7660,6 @@ function talentPage(s,d){
     <div class="between">${trainer}<button data-respec ${busy||!spent||s.copper<500?'disabled':''}>Reset · ${coins(500)}</button></div>
     <h3>Learned paths</h3>${Object.entries(s.training).flatMap(([key,t])=>t.known.map(id=>`<div class="between pathRecord"><span>${d.classes[key].jobs[id].name}${s.job===id?' · Active':''}</span><b>Mastery ${masteryLevel(s.mastery[id])}</b></div>`)).join('')}</article>
   </div>`
-}
-
-
-// ui/hitArt.js
-// Pixel effects for hero attacks: a sword arc, a fireball and an arrow.
-// Everything is drawn in code on one small canvas over the scene.
-// Times are milliseconds from the start of a blow. Positions are effect pixels.
-const blowLength={slash:700,fire:960,arrow:760}
-const blowLands={slash:190,fire:300,arrow:210}
-const blowStep=33,lessMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')
-const blowKind=kind=>kind==='Bow'||kind==='Crossbow'?'arrow':kind==='Staff'||kind==='Wand'?'fire':'slash'
-
-// The same number always gives the same spark, so frames of one blow agree.
-const scatter=n=>{const v=Math.sin(n*127.1+31.7)*43758.5453;return v-Math.floor(v)}
-const part=(t,from,to)=>Math.max(0,Math.min(1,(t-from)/(to-from)))
-
-function blob(put,x,y,r,color){
-  for(let j=-Math.ceil(r);j<=r;j++)for(let i=-Math.ceil(r);i<=r;i++)if(i*i+j*j<=r*r+.4)put(x+i,y+j,color)
-}
-function halo(put,x,y,r,color,gap=0){
-  const steps=Math.ceil(r*7)
-  for(let i=0;i<steps;i++)if(!gap||i%gap)put(x+Math.cos(i/steps*6.2832)*r,y+Math.sin(i/steps*6.2832)*r,color)
-}
-function sparks(put,x,y,age,count,reach,colors,seed,fall=0){
-  if(age<=0||age>=1)return
-  for(let i=0;i<count;i++){
-    if(scatter(seed+i*3+2)<age*.9)continue
-    const angle=scatter(seed+i*3)*6.2832,far=reach*(.35+.65*scatter(seed+i*3+1))*Math.sqrt(age)
-    put(x+Math.cos(angle)*far,y+Math.sin(angle)*far*.8+fall*age*age,colors[Math.min(colors.length-1,Math.floor(age*colors.length))])
-  }
-}
-const hot=['#ffffff','#fff3a6','#ffc04a','#ee7a32']
-
-function slashArt(time,put,from,to,size){
-  // Wait for the raised blade to come down.
-  const t=time-60
-  if(t<0)return
-  const r=size*.5,cx=to.x-r*.62,cy=to.y,start=-2.05,end=1.15
-  const head=start+(end-start)*part(t,40,130),tail=start+(end-start)*part(t,190,470),span=end-start
-  for(let a=start;a<head;a+=.5/r){
-    const along=(a-start)/span,wide=Math.sin(Math.PI*Math.min(1,along*.94+.03))*size*.13
-    const x=Math.cos(a),y=Math.sin(a)
-    if(t<200)for(let k=0;k<wide;k++)put(cx+x*(r-k),cy+y*(r-k),k<wide*.6?'#ffffff':'#fff3a6')
-    // Thin afterglow lines close up behind the blade.
-    if(t>=100&&a>tail)[['#fff3a6',.02],['#ffd65c',.1],['#f8a83e',.18],['#e8622c',.27]].forEach(([color,inset],i)=>{
-      if(inset*size<wide*2.4&&(t<240||scatter(Math.round(a*r)+i*91)>part(t,240,560)))put(cx+x*(r-inset*size),cy+y*(r-inset*size),color)
-    })
-  }
-  const hx=cx+Math.cos(.35)*r,hy=cy+Math.sin(.35)*r,age=part(t,130,620)
-  if(t>=100&&t<200)blob(put,hx,hy,size*.09,'#ffffff')
-  if(t>=165&&t<300)halo(put,hx,hy,size*(.1+.16*part(t,165,300)),'#ffffff')
-  if(t>=200&&t<430)for(let i=0;i<size*.3*(1-part(t,250,430));i++)put(hx+i*.9,hy+i*.6,'#ffffff')
-  sparks(put,hx,hy,age,20,size*.42,hot,7,size*.12)
-  sparks(put,cx+r*.4,cy-r*.85,age,10,size*.3,hot,83,size*.08)
-}
-function fireArt(t,put,from,to,size){
-  const go=part(t,90,300),x=from.x+(to.x-from.x)*go,y=from.y+(to.y-from.y)*go-Math.sin(go*Math.PI)*size*.07
-  if(t<110){
-    const pull=1-part(t,0,110)
-    for(let i=0;i<11;i++){
-      const angle=scatter(i+5)*6.2832,far=size*.2*pull*(.5+scatter(i+40))
-      put(from.x+Math.cos(angle)*far,from.y+Math.sin(angle)*far,hot[1+i%3])
-    }
-    blob(put,from.x,from.y,1+2*(1-pull),'#fff3a6')
-  }
-  if(t>=90&&t<300){
-    const r=size*.062
-    for(let i=9;i>0;i--){
-      const back=i*size*.02
-      blob(put,x-back,y+Math.sin(i+t/40)*size*.008,Math.max(.4,r*(1-i/11)),i>5?'#ee7a32':'#ffc04a')
-    }
-    for(let i=0;i<7;i++)put(x-size*(.18+.24*scatter(i+Math.floor(t/66)*9)),y+(scatter(i+60)-.5)*size*.09,'#e8622c')
-    blob(put,x,y,r,'#ffc04a');blob(put,x+r*.15,y,r*.75,'#fff3a6');blob(put,x+r*.25,y,r*.42,'#ffffff')
-  }
-  if(t<300)return
-  if(t<350)return blob(put,to.x,to.y,size*.19,'#ffffff')
-  // Smoke first, so the flames stay on top.
-  if(t>430)for(let i=0;i<7;i++){
-    const age=part(t,430,900),angle=i*.9+scatter(i+20),far=size*(.13+.13*age),r=size*(.045+.035*scatter(i+70))*(1-age*.45)
-    if(scatter(i+130)<age*.8)continue
-    const px=to.x+Math.cos(angle)*far,py=to.y+Math.sin(angle)*far*.8-size*.14*age
-    blob(put,px,py,r,'#493d45cc');blob(put,px-1,py-1,r*.55,'#665660cc')
-  }
-  const bloom=part(t,350,520)
-  if(bloom<1)for(let i=0;i<5;i++){
-    const angle=i*1.257+.4,far=size*(.08+.11*bloom),r=size*(.085+.02*scatter(i))*(1-bloom*.75)
-    const px=to.x+Math.cos(angle)*far,py=to.y+Math.sin(angle)*far
-    blob(put,px,py,r,'#ee7a32');blob(put,px,py,r*.75,'#ffc04a');blob(put,px,py,r*.4,'#fff3a6')
-  }
-  if(t<470)halo(put,to.x,to.y,size*(.2+.14*part(t,350,470)),'#fff3a6',t>410?3:0)
-  sparks(put,to.x,to.y,part(t,350,940),34,size*.46,['#fff3a6','#ffc04a','#ee7a32','#c8482a'],11,size*.2)
-}
-// Tail to tip along the flight line. Row 0 is the shaft.
-// Doubled pixels match the size of the hero's own.
-function arrowSprite(place,left,top,length,buried=0){
-  const x=0,y=0,put=(i,j,color)=>{if(i<=-buried)for(const [u,v] of [[0,0],[1,0],[0,1],[1,1]])place(left+i*2+u,top+j*2+v,color)}
-  for(let i=0;i<length;i++)put(x-i,y,i<1?'#ffffff':i<4?'#c8d4dc':i%5===4?'#8a5a34':'#b98550')
-  put(x-2,y-1,'#e8f0f4');put(x-3,y-1,'#c8d4dc');put(x-2,y+1,'#8c9aa8');put(x-3,y+1,'#8c9aa8')
-  for(let i=0;i<4;i++){
-    put(x-length+i,y-1,i%2?'#f4ead8':'#c8443c');put(x-length+i,y+1,i%2?'#d8c8b0':'#98302c')
-    if(i<3){put(x-length-1+i,y-2,'#f4ead8');put(x-length-1+i,y+2,'#d8c8b0')}
-  }
-}
-function arrowArt(t,put,from,to,size){
-  const go=part(t,30,210),length=Math.max(10,Math.round(size*.19))
-  const x=Math.round(from.x+(to.x-from.x)*go),y=Math.round(from.y+(to.y-from.y)*go-Math.sin(go*Math.PI)*size*.05)
-  if(go<1){
-    if(go>0){
-      for(let i=0;i<size*.3*go;i+=2)put(x-length*2-6-i,y+(i%4?0:1),'#ffffff77')
-      arrowSprite(put,x,y,length)
-    }
-    return
-  }
-  // The shaft quivers where it struck, then breaks up.
-  if(t<620||Math.floor(t/45)%2)arrowSprite(put,x+6,y+(t<400?Math.round(Math.sin(t/16)*(1-part(t,210,400))):0),length,4)
-  if(t<265)blob(put,x,y,size*.065,'#ffffff')
-  else if(t<400)halo(put,x,y,size*(.07+.13*part(t,265,400)),'#fff6dc',t>335?3:0)
-  sparks(put,x,y,part(t,210,560),18,size*.32,['#ffffff','#fff6dc','#e8c890','#b98550'],29,size*.14)
-}
-const blowArt={slash:slashArt,fire:fireArt,arrow:arrowArt}
-function paintBlow(kind,t,put,from,to,size){
-  if(t>=0&&t<blowLength[kind])blowArt[kind](t,put,from,to,size)
-}
-
-let blowTurn=0
-// Plays one blow from the hero to a target. A new blow replaces the last one.
-function playBlow(scene,kind,hero,target,strong=false){
-  const field=scene?.querySelector?.('.clearing')
-  if(!field?.clientWidth||!hero||!target||lessMotion?.matches||globalThis.document?.hidden)return false
-  let canvas=field.querySelector('.hitArt')
-  if(!canvas){
-    canvas=document.createElement('canvas')
-    canvas.className='hitArt'
-    canvas.setAttribute('aria-hidden','true')
-    field.append(canvas)
-  }
-  const pen=canvas.getContext('2d')
-  if(!pen)return false
-  const tall=hero.offsetHeight,cell=Math.max(2,Math.round(tall/62))
-  canvas.width=Math.ceil(field.clientWidth/cell)
-  canvas.height=Math.ceil(field.clientHeight/cell)
-  canvas.style.width=canvas.width*cell+'px'
-  canvas.style.height=canvas.height*cell+'px'
-  const from={x:(hero.offsetLeft+hero.offsetWidth*(kind==='fire'?1.02:.98))/cell,y:(hero.offsetTop+tall*(kind==='fire'?.3:.5))/cell}
-  const to={x:target.x/cell,y:target.y/cell},size=tall/cell*(strong?1.25:.95)
-  const put=(x,y,color)=>{pen.fillStyle=color;pen.fillRect(Math.round(x),Math.round(y),1,1)}
-  const turn=++blowTurn,start=performance.now()
-  let shown=-1
-  function step(now){
-    if(turn!==blowTurn||!canvas.isConnected)return
-    const t=Math.max(0,now-start)
-    if(t>=blowLength[kind])return pen.clearRect(0,0,canvas.width,canvas.height)
-    const frame=Math.floor(t/blowStep)
-    if(frame!==shown){
-      shown=frame
-      pen.clearRect(0,0,canvas.width,canvas.height)
-      paintBlow(kind,frame*blowStep,put,from,to,size)
-    }
-    requestAnimationFrame(step)
-  }
-  requestAnimationFrame(step)
-  return true
-}
-
-
-// ui/apothecary.js
-
-
-
-
-
-
-
-const bench={}
-function openBench(s,d,skill,id){
-  bench[skill]=id||(d.actions[s.active]?.skill===skill?s.active:Object.keys(d.actions).find(k=>d.actions[k].skill===skill))
-}
-function potionLabel(s,d){
-  const slot=s.flasks[s.role]
-  if(slot?.active)return d.items[slot.active].name+' · '+Math.ceil(slot.remaining/1000)+'s'
-  return slot?.selected?d.items[slot.selected].name+' ×'+s.items[slot.selected]:'Potions · Off'
-}
-function potionPicker(s,d){
-  if(!s.role)return modal('Potions','<p>Recruit a hero to choose their potion.</p>')
-  const slot=s.flasks[s.role]
-  const choices=Object.entries(d.items).filter(([id,item])=>item.potion&&(s.items[id]||id===slot?.selected))
-  modal(d.classes[s.role].name+' · Potions',`<p>Choose the next potion. Auto-use drinks one at the start of combat and renews it when it expires. Turning it off keeps the current effect. Defeat removes it.</p>
-    <p>${potionLabel(s,d)}</p><div class="mealChoices">
-    <button data-flask="off" aria-pressed="${!slot?.selected}">Auto-use off</button>
-    ${choices.map(([id,item])=>`<button data-flask="${id}" aria-pressed="${id===slot?.selected}">${icon(item.icon,30)}<span>${item.name} ×${s.items[id]}<small>${item.description}</small></span>${id===slot?.selected?'✓':''}</button>`).join('')}
-    </div><button class="wide" data-bench="alchemy">Open Alchemy</button>`)
-}
-function drawBench(s,d,skill){
-  if(!['herbalism','alchemy'].includes(skill))return
-  const guild=professionRank(s,d,skill).current
-  const brew=skill==='alchemy',id=bench[skill],a=d.actions[id],item=d.items[id]
-  const rank=level(s.xp[skill],false,skill),{name,cap}=d.skills[skill],running=s.running&&s.active===id
-  const recipes=Object.entries(d.actions).filter(([,r])=>r.skill===skill)
-  const list=workBoard(s,d,skill,{entries:recipes,attr:key=>`data-bench="${key}" title="${d.actions[key].category||d.actions[key].place}"`,selected:id})
-  const n=s.counts[id],{mastery,expertExtra,extra}=d.alchemy
-  const interval=n>=mastery?expertExtra:extra
-  const region=d.actions[brew?Object.keys(a.inputs)[0]:id].bed
-  const need=rank<a.level?'Requires '+name+' '+a.level:brew&&!craftLimit(s,a)?'Missing herbs':''
-  const materials=brew?Object.entries(a.inputs).map(([k,q])=>`<button class="wide between" data-bench="${k}">${icon(d.items[k].icon,28)}${d.items[k].name} · ${s.items[k]} / ${q} ›</button>`).join(''):
-    Object.entries(d.actions).filter(([,r])=>r.skill==='alchemy'&&r.inputs[id]).map(([k,r])=>`<button class="wide between" data-bench="${k}">${icon(r.icon,28)}${r.label} · ${r.inputs[id]} needed ›</button>`).join('')
-  el(skill).innerHTML=`${professionHeading(s,d,skill)}<div class="mineLayout">
-    <section class="workList">${list}</section>
-    <section class="frame"><div class="botanicalScene" style="background-image:linear-gradient(#121a23a3,#07121ce6),url(art/${d.zones[region].art}.png)">
-    <small>${d.zones[region].name}</small>${icon(item.icon,90)}<h2>${a.label}</h2>
-    <span>Lv. ${a.level} · +${rank===cap?0:workXP(a,guild)} XP · ${workPeriod(a,s,d)/1000}s · ${s.items[id]} in bag</span></div>
-    <div class="mineInfo"><b>${brew?item.description:'Gather one '+a.label+' per action.'}</b>
-    <div class="track" role="progressbar" aria-label="${name} progress"><i id="${skill}Fill" data-recipe="${id}"></i></div>
-    <button class="wide ${running?'stop':'primary'}" data-route="${id}" ${need&&!running?'disabled':''}>${running?'Pause':need||a.name}</button>
-    ${workCounts(s,d,skill,id)}
-    <button class="wide" data-plan-batch="${id}">${brew?'Plan batch · '+craftLimit(s,a)+' ready':'Add to queue'}</button>
-    ${brew?`    <button class="wide" data-command="potions">${potionLabel(s,d)} ▾</button>`:''}
-    <div class="cutMaster"><div class="between"><b>${n>=mastery?'Expert':'Apprentice'} · ${n} ${brew?'brews':'gathers'}</b><small>Bonus in ${interval-n%interval}</small></div>
-    <progress max="${interval}" value="${n%interval}"></progress><small>+1 every ${interval} actions${n<mastery?' · Every '+expertExtra+' after '+mastery:''}</small></div>
-    <h2>${brew?'Ingredients':'Used in Alchemy'}</h2>${materials}</div></section></div>`
-}
-
-
-// ui/survival.js
-
-
-
-
-
-const healingText=()=>`${balance.regen*100}% every 5s (max ${balance.regenCap}) · ${balance.victoryHeal*100}% on victory`
-function riskLabel(s,data,a){
-  const label=danger(a,s.xp.adventuring,attributes(s.equipped,data,s),s.size)
-  return `<span class="risk ${label}" title="One minute from full health without food or potions. A sample, not a guarantee.">${label}</span>`
-}
-function defeatText(loss,data){
-  const a=data.actions[loss.id],foe=a.rooms?.[loss.room]||a.foe
-  return `Defeated by ${foe.name}${a.rooms?' in '+foe.title+'. Run failed. Retry from '+(a.siege?'wave':'room')+' 1':''}. Respawned at full health. Combat stopped. Food recovers in 4s of activity. All earned loot kept.`
-}
-function recoveryPanel(s,data,a){
-  return `<section class="supplies">
-    <div class="between"><button data-command="meals" id="rationCount"></button><button data-command="provisions">Restock</button></div>
-    <div class="foodButtons"><button id="eat" title="${data.items.ration.description}"></button>
-    <button id="autoEat" title="Cycle automatic eating at 35%, 50%, 70% HP or Off"></button></div>
-    <button class="wide" data-command="potions" id="potionSlot">Potions</button>
-    <small id="fed">${healingText()}</small>
-    <div class="between"><span>1 min · no supplies</span>${riskLabel(s,data,a)}</div>
-  </section>`
-}
-function refreshFood(s,active,health,data){
-  const h=s.hunt
-  const id=readyFood(s,data)
-  el('rationCount').textContent=data.items[id].name+' ×'+s.items[id]+' ▾'
-  el('potionSlot').textContent=potionLabel(s,data)+' ▾'
-  el('eat').title=data.items[id].description
-  el('fed').textContent=isResting(h)?'Resting to heal · '+Math.ceil(h.respawn/1000)+'s':s.fed?'Well Fed · +'+s.power+' damage · '+Math.ceil(s.fed/1000)+'s':healingText()
-  el('eat').disabled=!active||!h.injury||!s.items[id]||!!h.foodClock
-  el('eat').textContent=h.foodClock?'Eat · '+(h.foodClock/1000).toFixed(1)+'s':'Eat +'+foodHealing(s,data,health)+' HP'
-  el('autoEat').textContent='Auto · '+(s.autoEat?s.autoEat+'%':'Off')
-}
-
-
-// ui/dungeons.js
-
-
-
-
-
-
-function moveInfo(f){
-  const m=f.move
-  if(!m)return ''
-  return m.name+' · '+m.element+' · '+m.power+'% every '+m.every+' swings'+
-    (m.execute?' · +'+m.execute+' points at or below half player HP':'')+
-    (m.mode==='fury'?' · +35 points below half boss HP':m.mode==='drain'?' · heals 35% of damage dealt':'')
-}
-let difficulty
-function currentDifficulty(){return difficulty}
-function selectDifficulty(mode){
-  difficulty=mode==='heroic'?'heroic':'normal'
-}
-function readiness(s,d,a){
-  const equipped=attributes(s.equipped,d,s)
-  const stats=fightStats(a.foe,s.xp.adventuring,equipped)
-  if(!a.guidance)return ''
-  const [armour,dps,meal]=a.guidance[a.heroic?'hero':'normal']
-  const gear=Object.values(s.equipped).filter(Boolean)
-  const avg=Math.round(gear.reduce((n,id)=>n+itemLevel(d.items[id]),0)/Math.max(1,gear.length))
-  const target=a.foe.level-5
-  const power=specialPower(a.foe,{injury:stats.health,wounds:a.foe.health},stats)
-  const phase=combatPhase(a.foe,a.foe.health)?.power||1
-  const peak=Math.max(1,Math.round(2*phase*stats.enemyMax*power/100*(1-stats.reduction)))
-  const stage=(name,current,goal)=>`<div><small>${name}</small><strong class="${current>=goal?'plus':''}">${current} / ${goal}</strong><progress value="${Math.min(current,goal)}" max="${goal}" aria-label="${name}"></progress></div>`
-  return `<div class="runCheck">
-    <div class="warChecks">${stage('Armour',equipped.armour,armour)}${stage('DPS vs boss',Math.round(stats.dps),dps)}${stage('Avg. item level',avg,target)}</div>
-    <span>Combat <b>${level(s.xp.adventuring,false,'adventuring')} / ${a.foe.level}</b></span>
-
-    <span>${a.foe.move.element} resist <b>${stats.ward}% / 50%</b></span>
-    <small>Suggested meal · ${d.items[meal].name} (+${d.items[meal].heal} HP). Boss bypasses ${Math.round(stats.bypass*100)}% armour.</small>
-    <small>Frenzy at 50% HP (+15% damage) · Enrage at 25% (+35% instead).</small>
-    <small>${moveInfo(a.foe)}</small>
-    <small>Peak enraged crit before potions · ${peak} damage (${Math.ceil(100*peak/stats.health)}% HP). Bring food and set auto-eat to 70%.</small>
-  </div>`
-}
-function dungeonCards(s,data){
-  const heroic=difficulty?difficulty==='heroic':!!data.actions[s.active]?.heroic
-  const food=readyFood(s,data)
-  const warning=food==='ration'?(s.food!=='ration'?data.items[s.food].name+' depleted. ':'')+
-    (s.items.ration?'Trail rations heal only '+balance.rationPart*100+'% of your health.':'No food left.')+' Pack cooked meals before entering.':''
-  const head=`<div class="runModes"><div class="switch bookTabs" role="group" aria-label="Dungeon difficulty">
-    <button data-difficulty="normal" aria-pressed="${!heroic}">Normal</button>
-    <button data-difficulty="heroic" aria-pressed="${heroic}">${icon('ui-trophy',18)} Heroic</button>
-    </div><small>${heroic?'Clear each dungeon on Normal to unlock its Heroic run. Exclusive chests · Double marks.':'First clear unlocks Heroic. Previewing a difficulty keeps your current run.'}</small>
-    ${warning?'<button data-command="meals">'+icon('dish-chowder',22)+warning+' →</button>':''}</div>`
-  return head+Object.entries(data.dungeons).filter(([,a])=>!a.siege&&!!a.heroic===heroic).map(([id,a])=>dungeonCard(s,data,id,a)).join('')
-}
-function dungeonCard(s,data,id,a){
-    const heroic=!!a.heroic
-    const prior=missingClear(s,a)
-    const story=a.story&&s.quests[a.story]!=='done'
-    let next=story&&data.quests[a.story]
-    while(next?.requires?.length===1&&s.quests[next.requires[0]]!=='done')next=data.quests[next.requires[0]]
-    const shut=!siegeOpen(s,a),locked=shut||story||prior||level(s.xp[a.gate],false,a.gate)<a.required,active=s.active===id
-    const gate=data.skills[a.gate].name+' '+a.required
-    const label=shut?'Build Watchtower '+a.siege:story?'Finish '+data.quests[a.story].title:prior?'Clear '+data.dungeons[prior].name+(prior===a.heroic?' on Normal':''):locked?'Requires '+gate:active&&s.defeat?(a.siege?'Retry battle':'Retry dungeon'):active?(s.running?'Return to run':'Resume run'):a.siege?'Start battle':'Enter dungeon'
-    return `<article class="frame dungeonCard">
-      <div class="dungeonBanner" style="background-image:linear-gradient(90deg,#14100eee,#14100e55),url(art/${a.art}.png)">
-        <span>${a.siege?'Watchtower '+a.siege:'Dungeon'} · ${gate}</span><h2>${a.name}</h2>
-        ${a.lore?`<p>${a.lore}</p>`:''}<small>${fmt(s.counts[id],false)} ${a.siege?'won':'clears'} · Auto-repeat</small>
-      </div>
-      ${roomStrip(a,active?s.hunt.room:-1)}
-      ${a.guidance?readiness(s,data,a):''}
-      ${next?`<button class="wide" data-page="city" data-stall="${next.vendor}">${data.zones[next.zone]?.north?'The Missing Sun':'The Drowned Bell'} · ${next.title} →</button>`:''}
-      ${a.badges?`<details class="vaultRecord"><summary>Dungeon records · ${a.badges.filter(([,n])=>s.counts[id]>=n).length} / ${a.badges.length} achievements · ${data.wildlife.habitats[id].name} ${s.town.pets.includes(id)?'found':'1 in '+data.wildlife.habitats[id].odds}</summary>
-        ${a.badges.map(([title,n])=>`<div class="recordLine"><span>${s.counts[id]>=n?'✓':'◇'} ${title}</span><b>${Math.min(n,s.counts[id])} / ${n}</b></div>`).join('')}
-        <h4>Enemies defeated</h4>
-        ${a.rooms.map((f,i)=>`<div class="recordLine"><span>${f.name}</span><b>${fmt(f.boss&&!f.mini?s.counts[id]:s.roomKills[id+'-'+i]||0,false)}</b></div>`).join('')}
-        <p>${Object.keys(a.foe.loot).filter(k=>s.found[k]).length} / ${Object.keys(a.foe.loot).length} chest items collected · ${s.spentMarks[id]||0} marks spent</p></details>`:''}
-      ${a.rooms.some(f=>f.move)?`<details class="vaultRecord"><summary>Enemy abilities · ${[...new Set(a.rooms.filter(f=>f.move).map(f=>f.move.element))].join(' · ')}</summary>
-        <p>These replace a normal attack. Matching resistances reduce the entire special by up to 50%.</p>
-        ${a.rooms.filter(f=>f.move).map(f=>`<p><b>${f.name}</b> · ${moveInfo(f)}</p>`).join('')}</details>`:''}
-      <div class="dungeonPay">+${combatGain(a,s.xp[a.skill],1,fortPerk(s,'barracks'))} ${data.skills[a.skill].name} XP ${coins(a.copper)} <span>${a.siege?Object.entries(a.items).map(([k,n])=>n+' × '+data.items[k].name).join(' · ')+' · 1 mark':heroic?'1 exclusive item + 2 marks':'1 item + 1 mark'} per ${a.siege?'win':'clear'}</span>${locked?'':'1 min without food · '+riskLabel(s,data,a)}</div>
-      ${locked?'':'<button class="wide" data-forecast="'+id+'">Simulate 1 hour</button>'}
-      <div class="dungeonActions"><button data-loot="${id}">${icon('bag')} ${a.siege?'Loot':'Chest'} odds</button>
-      <button ${a.siege?`data-siege-store="${id}"`:`data-quarter="${s.role||'vanguard'}"`}>${icon('seal')} ${a.siege?'Marks':'Quartermaster'} · ${fmt(dungeonMarks(s,a.heroic||id),false)} marks</button>
-      <button class="primary" data-hunt="${id}" ${locked?'disabled':''}>${locked?icon('lock',15):icon('play',15)}${label}</button></div>
-    </article>`
-}
-// Battle gear fits every class, so its marks have one short list.
-function siegeStore(s,d,source,review){
-  const marks=dungeonMarks(s,source),ids=Object.keys(d.items).filter(id=>d.items[id].markSource===source&&(!review||id===review))
-  modal(d.dungeons[source].name+' · '+fmt(marks,false)+' marks',`<p>${review?'Spend marks for one copy? It goes to your shared bag or overflow.':'Every win earns one mark, also while you are away. Every class can wear these.'}</p>
-    ${ids.map(id=>{
-      const item=d.items[id],owned=Object.values(s.equipped).includes(id)?'Equipped':s.items[id]?'In bag':s.overflow[id]?'In overflow':''
-      return `<section class="markPiece tier${item.rarity}">
-        <div>${icon(item.icon,42)}<div><b>${item.name}</b><small>${d.slots[item.slot]||'Trinket'} · Combat ${item.requiredCombat}${owned?' · '+owned:''}</small>
-        <small>${Object.entries(item.stats).map(([stat,n])=>'+'+n+' '+d.attributes[stat]).join(' · ')} · ${item.ward.percent}% ${item.ward.element} resistance</small>
-        <div class="diff">${s.role?compareView(s,d,item.slot,id):''}</div></div></div>
-        <div><div><small>${fmt(marks,false)} / ${item.cost} marks</small><progress value="${Math.min(marks,item.cost)}" max="${item.cost}" aria-label="${item.name} marks"></progress></div>
-        <button class="primary" ${marks<item.cost?'disabled':''} data-${review?'redeem':'inspect-mark'}="${id}">${review?'Spend '+item.cost:marks<item.cost?(item.cost-marks)+' to go':'Review'}</button></div>
-      </section>`
-    }).join('')}
-    ${review?`<button class="wide" data-siege-store="${source}">Cancel</button>`:''}`)
-}
-function roomStrip(a,current){
-  const step=a.siege?'Wave ':'Room '
-  return `<div class="roomStrip">${a.rooms.map((f,i)=>`<div class="${current===i?'currentRoom':''}" title="${f.name} · ${f.health} HP" ${current===i?'aria-current="step"':''}>
-    <img class="pixel" alt="" src="art/${f.art}.png"><span><small>${i<current?'Cleared':f.mini?'Miniboss':f.boss?'Boss':step+(i+1)+' · ×3'}</small>${f.title}</span></div>`).join('')}</div>`
-}
-
-function quartermaster(s,d,role,review){
-  const set=d.gearSets[role]
-  if(!set?.role)return
-  const outfit=role===s.role?s.equipped:s.loadouts[role]||{}
-  const tabs=Object.entries(d.classes).map(([key,c])=>
-    `<button data-quarter="${key}" aria-pressed="${key===role}">${c.name}</button>`).join('')
-  const sets=Object.values(d.gearSets).filter(v=>v.role===role&&v.ids.every(k=>d.items[k].markSource))
-  const rows=sets.slice().reverse().filter(v=>!review||v.ids.includes(review)).map(v=>{
-    const pieces=v.ids.filter(id=>!review||id===review).map(id=>{
-      const item=d.items[id],key=item.markSource,marks=dungeonMarks(s,key)
-      const owned=Object.values(outfit).includes(id)?'Equipped':s.items[id]?'In bag':s.overflow[id]?'In overflow':''
-      const stats=Object.entries(item.stats).map(([stat,n])=>'+'+n+' '+d.attributes[stat]).join(' · ')
-      const detail=role===s.role?compareView(s,d,item.slot,id):''
-      return `<section class="markPiece tier${item.rarity}">
-        <div>${icon(item.icon,42)}<div><b>${item.name}</b>
-        <small>${item.armourType} · Combat ${item.requiredCombat} ${owned?' · '+owned:''}</small>
-        <small>${stats}</small><div class="diff">${detail}</div></div></div>
-        <div><div><small>${d.dungeons[key].name} · ${fmt(marks,false)} / ${item.cost} marks</small>
-        <progress value="${Math.min(marks,item.cost)}" max="${item.cost}" aria-label="${item.name} marks"></progress></div>
-        <button class="primary" ${marks<item.cost?'disabled':''} data-${review?'redeem':'inspect-mark'}="${id}">${review?'Spend '+item.cost:marks<item.cost?(item.cost-marks)+' to go':'Review'}</button></div>
-      </section>`
-    }).join('')
-    const card=setView({...s,job:s.training[role]?.selected,equipped:outfit},d,v)
-    const source=d.items[v.ids[0]].markSource
-    return review?card+pieces:`<details class="warSet"><summary>${icon(d.items[v.ids[0]].icon,30)}<span>${v.name}<small>${d.dungeons[source].name} · ${v.ids.length} pieces${v.resonance?' · '+d.classes[role].jobs[v.resonance.job].name:''}</small></span><b>${fmt(dungeonMarks(s,source),false)} marks</b></summary>${card}${pieces}</details>`
-  }).join('')
-  modal('Dungeon quartermaster',`<div class="switch bookTabs">${tabs}</div>
-    <p>${review?'Spend marks for one copy? It goes to your shared bag or overflow.':'Earn one mark on Normal or two on Heroic, including previous and offline runs. Marks are shared across heroes and specific to each dungeon.'}</p>
-    ${rows}
-    ${review?'<button class="wide" data-quarter="'+role+'">Cancel</button>':''}`)
-}
-
-
-// ui/fort.js
-
-
-
-
-
-
-
-const fortArt=file=>new URL('art/fort-'+file+'.png',document.baseURI).href
-// Each sheet has seven frames: ruin, then a building site and a finished picture for every level.
-function fortFrame(s,key){
-  const rank=fortRank(s,key)
-  return s.fort.paid.includes(key)?rank*2+1:rank*2
-}
-function fortSprite(d,key,frame,extra=''){
-  const [,,w,h]=d.fort.buildings[key].box
-  return `<i class="fortSprite ${extra}" style="aspect-ratio:${w}/${h};background-image:url('${fortArt(key)}');background-position:${frame/6*100}% 0"></i>`
-}
-// Grey while the hall is a ruin, daylight while you build, and dusk with every lamp lit at the end.
-function fortLight(s){
-  const hall=fortFrame(s,'hall')
-  return hall>5?3:hall>2?2:hall?1:0
-}
-// Percentages keep every piece in place at any width.
-const place=([x,y,w,h])=>`left:${x/3.6}%;top:${y/1.6}%;width:${w/3.6}%;height:${h/1.6}%`
-// A builder hammers at the foot of the wall and another fetches planks from the pile in the yard.
-// The tower stands behind the kitchen, so its planks come through the gap beside it.
-function fortCrew(key,[x,y,w,h]){
-  const foot=y+h-16,middle=x+w/2,fromRight=middle<196,[px,py]=key==='tower'?[84,122]:[196,126]
-  const walker=fromRight?middle+4:middle-22,walk=`--dx:${(px-walker)/.18}%;--dy:${(py-foot)/.18}%`
-  return `<span class="fortWorker" style="${place([middle-(fromRight?20:-2),foot,18,18])}"><i></i></span>
-    <span class="fortWalker" style="${place([walker,foot,18,18])};${walk}"><i class="laden"></i><i class="empty"></i></span>
-    ${[[-8,-4],[w/2-18,-h*.45],[w-26,-4]].map(([dx,dy],i)=>`<span class="fortPuff puff${i}" style="${place([x+dx,y+h-22+dy,36,24])}"></span>`).join('')}`
-}
-function fortBurst([x,y,w,h]){
-  const wide=Math.max(w*1.35,64),tall=wide*64/104
-  return `<span class="fortBurst passing" style="${place([x+w/2-wide/2,y+h-tall*.95,wide,tall])}"></span>`
-}
-const relit=s=>s.quests.fort4==='done'
-// Cold lanterns wait in the trees until the tower burns again. Places are [x,y] in the scene.
-function fortLights(s){
-  if(relit(s))return `<span class="fortGlow"></span><span class="fortFire" style="${place([79.5,16,13,11])}"></span>`
-  return fortRank(s,'tower')?[[28,88],[12,104],[338,92],[350,110],[6,84]].map(([x,y],i)=>`<span class="coldLight" style="${place([x,y,3,3])};--wait:${i*1.7}s"></span>`).join(''):''
-}
-// before holds what the picture showed last. Changed buildings swap inside a cloud of dust.
-function fortScene(s,d,labels=false,before=null){
-  const light=fortLight(s),buildings=Object.entries(d.fort.buildings),active=d.actions[s.active]?.fort
-  const changed=before?buildings.filter(([key])=>before.frames[key]!==fortFrame(s,key)):[]
-  const fade=layer=>before&&before.light!==light?`<img class="fortFade passing" src="${fortArt(layer+before.light)}" alt="">`:''
-  return `<div class="fortScene"><img src="${fortArt('back'+light)}" alt="">${fade('back')}
-    ${buildings.map(([key,b])=>{
-      const frame=fortFrame(s,key),swap=changed.some(([id])=>id===key)
-      return `<span style="${place(b.box)}">${swap?fortSprite(d,key,before.frames[key],'leaving passing'):''}<span class="fortNow${swap?' arriving':''}">${fortSprite(d,key,frame)}${frame%2?`<span class="fortRise" data-rise="${key}">${fortSprite(d,key,frame+1)}</span>`:''}</span></span>`
-    }).join('')}
-    <img src="${fortArt('front'+light)}" alt="">${fade('front')}${fortLights(s)}
-    ${active?fortCrew(active,d.fort.buildings[active].box):''}${changed.map(([,b])=>fortBurst(b.box)).join('')}
-    ${labels?Object.entries(d.fort.buildings).map(([key,b])=>`<button data-fort-view="${key}" style="${place(b.box)}" aria-label="${b.name}, level ${fortRank(s,key)}" title="${b.name} · Level ${fortRank(s,key)}"></button>`).join(''):''}</div>`
-}
-// The picture stays in place between steps, so its animations never restart.
-const pictures={}
-function paintFort(s,d,id,labels=false){
-  const host=el(id),active=d.actions[s.active]?.fort||''
-  const frames=Object.fromEntries(Object.keys(d.fort.buildings).map(key=>[key,fortFrame(s,key)])),light=fortLight(s)
-  const look=JSON.stringify([light,frames,active,labels,relit(s)])
-  if(host.dataset.look!==look){
-    const before=host.dataset.look?pictures[id]:null
-    host.innerHTML=fortScene(s,d,labels,before)
-    host.dataset.look=look
-    pictures[id]={light,frames}
-    // Clear finished clouds, or they would play again when the page is shown again.
-    if(before)setTimeout(()=>host.querySelectorAll('.passing').forEach(node=>node.remove()),1600)
-  }
-  host.classList.toggle('idle',!s.running)
-  for(const node of host.querySelectorAll?.('[data-rise]')||[]){
-    const next=nextStage(s,d,node.dataset.rise),tall=d.fort.buildings[node.dataset.rise].box[3]
-    // Whole pixel rows only, from the ground up.
-    if(next)node.style.setProperty('--rise',100*Math.floor(tall*next.done/next.steps)/tall+'%')
-  }
-}
-function fortGain(d,key,rank){
-  const b=d.fort.buildings[key],n=fortPerks[key]?.[rank-1]
-  if(key==='hall')return rank?'Allows level '+rank+' buildings':'No bonus yet'
-  if(key==='tower')return rank?'Opens '+d.dungeons['siege'+rank].name:'No battles yet'
-  if(!rank)return 'No bonus yet'
-  return key==='shop'?'Every '+n+'th craft is free':'+'+n+b.unit
-}
-const pips=rank=>`<span class="fortPips" aria-label="Level ${rank} of 3">${[1,2,3].map(n=>`<i class="${n<=rank?'on':''}"></i>`).join('')}</span>`
-function needRow(s,next,need){
-  const name=need.id==='coin'?coins(next.price,false):need.name,have=need.id==='coin'?'You have '+coins(s.copper,false):need.have
-  const body=`<b>${name}</b><small>${need.met?'✓ ':''}${have}</small>`
-  if(need.met||need.id==='coin')return `<div class="${need.met?'met':'unmet'}">${body}</div>`
-  return `<button class="unmet" ${need.id==='hall'?'data-fort-view="hall"':`data-page="${need.id}"`}>${body}</button>`
-}
-function fortCard(s,d,key){
-  const b=d.fort.buildings[key],rank=fortRank(s,key),next=nextStage(s,d,key),offer=fortOffer(s,d,key)
-  const needs=fortNeeds(s,d,key,next),working=next&&s.active===next.id
-  const share=next?.paid?Math.floor(100*next.done/next.steps):0
-  const left=next&&timeText((next.steps-next.done)*d.fort.stepMs)
-  return `<article class="frame fortCard" id="fort-${key}">
-    <div class="fortHead"><span class="fortThumb">${fortSprite(d,key,fortFrame(s,key))}</span>
-      <div><h2>${b.name}</h2>${pips(rank)}<b>${fortGain(d,key,rank)}</b></div></div>
-    <p>${b.text}</p>
-    ${key==='tower'&&rank?'<button data-fort-tab="battles">View battles →</button>':''}
-    ${!next?'<strong class="fortDone">Finished</strong>':`<div class="fortNext"><small>Level ${rank+1}</small><b>${fortGain(d,key,rank+1)}</b></div>
-    ${next.paid?`<div class="between"><b>${share}% built</b><small>${left} of work left</small></div><div class="questTrack"><i style="width:${share}%"></i></div>
-      <button class="primary wide" data-fort-work="${next.id}">${icon(working&&s.running?'pause':'play',14)} ${working&&s.running?'Pause building':next.done?'Continue building':'Start building'}</button>`
-    :`<div class="fortNeeds"><small>Requirements · ${needs.filter(need=>need.met).length} of ${needs.length} ready</small>${needs.filter(need=>!need.material).map(need=>needRow(s,next,need)).join('')}</div>${buildingCost(s,d,next,true)}
-      <div class="between fortPrice"><small>${left} of work</small><button class="${offer.issue?'':'primary'}" data-fort-review="${key}" ${offer.issue?'disabled':''}>${offer.issue?'Not ready yet':'Review'}</button></div>`}`}
-  </article>`
-}
-function drawFort(s,d){
-  const page=fortPage(s,d)
-  // Unchanged parts stay as they are, so a button keeps its focus while the hero builds.
-  for(const part of ['Head','Body']){
-    const node=el('fort'+part)
-    if(node.drawn!==page[part])node.innerHTML=node.drawn=page[part]
-  }
-  paintFort(s,d,'fortView',fortOpen(s,d))
-}
-let fortTab='build'
-function selectFortTab(tab){fortTab=tab==='battles'?'battles':'build'}
-function fortPage(s,d){
-  const open=fortOpen(s,d),q=d.quests[d.fort.quest],{stage}=questStatus(s,d.fort.quest,q)
-  const total=Object.keys(d.fort.buildings).reduce((n,key)=>n+fortRank(s,key),0),most=Object.keys(d.fort.buildings).length*d.fort.stages.length
-  const rank=level(s.xp.wayfinding,false,'wayfinding')
-  if(!open)return {Head:'<div class="skillHead"><h1>Larkhold</h1></div>',Body:`<section class="frame fortIntro"><h2>A ruin beyond Blackreed Fen</h2>
-    <p>Somewhere past the fen stands a border fort that nobody has kept for years. Find it, then rebuild it one building at a time. All your heroes share it.</p>
-    <p><b>${stage==='offer'?rank<d.fort.required?'Reach Adventuring '+d.fort.required+' to search for it. You are at '+rank+'.':'Bren in Highmere knows where to look.':stage==='ready'?'You found the gate. Tell Bren in Highmere.':'Gather in Blackreed Fen to search the old road.'}</b></p>
-    ${stage==='active'?`<button class="primary" data-objective="${d.fort.quest}">Search Blackreed Fen →</button>`:stage==='ready'||questInReach(s,d,q)&&rank>=d.fort.required?`<button class="primary" data-page="city" data-stall="quests">${q.title} →</button>`:'<button data-page="home">Go adventuring →</button>'}</section>`}
-  return {Head:`<div class="skillHead"><h1>Larkhold</h1><b>${total} / ${most} levels built</b></div>`,Body:`<div class="switch bookTabs fortTabs" role="group" aria-label="Larkhold">
-      <button data-fort-tab="build" aria-pressed="${fortTab==='build'}">Buildings</button>
-      <button data-fort-tab="battles" aria-pressed="${fortTab==='battles'}">${icon('ui-adventuring',18)} Battles</button></div>
-    ${fortTab==='battles'?`<p class="fortHint">The Unlit still walk their rounds. Win every wave to earn supplies, marks and gear. Your hero repeats the battle, also while you are away.</p>
-      <div class="fortBattles">${Object.entries(d.dungeons).filter(([,a])=>a.siege).map(([id,a])=>dungeonCard(s,d,id,a)).join('')}</div>`:`<p class="fortHint">Pay for a level, then your hero builds it. This also works while you are away. Select a missing material to plan a batch.</p>
-    <div class="fortGrid">${['hall',...Object.keys(d.fort.buildings).filter(key=>key!=='hall')].map(key=>fortCard(s,d,key)).join('')}</div>`}`}
-}
-function reviewFort(s,d,key){
-  const p=fortOffer(s,d,key)
-  if(!p||p.issue)return
-  modal(d.fort.buildings[key].name+' · Level '+p.rank,`<p>${fortGain(d,key,p.rank)}. ${timeText(p.steps*d.fort.stepMs)} of work.</p>${buildingCost(s,d,p,false)}
-    <p>Price ${coins(p.price,false)}</p><p>Remaining balance ${coins(s.copper-p.price,false,true)}</p>
-    <div class="buttons"><button data-close>Cancel</button><button class="primary" data-fort-pay="${key}" data-rank="${p.rank}">Pay and start building</button></div>`)
-}
-// Selecting a building in the picture shows its card.
-function showBuilding(key){
-  const card=el('fort-'+key)
-  card?.scrollIntoView?.({behavior:'smooth',block:'center'})
-  card?.classList.add('spot')
-}
-
-
-// ui/heroArt.js
-
-
-// Heroes are drawn without a weapon. Arms, equipped gear and hand tools are added per frame,
-// on the same pixel grid, so a new item appears in hand without extra artwork.
-// Palette first, then rows. k is the outline.
-const heroBodies={
-  ranger:['a116457 b22ae78 c8af084 d113838 ec8ffb4 f231d37 g41233a h834331 ieb3932 j951e37 lff7851 mffda66 nbd6234 offf4c2 pb5dbde qed963c r6482a0 s392262 t374862','........kkkkkkkk/......kkabbccbbakk/....kkdabeccbbaaabk/...kddaccbbaadddabak/...kdacbbaadkkkkkkaak/..kdaebbadkkffffffkd/..kdabbadkfffkkkkffk/..kdabbakffkkkeekkek/...kdabdkffkkkcckkck/...kddaakfggkkkkkkfk/....kdaddkhhgggghhk/...kkdadddkkkkkkddk/..kijjkkkkiiillliikk/.kjlliiijjmmiiijjjik/kijjkkmnnnomnjkkkjak/kjkkpbaaanqhddbbddar/kk.krbccbbhhnaabaast/..kaddaadaanqnbaaakr/..kddakkddddnqhmmakk/.kdabbkrkdaaanqhddkk/.kdaakrrrkdabbhhadk/kdaaaktrrkhhhhmmhhk/kdaddkfffknnnqmmqnk/kdaddkhhqkaaddddaak/kddaddkkdaaddkkkdaak/kdadddkdabbak..kabak/kdddkkkhnnhhk..knnhk/kkkk..khmqnhk..khmqhk/......khhhghk..khhghhk/.....kghhhhgk..kghhhhgk/.....kkkkkkkk..kkkkkkkk'],
-  vanguard:['a951e37 beb3932 cff7851 dffda66 e6482a0 fb5dbde gf5fcff hed963c i374862 jfff4c2 lbd6234 m834331','......kkkkkkkk/....kkaabbcccabk/...kabbcbbbbbaabk/..kbbakkaaaakabk/..kak...kkakkdk/..kk...kkefgddfkkk/......kegffedhffgfk/.....kegffeedhfeffek/.....keffeeidheeeeek/.....kheedddjdddddhk/.....kefkkkkdhkkkkik/.....keikkcbkhkcbkik/....kkieikkklhkkkeik/..kkdakefeikmmkiefk/.khdddhhkeeiiiiikdh/kdeffggeddkkmmkkefe/khefffeeihdddjddhei/klddhhddlkeefdfdeki/kaakeeekefeedhdei/kabkiikkieeeddeik/kaakeefikiieeeikk/kabkifefkmmmddmmk/kaaakieikllhddhlk/kabakkkkeeeeeeeikk/kaaakkfeiiekkkiefek/kaaakeefefk...kefek/kabkeeiffek...kefeik/kaakidddhlk...khddlk/kakkiieeek....keiiek/kk.kieefek....keeifek/..kieeeeek....kieeeeik/..kkkkkkkk....kkkkkkkk'],
-  arcanist:['aaf79fb b4fe7ff cf9a2ff d6441bd e392262 f231d37 gfff4c2 hffda66 if5fcff j6482a0 lb5dbde med963c n834331 o374862','..........kk/.........kak......b/........kcadk/.......kaaddek/......kaddeddk/.....kcadefeddk/....kaaddefeeddk/....kadeeddeddadk/...kaddddaaccadddk/..kdddaacggghhhaadk/.kkaaghddeeddeehhaakkk/kachddeekkkkkkkkkdddaak/.kddeeffkkkbbkkbbkeeek/..kkkedfkfkiikkiikfkk/....kajakfkkkkkkkfk/...kkaladkeeeddeekk/..kadhlhaahhhhhhhdd/.kdaadaddmddhbddmdd/.kadddekdedhbbdhded/kdeedakfdeddhddedke/keeeakjdkeeedheedkk/keedkkjlknnnhghnnk/keeakkokddaahhaaddk/kedak.kdeeddhmdeedk/kedk.kddedddhmddedk/kedkkadedaadhmddedak/keekadeddaddhmdddedak/kkkadeddaddehmedddeddk/..kdedaaddeehmeeddaddak/.kahhhmhhhhhghhhhmhhhmk/.kddeeeddddkkkdddeddddk/..kkkkkkkkk...kkkkkkkk']
-}
-const heroInk='#120f20',bowString='#e9e2d0',lookW=54,lookH=46,lookLeft=9,lookFloor=45
-// Sleeve from light to dark, cuff, then hand from dark to light.
-const heroArms={
-  ranger:{sleeve:['#25b07a','#13675a','#103b3d'],cuff:'#ee9a3a',hand:['#8a4a33','#c4652f']},
-  vanguard:{sleeve:['#b5dce0','#6484a8','#3a4a68'],cuff:'#ffd866',hand:['#6484a8','#b5dce0']},
-  arcanist:{sleeve:['#b27cff','#6541bd','#3a2362'],cuff:'#ffd866',hand:['#3a4a68','#6484a8']}
-}
-const shoulderAt=[18,17]
-// Hand tools lie flat with the grip on the left and the working edge below,
-// so the edge leads the swing: forward when raised, down when it lands.
-// Weapons use their inventory pictures.
-const handTools={
-  pick:'......ml/.......lll/.........ll/.........mll/.........tlm/rRrrrRrrrtTlm/.........tmm/.........mmm/.........mm/.......mmm/......dm',
-  axe:'.........m/........ttt/rRrrrRrrrtTt/........ttt/........mmm/.......wlllm/.......wllll/.......lllll',
-  hammer:'......dmmd/......mmmm/......TTTT/rRrrrrTTTT/......TTTT/......mlll/......mlll/......lwww',
-  small:'......mmm/......TTT/rRrrrrTTT/......TTT/......mll/......lww',
-  rod:'...hh/RRRrrrrrrrrrrrtttttttt/...uu',
-  saw:'.tt/t..tllllllllll/R..twwwwwwwwwww/t..tmmmmmmmmmm/.tt.d.d.d.d.d',
-  sickle:'........mm/......mmmmmm/.....ttt..mmm/RrRrrt......ml/...........ml/..........mml/.........mmll/.......lllwll/.........lll',
-  ladle:'..........mm/.........ll.mm/rRrrrrrrrtl..mm/.........lloomm/..........ooo',
-  flask:'....hh.eee/....h.eeeee/RrtttheeeccE/....h.eeeEE/....hh.EEE',
-  wand:'............c/.........c.wcw/RrRrrrhrrt.ccwcc/.........C.wcw/............c',
-  stick:'..............hhh/.............h..Th/rRrrrRrrrrrrRrrh.TTh/.............h..h/..............hh'
-}
-const handInk={r:'#a8683a',R:'#6e4028',l:'#cdd8ea',m:'#8593b4',d:'#55607f',w:'#ffffff',t:'#c98d3c',T:'#ffd866',h:'#e8d2a0',u:'#8a5a30',o:'#e06a34',e:'#ff6d8e',E:'#b52a55',c:'#6fe8ff',C:'#b27cff'}
-// Hand position from the shoulder, then the angle of whatever it holds.
-const swing=[[4,-5,72],[6,-2,28],[5,3,-18,{lean:2}],[6,-1,24,{lean:1}]]
-const heroWork={
-  mining:['pick',swing],woodcutting:['axe',swing],smithing:['hammer',swing],jewels:['small',[[5,-2,58],[6,0,18],[6,2,-22,{lean:1}],[6,0,18]]],
-  carpentry:['saw',[[4,4,-6],[6,3,-6,{lean:2}]]],herbalism:['sickle',[[6,1,25],[5,3,-24,{lean:2}]]],cooking:['ladle',[[5,0,-42],[6,0,-56,{lean:1}]]],
-  alchemy:['flask',[[6,-1,10],[6,0,-38,{lean:1}]]],enchanting:['wand',[[4,-5,72],[6,-1,15,{lean:1}]]],
-  fishing:['rod',[[6,1,38],[5,-2,56]],{size:1,line:40}],
-  wayfinding:['stick',[[6,2,88,{leg:1}],[6,1,80,{step:1}],[6,2,88,{leg:2}],[6,1,80,{step:1}]],{grip:9}]
-}
-
-const lookGrid=(w=lookW,h=lookH)=>Array.from({length:h},()=>Array(w).fill(''))
-function eachInk(grid,visit){grid.forEach((row,y)=>row.forEach((ink,x)=>{if(ink)visit(ink,x,y)}))}
-function layer(base,top){eachInk(top,(ink,x,y)=>{if(base[y])base[y][x]=ink});return base}
-function inkEdges(grid){
-  const out=grid.map(row=>[...row]),solid=ink=>ink&&ink!==heroInk&&ink!==bowString
-  grid.forEach((row,y)=>row.forEach((ink,x)=>{if(!ink&&[[0,1],[1,0],[0,-1],[-1,0]].some(([i,j])=>solid(grid[y+j]?.[x+i])))out[y][x]=heroInk}))
-  return out
-}
-// Doubling with corner detection keeps turned pixels clean.
-function smoothDouble(g){
-  const out=lookGrid(g[0].length*2,g.length*2)
-  g.forEach((row,y)=>row.forEach((p,x)=>{
-    const a=g[y-1]?.[x]||'',b=row[x+1]||'',c=row[x-1]||'',e=g[y+1]?.[x]||''
-    out[2*y][2*x]=c===a&&c!==e&&a!==b?a:p
-    out[2*y][2*x+1]=a===b&&a!==c&&b!==e?b:p
-    out[2*y+1][2*x]=e===c&&e!==b&&c!==a?c:p
-    out[2*y+1][2*x+1]=b===e&&b!==a&&e!==c?e:p
-  }))
-  return out
-}
-function turnItem(item,[gx,gy],[hx,hy],degrees,size){
-  const out=lookGrid(),src=smoothDouble(smoothDouble(item)),t=degrees*Math.PI/180,c=Math.cos(t),s=Math.sin(t)
-  out.forEach((row,y)=>row.forEach((_,x)=>{
-    const dx=x-hx,dy=y-hy
-    row[x]=src[Math.floor((gy+.5+(dx*s+dy*c)/size)*4)]?.[Math.floor((gx+.5+(dx*c-dy*s)/size)*4)]||''
-  }))
-  return inkEdges(out)
-}
-function drawArm(arm,[sx,sy],[hx,hy]){
-  const out=lookGrid(),n=Math.max(Math.abs(hx-sx),Math.abs(hy-sy))*2||1,flat=Math.abs(hx-sx)>=Math.abs(hy-sy)
-  const dot=(x,y,ink)=>{if(out[y])out[y][x]=ink}
-  for(let i=0;i<=n;i++)for(const k of [0,1,2])
-    dot(Math.round(sx+(hx-sx)*i/n)+(flat?0:k-1),Math.round(sy+(hy-sy)*i/n)+(flat?k-1:0),i/n>.62&&i/n<.84?arm.cuff:arm.sleeve[k])
-  for(const [u,v,k] of [[0,-1,1],[1,-1,1],[0,0,0],[1,0,0],[0,1,0]])dot(hx+u,hy+v,arm.hand[k])
-  return inkEdges(out)
-}
-function drawLine(grid,[x,y],[u,v],ink){
-  const n=Math.max(Math.abs(u-x),Math.abs(v-y))||1
-  for(let i=0;i<=n;i++)grid[Math.round(y+(v-y)*i/n)][Math.round(x+(u-x)*i/n)]=ink
-}
-// Inventory pictures are pixel tiles with their own outline, which the turned copy redraws.
-const itemGrids=new Map()
-function itemGrid(d,id){
-  if(!itemGrids.has(id)){
-    const art=icon(d.items[id].icon,40),[,w,h]=art.match(/viewBox="0 0 (\d+) (\d+)"/).map(Number),grid=lookGrid(18,18)
-    const left=w>=16?(18-w)/2:2,top=18-h-(w>=16?(18-h)/2:0)
-    for(const [,ink,path] of art.matchAll(/<path fill="(#[0-9a-f]{6})" d="([^"]+)"/gi)){
-      if(/^#(07060c|190f26|100e18)$/i.test(ink))continue
-      for(const [,x,y] of path.matchAll(/M(\d+) (\d+)h1/g))if(grid[+y+top])grid[+y+top][+x+left]=ink
-    }
-    // One-sided axes are mirrored along the handle so the blade faces the enemy.
-    if(d.items[id].weaponType==='Axe'){
-      let back=0
-      eachInk(grid,(ink,x,y)=>{back+=x+y<17?1:x+y>17?-1:0})
-      if(back>0){
-        const turned=lookGrid(18,18)
-        eachInk(grid,(ink,x,y)=>{turned[17-x][17-y]=ink})
-        turned.forEach((row,y)=>{grid[y]=row})
-      }
-    }
-    itemGrids.set(id,grid)
-  }
-  return itemGrids.get(id)
-}
-function toolGrid(name){
-  if(!itemGrids.has('tool/'+name)){
-    const rows=handTools[name].split('/'),middle=rows.findIndex(row=>/^[rR]/.test(row)),grid=lookGrid(24,24)
-    rows.forEach((row,j)=>[...row].forEach((ink,i)=>{if(ink!=='.')grid[10+j-middle][i]=handInk[ink]}))
-    itemGrids.set('tool/'+name,grid)
-  }
-  return itemGrids.get('tool/'+name)
-}
-function heroFrame(role,{item,grip,pose:[px,py,degrees],size=1,bow,pull,shield,leg=0,step=0,line=0,lean=0}){
-  const [colors,tile]=heroBodies[role],ink={k:heroInk},arm=heroArms[role],grid=lookGrid()
-  for(const color of colors.split(' '))ink[color[0]]='#'+color.slice(1)
-  const rows=tile.split('/'),top=lookFloor-rows.length-step,tilt=y=>y<20?lean:y<26?lean>>1:0,body=lookGrid(),split=role==='ranger'?14:12
-  rows.forEach((row,y)=>[...row].forEach((v,x)=>{
-    if(v!=='.')body[y+top-(leg&&role!=='arcanist'&&y>=26&&(leg===1)===(x<split)?1:0)][x+lookLeft+tilt(y)]=ink[v]
-  }))
-  layer(grid,inkEdges(body))
-  if(shield){
-    const front=lookGrid()
-    eachInk(shield,(v,x,y)=>{front[y+top+14][x+lookLeft-6]=v})
-    layer(grid,inkEdges(front))
-  }
-  const shoulder=[shoulderAt[0]+lookLeft+lean,shoulderAt[1]+top],hand=[shoulder[0]+px,shoulder[1]+py]
-  if(item){
-    // The painted string and arrow are removed so the string can follow the other hand.
-    const held=bow?item.map(row=>row.map(v=>['#cfc7b4','#c98d4e','#f4fbff'].includes(v)?'':v)):item
-    const front=turnItem(held,grip,hand,degrees,size)
-    if(bow){
-      const tips=[]
-      front.forEach((row,y)=>{const x=row.findIndex(v=>v&&v!==heroInk);if(x>=0)tips.push([x,y])})
-      const nock=[pull?shoulder[0]-5:tips[0][0]-1,hand[1]]
-      for(const tip of [tips[0],tips.at(-1)])drawLine(front,tip,nock,bowString)
-      if(pull){
-        const y=nock[1]-1,end=hand[0]+4
-        for(let x=nock[0];x<=end+1;x++)front[y][x]=x>=end?'#ffffff':x<nock[0]+3?'#ff7a4d':'#e0a860'
-        front[y-1][end]='#dfe9ef';front[y+1][end]='#8a9aae'
-        layer(front,drawArm(arm,[lookLeft+7,shoulder[1]],[nock[0]+1,y]))
-      }
-    }
-    if(line){
-      let tip=[0,lookH]
-      eachInk(front,(v,x,y)=>{if(v!==heroInk&&y<tip[1])tip=[x,y]})
-      drawLine(front,[tip[0]+1,tip[1]+1],[tip[0]+1,Math.min(lookFloor-8,tip[1]+line)],bowString)
-    }
-    layer(grid,front)
-  }
-  return layer(grid,drawArm(arm,shoulder,hand))
-}
-function lookSVG(grid,box=[0,0,lookW,lookH]){
-  const paths={}
-  grid.forEach((row,y)=>{
-    for(let x=0,end;x<lookW;x=end){
-      end=x+1
-      while(end<lookW&&row[end]===row[x])end++
-      if(row[x])paths[row[x]]=(paths[row[x]]||'')+'M'+x+' '+y+'h'+(end-x)+'v1H'+x+'z'
-    }
-  })
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+box.join(' ')+'" shape-rendering="crispEdges">'+Object.entries(paths).map(([ink,path])=>'<path fill="'+ink+'" d="'+path+'"/>').join('')+'</svg>'
-}
-// Heroes without a weapon still fight, so they carry their starter one.
-function heldGear(d,role,worn){
-  const wielded=worn?.[role==='ranger'?'ranged':'main'],id=d.items[wielded]?wielded:d.classes[role].starter,off=worn?.off,kind=d.items[id]?.weaponType
-  return {id,kind,shield:d.items[off]&&role==='vanguard'?off:''}
-}
-// Rest first, then the frames of one attack.
-function fightPoses(role,kind){
-  if(kind==='Bow')return [[9,0,-45,{pull:true}],[9,0,-45]]
-  if(kind==='Crossbow')return [[9,0,-45],[7,-1,-38]]
-  if(kind==='Staff'||kind==='Wand')return [[7,3,45],[8,1,14]]
-  return [[4,4,0],[5,-6,40],[6,3,-52]]
-}
-function gearOptions(d,{id,kind,shield}){
-  return {item:itemGrid(d,id),bow:kind==='Bow',shield:shield?itemGrid(d,shield):null,
-    ...(kind==='Bow'?{grip:[10,7],size:1.35}:kind==='Crossbow'?{grip:[8,9],size:1.2}:kind==='Staff'||kind==='Wand'?{grip:[7,10],size:1.3}:{grip:[4,13],size:1})}
-}
-const lookCache=new Map()
-function remembered(key,make){
-  if(!lookCache.has(key)){
-    if(lookCache.size>60)lookCache.clear()
-    lookCache.set(key,make())
-  }
-  return lookCache.get(key)
-}
-// Frames for the scene. Work frames loop in CSS; fight frames play when a blow lands.
-function heroFrames(d,role,worn,skill){
-  role||='ranger'
-  const work=heroWork[skill],gear=heldGear(d,role,worn)
-  return remembered([role,work?skill:gear.id+'/'+gear.shield].join('/'),()=>{
-    const [tool,poses,extra={}]=work||['',fightPoses(role,gear.kind)]
-    const options=work?{item:toolGrid(tool),size:1.25,...extra,grip:[extra.grip||1,10]}:gearOptions(d,gear)
-    return poses.map(pose=>lookSVG(heroFrame(role,{...options,...pose[3],pose}))).join('')
-  })
-}
-function heroPortrait(d,role,worn){
-  const gear=heldGear(d,role,worn)
-  return remembered('portrait/'+role+'/'+gear.id+'/'+gear.shield,()=>{
-    const grid=heroFrame(role,{...gearOptions(d,gear),pose:fightPoses(role,gear.kind)[0],...fightPoses(role,gear.kind)[0][3]})
-    const top=grid.findIndex(row=>row.some(Boolean))
-    return lookSVG(grid,[2,top,46,lookH-top])
-  })
-}
-// Every portrait reads --look-<role>, so one update dresses the whole interface.
-let dressed=''
-function dressHeroes(s,d,root=globalThis.document?.documentElement){
-  const worn=role=>role===s.role?s.equipped:s.loadouts?.[role]
-  const key=Object.keys(heroBodies).map(role=>Object.values(heldGear(d,role,worn(role))).join()).join('/')
-  if(key===dressed||!root?.style?.setProperty)return
-  dressed=key
-  for(const role of Object.keys(heroBodies))root.style.setProperty('--look-'+role,'url("data:image/svg+xml,'+encodeURIComponent(heroPortrait(d,role,worn(role)))+'")')
-}
-
-
-// ui/stage.js
-
-
-
-
-
-
-
-
-
-// The scene above every page always shows what the hero is doing right now,
-// so browsing a shop or another profession never hides the running activity.
-const workshops={smithing:'forge0.svg',jewels:'forge0.svg',carpentry:'forge0.svg',cooking:'hearth0.svg',enchanting:'belfry.png',mining:'mine.png'}
-let staged='',lastBlow=null
-
-function sceneArt(s,d,a){
-  if(!a)return (d.zones[s.zone]?.art||'vale-hunt')+'.png'
-  if(a.foe)return (d.zones[a.zone]||a).art+'.png'
-  if(a.fort)return 'fort-back1.png'
-  if(workshops[a.skill])return workshops[a.skill]
-  if(a.skill==='fishing')return 'water'+a.water+'.svg'
-  if(a.skill==='wayfinding')return a.region?d.zones[a.region].art+'.png':a.icon==='tower'?'tower.png':'vale-hunt.png'
-  const zone=a.skill==='woodcutting'?d.timber[a.wood].zone:d.actions[a.inputs?Object.keys(a.inputs)[0]:s.active].bed
-  return (d.zones[zone]?.art||'vale-hunt')+'.png'
-}
-const artURL=file=>new URL('art/'+file,document.baseURI).href
-function lifeBar(id,name,size){
-  return `<div class="stageLife ${id}Life"><b>${name}</b>${Array.from({length:size},(_,i)=>`<span class="track redBar"><i id="${id}Bar${i}"></i></span>`).join('')}</div>`
-}
-function foeOf(s,a){return a.rooms?.[s.hunt.room]||a.foe}
-
-let raidWounds=0,fallen=[]
-function drawStage(s,d){
-  const raid=s.raids.active,a=raid?null:d.actions[s.active]
-  const boss=raid&&raidBoss(s.raids,d),foe=a?.foe&&foeOf(s,a)
-  const size=foe?encounterSize(a,s.size,s.hunt.room):1
-  const gear=heldGear(d,s.role||'ranger',s.equipped),walking=a?.skill==='wayfinding'
-  dressHeroes(s,d)
-  const key=[s.role,gear.id,gear.shield,s.job,raid,boss?.art,s.active,foe?.name,size,a?.fort||''].join('/')
-  const scene=el('scene')
-  scene.classList.toggle('resting',!s.running&&!raid)
-  if(key!==staged){
-    staged=key
-    lastBlow=s.hunt.log[0]
-    fallen=[]
-    const fighting=foe||boss,job=technique(d,s)
-    const file=raid?d.zones[d.raids[raid].zone].art+'.png':sceneArt(s,d,a)
-    const subject=boss?raidPortrait(boss.art)
-      :foe?Array.from({length:size},(_,i)=>`<span id="mob${i}" class="creature mob${i}"></span>`).join('')
-      :a?.fort?icon(d.items[Object.keys(d.fort.stages[a.rank-1].materials)[0]].icon,96):a&&!walking?icon(a.icon,96):''
-    scene.dataset.fx=fighting&&job?.effect||''
-    scene.dataset.blow=fighting?blowKind(gear.kind):''
-    const frames=heroFrames(d,s.role,s.equipped,foe||boss?'':a?.fort?'smithing':a?.skill)
-    scene.innerHTML=`<div class="clearing${walking?' walking':''}" style="--region:url('${artURL(file)}')">
-      ${a?.fort?'<div id="stageFort"></div>':''}
-      ${walking?'<div class="passing"><i></i><i></i><i></i><i></i></div>':''}
-      <div class="unit ${s.role||'hunter'}" id="playerBox"><span class="heroSprite ${fighting?'fighting':a?'working':''} poses${frames.split('<svg').length-1}">${frames}</span></div>
-      ${subject?`<div class="unit ${foe?'wildMob'+(foe.boss?' bossPortrait':size===3?' pack':''):boss?'raidFoe':'workpiece'}" id="enemyBox" ${foe?`style="--creature:url('${artURL(foe.art+'.png')}')"`:''}>${subject}
-        <div class="castFX"><i></i><i></i><i></i></div></div>`:''}
-      ${fighting?lifeBar('hero',job?.name||d.classes[s.role]?.name||'Wayfarer',1)+lifeBar('foe',(foe||boss).name+(size>1?' ×'+size:''),size):''}
-    </div>`
-  }
-  if(a?.fort)paintFort(s,d,'stageFort')
-  updateStage(s,d)
-  drawUpNext(s,d)
-}
-// Alternating names restart a CSS animation.
-function beat(node,name){node.dataset[name]=node.dataset[name]==='a'?'b':'a'}
-// Specials that hit one enemy use a larger version of the same blow.
-const strongBlows=['pierce','sunder','ember']
-function strikeAt(id,strong){
-  const box=el('enemyBox'),mob=id&&el(id),scene=el('scene')
-  if(!box?.offsetWidth)return
-  const spot={x:box.offsetLeft+(mob?.offsetLeft||0)+(mob?.offsetWidth||box.offsetWidth)/2,
-    y:box.offsetTop+(mob?.offsetTop||0)+(mob?.offsetHeight||box.offsetHeight)*.52}
-  playBlow(scene,scene.dataset.blow,el('playerBox'),spot,strong)
-}
-function setLife(id,ratio){
-  el(id).style.width=100*Math.max(0,Math.min(1,ratio))+'%'
-}
-function updateStage(s,d){
-  if(s.raids.active){
-    const boss=raidBoss(s.raids,d)
-    setLife('foeBar0',1-s.raids.wounds/boss.health)
-    if(s.raids.wounds>raidWounds){beat(el('playerBox'),'strike');strikeAt('',false)}
-    raidWounds=s.raids.wounds
-    const hero=raidTeam(s,d).find(h=>h.role===s.role)
-    if(hero?.stats)setLife('heroBar0',1-hero.unit.wounds/hero.stats.health)
-    return
-  }
-  const a=d.actions[s.active]
-  if(!a?.foe||!staged)return
-  const foe=foeOf(s,a),h=s.hunt
-  const {health}=fightStats(foe,s.xp.adventuring,attributes(s.equipped,d,s))
-  const slain=foe.rare&&s.tracks[a.zone]!==-1
-  setLife('heroBar0',1-h.injury/health)
-  let aim=''
-  for(let i=0;i<encounterSize(a,s.size,h.room);i++){
-    const wounds=slain?foe.health:i?h.others[i-1]:h.wounds
-    setLife('foeBar'+i,1-wounds/foe.health)
-    if(!aim&&!fallen[i])aim='mob'+i
-    fallen[i]=wounds>=foe.health
-    el('mob'+i).classList.toggle('down',wounds>=foe.health)
-  }
-  if(lastBlow===h.log[0])return
-  const previous=lastBlow
-  lastBlow=h.log[0]
-  const fresh=e=>e&&e.at>(previous?.at??-1)&&h.time-e.at<400
-  for(const outgoing of [true,false]){
-    const blow=h.log.find(e=>e.outgoing===outgoing)
-    if(!blow||!fresh(blow))continue
-    if(outgoing){
-      const effect=el('scene').dataset.fx
-      beat(el('playerBox'),'strike')
-      if(!blow.special||strongBlows.includes(effect))strikeAt(aim||'mob0',!!blow.special)
-    }
-    if(blow.amount)beat(el(outgoing?'enemyBox':'playerBox'),'pulse')
-  }
-  if(!strongBlows.includes(el('scene').dataset.fx)&&fresh(h.log.find(e=>e.special)))beat(el('enemyBox'),'cast')
-}
-function drawUpNext(s,d){
-  const waiting=s.queue.slice(s.scheduled&&s.running?1:0)
-  const left=s.scheduled&&s.queue[0]?fmt(s.queue[0].left)+' left':''
-  const picture=id=>{const a=d.actions[id];return a.foe?a.foe.art+'.png':a.skill==='wayfinding'?d.items[Object.keys(a.items)[0]].icon:a.icon}
-  el('queueFoot').innerHTML=`<span class="queueLabel">${waiting.length?'Up next':'Queue'}<small>${left||(waiting.length?waiting.length+(waiting.length===1?' step':' steps'):'Empty')}</small></span>
-    ${waiting.slice(0,3).map(q=>`<span class="queued" title="${d.actions[q.id].name} ×${q.left}">${icon(picture(q.id),30)}</span>`).join('')}`
-}
-
-// Quick counts for the selected activity. They use the ordinary queue, so they also work offline.
-function countButtons(s,d,id,points,goal){
-  const a=d.actions[id],limit=a.inputs?craftLimit(s,a,id):Infinity
-  if(!limit)return ''
-  const counts=(a.inputs?[1,10,50]:[10,100,1000]).filter(n=>n<=limit).map(n=>[n,fmt(n,false)])
-  if(a.inputs&&limit<Infinity&&!counts.some(([n])=>n===limit))counts.push([Math.min(limit,999999),'All '+fmt(limit)])
-  const need=goal&&points?Math.ceil(goal.left/points):0
-  if(need&&need<=Math.min(limit,999999))counts.push([need,'To level '+goal.level])
-  return `<div class="countRow"><small>Do a set number, then stop or continue the queue</small><div>${counts.map(([n,label])=>`<button data-run-for="${id}" data-times="${n}" title="${fmt(n,false)} actions">${label}</button>`).join('')}</div></div>`
-}
-
-
-// ui/board.js
-
-
-
-
-// One card layout for every profession. Selecting a card previews it.
-// The round button starts, pauses or resumes that activity straight away.
-function pointsFor(s,d,skill,a){
-  const guild=d.tools[skill]?professionRank(s,d,skill).current:null
-  return guild?workXP(a,guild):a.xp
-}
-function workBoard(s,d,skill,{entries,attr,selected,blocked=()=>'',note=()=>''}){
-  const rank=level(s.xp[skill],false,skill),capped=rank>=d.skills[skill].cap
-  const list=entries.slice().sort((x,y)=>(x[1].level||1)-(y[1].level||1))
-  const info=list.map(([id,a])=>{
-    const ms=workPeriod(a,s,d),points=pointsFor(s,d,skill,a),limit=a.inputs?craftLimit(s,a,id):Infinity
-    const picture=skill==='wayfinding'?d.items[Object.keys(a.items)[0]].icon:a.icon
-    return {id,a,ms,limit,picture,name:a.label||d.items[id]?.name||a.name,need:a.level||1,why:blocked(id,a),rate:capped?0:points*3600000/ms}
-  })
-  const open=info.filter(x=>x.need<=rank),shut=info.filter(x=>x.need>rank)
-  const best=open.filter(x=>!x.why&&x.limit>0&&x.rate).sort((x,y)=>y.rate-x.rate)[0]
-  const steps=d.professionMastery.stars
-  const card=x=>{
-    const {id,a}=x,running=s.running&&s.active===id,paused=!s.running&&s.active===id
-    const stars=activityStars(d,s.counts[id]),base=steps[stars-1]||0,goal=steps[stars]
-    const progress=goal?100*(s.counts[id]-base)/(goal-base):100
-    const stock=note(id)||(a.inputs?(x.why||(x.limit?fmt(x.limit)+' ready':'Missing items')):fmt(s.items[Object.keys(a.items||{})[0]||id]||0)+' in bag')
-    const idle=!running&&(x.why||!x.limit)
-    return `<div class="workCell${running?' going':''}${idle?' short':''}">
-      <button class="workCard" ${attr(id)} aria-pressed="${id===selected}">
-        <span class="workArt">${icon(x.picture,64)}${x===best&&open.length>1?'<em>Best XP</em>':''}</span>
-        <span class="workText"><b>${x.name}</b><span>${x.rate?fmt(Math.round(x.rate))+' XP/h · ':''}${+(x.ms/1000).toFixed(1)}s</span><small>${stock}</small></span>
-        <span class="workStars" title="${stars} of ${steps.length} mastery stars · ${fmt(s.counts[id],false)} done"><i style="width:${progress}%"></i><small>${stars}★</small></span>
-      </button>
-      ${idle?'':`<button class="workGo${running?' stop':''}" data-route="${id}" title="${running?'Pause':paused?'Resume':'Start'} · ${x.name}" aria-label="${running?'Pause':paused?'Resume':'Start'} ${x.name}">${icon(running?'pause':'play',16)}</button>`}
-    </div>`
-  }
-  const next=shut[0],curve=skillCurve(skill)
-  const upcoming=next?`<div class="workCell locked"><button class="workCard" ${attr(next.id)} aria-pressed="${next.id===selected}">
-      <span class="workArt">${icon(next.picture,64)}</span>
-      <span class="workText"><b>${next.name}</b><span>Unlocks at level ${next.need}</span><small>${fmt(curve[next.need]-s.xp[skill])} XP to go</small></span>
-      <span class="workStars"><i style="width:${100*s.xp[skill]/curve[next.need]}%"></i></span></button></div>`:''
-  const later=shut.slice(1).map(x=>`<button class="laterTile" ${attr(x.id)} aria-pressed="${x.id===selected}" title="${x.name} · Level ${x.need}" aria-label="${x.name}, level ${x.need}">${icon(x.picture,34)}<small>Lv. ${x.need}</small></button>`).join('')
-  return `<div class="workGrid">${open.map(card).join('')}${upcoming}</div>${later?`<div class="laterRow"><small>Later</small>${later}</div>`:''}`
-}
-function workCounts(s,d,skill,id){
-  const a=d.actions[id],rank=level(s.xp[skill],false,skill)
-  if(rank<(a.level||1))return ''
-  const goal=rank<d.skills[skill].cap?{level:rank+1,left:skillCurve(skill)[rank+1]-s.xp[skill]}:null
-  return countButtons(s,d,id,pointsFor(s,d,skill,a),goal)
-}
-// The phone's first tab: every skill on one screen instead of a long menu.
-function skillsPage(s,d,groups){
-  el('skills').innerHTML=`<div class="skillHead"><h1>Skills</h1></div>${groups.map(([title,ids])=>`<h2 class="skillGroup">${title}</h2><div class="skillTiles">${ids.filter(id=>d.skills[id]).map(id=>{
-    const rank=level(s.xp[id],false,id),curve=skillCurve(id),cap=rank>=d.skills[id].cap
-    const running=s.running&&d.actions[s.active]?.skill===id
-    return `<button data-page="${{adventuring:'hunts',wayfinding:'home'}[id]||id}" data-hue="${id}" class="${running?'training':''}">${icon('ui-'+id,44)}<b>${d.skills[id].name}</b><strong>${rank}</strong><i style="width:${cap?100:100*(s.xp[id]-curve[rank])/(curve[rank+1]-curve[rank])}%"></i></button>`
-  }).join('')}</div>`).join('')}`
 }
 
 
@@ -10252,7 +10432,8 @@ function debugCommand(name){
       el('debugBadge').hidden=saveKey!==testKey
       el('dialog').close()
       load(next)
-      if(!testing && !blocked && !el('dialog').open)panel()
+      if(adminOpen())adminCommand()
+      else if(!testing && !blocked && !el('dialog').open)panel()
       return
     }
     if(!testing)return
@@ -10284,11 +10465,11 @@ function adminCommand(b={}){
   const key=saveKey+'.beforeEdit'
   try{
     let backup=localStorage.getItem(key)
-    const panel=(message,confirm=false)=>adminPanel(state,data,saveKey===testKey,adminUndo.length,!!backup,message,confirm)
+    const panel=(message,confirm=false)=>adminPanel(state,data,saveKey===testKey,!!localStorage.getItem(testKey),adminUndo.length,!!backup,message,confirm)
     if(!b.edit){
       if(adminNavigate(b))return
       panel()
-      if(b.adminTab||b.turn)el('edScroll').scrollTop=0
+      if(b.adminTab||b.turn||b.adminRole)el('edScroll').scrollTop=0
       return
     }
     if(b.edit==='backup')return panel('Backup · '+new Date(JSON.parse(backup).savedAt).toLocaleString(),true)
@@ -10319,7 +10500,13 @@ function adminCommand(b={}){
     historyRows=[]
     pendingGain=null
     pace.reset()
-    go(page)
+    // Stay where the player is looking, or show the fort when it changes.
+    if(b.edit.startsWith('fort')&&!el('dialog').open){selectFortTab('build');go('fort')}
+    else{
+      const top=window.scrollY
+      go(page)
+      window.scrollTo(0,top)
+    }
     panel(message)
   }catch(err){
     const status=el('edMessage')
@@ -10469,7 +10656,8 @@ document.addEventListener('click',event=>{
     render()
     return toast(ok?'Order delivered · '+data.items[b.dataset.deliver].name:'Order unavailable')
   }
-  if(b.dataset.edit||b.dataset.adminTab||b.dataset.turn||b.dataset.qty)return adminCommand(b.dataset)
+  if(b.dataset.adminFold)return foldAdmin()
+  if(b.dataset.edit||b.dataset.adminTab||b.dataset.adminRole||b.dataset.turn||b.dataset.qty)return adminCommand(b.dataset)
   if(b.dataset.fortTab){
     selectFortTab(b.dataset.fortTab)
     if(el('dialog').open)el('dialog').close()
@@ -10735,6 +10923,11 @@ document.addEventListener('keydown',e=>{
     }
     return
   }
+  if(nudgeAdmin(e))return
+  if(adminOpen()&&(e.key==='F8'&&!e.repeat||e.key==='Escape'&&e.target?.closest?.('#adminBox'))){
+    e.preventDefault()
+    return el('adminBox').close()
+  }
   if(e.key==='F8'&&!e.repeat){
     e.preventDefault();step()
     if(!blocked){menu(false);adminCommand()}
@@ -10778,6 +10971,8 @@ document.addEventListener('visibilitychange',()=>document.hidden?suspend():wake(
 window.addEventListener('pagehide',suspend)
 window.addEventListener('pageshow',wake)
 
+for(const type of ['pointerdown','pointermove','pointerup','pointercancel'])document.addEventListener(type,dragAdmin)
+window.addEventListener('resize',placeAdmin)
 for(const type of ['pointerdown','pointerup','pointercancel'])document.addEventListener(type,()=>{held=type==='pointerdown'?Date.now():0},true)
 for(const node of document.querySelectorAll('[data-icon]')) node.innerHTML=icon(node.dataset.icon)
 el('nav').innerHTML=navigation(data)

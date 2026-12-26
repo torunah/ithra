@@ -41,7 +41,7 @@ function page(role,job,supplied=false){
   function element(id) {
     return nodes[id]??={id,style:{setProperty(){}},parentNode:{setAttribute(){}},dataset:{},
       classList:{toggle(){}},hasAttribute:()=>false,focus(){},select(){},setAttribute(){},
-      showModal(){this.open=true},close(){this.open=false}}
+      showModal(){this.open=true},show(){this.open=true},close(){this.open=false}}
   }
   const listen=(e,fn)=>{handlers[e]=fn}
   let clock=1_000_000, frame
@@ -1176,10 +1176,10 @@ for(const width of [375,1440])test('local admin tabs, main-save grants, undo and
   const run=()=>vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext({...mock}))
   run()
   handlers.keydown({key:'F8',preventDefault(){}})
-  assert.match(element('dialog').innerHTML,/Main save/)
-  for(const adminTab of ['Resources','Levels','Heroes','Tools','World','Quests','Activity','Items']){
+  assert.match(element('adminBox').innerHTML,/Main save/)
+  for(const adminTab of ['Larkhold','Weapons','Resources','Levels','Heroes','Tools','World','Quests','Activity','Items']){
     click({adminTab})
-    assert.match(element('dialog').innerHTML,new RegExp('data-admin-tab="'+adminTab+'" aria-pressed="true"'))
+    assert.match(element('adminBox').innerHTML,new RegExp('data-admin-tab="'+adminTab+'" aria-pressed="true"'))
   }
   handlers.input({target:{id:'edSearch',value:'copper ore'}})
   assert.match(element('edList').innerHTML,/copperOre/)
@@ -1192,7 +1192,7 @@ for(const width of [375,1440])test('local admin tabs, main-save grants, undo and
   run()
   click({command:'admin'})
   click({edit:'backup'})
-  assert.match(element('dialog').innerHTML,/Restore now/)
+  assert.match(element('adminBox').innerHTML,/Restore now/)
   click({edit:'restore'})
   assert.equal(read().items.copperOre,0)
 })

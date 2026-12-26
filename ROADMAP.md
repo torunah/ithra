@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 112 • The Moving Workbench
+
+Movable admin panel with picture tabs for Larkhold, weapons and tools, and a shortcut to the test copy.
+
 ## Update 111 • The Unlit
 
 Three fort battles, nine pieces of battle gear with marks, and the final Larkhold quest.

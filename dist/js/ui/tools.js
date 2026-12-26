@@ -16,7 +16,7 @@ const silhouettes={
   jewels:'....wgggg/...gwmmssg/..gwmwsdmsg/..gmswdmmsg/..gsdmmmsg/...gsmmmg/..ghdggg/.gh/gh/g'
 }
 const toolArt=new Map()
-function sprite(key,i,size){
+export function toolSprite(key,i,size){
   const id=key+i
   if(!toolArt.has(id)){
     const m=['#98a0a9','#df8255','#bdcfe0','#76aace','#65e8c1','#b69efa','#ff576b','#ffc84b'][i]
@@ -32,14 +32,14 @@ function benefit(s,d,key,i){
 }
 export function toolShortcut(s,d,key){
   const i=toolRank(s,key),tool=d.tools[key]
-  return `<button data-page="workshop" data-prof="${key}"><span>${tool.tiers[i].name} ${tool.type}</span><small>${benefit(s,d,key,i)}</small>${sprite(key,i,28)}</button>`
+  return `<button data-page="workshop" data-prof="${key}"><span>${tool.tiers[i].name} ${tool.type}</span><small>${benefit(s,d,key,i)}</small>${toolSprite(key,i,28)}</button>`
 }
 export function drawTools(s,d,key){
   const scroll=el('toolRack')?.scrollLeft||0
   const {type,tiers,trials}=d.tools[key],i=toolRank(s,key),offer=toolOffer(s,d,key)
   const menu=Object.entries(d.tools).map(([k,t])=>{
     const rank=toolRank(s,k)
-    return `<button data-page="workshop" data-prof="${k}" aria-pressed="${key===k}">${sprite(k,rank,34)}<span>${d.skills[k].name}<small>${t.tiers[rank].name} ${t.type}</small></span><b>${rank+1}/8</b></button>`
+    return `<button data-page="workshop" data-prof="${k}" aria-pressed="${key===k}">${toolSprite(k,rank,34)}<span>${d.skills[k].name}<small>${t.tiers[rank].name} ${t.type}</small></span><b>${rank+1}/8</b></button>`
   }).join('')
   let deal='<h2>Legendary tool complete</h2>'
   if(offer){
@@ -52,10 +52,10 @@ export function drawTools(s,d,key){
       <button class="wide primary" data-improve="${key}" data-rank="${i}" data-stage="${stage}" ${ready?'':'disabled'}>${trial?'Turn in · '+(stage+1)+' / 3':next.price?'Buy · '+coins(next.price,false):'Craft & equip'}</button>
       <small>${trial?'Each stage spends the listed marks and materials. Complete all three to equip the legendary tool.':next.price?'Sold by the Highmere toolwright.':'Crafting consumes the materials shown.'}</small>`
   }
-  const ladder=tiers.map((t,r)=>`<div class="between" ${r===i?'aria-current="true"':''}><span>${sprite(key,r,26)} ${t.name}</span><small>Lv. ${t.level} · −${t.speed}% ${r<=i?'✓':''}</small></div>`).join('')
+  const ladder=tiers.map((t,r)=>`<div class="between" ${r===i?'aria-current="true"':''}><span>${toolSprite(key,r,26)} ${t.name}</span><small>Lv. ${t.level} · −${t.speed}% ${r<=i?'✓':''}</small></div>`).join('')
   el('workshop').innerHTML=`<div class="skillHead"><h1>Profession tools</h1></div>
     <div class="toolGrid"><div class="toolRack" id="toolRack">${menu}</div>
-    <section class="frame toolBench"><div class="toolHero">${sprite(key,i,66)}<div><small>Highmere · Equipped</small><h2>${tiers[i].name} ${type}</h2>${benefit(s,d,key,i)}</div></div>
+    <section class="frame toolBench"><div class="toolHero">${toolSprite(key,i,66)}<div><small>Highmere · Equipped</small><h2>${tiers[i].name} ${type}</h2>${benefit(s,d,key,i)}</div></div>
     ${deal}<button data-page="${key}">Open ${d.skills[key].name}</button></section>
     <section class="frame toolPath"><h2>${type} progression</h2>${ladder}
     <small>Shared by all heroes. Tools switch automatically, including offline. Times round to 0.1s. Milestones count separately for each recipe or resource.</small>

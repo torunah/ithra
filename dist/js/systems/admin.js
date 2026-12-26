@@ -5,7 +5,8 @@ import { createBus } from '../core/events.js'
 import { newHunt } from './combat.js'
 import { regionProgress } from './quests.js'
 import { storeItem,collectStack } from './bags.js'
-import { balance,skillCurve,level,classCurve,masteryGoal,craftLimit,workPeriod,validBuild,pointBudget } from '../core/formulas.js'
+import { swapGear } from './equipment.js'
+import { balance,skillCurve,level,classCurve,masteryGoal,craftLimit,workPeriod,validBuild,pointBudget,fits,fortRank,fortSteps,siegeOpen } from '../core/formulas.js'
 
 function integer(n,min=0,max=balance.xpLimit){
   if(!Number.isSafeInteger(n)||n<min||n>max)throw Error('Use a whole number from '+min+' to '+max+'.')
@@ -106,6 +107,62 @@ function completeStory(s,d,id){
   if(q.requires&&!q.requires.some(k=>s.quests[k]==='done'))completeStory(s,d,q.requires[0])
   s.quests[id]='done'
 }
+// Frames match the pictures: ruin, then a building site and a finished level, three times over.
+function placeFort(s,d,key,frame){
+  const rank=frame>>1,site=frame%2
+  if(rank)s.fort.ranks[key]=rank
+  else delete s.fort.ranks[key]
+  s.fort.paid=s.fort.paid.filter(k=>k!==key)
+  if(site)s.fort.paid.push(key)
+  for(const [id,a] of Object.entries(d.fort.steps))if(a.fort===key){
+    const goal=d.fort.stages[a.rank-1].steps
+    s.counts[id]=a.rank<=rank?goal:site&&a.rank===rank+1?Math.floor(goal*.4):0
+  }
+}
+// A building never stands above the hall, so the hall follows it up and pulls it down.
+function setFort(s,d,key,frame){
+  const b=entry(d.fort.buildings,key)
+  integer(frame,0,d.fort.stages.length*2)
+  completeStory(s,d,d.fort.quest)
+  placeFort(s,d,key,frame)
+  if(key==='hall'){
+    const hall=fortRank(s,'hall')
+    for(const id of Object.keys(d.fort.buildings))if(id!=='hall'&&fortRank(s,id)+s.fort.paid.includes(id)>hall)placeFort(s,d,id,hall*2)
+  }else if(Math.ceil(frame/2)>fortRank(s,'hall'))placeFort(s,d,'hall',Math.ceil(frame/2)*2)
+  stopFort(s,d)
+  if(frame%2){
+    const rank=(frame>>1)+1,a=d.actions['fort_'+key+rank],low=a.level&&level(s.xp[a.skill],false,a.skill)<a.level
+    if(low)setSkill(s,d,a.skill,a.level)
+    createGame(s,d,createBus()).choose('fort_'+key+rank)
+    return b.name+' · Building level '+rank+(low?' · '+d.skills[a.skill].name+' raised to '+a.level:'')
+  }
+  return b.name+(frame?' · Level '+frame/2:' · Ruin')
+}
+// Work or a battle that the new fort no longer allows ends here.
+function stopFort(s,d){
+  const a=d.actions[s.active],target=d.actions[s.target]
+  if(a?.fort&&!fortSteps(s,d,a)||a&&!siegeOpen(s,a)||target&&!siegeOpen(s,target))clearFight(s)
+}
+// Try on any piece the current hero can use, adding one copy if none is spare.
+function wear(s,d,id){
+  const item=entry(d.items,id),slot=Object.keys(d.slots).find(k=>fits(d,id,k))
+  if(!slot)throw Error('This item cannot be worn.')
+  if(s.equipped[slot]===id)throw Error(item.name+' is already worn.')
+  if(item.starter&&!s.items[id])throw Error('Starter gear is reserved for its hero.')
+  let note=''
+  if(level(s.xp.adventuring,false,'adventuring')<item.requiredCombat){
+    setSkill(s,d,'adventuring',item.requiredCombat)
+    note=' · Combat raised to '+item.requiredCombat
+  }
+  if(!s.items[id]){
+    if(s.overflow[id]){
+      if(!--s.overflow[id])delete s.overflow[id]
+    }
+    s.items[id]=1
+  }
+  if(!swapGear(s,d,slot,id))throw Error('Requires '+(d.classes[item.weaponRole||item.role]?.name||'another hero')+'.')
+  return item.name+' equipped'+note
+}
 function applyAdmin(s,d,op,id,n){
   switch(op){
     case 'give':return grant(s,d,id,integer(n,1))
@@ -135,6 +192,21 @@ function applyAdmin(s,d,op,id,n){
       if(a.plan&&!s.items[a.plan]&&!s.overflow[a.plan])grant(s,d,a.plan,1)
       return 'Supplies for '+n+' × '+a.label+' · Check overflow if bags are full'
     }
+    case 'wear':return wear(s,d,id)
+    case 'fort':return setFort(s,d,id,n)
+    case 'fortAll':
+      integer(n,0,d.fort.stages.length)
+      setFort(s,d,'hall',n*2)
+      for(const key of Object.keys(d.fort.buildings))setFort(s,d,key,n*2)
+      return n?'Every building at level '+n:'Larkhold is a ruin again'
+    case 'fortFire':
+      if(integer(n,0,1)){
+        completeStory(s,d,'fort4')
+        setFort(s,d,'tower',6)
+        return 'The tower burns again'
+      }
+      delete s.quests.fort4
+      return 'The tower is dark. Its last quest is open again'
     case 'quest':completeStory(s,d,id);return 'Story and prerequisites completed without rewards'
     case 'rare':entry(d.provinces,id);s.tracks[id]=-1;return 'Rare encounter revealed'
     case 'region':{

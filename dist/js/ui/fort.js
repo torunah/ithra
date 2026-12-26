@@ -11,7 +11,7 @@ export function fortFrame(s,key){
   const rank=fortRank(s,key)
   return s.fort.paid.includes(key)?rank*2+1:rank*2
 }
-function fortSprite(d,key,frame,extra=''){
+export function fortSprite(d,key,frame,extra=''){
   const [,,w,h]=d.fort.buildings[key].box
   return `<i class="fortSprite ${extra}" style="aspect-ratio:${w}/${h};background-image:url('${fortArt(key)}');background-position:${frame/6*100}% 0"></i>`
 }
@@ -35,7 +35,7 @@ function fortBurst([x,y,w,h]){
   const wide=Math.max(w*1.35,64),tall=wide*64/104
   return `<span class="fortBurst passing" style="${place([x+w/2-wide/2,y+h-tall*.95,wide,tall])}"></span>`
 }
-const relit=s=>s.quests.fort4==='done'
+const relit=s=>s.quests.fort4==='done'&&fortRank(s,'tower')===3
 // Cold lanterns wait in the trees until the tower burns again. Places are [x,y] in the scene.
 function fortLights(s){
   if(relit(s))return `<span class="fortGlow"></span><span class="fortFire" style="${place([79.5,16,13,11])}"></span>`

@@ -53,6 +53,8 @@ Tool definitions and trial costs live in dist/data/mining.js. Save v29 preserves
 
 F8 and Settings open the active browser save editor. This static game has no server identities. Any player can edit their own local save. The game validates drafts with restore before committing through the existing save guard. Each save slot has a separate .beforeEdit snapshot. Undo history is in memory and cleared when loading a different save. Restoring a snapshot also restores the queue and rolls back any later gains.
 
+The panel is its own non-modal dialog (#adminBox), so the game stays usable under it and ordinary windows open above it. dragAdmin, nudgeAdmin and placeAdmin in js/ui/admin.js move it and keep it on screen. Its place is a browser preference in ithra.adminPanel, outside the save. The test copy buttons reuse the debug console's separate .test save. The fort edits in js/systems/admin.js take a picture frame from 0 (ruin) to 6 (level 3), where odd frames are building sites, and keep counts, ranks and the hall rule consistent.
+
 ## Profession mastery
 
 Update 51 used the existing v29 schema. Activity stars and profession ranks derive from lifetime counts. Configure the thresholds in dist/data/skills.js. The formulas module resolves batches in segments ending at each new star. The completion earning the star uses the old rank. A rank replaces the previous passive and works alongside tools. Equipment bonuses pay commissions without touching item rolls. The batch planner uses guaranteed outputs only.
