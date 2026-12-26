@@ -9,7 +9,7 @@
   ]
   // box places the picture on the 360 by 160 scene. tools/atlas/fort.py prints it.
   d.fort={quest:'fort1',required:20,stepMs:10000,stages,steps:{},buildings:{
-    tower:{name:'Watchtower',box:[67,1,45,98],text:'Opens fort battles, harder at each level. The battles arrive in the next update.'},
+    tower:{name:'Watchtower',box:[67,1,45,98],text:'Opens fort battles, harder at each level. The battles arrive in a later update.'},
     hall:{name:'Great hall',box:[133,17,97,88],text:'Raise it first. The other buildings can never be a higher level than the hall.'},
     barracks:{name:'Barracks',box:[227,55,72,58],text:'More Combat XP from hunts and dungeons.',unit:'% Combat XP'},
     kitchen:{name:'Kitchen',box:[99,37,48,79],text:'Cooked meals heal more in fights.',unit:'% healing from meals'},

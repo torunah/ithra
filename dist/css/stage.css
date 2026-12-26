@@ -147,10 +147,10 @@ body .stageLife .track{height:8px}
 @media(max-width:600px){#firstSteps:not([hidden]){gap:8px;flex-wrap:wrap}#firstSteps>div{flex:1 1 70%}#firstSteps button:not(.plain){flex:1}}
 
 /* ---- Activity bar ---- */
-#nowbar{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:auto minmax(150px,280px) minmax(170px,1fr) auto auto auto;align-items:center;gap:0 14px;min-height:var(--bar);padding:7px clamp(10px,1.6vw,24px) 6px;background:#1b221e;color:#f1f5ff;border-bottom:1px solid #35413a;--ink:#f1f5ff;--dim:#aab8ae;--teal:oklch(.8 .13 var(--hue))}
-#nowbar .beat{position:absolute;inset:0 0 auto;height:4px;border:0;border-radius:0;background:#0c100e}
+#nowbar{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:auto minmax(150px,280px) minmax(170px,1fr) auto auto auto;align-items:center;gap:0 14px;min-height:var(--bar);padding:13px clamp(10px,1.6vw,24px) 9px;background:#1b221e;color:#f1f5ff;border-bottom:1px solid #35413a;--ink:#f1f5ff;--dim:#aab8ae;--teal:oklch(.8 .13 var(--hue))}
+#nowbar .beat{position:absolute;inset:0 0 auto;height:4px;margin:0;border:0;border-radius:0;background:#0c100e}
 body #nowbar :is(#progress,#hudFill){background:var(--tone);border-radius:0 3px 3px 0}
-#nowbar #pause{width:42px;height:42px;padding:0;border-radius:50%;border:0;background:var(--tone);color:#101512;box-shadow:none}
+#nowbar #pause{width:40px;height:40px;padding:0;border-radius:50%;border:0;background:var(--tone);color:#101512;box-shadow:none}
 body[data-page] #nowbar #follow{grid-column:2;display:grid;width:auto;max-width:none;min-width:0;height:auto;min-height:0;line-height:1.3;padding:0;border:0;background:none;box-shadow:none;text-align:left;color:inherit;justify-content:stretch;justify-items:start;gap:0}
 #nowbar #pause[hidden]+#follow{grid-column:1/3}
 #nowbar #follow :is(b,small){max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
@@ -170,7 +170,7 @@ body[data-page] #nowbar #livePace{padding:0;border:0;background:none;box-shadow:
 #nowbar #rates{font-size:13px;gap:10px;color:var(--dim)}
 #nowbar #rates>span{border:0;padding:0}
 #nowbar #rates .plain{padding:4px}
-body[data-page] #nowbar #queueFoot{grid-column:-2;display:flex;gap:7px;padding:4px 10px;min-height:42px;border:1px solid #3c4941;border-radius:11px;background:#252e29;color:inherit;box-shadow:none}
+body[data-page] #nowbar #queueFoot{grid-column:-2;display:flex;gap:7px;padding:4px 10px;min-height:40px;border:1px solid #3c4941;border-radius:11px;background:#252e29;color:inherit;box-shadow:none}
 .queueLabel{display:grid;text-align:left;font-size:13px;line-height:1.2}.queueLabel small{color:var(--dim);font-size:12px;font-weight:400}
 
 /* ---- Tabs inside World, Bag, Highmere and Hero ---- */
@@ -353,7 +353,7 @@ body[data-page] main .recordPage .fieldBook{padding:12px 16px}
  .stageLife b{font-size:12px}
  .heroLife{right:calc(50% + 4px)}.foeLife{left:calc(50% + 4px)}
  body[data-page] #scene:has(.stageLife) .unit{bottom:max(28%,48px);height:min(58%,calc(77% - 33px))}
- #nowbar{grid-template-columns:auto minmax(0,1fr) auto;gap:3px 10px;padding:11px 10px 7px}
+ #nowbar{grid-template-columns:auto minmax(0,1fr) auto;gap:3px 10px;padding:13px 10px 9px}
  #nowbar #pause{grid-row:1/3}
  body[data-page] #nowbar #skillHud{grid-column:2;grid-row:2}
  #nowbar #skillHud .between{display:none}
@@ -401,8 +401,10 @@ body[data-page] #places button.alertDot{padding-right:24px}
 body[data-page] #places button.alertDot:after{top:calc(50% - 6px);right:8px}
 body[data-page] #nav button[data-group]{white-space:nowrap}
 body[data-page] #nav button small#navCount.alertPill{padding-inline:7px;font-size:12px}
-body[data-page] small.alertPill,body[data-page] #nav button small.alertPill{padding:1px 9px;border-radius:99px;background:#d3262e;color:#fff;font-weight:700;line-height:1.5}
-body[data-page] #nav #profile small.alertPill{justify-self:start;width:fit-content}
+body[data-page] small.alertPill,body[data-page] #nav button small.alertPill{padding:1px 8px;border-radius:5px;background:#d3262e;color:#fff;font-weight:700;line-height:1.5}
+body[data-page] #nav #profile:has(.alertBar){flex-wrap:wrap;row-gap:7px;padding-bottom:9px}
+#profile>span:not(.portraitMini){flex:1 1 0;min-width:0}
+#profile .alertBar{flex:1 0 100%;padding:4px 8px;border-radius:5px;background:#d3262e;color:#fff;font-style:normal;font-weight:700;font-size:13px;line-height:1.4;text-align:center}
 
 /* Attack effects sit over both fighters. Shots land before the target flinches or falls. */
 #scene .hitArt{position:absolute;left:0;top:0;z-index:3;max-width:none;pointer-events:none;image-rendering:pixelated}

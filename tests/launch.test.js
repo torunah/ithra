@@ -30,6 +30,7 @@ import '../dist/data/heroic.js'
 import '../dist/data/achievements.js'
 import '../dist/data/warfare.js'
 import '../dist/data/raids.js'
+import { updateSidebar } from '../dist/js/ui/sidebar.js'
 import '../dist/data/legacy.js'
 import '../dist/data/fort.js'
 import '../dist/data/patches.js'
@@ -60,6 +61,20 @@ function page(role,job,supplied=false){
   return {mock,element,click,run:ms=>{clock+=ms;frame()},handlers,
     read:()=>JSON.parse(storage.get(SAVE_KEY))}
 }
+test('a finished class trial leads straight to the trainer',()=>{
+  const {mock,element}=page(),d=globalThis.IthraData,s=fresh(d,7),before=globalThis.document
+  globalThis.document=mock.document
+  s.role='vanguard';s.training={vanguard:{xp:9148,rank:1,known:[],trial:'duelist',progress:0,selected:null}}
+  const goal=d.training.trials[d.classes.vanguard.jobs.duelist.targets].total
+  updateSidebar(s,d)
+  assert.doesNotMatch(element('profile').innerHTML,/alertBar/)
+  assert.equal(element('profile').dataset.page,'classes')
+  s.training.vanguard.progress=goal
+  updateSidebar(s,d)
+  assert.match(element('profile').innerHTML,/alertBar">Return to trainer/)
+  assert.deepEqual([element('profile').dataset.page,element('profile').dataset.stall],['city','training'])
+  globalThis.document=before
+})
 for(const mode of ['file','modules']){
   test(mode+' start, pause, level up, export, settings, resume, import and reset',async()=>{
     const {mock,element,click,run,handlers,read}=page()

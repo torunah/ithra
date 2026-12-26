@@ -1,10 +1,14 @@
 # Development roadmap
 
+## Update 109 • Room to breathe
+
+The trainer notice is its own box in the menu, and the activity bar has space above its button.
+
+Next: Update 110 adds fort battles against the Unlit through the Watchtower, their own loot and the final quest that relights the tower. Then XP in the older dungeons.
+
 ## Update 108 • The fort at Larkhold
 
 data/fort.js, systems/fort.js and ui/fort.js add a shared fort with six buildings, three levels each, and the first three quests.
-
-Next: Update 109 adds fort battles against the Unlit through the Watchtower, their own loot and the final quest that relights the tower. Then XP in the older dungeons.
 
 ## Update 107 • Red means look
 
