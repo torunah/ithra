@@ -2022,7 +2022,46 @@ const helmDesigns={
   armDesigns['ironAxe'+q]=['axe','#94a0b0',trim,gem]
   helmDesigns['silverHelm'+q]=['nasal','#a8b8cc',trim,q===3?'#5aa0f0':'#d84860',...(q>2?['plume']:[]),...(q>3?['wings']:[])]
 })
+// Staff heads are drawn upright and stamped on the end of a diagonal shaft.
+const staffHeads={
+  trident:'..ll...ll/..l...lm/.lm..lm/.l..lm..l/.llce..lm/..tellmm/..htmm/.hh/h',
+  wings:'l.......l/ll..c..lm/lll.ccllm/.llcceelm/.lhceetm/..hhett/..hht/.hh/h',
+  belfry:'...hhhh/..hh/.hh..ll/.hh.llmm/.ht.lmmm/.httlmmmm/..htt.c/.hhttttt/h',
+  antlers:'l..l....l/l.l..c.l/ll..cce.l/.l.ccee.l/.lmcceell/..mmeemm/..hhee/.hh/h',
+  bramble:'.h..mm.m/..mm..mmh/.m.cc..dm/mm.ccee.d/.m.ceee.d/hmm.ee.dm/..mmm.dd/.mm.mddh/m',
+  emberring:'...hhhh/..hh..tt/.hh.cc.tt/.h.cwce.t/.h.ccee.t/.hh.ee.tt/..hh..tt/.hhhttt/h',
+  sunrise:'h...h...h/.h.hhh.h/..hcccht/.hccwceh/hhcwwceht/.hcccceh/..heeeht/.hhhtt.h/h...h...h',
+  dragonclaw:'...l..l/.l.lm.lm/.lmcccel/.lccwcelm/..cccceem/.lmceeedm/.lllmmdd/.hhmmd/h',
+  candle:'....c/...ccc/...cwe/....e/...llm/...llm/.l.llm.l/.hhhttt/hhht',
+  bottle:'...hhh/....h/..cccc/.ccwcce/.cwccece/.ccccece/.tceeeet/.hhttt/h',
+  skull:'..lllll/.lllllmm/.lcclccm/.lcelcem/.lllxlmm/..llmlm/..l.l.m/.hhttt/h',
+  honeycomb:'.......w/...hh.w/..hccht/.hccceht/.hcwceet/.hcceeet/..tcett/.hhtt/h',
+  bolt:'.....cccc/....ccce/...ccce/..cccccc/....cce/.h.cce.t/.hhce.tt/.hhtttt/h',
+  petals:'...ll/..llll.ll/...lmhlll/.llmhwhmm/.lllhhmm/..ll.mmm/.u...mm/.uu/h',
+  songnote:'...cccccc/...ceeeec/...c....c/...c....e/.ccc..cce/ccwe.ccwe/ccce.ccce/.eehh.ee/h',
+  spindle:'.......hh/....lllh/...lcmlm/..lmlcmm/..lclmlm/..mlcmm/.hhmmm/.hhh/h',
+}
+// Head, body, trim, gem, shaft and the first column of the shaft.
+const staffDesigns={
+  oarEaterStaff:['trident','#58a8b0','#e8c878','#ff8a70','#7a5a44',0],skyBinderStaff:['wings','#c8d8e8','#d8b050','#70c8ff','#6c7890',0],
+  bellShadeStaff:['belfry','#d8a848','#7460a8','#ffe8a0','#4c4060',0],paleHartStaff:['antlers','#d0c0a8','#88a8c0','#90e8ff','#7c6c64',0],
+  orchardKingStaff:['bramble','#80583c','#68a850','#f05060','#80583c',0],brassWardenStaff:['emberring','#b87c44','#d8a048','#ff7a30','#5c4a48',0],
+  lastRegentStaff:['sunrise','#f0b850','#f0b850','#fff0a0','#a85c3c',0],drakeStaff:['dragonclaw','#c0483c','#e0ac4c','#ffa040','#6c3834',0],
+  koboldStaff:['candle','#e8dcc0','#a87840','#ffa838','#7c5838',0],witchStaff:['bottle','#5c8050','#a88850','#80e060','#5c5038',0],
+  lichStaff:['skull','#d0d4d8','#6888a8','#60d8ff','#505468',0],vault_arcanist:['songnote','#a080d8','#e8c068','#b090ff','#5c4880',0],
+  court_arcanist:['spindle','#5c50a0','#ffe698','#c0b0ff','#40386c',0],
+  bearWand:['honeycomb','#c88838','#d89838','#ffd050','#80583c',3],shamanWand:['bolt','#5c78a8','#8094b8','#ffe860','#5c5468',3],spellbladeWand:['petals','#b868b8','#f0c868','#ffffff','#54684c',3],
+}
+function staffGrid([head,,,,,start]){
+  const grid=blankTile()
+  for(let x=start;x<8;x++)grid[15-x][x]=x===start||x===start+4?'h':'r'
+  return stampArt(grid,staffHeads[head],7,0)
+}
 const blankTile=()=>Array.from({length:16},()=>Array(16).fill('.'))
+function stampArt(grid,drawing,left,top){
+  drawing.split('/').forEach((row,y)=>[...row].forEach((ink,x)=>{if(ink!=='.'&&grid[y+top]?.[x+left])grid[y+top][x+left]=ink}))
+  return grid
+}
 function inlayRow(row,quality){
   if(quality<2||!row.includes('rtw'))return row
   const guard=row.lastIndexOf('t')
@@ -2039,22 +2078,22 @@ function armGrid(tile,quality=1){
   })
   return grid
 }
-function helmGrid(tile,crests){
+function mirrorArt(parts){
   const shaded={l:'m',m:'d',d:'x',h:'t',t:'u',c:'e',e:'f'},grid=blankTile()
-  const mirror=(drawing,top)=>drawing.split('/').forEach((row,y)=>[...row].forEach((ink,x)=>{
+  for(const [drawing,top] of parts)drawing.split('/').forEach((row,y)=>[...row].forEach((ink,x)=>{
     if(ink==='.'||!grid[y+top])return
     grid[y+top][x]=ink
     grid[y+top][15-x]=shaded[ink]||ink
   }))
-  mirror(tile,0)
-  for(const crest of crests){
-    if(crest==='feather')helmFeather.split('/').forEach((row,y)=>[...row].forEach((ink,x)=>{if(ink!=='.')grid[y+1][x+1]=ink}))
-    else mirror(...helmCrests[crest])
-  }
+  return grid
+}
+function helmGrid(tile,crests){
+  const grid=mirrorArt([[tile,0],...crests.filter(crest=>crest!=='feather').map(crest=>helmCrests[crest])])
+  if(crests.includes('feather'))stampArt(grid,helmFeather,1,1)
   return grid
 }
 const armorySprites=new Map()
-function hasArmoryArt(id){return Object.hasOwn(armDesigns,id)||Object.hasOwn(helmDesigns,id)}
+function hasArmoryArt(id){return Object.hasOwn(armDesigns,id)||Object.hasOwn(helmDesigns,id)||Object.hasOwn(staffDesigns,id)}
 function armorySprite(id,size){
   if(!armorySprites.has(id)){
     let grid,ink
@@ -2062,6 +2101,10 @@ function armorySprite(id,size){
       const [shape,body,trim,gem,grip,quality]=armDesigns[id]
       grid=armGrid(armTiles[shape],quality)
       ink={...relicInk(body,trim,gem),w:blendInk(body,'#ffffff',.72),...(grip?{r:grip}:{})}
+    }else if(staffDesigns[id]){
+      const [,body,trim,gem,shaft]=staffDesigns[id]
+      grid=staffGrid(staffDesigns[id])
+      ink={...relicInk(body,trim,gem),r:shaft}
     }else{
       const [shape,body,trim,gem,...crests]=helmDesigns[id]
       grid=helmGrid(helmTiles[shape],crests)
@@ -2073,35 +2116,141 @@ function armorySprite(id,size){
 }
 
 
+// ui/wornArt.js
+
+
+
+
+// Chests, legs, shoulders and shields are left halves, mirrored in shade.
+// Boots are drawn once and stamped as a pair. Gloves are drawn whole.
+// Ink letters match relicArt.js: l m d x body, h t u trim, c e f gem, r leather.
+const wornTiles={
+  cuirass:'..lll/.llllm/.lllmmhh/.lllmmmt/..llmmmm/..lllmmm/..llllmm/..ldmmmm/..lldddm/...lmmmm/...ldddd/...hhttt/..lllmmm/..llmmmm/..lm.mmm',
+  mail:'..hh/.llmhh/lllmmhhh/llmlmlmt/lmlmlmlm/mm.mlmlm/l..lmlml/...mlmlm/...lmlml/...hhhtt/...lmlml/..lmlmlm/..mlmlml/..l.l.lm',
+  jerkin:'..ll/.lllmhh/.llmmmhh/..lmmmmr/..lmmmhr/..llmmmr/..lllmhr/..llmmmr/..llmmhr/..rrrrrt/..llmmmx/..llmmmx/.lllmmm/.hhhhtt',
+  coat:'..hh/.llhhh/lllmhhh/llmmmhhx/llmmmmhx/lm.lmmhx/lm.lmcmt/hh.lmmmt/...rrrrh/...lmmmt/..llmcmt/..llmmmt/.lllmmmt/.llmmmmt/.hhhhhht',
+  hauberk:'..hhh/.hlllh/.lllmmhh/.mlllmmt/..hhtttt/..llllmm/..hhtttt/..llllmm/..hhtttt/...lllmm/...rrrrh/..lllmmm/..lmlmlm/..ld.ldm',
+  greaves:'.hhhhhhh/.ttttttt/.lllmmmm/.lllmmm/.llmmm/.llmmm/.hhttt/.hwhtt/.hhttt/..llmm/..llmm/..lllm/..hhtt/.lllmmm',
+  hide:'.rrrrrrh/.lllmmmm/.lllmmmd/.lllmmm/.llmmm/.llhtm/.lmhtm/.llmmm/.llmmm/.lllmm/..llmm/..rrrr/..llmm/.hhhtt',
+  wader:'..r/..r/..r/.hhhhhhh/.lllmmmm/.lllmmmm/.lllmmm/.llmmm/.llmmm/.hhttt/.lllmm/.lllmm/.llmmm/.lllmmm/.xxxxxx',
+  bark:'.hhhtt.h/..tthhtt/.llmdmmm/.ldlmmdm/.lmlmm/.lmldm/lllmmm/.hlmdm/hhtmm/..lldm/..lmlm/..ldmm/..lmdm/.lldmmd',
+  spaulder:'..rr/.rlllr/.lllllm/lllllmm/llllmmmr/hhhttt.r/llmmm/hhttt/lmmm/.hh',
+  garrison:'....hhh/..hhlllh/.hlllllm/.lllwwmm/hllwxwxm/lllwwwmm/hhh.w.tt/llllmmm/hhhttt/llmm/hht',
+  storm:'....cc/...ce/.hhcchh/hllleltt/llllmmmm/.llhhmmm/hlllmmm.h/.llmmm/hhllmm/..llm/..hht/...h',
+  jaw:'w..w/hw.hw/hhhhhh/.llllmm/lllllmmm/lllmmmmt/hhhhttt/w.w.w/llllmm/lllmmm/hhhtt/.w.w',
+  briar:'...h..c/.hh.hcce/hhtthhet/.llmllm/lhlmmlmm/llhlmmht/.hlmmht/h.llmm/hhlm.h/.lm.hh/..h',
+  heater:'.hhhhhhh/.hlllllh/.hlllllh/.hlllllh/.hlllllh/.hllllmh/.hllllmh/.hlllmmh/..hllmmh/..hllmmh/...hlmmh/....hmmh/.....hhh/......hh',
+  round:'.....hhh/...hhlll/..hlllll/.hlllhhh/.hllhlll/hlllhlll/hllhllhh/hllhlhcc/hllhlhcc/hllhllhh/hlllhlll/.hllhlll/.hlllhhh/..hlllll/...hhlll/.....hhh',
+  dented:'.....rrr/...rrlll/..rllllm/.rlhllmm/.rlllllm/rlllmxml/rllllxhh/rlhlmhhc/rllllhhc/rlllllhh/.rlllldl/.rlhllmd/..rllllm/...rrlll/.....rrr',
+  tower:'..hhhhhh/.hhlllll/.hllllll/.hlhhhhh/.hlhllll/.hlhlllm/.hlhlllm/.hlhlllm/.hlhlllm/.hlhlllm/.hlhllll/.hlhhhhh/.hllllll/.hhlllll/..hhhhhh',
+  kite:'....hhhh/..hhllll/.hlllllm/.hllllmm/.hllllmm/.hllllmm/.hllllmm/..hlllmm/..hlllmm/..hllmmm/...hllmm/...hllmm/....hlmm/....hlmm/.....hhm/......hh',
+  crag:'...l..hh/..lll.hl/.llllhll/hlllmmhl/.hllllmh/.lhlllmm/.llhllmm/hllhllmm/.lllhlmm/.llllhmm/..lllhmm/..hlllhm/...lllhm/....llmh/.....lmh/......hh',
+  plank:'..hhhhhh/.hllxllx/.hllxllx/.htttttt/.hllxllx/.hllxlll/.hlmxlhh/.hlmxlhh/.hllxlll/.htttttt/.hllxllx/..hlxllx/..hlxllx/...hhllx/.....hhh',
+  bastion:'hh.hh.hh/hhhhhhhh/htttttth/.hlllllm/.hllllhh/.hlllhcc/.hllhccc/.hllhcww/.hllhccc/.hlllhcc/.hllllhh/.htttttt/..hllllm/...hlllm/....hhll/......hh',
+  facet:'......hh/....hhll/..hhllll/.hllllll/.hllllhh/.hlllhcc/.hllhccw/.hllhccc/.hllhcce/.hlllhcc/.hllllhh/..hlllll/...hllll/....hlll/.....hhl/.......h',
+}
+const wornMarks={
+  heart:['.....cc/....cccc/....cccc/.....cce/......ce/.......e',3],sun:['.....h.h/......hc/....hhcc/......hc/.....h.h',3],
+  crown:['....h..h/....hh.h/....hhhc/....tttt',4],spikes:['w......./hw....../.hh',0],slash:['..c..c/..cc.cc/...c..c/...cc.cc/....c..c/....cc.c',3],
+  gem:['......hh/.....hcc/.....hce/......tt',4],pads:['hhhh/hllhh/hhhht/.ttt',1],
+  beltgem:['......cc',1],knees:['...w/..wcw/...w',6],star:['.......c/.......c/.....ccc/......cc/.....c.c',4],
+  flame:['.......c/......cc/....c.cc/....cccw/....ccww/.....cww/......cc',4],cross:['......cc/......cc/...ccccc/...ccccc/......cc/......cc/......cc',3],
+  chevron:['.......c/......cc/.....cc/....cc/...cc..c/......cc/.....cc',4],boss:['......hh/.....hcc/.....hcc/......hh',5],
+  studs:['..h..h..',1],gate:['...h.h.h/..tttttt/...h.h.h/...h.h.h/..tttttt/...h.h.h/...h.h.h',3],wings:['h/hh/hhh/.hh/..h',2],
+  runes:['....c/...cc/....c....',5],
+}
+const bootTiles={
+  trail:'.hhhhh/.lllmm/.llmmd/.rrrrr/.llmmd/.llmmd/.lllmmm/.llllmmd/.lllmmmd/.xxxxxxx',
+  runner:'.hhh/hhllm/.lllmm/hhlrrr/.llmmd/.llrrrr/.llllmmm/.lllhhmm/.hhhhhhh',
+  quarry:'.llllm/.llmmd/.rrrrr/.llmmd/.llmmd/.rrrrr/.lllhhht/.llhhhtt/.llhhhtt/.xxxxxxx/.x.xx.xx',
+  soft:'.h...h/.hhhhh/.lllmm/.llmmd/.lcmmd/.llmmd/..llmm/.lllmmm/.llllmmd/.hhhhttt',
+  sabaton:'.hhhhh/.llllm/.hhttt/.lllmm/.llmmd/.hhttt/.lllmmm/.dlldmmd/.llmdmmd/.uuuuuuu',
+  march:'hhhhht/hlllmt/.llmmd/.hhttt/.lllmm/.hcctt/.llmmm/.lllhhtt/.llhhhtt/.xxxxxxx/.w.w.w.w',
+  moon:'..hh/.hh/.hh...h/.hhhhh/.lllmm/.lccmm/.lcmmd/.lccmm/.lllmmm/.llllmmd/.hhhhttt',
+  fur:'.wwwww/wwwwwh/.whwhh/.lllmm/.llmmd/.rrrrr/.llmmmm/.lllmmmm/.whwhwhw/.xxxxxxx',
+  comb:'.hhhhh/.lhlhl/.hlhlh/.lhlhl/.rrrrr/.llmmd/.lllmmm/.lhlhlmm/.hlhlhmm/.xxxxxxx',
+  wrap:'.lllmm/.ttttt/.lllmm/.ttttt/.lllmm/.ttttt/.lllmmm/.llttmmd/.ttllttd/.hhhhhhh',
+  scale:'.l.l.l/.lmlml/.mlmlm/.lmlmd/.hhttt/.lmlmd/.mlmlmm/.lmlmlmd/.mlmlmlw/.hhhhhtt',
+  tall:'.hhhhh/.hhttt/.lllmm/.lllmm/.llmmd/.llmmd/.llmmd/.lllmm/.llllmmm/.llllmmd/.xxxxxxx',
+  deck:'.wwwww/.ttttt/.lwlmm/.lllmm/.lwmmd/.llmmd/.llmmd/.llllmmm/.lwllmmd/.hhhhhhh',
+}
+const gloveTiles={
+  glove:'....ll.ll/.ll.ll.ll.ll/.lm.lm.lm.lm/.lm.lm.lm.lm/.lm.lm.lm.lm/.lllmllmllmm/.llllllmmmmm.ll/.lllllmmmmmdllm/.llllmmmmmmmmm/..lllmmmmmmmd/...lllmmmmd/...rrrrrrr/...llllmmm/...hhhtttt',
+  plated:'....ll.ll/.ll.dd.dd.ll/.dd.ll.ll.dd/.lm.lm.lm.lm/.hh.hh.tt.tt/.hhhhhhttttt/.llllllmmmmm.hh/.llhhhhhtmmdhhl/.lllllmmmmmmtm/..ddddddddd/...hhhttt/..lllllmmmm/.llllllmmmmm/.hhhhhhttttt',
+  gauntlet:'....ll.ll/.ll.lm.lm.ll/.lm.hh.tt.lm/.hh.lm.lm.tt/.lm.lm.lm.lm/.lllmllmllmm/.hhhhhhttttt.ll/.lllllmmmmmdllm/.llllmmmmmmmmm/..lllmmmmmmd/...hhhttt/..lllllmmmm/..llllmmmmm/.hhhhhhttttt',
+  mitt:'...wwhwh/..llllllmm/.llllllmmmm/.llllllmmmm/.lllllmmmmm/.lllllmmmmm.ll/.lllllmmmmmllm/.llllmmmmmmmm/..lllmmmmmm/...rrrrrr/..whwhwhwh/.wwhwhwhwht/..whwhwhwh',
+  silk:'.....l.l/...l.l.l.l/...l.l.l.l/...l.l.l.m/...lllllmm..l/...lllmmmm.lm/...llmmmmmlm/....lllmmmm/.....llmm/.....hhtt/....lllmmm/....llcemm/...lllmmmmm/...hhhhtttt',
+  grip:'....rr.rr/.rr.rr.rr.rr/.rr.rr.rr.rr/.hh.hh.tt.tt/.lm.lm.lm.lm/.lllmllmllmm/.lhlhlmtmtmm.rr/.lllllmmmmmdllm/.lllhhhttmmmmm/..lllmmmmmmd/...hhhhttt/...llllmmm/...hhhhttt',
+  reed:'....rr.rr/.rr.rr.rr.rr/.rr.rr.rr.rr/.llllllmmmmm/.hlhlhlhtmtm.rr/.lhlhlhmtmtrrr/.hlhlhlhtmtrr/.lhlhlhmtmt/..rrrrrrrr/..hlhlhtmt/..lhlhlmtm/..hlhlhtmt/..rrrrrrrr',
+  claw:'....w..w/.w..w..w..w/.wh.wh.wh.wh/.ll.ll.mm.mm/.lm.lm.lm.lm/.lllmllmllmm.w/.lllccllmmmm.wh/.llcceelmmmdllm/.lllceemmmmmmm/..lllmmmmmmd/...rrrrrr/..hllhlmtm/.hlhlhtmtmt/..h..h..t',
+}
+// Shape, body, trim, gem and marks for each item.
+const wornDesigns={
+  vest:['jerkin','#8c5c38','#c49a5c','#ffffff'],plate:['cuirass','#b0603c','#e8b868','#ff5a48','heart'],chain:['mail','#706c70','#54505c','#ffffff'],
+  bloodplate:['cuirass','#7c3440','#a8a0a8','#ff4a4a','slash','spikes'],starcoat:['coat','#40548c','#c0a460','#7ce0ff'],kingmail:['mail','#8890a8','#e8b84a','#d84860','pads','crown'],chaincoat:['mail','#8ca0a8','#4f8c70','#ffffff','pads'],
+  boots:['trail','#8c5c38','#c49a5c'],roadboots:['runner','#a86c40','#d8c088'],quarry:['quarry','#6c645c','#a0a4a8'],dusk:['soft','#5c4c88','#c08cd0','#ffc8f0'],ironmarch:['march','#6c7484','#a0a8b4','#e05040'],
+  brasstreads:['march','#8c5434','#e8b84a','#5ae0c0'],moonstride:['moon','#4c5c98','#dce4ff','#b0d8ff'],fox1:['runner','#d07038','#f4e0c0'],bear1:['comb','#a87030','#f0c050'],scorpion1:['wrap','#c8a870','#8c5c38'],drake1:['scale','#c04c3c','#e0ac4c'],
+  shaftBoots:['quarry','#5c5048','#e0a840'],fenTreads:['tall','#4c7060','#a89858'],outfit_rime:['fur','#6c98c0','#c8dcec'],outfit_shoal:['deck','#d8a83c','#4c7ca0'],
+  gloves:['glove','#6c7c48','#c49a5c'],reedguard:['reed','#a8a050','#6c8c48'],bracers:['mitt','#8c6448','#c8b090'],silkglove:['silk','#d0b8dc','#a078c0','#ffffff'],warbelt:['grip','#8c3c38','#c0a060'],
+  fengrasp:['claw','#4c8c68','#b8d078','#a0ff80'],rivets:['grip','#80705c','#c0c4c8'],oreGrips:['plated','#4c5060','#8c7468'],keeperGloves:['glove','#5c6c8c','#d8b870'],outfit_cinder:['plated','#7c4c38','#f08838'],
+  pants:['hide','#94683c','#c8a068'],waders:['wader','#5c8068','#b8a868'],silvered:['greaves','#a8b8cc','#7c8cb0','#ffffff'],rootplate:['bark','#80603c','#68a048'],outfit_zenith:['greaves','#e0dcc8','#e0a840','#70d0ff','knees','beltgem'],
+  guard:['spaulder','#94683c','#d0c0a0'],bones:['garrison','#6c6478','#b0a48c'],tempest:['storm','#4c6090','#a8b8dc','#ffec70'],warpauldrons:['jaw','#6c7080','#b05038'],outfit_briarwild:['briar','#6c5038','#68a050','#f05870'],
+  shield:['plank','#a06c40','#8c98a4','#ffffff'],buckler:['dented','#8c8c90','#b0b4b8','#d8d8d8'],cavern:['crag','#64748c','#a890d8','#70e8ff','gem'],bulwark:['bastion','#5c7ca8','#f0c050','#fff0a0'],
+  rushguard:['crag','#b45038','#e0a060','#ffc070','chevron'],pyreguard:['kite','#5c3c40','#e08838','#ffa030','flame'],watchshield:['tower','#507098','#b0b4bc','#ffffff','gate'],brasswall4:['tower','#a86c38','#f0c458','#5ae0c0','boss','studs'],
+}
+// Crafted quality adds colored trim, then a gem and finally a crest.
+;['#7a4b32','#4f9c58','#4d8fd6','#e8b84a'].forEach((trim,i)=>{
+  const q=i+1,gem=q>3?'#c991ff':'#8fe0ff',fine=q>2?['gem']:[],best=q>3?['pads']:[]
+  wornDesigns['bronzePlate'+q]=['hauberk','#b87c44',trim,gem,...fine,...best]
+  wornDesigns['sunMail'+q]=['mail','#e8b048',trim,q>3?'#ff8a48':'#fff0a0','sun',...best]
+  wornDesigns['nightPlate'+q]=['cuirass','#5c5478',trim,gem,...fine,...(q>3?['spikes']:[])]
+  wornDesigns['trueBoots'+q]=['sabaton','#a8d0dc',trim,gem,...(q>2?['cuffgem']:[])]
+  wornDesigns['mitts'+q]=['gauntlet','#d0804c',trim,gem,...(q>2?['backgem']:[])]
+  wornDesigns['adamant'+q]=['greaves','#a8506c',trim,gem,...(q>2?['beltgem']:[]),...(q>3?['knees']:[])]
+  wornDesigns['crestGuard'+q]=['heater','#5878a8',trim,q>3?'#c991ff':'#e8e0c8',q>3?'star':'cross',...(q>2?['studs']:[])]
+  wornDesigns['runeguard'+q]=['facet','#7460a0',trim,q>3?'#ff9cf0':'#8fe0ff',...(q>1?['runes']:[]),...(q>3?['wings']:[])]
+})
+const wornSprites=new Map()
+function hasWornArt(id){return Object.hasOwn(wornDesigns,id)}
+function wornSprite(id,size){
+  if(!wornSprites.has(id)){
+    const [shape,body,trim,gem='#8fe0ff',...marks]=wornDesigns[id]
+    let grid=blankTile()
+    if(bootTiles[shape]){
+      const boot=bootTiles[shape]
+      stampArt(grid,boot,0,1)
+      stampArt(grid,boot,8,3)
+      if(marks.includes('cuffgem'))for(const [x,y] of [[2,2],[10,4]])stampArt(grid,'cce',x,y)
+    }else if(gloveTiles[shape]){
+      stampArt(grid,gloveTiles[shape],0,1)
+      if(marks.includes('backgem'))stampArt(grid,'.cc/ccee/.ee',4,7)
+    }else grid=mirrorArt([[wornTiles[shape],0],...marks.map(mark=>wornMarks[mark])])
+    // Short pieces sit in the middle of the tile.
+    const empty=grid.findLastIndex(row=>row.some(ink=>ink!=='.')),drop=Math.floor((15-empty)/2)
+    grid=[...blankTile().slice(0,drop),...grid.slice(0,16-drop)]
+    wornSprites.set(id,compileTile(grid.map(row=>row.join('')).join('\n'),relicInk(body,trim,gem)))
+  }
+  return `<svg width="${size}" height="${size}" ${wornSprites.get(id)}</svg>`
+}
+
+
 // ui/gearIcons.js
 
 
 
 
 
-// Each silhouette has a base, a lit face and trim. Empty slots reuse the same art.
-const gearShapes={
-  chest:['M4 10 16 4 24 11 32 4 44 10 37 22 38 41 24 45 10 41 11 22Z','M6 11 15 6 22 13 22 29 12 25ZM26 13 33 6 42 11 34 24 26 29','M9 29 22 32 37 29 37 34 24 37 10 34ZM18 12 24 15 30 12 24 24Z'],
-  feet:['M7 4 23 5 20 23 26 30 23 36 4 36 4 24ZM25 9 42 8 39 30 46 36 44 42 23 42 23 29Z','M8 8 16 9 12 24 5 29ZM26 13 35 14 31 30 24 36','M6 4 23 5 22 11 5 9ZM24 9 43 7 43 14 24 15ZM25 25 40 22 40 26 24 29Z'],
-  hands:['M4 23 7 17 16 21 11 7 16 5 22 17 21 4 27 3 29 16 33 6 38 9 35 21 42 16 44 21 34 34 34 43 14 43 15 34Z','M6 22 12 21 24 30 17 32ZM17 18 31 16 33 26 25 29','M13 33 35 31 35 39 13 41Z'],
-  off:['M4 10 24 3 44 10 40 31 24 46 8 31Z','M8 13 23 7 23 40 12 29','M24 12 34 23 24 35 14 23Z'],
-  legs:['M8 4 40 4 39 43 26 43 23 24 21 43 8 43Z','M10 12 22 13 15 40 10 40ZM28 14 38 11 30 38','M7 5 41 5 41 11 7 11ZM7 29 21 32 21 36 7 34ZM26 32 40 29 40 34 26 36Z'],
-  shoulders:['M2 25 7 11 16 6 22 11 19 30 6 38ZM46 25 41 11 32 6 26 11 29 30 42 38Z','M5 22 10 12 16 9 20 13ZM29 13 33 8 40 13 44 21','M2 24 22 15 20 23 3 30ZM26 15 46 24 45 30 28 23Z']
+
+// One plain piece stands in for each slot. Empty slots use the same art, dimmed.
+const slotArt={
+  ranged:[bowSprite,'bow'],main:[armorySprite,'guardblade'],head:[armorySprite,'silverHelm1'],
+  back:[relicSprite,'bear0'],trinket:[relicSprite,'shoalToken'],neck:[jewelSprite,'fang'],ring:[jewelSprite,'plainband'],
+  chest:[wornSprite,'vest'],hands:[wornSprite,'gloves'],feet:[wornSprite,'boots'],legs:[wornSprite,'pants'],
+  shoulders:[wornSprite,'guard'],off:[wornSprite,'crestGuard1']
 }
-function gearIcon(type,rarity=0,size=40){
-  if(type==='ranged')return bowSprite('bow',size)
-  if(type==='main')return armorySprite('guardblade',size)
-  if(type==='head')return armorySprite('silverHelm1',size)
-  if(type==='back')return relicSprite('bear0',size)
-  if(type==='neck')return jewelSprite('fang',size)
-  if(type==='ring')return jewelSprite('plainband',size)
-  if(type==='trinket')return relicSprite('shoalToken',size)
-  const [base,face,trim]=gearShapes[type]
-  const [body,light,metal]=[
-    ['#393833','#53514a','#777266'],['#804123','#d48942','#ffdc87'],['#125a49','#56b579','#ffda7e'],
-    ['#334a7e','#92cae9','#ffdd8a'],['#593281','#cd97ff','#ffe2a2']
-  ][rarity]||['#c3521f','#ffb256','#fff5a9']
-  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" stroke="#181411" stroke-linejoin="round"><path fill="${body}" stroke-width="2.4" d="${base}"/><path fill="${light}" stroke="none" d="${face}"/><path fill="${metal}" stroke-width="1.4" d="${trim}"/></svg>`
+function gearIcon(slot,size=40){
+  const [draw,id]=slotArt[slot]
+  return draw(id,size)
 }
 
 const armoryGlyphs={
@@ -2127,17 +2276,12 @@ const armoryGlyphs={
     '..krk....kk.....','.kgk............','.kk.............','................']
 }
 Object.assign(armoryGlyphs,{
-  Sword:armoryGlyphs.oathsteel,Staff:armoryGlyphs.tideStaff,
+  Sword:armoryGlyphs.oathsteel,
   Axe:[
     '.........kkk....','.......kkwwbk.k.','.....kkwwbakkgk.','....kwbbbakgrk..',
     '....kbbbakgrkk..','...kbaakgrkawk..','...kakkgrkabwk..','...kkkgrkaabwk..',
     '....kgrkkabbwk..','...kgrk.kbbwk...','..krdk..kkwk....','.krdk.....k.....',
-    'kgdk............','kgk.............','.k..............','................'],
-  Wand:[
-    '..........kkk...','.........kbwbk..','......b.kbwwbak.','........kabbbak.',
-    '.......kgkaakk..','.......krgkk..b.','........kggk....','.......kgkrk....',
-    '......krkkk.....','..b..krk........','....kgk.........','...krk..........',
-    '..kgk...........','.kbk............','.kk.............','................']
+    'kgdk............','kgk.............','.k..............','................']
 })
 // Quartermaster silhouettes on a shared 16-pixel grid. Each order has its own trim.
 const regalia={
@@ -2305,6 +2449,7 @@ function runeSprite(key,size){
 
 
 
+
 const el=id=>document.getElementById(id)
 const shapes={
   compass:'M12 3a9 9 0 1 1-.01 0M16 8l-2.8 5.2L8 16l2.8-5.2Z',
@@ -2352,8 +2497,9 @@ function icon(name,size=20) {
   if(name?.startsWith('gear-')&&hasBowArt(name.slice(5)))return bowSprite(name.slice(5),size)
   if(name?.startsWith('gear-')&&hasJewelArt(name.slice(5)))return jewelSprite(name.slice(5),size)
   if(name?.startsWith('gear-')&&hasArmoryArt(name.slice(5)))return armorySprite(name.slice(5),size)
+  if(name?.startsWith('gear-')&&hasWornArt(name.slice(5)))return wornSprite(name.slice(5),size)
   if(name?.startsWith('gear-')&&hasRelicArt(name.slice(5)))return relicSprite(name.slice(5),size)
-  if(name?.startsWith('gear-')){const item=globalThis.IthraData.items[name.slice(5)];return armoryGlyph(name.slice(5),size)||gearIcon(item.slot,item.rarity,size)}
+  if(name?.startsWith('gear-')){const item=globalThis.IthraData.items[name.slice(5)];return armoryGlyph(name.slice(5),size)||gearIcon(item.slot,size)}
   if(['compass','book','bag','pick','anvil','helm','shop','star','scroll','seal','pelt','tusk'].includes(name))
     return `<img class="pixel" width="${size}" height="${size}" alt="" src="art/${name}.png">`
 

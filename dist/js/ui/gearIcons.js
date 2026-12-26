@@ -2,30 +2,18 @@ import { bowSprite } from './bowArt.js'
 import { relicSprite } from './relicArt.js'
 import { jewelSprite } from './jewelArt.js'
 import { armorySprite } from './armoryArt.js'
+import { wornSprite } from './wornArt.js'
 
-// Each silhouette has a base, a lit face and trim. Empty slots reuse the same art.
-const gearShapes={
-  chest:['M4 10 16 4 24 11 32 4 44 10 37 22 38 41 24 45 10 41 11 22Z','M6 11 15 6 22 13 22 29 12 25ZM26 13 33 6 42 11 34 24 26 29','M9 29 22 32 37 29 37 34 24 37 10 34ZM18 12 24 15 30 12 24 24Z'],
-  feet:['M7 4 23 5 20 23 26 30 23 36 4 36 4 24ZM25 9 42 8 39 30 46 36 44 42 23 42 23 29Z','M8 8 16 9 12 24 5 29ZM26 13 35 14 31 30 24 36','M6 4 23 5 22 11 5 9ZM24 9 43 7 43 14 24 15ZM25 25 40 22 40 26 24 29Z'],
-  hands:['M4 23 7 17 16 21 11 7 16 5 22 17 21 4 27 3 29 16 33 6 38 9 35 21 42 16 44 21 34 34 34 43 14 43 15 34Z','M6 22 12 21 24 30 17 32ZM17 18 31 16 33 26 25 29','M13 33 35 31 35 39 13 41Z'],
-  off:['M4 10 24 3 44 10 40 31 24 46 8 31Z','M8 13 23 7 23 40 12 29','M24 12 34 23 24 35 14 23Z'],
-  legs:['M8 4 40 4 39 43 26 43 23 24 21 43 8 43Z','M10 12 22 13 15 40 10 40ZM28 14 38 11 30 38','M7 5 41 5 41 11 7 11ZM7 29 21 32 21 36 7 34ZM26 32 40 29 40 34 26 36Z'],
-  shoulders:['M2 25 7 11 16 6 22 11 19 30 6 38ZM46 25 41 11 32 6 26 11 29 30 42 38Z','M5 22 10 12 16 9 20 13ZM29 13 33 8 40 13 44 21','M2 24 22 15 20 23 3 30ZM26 15 46 24 45 30 28 23Z']
+// One plain piece stands in for each slot. Empty slots use the same art, dimmed.
+const slotArt={
+  ranged:[bowSprite,'bow'],main:[armorySprite,'guardblade'],head:[armorySprite,'silverHelm1'],
+  back:[relicSprite,'bear0'],trinket:[relicSprite,'shoalToken'],neck:[jewelSprite,'fang'],ring:[jewelSprite,'plainband'],
+  chest:[wornSprite,'vest'],hands:[wornSprite,'gloves'],feet:[wornSprite,'boots'],legs:[wornSprite,'pants'],
+  shoulders:[wornSprite,'guard'],off:[wornSprite,'crestGuard1']
 }
-export function gearIcon(type,rarity=0,size=40){
-  if(type==='ranged')return bowSprite('bow',size)
-  if(type==='main')return armorySprite('guardblade',size)
-  if(type==='head')return armorySprite('silverHelm1',size)
-  if(type==='back')return relicSprite('bear0',size)
-  if(type==='neck')return jewelSprite('fang',size)
-  if(type==='ring')return jewelSprite('plainband',size)
-  if(type==='trinket')return relicSprite('shoalToken',size)
-  const [base,face,trim]=gearShapes[type]
-  const [body,light,metal]=[
-    ['#393833','#53514a','#777266'],['#804123','#d48942','#ffdc87'],['#125a49','#56b579','#ffda7e'],
-    ['#334a7e','#92cae9','#ffdd8a'],['#593281','#cd97ff','#ffe2a2']
-  ][rarity]||['#c3521f','#ffb256','#fff5a9']
-  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" aria-hidden="true" stroke="#181411" stroke-linejoin="round"><path fill="${body}" stroke-width="2.4" d="${base}"/><path fill="${light}" stroke="none" d="${face}"/><path fill="${metal}" stroke-width="1.4" d="${trim}"/></svg>`
+export function gearIcon(slot,size=40){
+  const [draw,id]=slotArt[slot]
+  return draw(id,size)
 }
 
 const armoryGlyphs={
@@ -51,17 +39,12 @@ const armoryGlyphs={
     '..krk....kk.....','.kgk............','.kk.............','................']
 }
 Object.assign(armoryGlyphs,{
-  Sword:armoryGlyphs.oathsteel,Staff:armoryGlyphs.tideStaff,
+  Sword:armoryGlyphs.oathsteel,
   Axe:[
     '.........kkk....','.......kkwwbk.k.','.....kkwwbakkgk.','....kwbbbakgrk..',
     '....kbbbakgrkk..','...kbaakgrkawk..','...kakkgrkabwk..','...kkkgrkaabwk..',
     '....kgrkkabbwk..','...kgrk.kbbwk...','..krdk..kkwk....','.krdk.....k.....',
-    'kgdk............','kgk.............','.k..............','................'],
-  Wand:[
-    '..........kkk...','.........kbwbk..','......b.kbwwbak.','........kabbbak.',
-    '.......kgkaakk..','.......krgkk..b.','........kggk....','.......kgkrk....',
-    '......krkkk.....','..b..krk........','....kgk.........','...krk..........',
-    '..kgk...........','.kbk............','.kk.............','................']
+    'kgdk............','kgk.............','.k..............','................']
 })
 // Quartermaster silhouettes on a shared 16-pixel grid. Each order has its own trim.
 const regalia={

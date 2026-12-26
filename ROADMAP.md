@@ -1,10 +1,16 @@
 # Development roadmap
 
+## Update 87 • Shield and staff
+
+The last 82 pieces on the smooth fallback shapes (19 chests, 14 gloves, 19 boots, 9 leggings, 5 shoulders, 16 shields) have pixel sprites, and those shapes are gone. 13 staffs and 3 wands that shared generic pictures have their own heads and use their item ID as icon key. Empty slots use the same art. Item IDs, stats, drops and the save schema (41) are unchanged.
+
+Proposed next: 11 swords and 4 axes still share one sword and one axe picture.
+
 ## Update 86 • Helm and blade
 
 All 27 helmets, including the 12 class set helmets, and the 27 main-hand weapons that used the smooth dagger shape have their own 16-pixel sprite. Weapons are drawn flat and turned onto the diagonal in code. The empty helmet and main-hand slots use the same art. Item IDs, stats, drops and the save schema (41) are unchanged.
 
-Proposed next: chests, boots, gloves, legs, shoulders and shields. 82 equipment pieces still use the smooth fallback shapes.
+At this release 82 other equipment pieces still used the smooth fallback shapes.
 
 ## Update 85 • Rings of renown
 

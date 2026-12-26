@@ -4,6 +4,7 @@ import { bowSprite,hasBowArt } from './bowArt.js'
 import { relicSprite,hasRelicArt } from './relicArt.js'
 import { jewelSprite,hasJewelArt } from './jewelArt.js'
 import { armorySprite,hasArmoryArt } from './armoryArt.js'
+import { hasWornArt,wornSprite } from './wornArt.js'
 import { gearIcon,armoryGlyph } from './gearIcons.js'
 import { splitCoins } from '../core/formulas.js'
 
@@ -54,8 +55,9 @@ export function icon(name,size=20) {
   if(name?.startsWith('gear-')&&hasBowArt(name.slice(5)))return bowSprite(name.slice(5),size)
   if(name?.startsWith('gear-')&&hasJewelArt(name.slice(5)))return jewelSprite(name.slice(5),size)
   if(name?.startsWith('gear-')&&hasArmoryArt(name.slice(5)))return armorySprite(name.slice(5),size)
+  if(name?.startsWith('gear-')&&hasWornArt(name.slice(5)))return wornSprite(name.slice(5),size)
   if(name?.startsWith('gear-')&&hasRelicArt(name.slice(5)))return relicSprite(name.slice(5),size)
-  if(name?.startsWith('gear-')){const item=globalThis.IthraData.items[name.slice(5)];return armoryGlyph(name.slice(5),size)||gearIcon(item.slot,item.rarity,size)}
+  if(name?.startsWith('gear-')){const item=globalThis.IthraData.items[name.slice(5)];return armoryGlyph(name.slice(5),size)||gearIcon(item.slot,size)}
   if(['compass','book','bag','pick','anvil','helm','shop','star','scroll','seal','pelt','tusk'].includes(name))
     return `<img class="pixel" width="${size}" height="${size}" alt="" src="art/${name}.png">`
 

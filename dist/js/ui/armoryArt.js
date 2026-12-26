@@ -108,7 +108,46 @@ const helmDesigns={
   armDesigns['ironAxe'+q]=['axe','#94a0b0',trim,gem]
   helmDesigns['silverHelm'+q]=['nasal','#a8b8cc',trim,q===3?'#5aa0f0':'#d84860',...(q>2?['plume']:[]),...(q>3?['wings']:[])]
 })
-const blankTile=()=>Array.from({length:16},()=>Array(16).fill('.'))
+// Staff heads are drawn upright and stamped on the end of a diagonal shaft.
+const staffHeads={
+  trident:'..ll...ll/..l...lm/.lm..lm/.l..lm..l/.llce..lm/..tellmm/..htmm/.hh/h',
+  wings:'l.......l/ll..c..lm/lll.ccllm/.llcceelm/.lhceetm/..hhett/..hht/.hh/h',
+  belfry:'...hhhh/..hh/.hh..ll/.hh.llmm/.ht.lmmm/.httlmmmm/..htt.c/.hhttttt/h',
+  antlers:'l..l....l/l.l..c.l/ll..cce.l/.l.ccee.l/.lmcceell/..mmeemm/..hhee/.hh/h',
+  bramble:'.h..mm.m/..mm..mmh/.m.cc..dm/mm.ccee.d/.m.ceee.d/hmm.ee.dm/..mmm.dd/.mm.mddh/m',
+  emberring:'...hhhh/..hh..tt/.hh.cc.tt/.h.cwce.t/.h.ccee.t/.hh.ee.tt/..hh..tt/.hhhttt/h',
+  sunrise:'h...h...h/.h.hhh.h/..hcccht/.hccwceh/hhcwwceht/.hcccceh/..heeeht/.hhhtt.h/h...h...h',
+  dragonclaw:'...l..l/.l.lm.lm/.lmcccel/.lccwcelm/..cccceem/.lmceeedm/.lllmmdd/.hhmmd/h',
+  candle:'....c/...ccc/...cwe/....e/...llm/...llm/.l.llm.l/.hhhttt/hhht',
+  bottle:'...hhh/....h/..cccc/.ccwcce/.cwccece/.ccccece/.tceeeet/.hhttt/h',
+  skull:'..lllll/.lllllmm/.lcclccm/.lcelcem/.lllxlmm/..llmlm/..l.l.m/.hhttt/h',
+  honeycomb:'.......w/...hh.w/..hccht/.hccceht/.hcwceet/.hcceeet/..tcett/.hhtt/h',
+  bolt:'.....cccc/....ccce/...ccce/..cccccc/....cce/.h.cce.t/.hhce.tt/.hhtttt/h',
+  petals:'...ll/..llll.ll/...lmhlll/.llmhwhmm/.lllhhmm/..ll.mmm/.u...mm/.uu/h',
+  songnote:'...cccccc/...ceeeec/...c....c/...c....e/.ccc..cce/ccwe.ccwe/ccce.ccce/.eehh.ee/h',
+  spindle:'.......hh/....lllh/...lcmlm/..lmlcmm/..lclmlm/..mlcmm/.hhmmm/.hhh/h',
+}
+// Head, body, trim, gem, shaft and the first column of the shaft.
+const staffDesigns={
+  oarEaterStaff:['trident','#58a8b0','#e8c878','#ff8a70','#7a5a44',0],skyBinderStaff:['wings','#c8d8e8','#d8b050','#70c8ff','#6c7890',0],
+  bellShadeStaff:['belfry','#d8a848','#7460a8','#ffe8a0','#4c4060',0],paleHartStaff:['antlers','#d0c0a8','#88a8c0','#90e8ff','#7c6c64',0],
+  orchardKingStaff:['bramble','#80583c','#68a850','#f05060','#80583c',0],brassWardenStaff:['emberring','#b87c44','#d8a048','#ff7a30','#5c4a48',0],
+  lastRegentStaff:['sunrise','#f0b850','#f0b850','#fff0a0','#a85c3c',0],drakeStaff:['dragonclaw','#c0483c','#e0ac4c','#ffa040','#6c3834',0],
+  koboldStaff:['candle','#e8dcc0','#a87840','#ffa838','#7c5838',0],witchStaff:['bottle','#5c8050','#a88850','#80e060','#5c5038',0],
+  lichStaff:['skull','#d0d4d8','#6888a8','#60d8ff','#505468',0],vault_arcanist:['songnote','#a080d8','#e8c068','#b090ff','#5c4880',0],
+  court_arcanist:['spindle','#5c50a0','#ffe698','#c0b0ff','#40386c',0],
+  bearWand:['honeycomb','#c88838','#d89838','#ffd050','#80583c',3],shamanWand:['bolt','#5c78a8','#8094b8','#ffe860','#5c5468',3],spellbladeWand:['petals','#b868b8','#f0c868','#ffffff','#54684c',3],
+}
+function staffGrid([head,,,,,start]){
+  const grid=blankTile()
+  for(let x=start;x<8;x++)grid[15-x][x]=x===start||x===start+4?'h':'r'
+  return stampArt(grid,staffHeads[head],7,0)
+}
+export const blankTile=()=>Array.from({length:16},()=>Array(16).fill('.'))
+export function stampArt(grid,drawing,left,top){
+  drawing.split('/').forEach((row,y)=>[...row].forEach((ink,x)=>{if(ink!=='.'&&grid[y+top]?.[x+left])grid[y+top][x+left]=ink}))
+  return grid
+}
 function inlayRow(row,quality){
   if(quality<2||!row.includes('rtw'))return row
   const guard=row.lastIndexOf('t')
@@ -125,22 +164,22 @@ function armGrid(tile,quality=1){
   })
   return grid
 }
-function helmGrid(tile,crests){
+export function mirrorArt(parts){
   const shaded={l:'m',m:'d',d:'x',h:'t',t:'u',c:'e',e:'f'},grid=blankTile()
-  const mirror=(drawing,top)=>drawing.split('/').forEach((row,y)=>[...row].forEach((ink,x)=>{
+  for(const [drawing,top] of parts)drawing.split('/').forEach((row,y)=>[...row].forEach((ink,x)=>{
     if(ink==='.'||!grid[y+top])return
     grid[y+top][x]=ink
     grid[y+top][15-x]=shaded[ink]||ink
   }))
-  mirror(tile,0)
-  for(const crest of crests){
-    if(crest==='feather')helmFeather.split('/').forEach((row,y)=>[...row].forEach((ink,x)=>{if(ink!=='.')grid[y+1][x+1]=ink}))
-    else mirror(...helmCrests[crest])
-  }
+  return grid
+}
+function helmGrid(tile,crests){
+  const grid=mirrorArt([[tile,0],...crests.filter(crest=>crest!=='feather').map(crest=>helmCrests[crest])])
+  if(crests.includes('feather'))stampArt(grid,helmFeather,1,1)
   return grid
 }
 const armorySprites=new Map()
-export function hasArmoryArt(id){return Object.hasOwn(armDesigns,id)||Object.hasOwn(helmDesigns,id)}
+export function hasArmoryArt(id){return Object.hasOwn(armDesigns,id)||Object.hasOwn(helmDesigns,id)||Object.hasOwn(staffDesigns,id)}
 export function armorySprite(id,size){
   if(!armorySprites.has(id)){
     let grid,ink
@@ -148,6 +187,10 @@ export function armorySprite(id,size){
       const [shape,body,trim,gem,grip,quality]=armDesigns[id]
       grid=armGrid(armTiles[shape],quality)
       ink={...relicInk(body,trim,gem),w:blendInk(body,'#ffffff',.72),...(grip?{r:grip}:{})}
+    }else if(staffDesigns[id]){
+      const [,body,trim,gem,shaft]=staffDesigns[id]
+      grid=staffGrid(staffDesigns[id])
+      ink={...relicInk(body,trim,gem),r:shaft}
     }else{
       const [shape,body,trim,gem,...crests]=helmDesigns[id]
       grid=helmGrid(helmTiles[shape],crests)

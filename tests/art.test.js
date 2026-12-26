@@ -8,6 +8,7 @@ const {hasBowArt}=await import('../dist/js/ui/bowArt.js')
 const {hasRelicArt}=await import('../dist/js/ui/relicArt.js')
 const {hasJewelArt}=await import('../dist/js/ui/jewelArt.js')
 const {hasArmoryArt}=await import('../dist/js/ui/armoryArt.js')
+const {hasWornArt}=await import('../dist/js/ui/wornArt.js')
 const {gearIcon}=await import('../dist/js/ui/gearIcons.js')
 const d=globalThis.IthraData
 const bows=Object.entries(d.items).filter(([,item])=>item.slot==='ranged')
@@ -50,8 +51,24 @@ test('helmets are unique and no main-hand weapon uses a smooth fallback',()=>{
     assert.equal(seen.get(art),undefined,id+' repeats '+seen.get(art))
     seen.set(art,id)
   }
-  assert.equal(seen.size,54)
+  assert.equal(seen.size,70)
   for(const slot of ['head','main'])assert.match(gearIcon(slot),/^<svg/,slot)
+})
+test('no equipment uses a smooth shape and worn pieces, staffs and wands are unique',()=>{
+  const seen=new Map(),slots=['chest','hands','feet','legs','shoulders','off']
+  let worn=0
+  for(const [id,item] of Object.entries(d.items)){
+    if(!item.slot)continue
+    const art=icon(item.icon,40)
+    assert.match(art,/^<svg/,id)
+    assert.doesNotMatch(art,/undefined|NaN|viewBox="0 0 48 48"/,id)
+    if(hasWornArt(id)){worn++;assert.ok(slots.includes(item.slot),id)}
+    if(!hasWornArt(id)&&!/Staff|Wand/.test(item.weaponType||''))continue
+    assert.equal(seen.get(art),undefined,id+' repeats '+seen.get(art))
+    seen.set(art,id)
+  }
+  assert.equal(worn,82)
+  for(const slot of slots)assert.match(gearIcon(slot),/viewBox="0 0 18 18"/,slot)
 })
 test('bow recipes and the empty ranged slot use the new art',()=>{
   for(const [id,item] of bows)if(d.actions[id])assert.equal(icon(d.actions[id].icon,40),icon(item.icon,40),id)
