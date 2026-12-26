@@ -1,12 +1,16 @@
 # Development roadmap
 
-## Update 96 • The Amber Cellar
+## Update 97 • New maps of Aelvar
 
-A Combat 50 dungeon fills the gap between the Bellvault and the Sunless Court: six rooms, three class sets, three weapons, a necklace, a Heroic version and Treacle the companion.
+All three region maps share one drawn style, and every menu icon comes from one set at one size. Places, saves and balance are unchanged. The Amber Downs marker moved slightly to clear Highmere.
 
 Next to consider: late uses for coins, then XP in the older dungeons.
 
 Proposed next: show the equipped weapon in the character's hands.
+
+## Update 96 • The Amber Cellar
+
+A Combat 50 dungeon fills the gap between the Bellvault and the Sunless Court: six rooms, three class sets, three weapons, a necklace, a Heroic version and Treacle the companion.
 
 ## Update 95 • The longer road
 

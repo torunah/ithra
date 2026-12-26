@@ -2537,17 +2537,11 @@ function runeSprite(key,size){
 const el=id=>document.getElementById(id)
 const shapes={
   compass:'M12 3a9 9 0 1 1-.01 0M16 8l-2.8 5.2L8 16l2.8-5.2Z',
-  book:'M12 6Q6 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14',
   bag:'M5 10a7 7 0 0 1 14 0l2 10H3ZM9 5V2h6v3M7 14h10v6',
   pick:'M3 21 17 7M7 3q11-1 14 14L7 3Z',
-  helm:'M5 13V9a7 7 0 0 1 14 0v10l-5 2v-7l5-3M5 11l5 3v7l-5-2v-6M12 2v7',
   shop:'M4 10v11h16V10M2 9l2-6h16l2 6q-2 4-5 1-3 3-5 0-3 3-5 0-3 3-5-1ZM9 21v-6h6v6',
   star:'m12 2 3 7 7 1-5 5 1 7-6-4-6 4 1-7-5-5 7-1Z',
-  gear:'M10 2h4l.6 3 2 .8 2.5-1.6 2 3-2 2.5.4 2.3 2.4 1.4-1.4 3.5-3.1-.1-1.8 1.6-.3 3.1h-6l-.6-3-2-1.5-3 .3-1.5-3.7 2.5-1.6.1-2.4L3 7.3l2.3-3L8 5.8l1.5-1ZM12 8.5a3.5 3.5 0 1 0 .01 0',
-  save:'M4 3h13l4 4v14H3V3ZM7 3v6h9V3M7 21v-8h10v8',
   lock:'M6 11h12v10H6ZM8 11V8a4 4 0 1 1 8 0v3',
-  scroll:'M5 4a2 2 0 0 1 2-2h12q4 1 2 6h-4M5 4v13H2q0 5 4 5h8q3 0 3-4V5q0-3 2-3M5 17h8q0 5 2 5M8 8h6M8 12h4',
-  seal:'M12 3a7 7 0 1 1-.01 0M8 16 6 22l6-3 6 3-2-6M9 10l2 2 4-4',
   trail:'M2 19 9 5l4 8 3-5 6 11M6 12l3 2 2-3M7 21h10',
   tower:'M5 21h14l-2-12H7ZM7 9 4 6V3h3v2h3V3h4v2h3V3h3v3l-3 3M10 21v-5q2-3 4 0v5M12 11v1',
   menu:'M3 5h18M3 12h18M3 19h18',right:'M5 12h14m-6-6 6 6-6 6',
@@ -2559,17 +2553,18 @@ const shapes={
 
 const emblems = ['adventuring','world','dungeons','wayfinding','mining','fishing','cooking','smithing','inventory','equipment','city','quest','trophy','book','gem','settings']
 
+// Menu pictures drawn by tools/atlas/icons.py, and older small names shown with the matching emblem.
+const drawnIcons={'ui-woodcutting':'ui-woodcutting','ui-herbalism':'ui-herbalism','ui-carpentry':'ui-carpentry','ui-alchemy':'ui-alchemy','ui-enchanting':'ui-enchanting',helm:'ui-hero',save:'ui-save',seal:'ui-seal'}
+const emblemNames={'ui-jewels':'ui-gem',book:'ui-book',scroll:'ui-quest',gear:'ui-settings'}
 function icon(name,size=20) {
-  if(name==='ui-enchanting')return runeSprite('spire',size)
   if(name?.startsWith('rune-'))return runeSprite(name.slice(5),size)
   if(name==='pet-bellvault')return icon('pell.png',size)
   if(name==='pet-cellar')return icon('treacle.png',size)
   if(name?.startsWith('pet-'))return petSprite(name.slice(4),size)
   if(name?.startsWith('wood-bow_'))return bowSprite(name.slice(5),size)
   if(name?.startsWith('wood-'))return timberSprite(name.slice(5),size)
-  if(name==='ui-woodcutting'||name==='ui-carpentry')return icon(globalThis.IthraData.skills[name.slice(3)].icon,size)
-  if(name==='ui-herbalism'||name==='ui-alchemy')return icon(globalThis.IthraData.skills[name.slice(3)].icon,size)
-  if(name==='ui-jewels')return icon('gear-cut_copper',size)
+  if(drawnIcons[name])return `<img class="emblemArt" width="${size}" height="${size}" alt="" src="art/${drawnIcons[name]}.png">`
+  name=emblemNames[name]||name
   const pos = name?.startsWith('ui-') ? emblems.indexOf(name.slice(3)) : -1
   if(pos>=0) return `<span aria-hidden="true" class="emblem38" style="width:${size}px;height:${size}px;background-position:${pos%4*100/3}% ${Math.floor(pos/4)*100/3}%"></span>`
   if(name?.startsWith('dish-'))return dishSprite(name.slice(5),size)
@@ -2585,7 +2580,7 @@ function icon(name,size=20) {
   if(name?.startsWith('gear-')&&hasWornArt(name.slice(5)))return wornSprite(name.slice(5),size)
   if(name?.startsWith('gear-')&&hasRelicArt(name.slice(5)))return relicSprite(name.slice(5),size)
   if(name?.startsWith('gear-')){const item=globalThis.IthraData.items[name.slice(5)];return armoryGlyph(name.slice(5),size)||gearIcon(item.slot,size)}
-  if(['compass','book','bag','pick','anvil','helm','shop','star','scroll','seal','pelt','tusk'].includes(name))
+  if(['compass','bag','pick','anvil','shop','star','pelt','tusk'].includes(name))
     return `<img class="pixel" width="${size}" height="${size}" alt="" src="art/${name}.png">`
 
   return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="${name==='play'?'currentColor':'none'}" stroke="currentColor" stroke-width="${name==='pause'?3:1.6}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${shapes[name]||shapes.star}"/></svg>`
@@ -5559,7 +5554,7 @@ function professionHeading(s,d,skill){
    <div class="workLinks">${toolShortcut(s,d,skill)}${rankButton(s,d,skill)}${petShortcut(s,d,skill)}
    <button data-command="unlocks"><span>${next?'Next · '+(next.label||next.name):gap?'Next · Max level':'Max level reached'}</span>
    <small>Lv. ${target}${gap>0?' · '+fmt(gap,false)+' XP left':''}</small>${icon('right',14)}</button>
-   <button data-command="stats"><span>Records</span><small>${info.name} totals</small>${icon('book',14)}</button></div></div>`
+   <button data-command="stats"><span>Records</span><small>${info.name} totals</small>${icon('book',26)}</button></div></div>`
 }
 
 function petShortcut(s,d,key){
@@ -6300,7 +6295,7 @@ function drawStage(s,d){
       <div class="unit ${s.role||'hunter'}" id="playerBox"><span class="heroSprite"></span></div>
       ${subject?`<div class="unit ${foe?'wildMob'+(foe.boss?' bossPortrait':size===3?' pack':''):boss?'raidFoe':'workpiece'}" id="enemyBox" ${foe?`style="--creature:url('${artURL(foe.art+'.png')}')"`:''}>${subject}
         <div class="castFX"><i></i><i></i><i></i></div></div>`:''}
-      ${a&&!foe?`<span class="workTool">${icon(d.skills[a.skill].icon,48)}</span>`:''}
+      ${a&&!foe?`<span class="workTool">${icon(d.skills[a.skill].tool,48)}</span>`:''}
       ${fighting?lifeBar('hero',job?.name||d.classes[s.role]?.name||'Wayfarer',1)+lifeBar('foe',(foe||boss).name+(size>1?' ×'+size:''),size):''}
     </div>`
   }
@@ -7853,16 +7848,16 @@ function navigation(data){
     <button id="finder"  data-find-game="yes" title="Quick find (Ctrl + K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Quick find<kbd>/</kbd></button>
     ${skillGroups.map(([title,ids])=>`<h3>${title}</h3>`+ids.filter(id=>data.skills[id]).map(skill).join('')).join('')}
     <h3>Places</h3>
-    <button id="zones" data-group="world" title="World zones, dungeons and raids">${icon('ui-world',27)} World</button>
-    <button data-page="inventory" data-group="bag" title="Inventory, equipment and tools">${icon('ui-inventory',27)} Bag &amp; gear <small id="navCount"></small></button>
-    <button data-page="city" data-stall="quests" data-group="town" title="Quests, shops, guild hall and home">${icon('ui-city',27)} Highmere <small id="questBadge"></small></button>
-    <button data-page="journey" data-group="hero" title="Journey, heroes, talents and records">${icon('helm',27)} Hero</button>
+    <button id="zones" data-group="world" title="World zones, dungeons and raids">${icon('ui-world',28)} World</button>
+    <button data-page="inventory" data-group="bag" title="Inventory, equipment and tools">${icon('ui-inventory',28)} Bag &amp; gear <small id="navCount"></small></button>
+    <button data-page="city" data-stall="quests" data-group="town" title="Quests, shops, guild hall and home">${icon('ui-city',28)} Highmere <small id="questBadge"></small></button>
+    <button data-page="journey" data-group="hero" title="Journey, heroes, talents and records">${icon('helm',28)} Hero</button>
     <div class="railTools">
-      <button id="saveNow" title="Save game" aria-label="Save game">${icon('save',20)}</button>
-      <button data-command="guide" title="Guide" aria-label="Guide">${icon('book',20)}</button>
-      <button id="patches" data-command="patches" title="Patch notes" aria-label="Patch notes">${icon('scroll',20)}</button>
-      <button data-command="admin" title="Admin panel · F8" aria-label="Admin panel">${icon('seal',20)}</button>
-      <button id="gear" data-page="settings" data-group="settings" title="Settings" aria-label="Settings">${icon('gear',20)}</button>
+      <button id="saveNow" title="Save game" aria-label="Save game">${icon('save',24)}</button>
+      <button data-command="guide" title="Guide" aria-label="Guide">${icon('book',24)}</button>
+      <button id="patches" data-command="patches" title="Patch notes" aria-label="Patch notes">${icon('scroll',24)}</button>
+      <button data-command="admin" title="Admin panel · F8" aria-label="Admin panel">${icon('seal',24)}</button>
+      <button id="gear" data-page="settings" data-group="settings" title="Settings" aria-label="Settings">${icon('gear',24)}</button>
     </div>
     <span id="saved" role="status">Starting…</span>`
 }
@@ -8058,7 +8053,7 @@ function atlasScene(s,d,key,tab,hunts,banner){
   }).join('')
   const tabs={town:'Settlement',...(p.market?{buy:'Vendor'}:{}),work:'Gather',hunts:'Hunts',explore:s.tracks[key]===-1?'Explore ✦':'Explore',rep:'Standing'}
   return `<div class="worldSpread">
-    <section class="frame chart"><div class="regionalLinks"><button data-preview="vale" aria-pressed="${!z.march&&!z.north}">Heartlands</button><button data-preview="shoal" aria-pressed="${!!z.march}">Eastern Marches · 26–40</button><button data-preview="rime" aria-pressed="${!!z.north}">Northroad · 41–60</button></div><div class="mapArt" ${z.north?'style="background-image:url(art/northAtlas.png)"':z.march?'style="background-image:url(art/eastAtlas.png)"':''}>${pins}
+    <section class="frame chart"><div class="regionalLinks"><button data-preview="vale" aria-pressed="${!z.march&&!z.north}">Heartlands</button><button data-preview="shoal" aria-pressed="${!!z.march}">Eastern Marches · 26–40</button><button data-preview="rime" aria-pressed="${!!z.north}">Northroad · 41–60</button></div><div class="mapArt" ${z.north?'style="background-image:url(art/northAtlas.png)"':z.march?'style="background-image:url(art/eastAtlas.png)"':'style="background-image:url(art/heartAtlas.png)"'}>${pins}
       ${z.march||z.north?'':'<button class="mapPin capital" style="left:50%;top:57%" data-page="city"><i></i><span>Highmere</span></button>'}
       <div class="chartRose">${icon('compass',44)}<b>${z.north?"Northroad":z.march?"Marches":"Aelvar"}</b></div></div>
       <button class="wide ferry" data-preview="${z.north?'nave':z.march?'fen':'shoal'}">${icon('compass',22)} ${z.north?'Return to Last Landing · Eastern Marches':z.march?'Ferry to Rushlight · Heartlands':'Ferry to Keelwick · Eastern Marches'} →</button>

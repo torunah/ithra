@@ -59,6 +59,9 @@ body[data-page] #nav .brand #brandName{display:block;font-size:30px;line-height:
 body[data-page] #nav .brand small{display:block;font-size:9px;letter-spacing:1.6px;color:#a5b3a8;line-height:1.5}
 body[data-page] #nav button{display:flex;flex-direction:row;align-items:center;justify-content:flex-start;gap:9px;width:100%;min-height:32px;margin:0;padding:2px 9px;font-size:15px;font-weight:700;text-align:left;border:0;border-radius:9px;background:none;box-shadow:none;color:#dfe7e0}
 body[data-page] #nav button :is(.emblem38,img,svg){flex:none}
+.emblemArt{object-fit:contain;vertical-align:middle;filter:drop-shadow(0 2px 0 #13171366)}
+body[data-page] #nav button :is(.emblem38,.emblemArt){width:28px;height:28px}
+body[data-page] #nav .railTools button :is(.emblem38,.emblemArt){width:24px;height:24px}
 body[data-page] #nav button small{margin-left:auto;font-size:13px;font-weight:700;color:#aab8ae}
 body[data-page] #nav button:hover{background:#242c27;filter:none}
 body[data-page] #nav button.active{background:var(--tone-wash);color:#fff;box-shadow:inset 3px 0 var(--tone)}

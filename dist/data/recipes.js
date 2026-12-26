@@ -1,6 +1,6 @@
 {
   const d=globalThis.IthraData
-  d.skills.smithing={name:'Blacksmithing',cap:60,icon:'anvil'}
+  d.skills.smithing={name:'Blacksmithing',cap:60,icon:'ui-smithing',tool:'anvil'}
   d.forge={mastery:[0,10,30,75,150,300],quality:[650,280,65,5],shift:[-20,12,7,1]}
   function recipe(id,name,category,level,inputs,xp,outputs,plan){
     const icon=d.items[outputs[0]].icon

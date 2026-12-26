@@ -1,6 +1,6 @@
 {
   const d=globalThis.IthraData
-  d.skills.cooking={name:'Cooking',cap:60,icon:'dish-chowder'}
+  d.skills.cooking={name:'Cooking',cap:60,icon:'ui-cooking',tool:'dish-chowder'}
   d.cooking={mastery:[0,10,30,75,150,300],extra:5,duration:120000}
   for(const [mob,key,name,art] of [
     ['wolf','wolfCut','Wolf flank','steak'],['boar','boarCut','Boar haunch','roast'],

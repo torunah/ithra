@@ -86,3 +86,17 @@ test('bow recipes and the empty ranged slot use the new art',()=>{
 test('other weapons keep their icons',()=>{
   for(const item of Object.values(d.items))if(item.slot&&item.slot!=='ranged')assert.match(icon(item.icon,40),/^<svg[\s\S]+<\/svg>$/,item.name)
 })
+test('every skill shows a detailed menu icon and every region map exists',async()=>{
+  const {existsSync}=await import('node:fs')
+  for(const [id,skill] of Object.entries(d.skills)){
+    assert.equal(skill.icon,'ui-'+id)
+    assert.match(icon(skill.icon,28),/class="emblem(38|Art)"/,id)
+    assert.ok(skill.tool,id)
+    assert.doesNotMatch(icon(skill.tool,48),/undefined|NaN/,id)
+  }
+  for(const name of ['helm','save','seal','ui-woodcutting','ui-herbalism','ui-carpentry','ui-alchemy','ui-enchanting']){
+    const file=icon(name,28).match(/src="([^"]+)"/)[1]
+    assert.ok(existsSync('dist/'+file),file)
+  }
+  for(const name of ['heart','east','north'])assert.ok(existsSync('dist/art/'+name+'Atlas.png'))
+})

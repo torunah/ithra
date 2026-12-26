@@ -19,7 +19,7 @@
       rare:['Copperspine','scorpion','Glass sting','A line of molten footprints circles the cistern.'],ring:'Kilnkeeper’s Band',relic:'Scalding Barb',metal:'copperBar',stat:'strength'
     },
     downs:{
-      pin:[42,39],town:'Sheafcross',folk:'The Granary Guild',site:'The Honey Terraces',material:'Amber wax',sprite:'vein0.png',mine:'tinOre',fish:'perch',
+      pin:[39,33],town:'Sheafcross',folk:'The Granary Guild',site:'The Honey Terraces',material:'Amber wax',sprite:'vein0.png',mine:'tinOre',fish:'perch',
       arrival:'A windmill stands at every bend of the road. Only the mill on the hill turns against the wind.',
       people:['Iven • Apiarist','Maud • Toll clerk'],faces:['ranger','arcanist'],
       tales:[['Wax and Witness','I seal every grain cart myself. Fetch me wax and I’ll show you what a true guild mark looks like.','See the extra wing on this bee? Every stolen cart carried a forgery.'],['Counterfeit Harvest','The miners carry crates to the hill after dark. Search the tunnels while I check the ledgers.','Flour in the mine, stone in the grain sacks. A clever trade for somebody.'],['The Backward Mill','Walk the terraces at dusk. Watch the bees and mark the hive they avoid.','The false hive held the missing toll stamps. Take a mould for your trouble.']],

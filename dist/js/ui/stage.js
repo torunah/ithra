@@ -44,7 +44,7 @@ export function drawStage(s,d){
       <div class="unit ${s.role||'hunter'}" id="playerBox"><span class="heroSprite"></span></div>
       ${subject?`<div class="unit ${foe?'wildMob'+(foe.boss?' bossPortrait':size===3?' pack':''):boss?'raidFoe':'workpiece'}" id="enemyBox" ${foe?`style="--creature:url('${artURL(foe.art+'.png')}')"`:''}>${subject}
         <div class="castFX"><i></i><i></i><i></i></div></div>`:''}
-      ${a&&!foe?`<span class="workTool">${icon(d.skills[a.skill].icon,48)}</span>`:''}
+      ${a&&!foe?`<span class="workTool">${icon(d.skills[a.skill].tool,48)}</span>`:''}
       ${fighting?lifeBar('hero',job?.name||d.classes[s.role]?.name||'Wayfarer',1)+lifeBar('foe',(foe||boss).name+(size>1?' ×'+size:''),size):''}
     </div>`
   }

@@ -123,7 +123,7 @@ function atlas(){
      grid[n]=grid[n+360]='efcd89'
    }
  }
- write('eastAtlas',360,240,grid)
+ // eastAtlas.png is now drawn by tools/atlas/east.py.
 }
 atlas()
 

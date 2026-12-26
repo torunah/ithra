@@ -100,17 +100,4 @@ for(const [zone,palette,names,types] of zones){
   save(key,400)
  })
 }
-begin(240,160)
-for(let y=0;y<h;y++)for(let x=0;x<w;x++){
- const r=Math.hypot((x-120)*.68,y-80)+Math.sin(x/11)*7+Math.sin(y/8)*6+rand(4)
- dot(x,y,r>73?'224358':r>70?'468181':r>66?'d6b778':x<65?'73999e':x<125?'50795b':x<170?'97644d':'937558')
-}
-for(let i=0;i<165;i++){
- const x=30+rand(180),y=32+rand(95)
- if(x<65||x>115){tri(x,y,6,9,'483e45');tri(x,y,3,4,'efcf9b')}
- else {tri(x,y,5,10,'203d39');tri(x,y,3,5,'80a253')}
-}
-for(const [x,y,u,v] of [[43,102,86,43],[86,43,146,109],[146,109,192,42]]){
- line(x,y,u,v,'483533',4);line(x+1,y+1,u+1,v+1,gold,2)
-}
-save('northAtlas',400)
+// The three region maps are drawn by tools/atlas.

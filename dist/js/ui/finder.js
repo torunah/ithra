@@ -70,7 +70,7 @@ export function professionHeading(s,d,skill){
    <div class="workLinks">${toolShortcut(s,d,skill)}${rankButton(s,d,skill)}${petShortcut(s,d,skill)}
    <button data-command="unlocks"><span>${next?'Next · '+(next.label||next.name):gap?'Next · Max level':'Max level reached'}</span>
    <small>Lv. ${target}${gap>0?' · '+fmt(gap,false)+' XP left':''}</small>${icon('right',14)}</button>
-   <button data-command="stats"><span>Records</span><small>${info.name} totals</small>${icon('book',14)}</button></div></div>`
+   <button data-command="stats"><span>Records</span><small>${info.name} totals</small>${icon('book',26)}</button></div></div>`
 }
 
 function petShortcut(s,d,key){

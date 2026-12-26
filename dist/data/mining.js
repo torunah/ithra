@@ -1,6 +1,6 @@
 {
   const d=globalThis.IthraData
-  d.skills.mining={name:'Mining',icon:'pick',cap:60}
+  d.skills.mining={name:'Mining',icon:'ui-mining',tool:'pick',cap:60}
   d.mining={
     locations:['Briarwood Quarry','Ironjaw Tunnels','Starfall Depths','Cinderwatch Rift'],
     mastery:[0,25,100,250,500,1000],

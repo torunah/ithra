@@ -79,7 +79,7 @@ export function atlasScene(s,d,key,tab,hunts,banner){
   }).join('')
   const tabs={town:'Settlement',...(p.market?{buy:'Vendor'}:{}),work:'Gather',hunts:'Hunts',explore:s.tracks[key]===-1?'Explore ✦':'Explore',rep:'Standing'}
   return `<div class="worldSpread">
-    <section class="frame chart"><div class="regionalLinks"><button data-preview="vale" aria-pressed="${!z.march&&!z.north}">Heartlands</button><button data-preview="shoal" aria-pressed="${!!z.march}">Eastern Marches · 26–40</button><button data-preview="rime" aria-pressed="${!!z.north}">Northroad · 41–60</button></div><div class="mapArt" ${z.north?'style="background-image:url(art/northAtlas.png)"':z.march?'style="background-image:url(art/eastAtlas.png)"':''}>${pins}
+    <section class="frame chart"><div class="regionalLinks"><button data-preview="vale" aria-pressed="${!z.march&&!z.north}">Heartlands</button><button data-preview="shoal" aria-pressed="${!!z.march}">Eastern Marches · 26–40</button><button data-preview="rime" aria-pressed="${!!z.north}">Northroad · 41–60</button></div><div class="mapArt" ${z.north?'style="background-image:url(art/northAtlas.png)"':z.march?'style="background-image:url(art/eastAtlas.png)"':'style="background-image:url(art/heartAtlas.png)"'}>${pins}
       ${z.march||z.north?'':'<button class="mapPin capital" style="left:50%;top:57%" data-page="city"><i></i><span>Highmere</span></button>'}
       <div class="chartRose">${icon('compass',44)}<b>${z.north?"Northroad":z.march?"Marches":"Aelvar"}</b></div></div>
       <button class="wide ferry" data-preview="${z.north?'nave':z.march?'fen':'shoal'}">${icon('compass',22)} ${z.north?'Return to Last Landing · Eastern Marches':z.march?'Ferry to Rushlight · Heartlands':'Ferry to Keelwick · Eastern Marches'} →</button>

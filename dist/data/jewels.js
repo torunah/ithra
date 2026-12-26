@@ -1,6 +1,6 @@
 {
   const d=globalThis.IthraData
-  d.skills.jewels={name:'Jewelcrafting',icon:'gear-cut_copper',cap:60}
+  d.skills.jewels={name:'Jewelcrafting',icon:'ui-jewels',tool:'gear-cut_copper',cap:60}
   d.jewels={expert:50,step:10,expertStep:5}
   // A stone from every base vein, with a matching setting. No rare roll gates training.
   const tiers=[

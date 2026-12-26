@@ -52,16 +52,16 @@ export function navigation(data){
     <button id="finder"  data-find-game="yes" title="Quick find (Ctrl + K)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" width="18" height="18" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>Quick find<kbd>/</kbd></button>
     ${skillGroups.map(([title,ids])=>`<h3>${title}</h3>`+ids.filter(id=>data.skills[id]).map(skill).join('')).join('')}
     <h3>Places</h3>
-    <button id="zones" data-group="world" title="World zones, dungeons and raids">${icon('ui-world',27)} World</button>
-    <button data-page="inventory" data-group="bag" title="Inventory, equipment and tools">${icon('ui-inventory',27)} Bag &amp; gear <small id="navCount"></small></button>
-    <button data-page="city" data-stall="quests" data-group="town" title="Quests, shops, guild hall and home">${icon('ui-city',27)} Highmere <small id="questBadge"></small></button>
-    <button data-page="journey" data-group="hero" title="Journey, heroes, talents and records">${icon('helm',27)} Hero</button>
+    <button id="zones" data-group="world" title="World zones, dungeons and raids">${icon('ui-world',28)} World</button>
+    <button data-page="inventory" data-group="bag" title="Inventory, equipment and tools">${icon('ui-inventory',28)} Bag &amp; gear <small id="navCount"></small></button>
+    <button data-page="city" data-stall="quests" data-group="town" title="Quests, shops, guild hall and home">${icon('ui-city',28)} Highmere <small id="questBadge"></small></button>
+    <button data-page="journey" data-group="hero" title="Journey, heroes, talents and records">${icon('helm',28)} Hero</button>
     <div class="railTools">
-      <button id="saveNow" title="Save game" aria-label="Save game">${icon('save',20)}</button>
-      <button data-command="guide" title="Guide" aria-label="Guide">${icon('book',20)}</button>
-      <button id="patches" data-command="patches" title="Patch notes" aria-label="Patch notes">${icon('scroll',20)}</button>
-      <button data-command="admin" title="Admin panel · F8" aria-label="Admin panel">${icon('seal',20)}</button>
-      <button id="gear" data-page="settings" data-group="settings" title="Settings" aria-label="Settings">${icon('gear',20)}</button>
+      <button id="saveNow" title="Save game" aria-label="Save game">${icon('save',24)}</button>
+      <button data-command="guide" title="Guide" aria-label="Guide">${icon('book',24)}</button>
+      <button id="patches" data-command="patches" title="Patch notes" aria-label="Patch notes">${icon('scroll',24)}</button>
+      <button data-command="admin" title="Admin panel · F8" aria-label="Admin panel">${icon('seal',24)}</button>
+      <button id="gear" data-page="settings" data-group="settings" title="Settings" aria-label="Settings">${icon('gear',24)}</button>
     </div>
     <span id="saved" role="status">Starting…</span>`
 }

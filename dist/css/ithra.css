@@ -321,7 +321,7 @@ body .option small{text-transform:none}
 /* Aelvar: brass pins on the chart, the selected settlement in the facing leaf. */
 .worldSpread{width:min(100%,1600px);display:grid;grid-template-columns:minmax(0,1.63fr) minmax(410px,1fr);align-items:start;gap:14px;margin:12px auto}
 .chart{position:sticky;top:82px;padding:5px}
-.mapArt{position:relative;isolation:isolate;aspect-ratio:3/2;background:#163137 url(../art/aelvar.png) center/100% 100%;box-shadow:inset 0 0 24px #0e0906bb;border:1px solid #866e49}
+.mapArt{position:relative;isolation:isolate;aspect-ratio:3/2;background:#163137 center/100% 100%;image-rendering:auto;box-shadow:inset 0 0 24px #0e0906bb;border:1px solid #866e49}
 body main .mapArt button.mapPin:not(.tile){position:absolute;display:flex;flex-direction:column;align-items:center;gap:3px;transform:translate(-50%,-10px);padding:0;border:0;background:none;color:#fff4d8;box-shadow:none;white-space:nowrap;line-height:1.15;z-index:1}
 .mapPin i{width:15px;height:15px;transform:rotate(45deg);background:#eed594;border:3px solid #442612;outline:1px solid #ffe6aa;box-shadow:1px 2px 6px black}
 .mapPin span{background:linear-gradient(#25261cf5,#101715f7);border:1px solid #b09966;box-shadow:0 2px 5px #000b;padding:4px 8px;font:600 clamp(12px,1vw,17px) Georgia;text-shadow:0 1px 2px #000}
