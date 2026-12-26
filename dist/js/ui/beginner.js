@@ -19,7 +19,7 @@ export function firstSteps(s,d){
   const count=(id,goal)=>Math.min(goal,s.counts[id])+' / '+goal
   return [
     {title:'Choose your class',text:'Ranger shoots, Vanguard fights up close and Arcanist casts spells. You can recruit the other two later.',go:'data-page="classes"',icon:'helm',done:!!s.role},
-    {title:'Put on your gear',text:'Press Equip Best, then confirm. Do it again whenever enemies drop something better.',go:'data-page="equipment"',icon:'ui-equipment',done:combat>=5||road.stage==='ready'||road.stage==='done'||Object.values(s.equipped).some(Boolean)},
+    {title:'Put on your gear',text:'Press Equip Best, then confirm. You start with a jerkin and boots. Do it again whenever enemies drop something better.',go:'data-page="equipment"',icon:'ui-equipment',done:combat>=5||road.stage==='ready'||road.stage==='done'||Object.entries(s.equipped).some(([slot,id])=>id&&slot!=='main'&&slot!=='ranged')},
     {title:'Accept The Last Cart Home',text:'Mira in Highmere has your first quest. Kills count once you accept it.',go:'data-page="city" data-stall="quests"',icon:'ui-quest',done:road.stage!=='offer'},
     {title:'Defeat 5 wolves in Briarwood Vale',text:'Press Hunt next to Timber Wolf. Your hero then keeps fighting by themselves.',go:'data-hunts-key="vale"',icon:'wolf.png',note:road.stage==='active'?road.count+' / 5':'',done:road.stage==='ready'||road.stage==='done'},
     {title:'Collect your reward',text:'Return to Quests in Highmere and press Claim reward.',go:'data-page="city" data-stall="quests"',icon:'seal',done:road.stage==='done'},

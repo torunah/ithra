@@ -165,10 +165,9 @@ function lookSVG(grid,box=[0,0,lookW,lookH]){
   })
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+box.join(' ')+'" shape-rendering="crispEdges">'+Object.entries(paths).map(([ink,path])=>'<path fill="'+ink+'" d="'+path+'"/>').join('')+'</svg>'
 }
-// Heroes without a weapon still fight, so they carry a plain training one.
-const plainWeapons={ranger:'bow',vanguard:'guardblade',arcanist:'spellstaff'}
+// Heroes without a weapon still fight, so they carry their starter one.
 export function heldGear(d,role,worn){
-  const wielded=worn?.[role==='ranger'?'ranged':'main'],id=d.items[wielded]?wielded:plainWeapons[role],off=worn?.off,kind=d.items[id]?.weaponType
+  const wielded=worn?.[role==='ranger'?'ranged':'main'],id=d.items[wielded]?wielded:d.classes[role].starter,off=worn?.off,kind=d.items[id]?.weaponType
   return {id,kind,shield:d.items[off]&&role==='vanguard'?off:''}
 }
 // Rest first, then the frames of one attack.

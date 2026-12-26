@@ -11,7 +11,7 @@ The runtime is entirely in dist. index.html loads data scripts in order into glo
 
 ## Persistence
 
-js/core/save.js stores version 44 at ithra.wayfinding. VERSION in that file is the source of truth. Older saves run through one migration per version, then restore validates every field. An unreadable save is kept for recovery and blocks writing. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
+js/core/save.js stores version 45 at ithra.wayfinding. VERSION in that file is the source of truth. Older saves run through one migration per version, then restore validates every field. An unreadable save is kept for recovery and blocks writing. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
 
 ## Assets and validation
 
@@ -108,3 +108,5 @@ earlierCurves in js/core/formulas.js holds the version 42 thresholds and must ne
 heroArt.js draws the heroes. heroBodies are the three bodies without a weapon, and each frame adds an arm plus an item turned around the hand. Weapons and shields come from their inventory pictures, so new gear needs no extra artwork. heroFrames returns the scene frames: work frames loop in CSS, and fight frames play when stage.js marks a blow. dressHeroes publishes each hero's portrait as --look-<role>, which classes.css reads, with the original SVG as the fallback. A hero with an empty weapon slot shows a plain training weapon.
 
 ui/beginner.js derives the first steps from saved progress, so it needs no save fields and pays nothing. Only the choice to hide the strip is stored, under ithra.firstStepsHidden. questInReach in systems/quests.js decides what the board offers. It never blocks an accepted quest.
+
+Each class names its starter weapon in dist/data/classes.js. Items marked recruit arrive when the hero is recruited instead of in a new save's bag. grantStarter in systems/bags.js never gives a second copy, and saves with two copies of starter gear are rejected.

@@ -5,6 +5,10 @@ for(const [,file] of readFileSync(new URL('../dist/index.html',import.meta.url),
 const d=globalThis.IthraData
 const { fresh }=await import('../dist/js/core/save.js')
 const { skillCurve }=await import('../dist/js/core/formulas.js')
+const { createGame }=await import('../dist/js/core/game.js')
+const { createBus }=await import('../dist/js/core/events.js')
+const { restore }=await import('../dist/js/core/save.js')
+const { stackCount }=await import('../dist/js/systems/bags.js')
 const { questAction,questInReach,questStatus }=await import('../dist/js/systems/quests.js')
 const { questPanel }=await import('../dist/js/ui/quests.js')
 const { firstSteps }=await import('../dist/js/ui/beginner.js')
@@ -31,7 +35,8 @@ test('first steps follow saved progress without changing it',()=>{
   assert.equal(next(),'Choose your class')
   assert.equal(JSON.stringify(s),before)
   s.role='ranger';assert.match(next(),/gear/)
-  s.equipped.ranged='bow';assert.match(next(),/Accept/)
+  s.equipped.ranged='bow';assert.match(next(),/gear/)
+  s.equipped.feet='boots';assert.match(next(),/Accept/)
   questAction(s,d,'road','accept');assert.match(next(),/5 wolves/)
   s.counts.vale=5;assert.match(next(),/reward/)
   questAction(s,d,'road','claim');assert.match(next(),/Cook/)
@@ -39,4 +44,38 @@ test('first steps follow saved progress without changing it',()=>{
   s.counts.copperOre=6;assert.match(next(),/Smelt/)
   s.counts.copperBar=1;assert.match(next(),/Adventuring/)
   s.counts.scout=1;assert.equal(next(),undefined)
+})
+
+const weapons={ranger:['ranged','bow'],vanguard:['main','recruitSword'],arcanist:['main','noviceStaff']}
+test('every class is recruited with its starter weapon in hand, once',()=>{
+  for(const role of Object.keys(d.classes)){
+    const s=fresh(d,0),g=createGame(s,d,createBus())
+    s.copper=1e6
+    assert.ok(g.train(role,'learn'))
+    const [slot,id]=weapons[role]
+    assert.equal(s.equipped[slot],id)
+    for(const other of Object.keys(d.classes))if(other!==role)assert.ok(g.train(other,'learn'))
+    for(const [r,[place,weapon]] of Object.entries(weapons)){
+      assert.equal((r===s.role?s.equipped:s.loadouts[r])[place],weapon)
+      assert.equal(s.items[weapon],0)
+    }
+    // Loading may add honours, so compare a reloaded save with itself.
+    const next=restore(JSON.stringify(s),d)
+    assert.deepEqual([next.items,next.equipped,next.loadouts],[s.items,s.equipped,s.loadouts])
+    assert.deepEqual(restore(JSON.stringify(next),d),next)
+  }
+})
+test('v44 heroes receive a missing starter weapon once, even with a full bag',()=>{
+  for(const full of [false,true]){
+    const s=fresh(d,0),g=createGame(s,d,createBus())
+    s.copper=1e6
+    g.train('arcanist','learn');g.train('vanguard','learn')
+    s.version=44
+    s.equipped.main=null;s.loadouts.arcanist.main=null
+    for(const id of ['recruitSword','noviceStaff']){delete s.items[id];delete s.found[id]}
+    if(full)for(const [id,item] of Object.entries(d.items))if(!item.slot&&!item.bound&&!item.recipe&&s.items[id]===0&&stackCount(s)<s.bagBase)s.items[id]=1
+    const next=restore(JSON.stringify(s),d)
+    for(const id of ['recruitSword','noviceStaff'])assert.equal((full?next.overflow:next.items)[id],1,id)
+    assert.deepEqual(restore(JSON.stringify(next),d),next)
+  }
 })

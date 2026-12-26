@@ -1033,6 +1033,7 @@ test('Strength improves only Vanguard hits and main-hand weapons set their own s
   const before=stats()
   game.equip('hands',null)
   assert.equal(stats().max,before.max)
+  game.equip('ranged',null)
   assert.equal(stats().swing,data.basicBow.swing)
 })
 test('class weapons enforce eligibility, survive switching and stay owned',()=>{
@@ -1045,7 +1046,7 @@ test('class weapons enforce eligibility, survive switching and stay owned',()=>{
   assert.ok(game.equip('main','spellstaff'))
   assert.equal(attributes(s.equipped,data,s).weapon.swing,2100)
   game.train('vanguard','learn')
-  assert.equal(s.equipped.main,null)
+  assert.equal(s.equipped.main,'recruitSword')
   assert.equal(s.items.spellstaff,0)
   assert.equal(s.loadouts.arcanist.main,'spellstaff')
   assert.deepEqual(decodeSave(encodeSave(s),data),s)
@@ -1053,6 +1054,7 @@ test('class weapons enforce eligibility, survive switching and stay owned',()=>{
 test('four distinct set pieces activate both thresholds and paired duplicates never double passives',()=>{
   const {game,state:s}=setup()
   game.train('ranger','learn')
+  game.equip('ranged',null)
   const gear=()=>attributes(s.equipped,data,s)
   s.xp.adventuring=combatCurve[10]
   s.items.packring=2
@@ -1557,7 +1559,7 @@ test('v24 active and resting heroes return illegal gear once with a full bag',()
     if(!item.slot&&!item.bound&&!item.recipe&&!s.items[id]&&Object.values(s.items).filter(Boolean).length<s.bagBase)s.items[id]=1
   }
   const copy=decodeSave(encodeSave(s),data)
-  assert.equal(copy.version,44)
+  assert.equal(copy.version,45)
   assert.equal(copy.hunt.injury,49)
   assert.equal(copy.equipped.main,null)
   assert.equal(copy.loadouts.ranger.main,null)

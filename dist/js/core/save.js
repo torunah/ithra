@@ -3,7 +3,7 @@ import { freshRaids,readRaids } from '../systems/raids.js'
 import { earnedMarks } from './formulas.js'
 import { earnTitles } from '../systems/achievements.js'
 import { newQuality,readQuality,returnGrade } from '../systems/quality.js'
-import { storeItem } from '../systems/bags.js'
+import { ownsItem,storeItem } from '../systems/bags.js'
 import { newOrganizer,readOrganizer } from '../systems/organizer.js'
 import { recoverLedger } from '../systems/collections.js'
 import { regionProgress } from '../systems/quests.js'
@@ -12,7 +12,7 @@ import { newHunt,encounterSize } from '../systems/combat.js'
 import { earlierCurves,longRoadCurves,workPeriod,missingClear,gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
 
 export const SAVE_KEY='ithra.wayfinding'
-export const VERSION=44
+export const VERSION=45
 const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
 const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
@@ -24,13 +24,13 @@ function emptySlots(data){
 function startingItems(data){
   const items=emptyTable(data.items)
   for(const [id,item] of Object.entries(data.items)){
-    if(item.starter)items[id]=1
+    if(item.starter&&!item.recruit)items[id]=1
     if(item.starting)items[id]=item.starting
   }
   return items
 }
 export function fresh(data,now=Date.now()) {
-  return {version:VERSION,legacy:freshLegacy(),raids:freshRaids(),tempering:{},titles:{},honours:{},bindings:{},quality:newQuality(now),town:newTown(now),tools:{},trials:{},flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
+  return {version:VERSION,legacy:freshLegacy(),raids:freshRaids(),tempering:{},titles:{},honours:{},bindings:{},quality:newQuality(now),town:newTown(now),tools:{},trials:{},flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter&&!data.items[id].recruit||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
     xp:emptyTable(data.skills),items:startingItems(data),equipped:emptySlots(data),counts:emptyTable(data.actions),copper:0,
     options:{theme:'midnight',compact:true,autosave:balance.autosave,cap:balance.defaultCap,
       virtual:false,confirmSell:true}}
@@ -201,6 +201,18 @@ const migrations={
       training[role]={...record,xp:move(record.xp,'class')}
     }
     return {...old,version:44,xp,reserves,training}
+  },
+  // Heroes recruited before starter weapons existed receive theirs once.
+  44: (old,d)=>{
+    const items={...old.items},overflow={...old.overflow},found=old.found&&{...old.found}
+    for(const role of Object.keys(old.training)){
+      const id=d.classes[role]?.starter
+      if(!id||ownsItem({...old,items,overflow},id))continue
+      const shelf=Object.values(items).filter(Boolean).length<old.bagBase?items:overflow
+      shelf[id]=1
+      if(found)found[id]=true
+    }
+    return {...old,version:45,items,overflow,found}
   }
 }
 function guard(ok) {

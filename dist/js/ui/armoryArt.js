@@ -77,6 +77,7 @@ const helmCrests={
 const helmFeather='...........cc./..........cce./.........ccee./.........cee../........cee...'
 // Shape, body, trim, gem and grip, then the quality that sets the inlay.
 const armDesigns={
+  recruitSword:['short','#a89c8c','#7c5838','#d8c8a0','#5c4030'],
   knife:['thorny','#5c9c4c','#a88a4c','#a0e070','#6c4a30'],
   ironaxe:['hatchet','#7c8898','#5c6474','#ffffff'],
   outlaw:['dirk','#6c5c90','#c8a050','#c991ff','#3c2c38'],
@@ -149,6 +150,7 @@ const helmDesigns={
 })
 // Staff heads are drawn upright and stamped on the end of a diagonal shaft.
 const staffHeads={
+  twig:'....hh/...h..t/..hccc.t/..hcwcet/..hccee/...eett/..hht/.hh/h',
   trident:'..ll...ll/..l...lm/.lm..lm/.l..lm..l/.llce..lm/..tellmm/..htmm/.hh/h',
   wings:'l.......l/ll..c..lm/lll.ccllm/.llcceelm/.lhceetm/..hhett/..hht/.hh/h',
   belfry:'...hhhh/..hh/.hh..ll/.hh.llmm/.ht.lmmm/.httlmmmm/..htt.c/.hhttttt/h',
@@ -169,6 +171,7 @@ const staffHeads={
 }
 // Head, body, trim, gem, shaft and the first column of the shaft.
 const staffDesigns={
+  noviceStaff:['twig','#8a6844','#8a6844','#7cc8ff','#7c5838',0],
   oarEaterStaff:['trident','#58a8b0','#e8c878','#ff8a70','#7a5a44',0],skyBinderStaff:['wings','#c8d8e8','#d8b050','#70c8ff','#6c7890',0],
   bellShadeStaff:['belfry','#d8a848','#7460a8','#ffe8a0','#4c4060',0],paleHartStaff:['antlers','#d0c0a8','#88a8c0','#90e8ff','#7c6c64',0],
   orchardKingStaff:['bramble','#80583c','#68a850','#f05060','#80583c',0],brassWardenStaff:['emberring','#b87c44','#d8a048','#ff7a30','#5c4a48',0],

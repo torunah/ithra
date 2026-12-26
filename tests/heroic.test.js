@@ -55,7 +55,7 @@ test('Heroic loot, marks, title, RNG and room state match live and away',()=>{
   s.counts.hollowdeep=1
   s.items.ration=500
   // Use the starting bow so the stronger boss dies within the three-minute test.
-  assert.ok(g.equip('ranged','bow'))
+  assert.equal(s.equipped.ranged,'bow')
   g.choose('heroic_hollowdeep')
   const offline=round(s)
   catchUp(offline,180000,build(offline).advance)

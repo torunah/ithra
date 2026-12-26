@@ -1,10 +1,14 @@
 # Development roadmap
 
+## Update 101 • A weapon for everyone
+
+Each class is recruited with a plain weapon in hand. Save schema 45 hands one to Vanguards and Arcanists recruited earlier.
+
+Next to consider: late uses for coins, then XP in the older dungeons.
+
 ## Update 100 • A quicker start
 
 Levels up to 40 need less XP in all skills and class training, with each stretch longer than the last. Levels 40 to 60 are unchanged. Save schema 44 keeps every level and progress bar.
-
-Next to consider: late uses for coins, then XP in the older dungeons.
 
 ## Update 99 • First steps
 

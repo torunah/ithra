@@ -1,3 +1,4 @@
+import { grantStarter } from './bags.js'
 import { classCurve, curve,level } from '../core/formulas.js'
 
 function newRecord(){
@@ -33,6 +34,7 @@ export function trainingAction(s,d,key,verb,id){
     if(r||s.copper<price)return false
     s.copper-=price
     s.training[key]=newRecord()
+    grantStarter(s,d,key)
     return true
   }
   if(!r)return false

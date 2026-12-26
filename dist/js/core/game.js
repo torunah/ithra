@@ -66,7 +66,11 @@ export function createGame(state,data,bus) {
       bus.emit('change',state.active)
       return true
     }
-    return applyStyle(role,job,data.classes[role].jobs[job]?.targets||1)
+    const ok=applyStyle(role,job,data.classes[role].jobs[job]?.targets||1)
+    // New heroes hold their starter weapon from the first fight.
+    const weapon=data.classes[role].starter,slot=data.items[weapon]?.slot
+    if(verb==='learn'&&slot&&!state.equipped[slot]&&state.items[weapon])equip(slot,weapon)
+    return ok
   }
   // Pack size can change during combat, but only the trainer can change a build.
   function specialize(role,job,size){

@@ -187,6 +187,14 @@ function storeItem(s,d,id,n){
   s.items[id]+=n+(s.overflow[id]||0)
   delete s.overflow[id]
 }
+// Each class has one starter weapon. It arrives with the hero and is never handed out twice.
+function ownsItem(s,id){
+  return !!s.items[id]||!!s.overflow?.[id]||[s.equipped,...Object.values(s.loadouts||{})].some(set=>Object.values(set||{}).includes(id))
+}
+function grantStarter(s,d,role){
+  const id=d.classes[role].starter
+  if(id&&!ownsItem(s,id))storeItem(s,d,id,1)
+}
 function collectStack(s,d,id){
   if(!Object.hasOwn(s.overflow,id)||!roomFor(s,d,id))return false
   s.items[id]+=s.overflow[id]
@@ -2047,6 +2055,7 @@ const helmCrests={
 const helmFeather='...........cc./..........cce./.........ccee./.........cee../........cee...'
 // Shape, body, trim, gem and grip, then the quality that sets the inlay.
 const armDesigns={
+  recruitSword:['short','#a89c8c','#7c5838','#d8c8a0','#5c4030'],
   knife:['thorny','#5c9c4c','#a88a4c','#a0e070','#6c4a30'],
   ironaxe:['hatchet','#7c8898','#5c6474','#ffffff'],
   outlaw:['dirk','#6c5c90','#c8a050','#c991ff','#3c2c38'],
@@ -2119,6 +2128,7 @@ const helmDesigns={
 })
 // Staff heads are drawn upright and stamped on the end of a diagonal shaft.
 const staffHeads={
+  twig:'....hh/...h..t/..hccc.t/..hcwcet/..hccee/...eett/..hht/.hh/h',
   trident:'..ll...ll/..l...lm/.lm..lm/.l..lm..l/.llce..lm/..tellmm/..htmm/.hh/h',
   wings:'l.......l/ll..c..lm/lll.ccllm/.llcceelm/.lhceetm/..hhett/..hht/.hh/h',
   belfry:'...hhhh/..hh/.hh..ll/.hh.llmm/.ht.lmmm/.httlmmmm/..htt.c/.hhttttt/h',
@@ -2139,6 +2149,7 @@ const staffHeads={
 }
 // Head, body, trim, gem, shaft and the first column of the shaft.
 const staffDesigns={
+  noviceStaff:['twig','#8a6844','#8a6844','#7cc8ff','#7c5838',0],
   oarEaterStaff:['trident','#58a8b0','#e8c878','#ff8a70','#7a5a44',0],skyBinderStaff:['wings','#c8d8e8','#d8b050','#70c8ff','#6c7890',0],
   bellShadeStaff:['belfry','#d8a848','#7460a8','#ffe8a0','#4c4060',0],paleHartStaff:['antlers','#d0c0a8','#88a8c0','#90e8ff','#7c6c64',0],
   orchardKingStaff:['bramble','#80583c','#68a850','#f05060','#80583c',0],brassWardenStaff:['emberring','#b87c44','#d8a048','#ff7a30','#5c4a48',0],
@@ -3679,6 +3690,7 @@ function gatherRegion(s,d,key,count,pay){
 // systems/training.js
 
 
+
 function newRecord(){
   return {xp:0,rank:0,known:[],trial:null,progress:0,selected:null}
 }
@@ -3712,6 +3724,7 @@ function trainingAction(s,d,key,verb,id){
     if(r||s.copper<price)return false
     s.copper-=price
     s.training[key]=newRecord()
+    grantStarter(s,d,key)
     return true
   }
   if(!r)return false
@@ -4196,7 +4209,11 @@ function createGame(state,data,bus) {
       bus.emit('change',state.active)
       return true
     }
-    return applyStyle(role,job,data.classes[role].jobs[job]?.targets||1)
+    const ok=applyStyle(role,job,data.classes[role].jobs[job]?.targets||1)
+    // New heroes hold their starter weapon from the first fight.
+    const weapon=data.classes[role].starter,slot=data.items[weapon]?.slot
+    if(verb==='learn'&&slot&&!state.equipped[slot]&&state.items[weapon])equip(slot,weapon)
+    return ok
   }
   // Pack size can change during combat, but only the trainer can change a build.
   function specialize(role,job,size){
@@ -4703,7 +4720,7 @@ function fieldRecords(s,d){
 
 
 const SAVE_KEY='ithra.wayfinding'
-const VERSION=44
+const VERSION=45
 const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
 const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
@@ -4715,13 +4732,13 @@ function emptySlots(data){
 function startingItems(data){
   const items=emptyTable(data.items)
   for(const [id,item] of Object.entries(data.items)){
-    if(item.starter)items[id]=1
+    if(item.starter&&!item.recruit)items[id]=1
     if(item.starting)items[id]=item.starting
   }
   return items
 }
 function fresh(data,now=Date.now()) {
-  return {version:VERSION,legacy:freshLegacy(),raids:freshRaids(),tempering:{},titles:{},honours:{},bindings:{},quality:newQuality(now),town:newTown(now),tools:{},trials:{},flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
+  return {version:VERSION,legacy:freshLegacy(),raids:freshRaids(),tempering:{},titles:{},honours:{},bindings:{},quality:newQuality(now),town:newTown(now),tools:{},trials:{},flasks:{},spentMarks:{},...newOrganizer(),tracks:{},secrets:[],trackSeed:now>>>0,roomKills:{},found:Object.fromEntries(Object.keys(data.items).filter(id=>data.items[id].starter&&!data.items[id].recruit||data.items[id].starting).map(id=>[id,true])),seals:[],mastery:{},builds:{},bagTier:0,bagBase:data.bags.base,overflow:{},training:{},food:"ration",fed:0,power:0,cookRoll:now>>>0,fishRoll:(now^0xc342ad51)>>>0,quests:{},deaths:0,defeat:null,autoEat:50,pick:0,mineRoll:now>>>0,role:null,job:null,size:1,hunt:newHunt(),roll:now>>>0,lootRoll:(now^0xa5bc9387)>>>0,finds:[],zone:null,target:null,savedAt:now,active:null,running:false,elapsed:0,remainder:0,
     xp:emptyTable(data.skills),items:startingItems(data),equipped:emptySlots(data),counts:emptyTable(data.actions),copper:0,
     options:{theme:'midnight',compact:true,autosave:balance.autosave,cap:balance.defaultCap,
       virtual:false,confirmSell:true}}
@@ -4892,6 +4909,18 @@ const migrations={
       training[role]={...record,xp:move(record.xp,'class')}
     }
     return {...old,version:44,xp,reserves,training}
+  },
+  // Heroes recruited before starter weapons existed receive theirs once.
+  44: (old,d)=>{
+    const items={...old.items},overflow={...old.overflow},found=old.found&&{...old.found}
+    for(const role of Object.keys(old.training)){
+      const id=d.classes[role]?.starter
+      if(!id||ownsItem({...old,items,overflow},id))continue
+      const shelf=Object.values(items).filter(Boolean).length<old.bagBase?items:overflow
+      shelf[id]=1
+      if(found)found[id]=true
+    }
+    return {...old,version:45,items,overflow,found}
   }
 }
 function guard(ok) {
@@ -6471,10 +6500,9 @@ function lookSVG(grid,box=[0,0,lookW,lookH]){
   })
   return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+box.join(' ')+'" shape-rendering="crispEdges">'+Object.entries(paths).map(([ink,path])=>'<path fill="'+ink+'" d="'+path+'"/>').join('')+'</svg>'
 }
-// Heroes without a weapon still fight, so they carry a plain training one.
-const plainWeapons={ranger:'bow',vanguard:'guardblade',arcanist:'spellstaff'}
+// Heroes without a weapon still fight, so they carry their starter one.
 function heldGear(d,role,worn){
-  const wielded=worn?.[role==='ranger'?'ranged':'main'],id=d.items[wielded]?wielded:plainWeapons[role],off=worn?.off,kind=d.items[id]?.weaponType
+  const wielded=worn?.[role==='ranger'?'ranged':'main'],id=d.items[wielded]?wielded:d.classes[role].starter,off=worn?.off,kind=d.items[id]?.weaponType
   return {id,kind,shield:d.items[off]&&role==='vanguard'?off:''}
 }
 // Rest first, then the frames of one attack.
@@ -8211,7 +8239,7 @@ function firstSteps(s,d){
   const count=(id,goal)=>Math.min(goal,s.counts[id])+' / '+goal
   return [
     {title:'Choose your class',text:'Ranger shoots, Vanguard fights up close and Arcanist casts spells. You can recruit the other two later.',go:'data-page="classes"',icon:'helm',done:!!s.role},
-    {title:'Put on your gear',text:'Press Equip Best, then confirm. Do it again whenever enemies drop something better.',go:'data-page="equipment"',icon:'ui-equipment',done:combat>=5||road.stage==='ready'||road.stage==='done'||Object.values(s.equipped).some(Boolean)},
+    {title:'Put on your gear',text:'Press Equip Best, then confirm. You start with a jerkin and boots. Do it again whenever enemies drop something better.',go:'data-page="equipment"',icon:'ui-equipment',done:combat>=5||road.stage==='ready'||road.stage==='done'||Object.entries(s.equipped).some(([slot,id])=>id&&slot!=='main'&&slot!=='ranged')},
     {title:'Accept The Last Cart Home',text:'Mira in Highmere has your first quest. Kills count once you accept it.',go:'data-page="city" data-stall="quests"',icon:'ui-quest',done:road.stage!=='offer'},
     {title:'Defeat 5 wolves in Briarwood Vale',text:'Press Hunt next to Timber Wolf. Your hero then keeps fighting by themselves.',go:'data-hunts-key="vale"',icon:'wolf.png',note:road.stage==='active'?road.count+' / 5':'',done:road.stage==='ready'||road.stage==='done'},
     {title:'Collect your reward',text:'Return to Quests in Highmere and press Claim reward.',go:'data-page="city" data-stall="quests"',icon:'seal',done:road.stage==='done'},

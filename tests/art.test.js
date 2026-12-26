@@ -51,7 +51,7 @@ test('helmets are unique and no main-hand weapon uses a smooth fallback',()=>{
     assert.equal(seen.get(art),undefined,id+' repeats '+seen.get(art))
     seen.set(art,id)
   }
-  assert.equal(seen.size,91)
+  assert.equal(seen.size,93)
   for(const slot of ['head','main'])assert.match(gearIcon(slot),/^<svg/,slot)
 })
 test('no equipment uses a smooth shape and worn pieces, staffs and wands are unique',()=>{

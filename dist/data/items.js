@@ -19,6 +19,8 @@ globalThis.IthraData.attributes={
 }
 Object.assign(globalThis.IthraData.items,{
   bow:{name:'Ashwood Bow',slot:'ranged',weapon:{min:5,max:9,swing:2000},stats:{agility:3},starter:true,description:'A light hunting bow cut from a single branch of ash.'},
+  recruitSword:{name:'Recruit’s Sword',slot:'main',weapon:{min:4,max:7,swing:1400},stats:{strength:1},starter:true,recruit:true,description:'A plain practice blade, given to every new Vanguard.'},
+  noviceStaff:{name:'Novice’s Staff',slot:'main',role:'arcanist',weapon:{min:7,max:12,swing:2200},stats:{intelligence:1},starter:true,recruit:true,description:'A rowan branch with a small blue stone, given to every new Arcanist.'},
   vest:{name:'Leather Jerkin',slot:'chest',stats:{armour:20},starter:true,description:'Padded leather with reinforced stitching.'},
   boots:{name:'Trail Boots',slot:'feet',stats:{stamina:1},starter:true,description:'Soft-soled boots for silent steps on the forest floor.'},
   cloak:{name:'Greyfur Mantle',slot:'back',rarity:2,stats:{stamina:2}},

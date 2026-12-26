@@ -16,6 +16,14 @@ export function storeItem(s,d,id,n){
   s.items[id]+=n+(s.overflow[id]||0)
   delete s.overflow[id]
 }
+// Each class has one starter weapon. It arrives with the hero and is never handed out twice.
+export function ownsItem(s,id){
+  return !!s.items[id]||!!s.overflow?.[id]||[s.equipped,...Object.values(s.loadouts||{})].some(set=>Object.values(set||{}).includes(id))
+}
+export function grantStarter(s,d,role){
+  const id=d.classes[role].starter
+  if(id&&!ownsItem(s,id))storeItem(s,d,id,1)
+}
 export function collectStack(s,d,id){
   if(!Object.hasOwn(s.overflow,id)||!roomFor(s,d,id))return false
   s.items[id]+=s.overflow[id]
