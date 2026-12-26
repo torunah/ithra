@@ -117,7 +117,14 @@ body .stageLife .track{height:8px}
 .foeLife:has(.track+.track){grid-template-columns:repeat(3,1fr)}.foeLife b{grid-column:1/-1}
 .heroLife{right:calc(50% + 14px)}.foeLife{left:calc(50% + 14px)}
 /* Wide screens have room beside the fighters, so faces and raised weapons stay visible. */
-@media(min-width:1400px){.stageLife{width:210px}.heroLife{right:calc(50% + 225px)}.foeLife{left:calc(50% + 225px)}.foeLife:has(.track+.track){left:calc(50% + 290px);width:160px}}
+/* Health boxes stand beside the fighters. Below 1600px they also sit under the coins. */
+@media(min-width:901px){
+ #scene{--fighter:clamp(100px,17vw,200px);--foes:var(--fighter)}
+ #scene:has(.pack){--foes:clamp(150px,24vw,270px)}
+ .heroLife{right:calc(50% + var(--fighter) + 25px);width:min(210px,calc(50% - var(--fighter) - 37px))}
+ .foeLife{left:calc(50% + var(--foes) + 25px);width:min(210px,calc(50% - var(--foes) - 37px))}
+}
+@media(min-width:901px) and (max-width:1599px){.stageLife{top:54px}.stageLife b{white-space:normal}}
 #stage #wallet{position:absolute;top:12px;right:14px;padding:6px 12px;border-radius:12px;background:#0f1512d9;color:#fff;font-weight:700;z-index:2}
 #stage #wallet .coins{flex-wrap:nowrap;max-width:none}
 #stage #fieldGain{z-index:3;bottom:10px;border:0;border-radius:12px;font:700 15px Tide,sans-serif}
@@ -345,7 +352,7 @@ body[data-page] main .recordPage .fieldBook{padding:12px 16px}
  .stageLife{top:auto;bottom:6px;width:calc(50% - 14px);padding:4px 9px 7px}
  .stageLife b{font-size:12px}
  .heroLife{right:calc(50% + 4px)}.foeLife{left:calc(50% + 4px)}
- body[data-page] #scene:has(.stageLife) .unit{bottom:28%;height:58%}
+ body[data-page] #scene:has(.stageLife) .unit{bottom:max(28%,48px);height:min(58%,calc(77% - 33px))}
  #nowbar{grid-template-columns:auto minmax(0,1fr) auto;gap:3px 10px;padding:11px 10px 7px}
  #nowbar #pause{grid-row:1/3}
  body[data-page] #nowbar #skillHud{grid-column:2;grid-row:2}
@@ -400,4 +407,14 @@ body[data-page] #nav button.upgrade:after{right:auto;left:32px;top:4px}
  #scene[data-blow=slash] .creature.down{transition-delay:.18s}
  #scene[data-blow=arrow] .creature.down{transition-delay:.2s}
  #scene[data-blow=fire] .creature.down{transition-delay:.3s}
+}
+/* Small phones: step left so the coins clear the enemy's head. */
+@media(max-width:520px){
+ #scene:has(.stageLife) #playerBox{margin-right:26px}
+ #scene:has(.stageLife) #enemyBox{margin-left:-26px}
+}
+@media(max-width:380px){
+ #stage #wallet{top:6px;right:6px;padding:4px 8px;font-size:12px}
+ #stage #wallet .coins{gap:3px}
+ #stage #wallet :is(img,svg,i){width:10px;height:10px}
 }

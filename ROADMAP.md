@@ -1,10 +1,14 @@
 # Development roadmap
 
+## Update 105 • Clear view
+
+Health boxes and coins stay clear of the fighters at every window width. Rules and saves are unchanged.
+
+Next to consider: more Highmere building levels as a late use for coins, then XP in the older dungeons.
+
 ## Update 104 • Blow by blow
 
 Each class has its own attack effect: a sword arc, a fireball and an arrow. Rules, balance and saves are unchanged.
-
-Next to consider: more Highmere building levels as a late use for coins, then XP in the older dungeons.
 
 ## Update 103 • Food and forge
 
