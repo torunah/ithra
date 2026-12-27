@@ -18,10 +18,10 @@ function oval(x,y,b,l,c){for(let j=-l;j<=l;j++)for(let i=-b;i<=b;i++)if(i*i/b/b+
 function tri(x,y,b,l,c){for(let j=0;j<l;j++)line(x-b*j/l,y+j,x+b*j/l,y+j,c)}
 const dark='17142a',gold='ffcb67',white='fff7cb'
 const zones=[
- ['rime','233756 416592 64b7dc b2faff f4fff7','iceClaw floeFang frostKite blueWatch keelGiant lanternMaw','crab wolf bird helm giant fish'],
- ['briarwild','1b303a 275953 609553 bad65a ffd96d','sapOoze vineBoar barkBeetle rootThief thornOwl resinWing','blob boar bug hood owl moth'],
- ['cinder','3a1c37 713343 c14b39 ff8544 ffe473','slagBug sootBat magmaJaw ironMask coalDrake kilnWalker','bug bat wolf helm drake furnace'],
- ['zenith','392b60 715599 ba76ad feb86d fff7ae','sunSprite mirrorBird hourBeast dialSentry goldSeraph nightHerald','star bird wolf helm angel owl'],
+ ['rime','233756 416592 64b7dc b2faff f4fff7','lanternMaw','fish'],
+ ['briarwild','1b303a 275953 609553 bad65a ffd96d','resinWing','moth'],
+ ['cinder','3a1c37 713343 c14b39 ff8544 ffe473','kilnWalker','furnace'],
+ ['zenith','392b60 715599 ba76ad feb86d fff7ae','nightHerald','owl'],
  ['court','1f1b3c 453469 7b60ac bd94ff ffb8d0','courtGuard courtWeaver ashMoth','helm spider moth']
 ]
 for(const [zone,palette,names,types] of zones){

@@ -29,7 +29,7 @@ Use the live game, not the admin panel, and start a new character. Export your r
 
 ## 3. Worth doing before a wider launch
 
-- [ ] Redraw the 20 regular northern enemies that still use the older, coarser art.
+- [ ] Redraw the 22 special enemies (rare, Cellar, Court and Larkhold battles) that still use older art.
 - [ ] Add sound effects and music, with a volume setting. There is no sound at all today.
 - [ ] Shorten the row of tabs under Hero. It has eleven tabs and wraps to two rows on a computer.
 - [ ] Rebalance anything your own playtest showed to be too slow or too easy.

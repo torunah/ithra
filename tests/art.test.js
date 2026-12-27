@@ -196,9 +196,9 @@ test('dungeon and later zone scenes share one pixel scale and palette size',()=>
   for(const a of Object.values(d.dungeons).filter(a=>a.heroic&&!a.siege))assert.ok(halls.some(b=>b.art===a.art),a.name)
   assert.equal(d.zones.grove.art,'grove')
 })
-test('Heartlands and Eastern Marches enemies use the detailed creature canvas',()=>{
-  const ids=Object.values(d.zones).filter(z=>!z.north).flatMap(z=>z.hunts.filter(id=>z.march||!d.monsters[id].boss))
-  assert.equal(ids.length,34)
+test('regular zone enemies use the detailed creature canvas',()=>{
+  const ids=Object.values(d.zones).flatMap(z=>z.hunts.filter(id=>z.march||z.north||!d.monsters[id].boss))
+  assert.equal(ids.length,58)
   for(const id of ids){
     const png=fs.readFileSync('dist/art/'+d.monsters[id].art+'.png')
     assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[72,68],id)

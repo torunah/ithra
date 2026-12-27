@@ -1,8 +1,12 @@
 # Development roadmap
 
+## Update 134 • Beyond Last Landing
+
+The 20 regular Northroad enemies use the detailed canvas, so every regular zone enemy now does. The seven rare encounters, six Cellar enemies, three Sunless Court enemies and six Larkhold battle enemies still use older pictures.
+
 ## Update 133 • Old Roads
 
-The 16 regular Heartlands enemies use the same detailed canvas as the Eastern Marches ones. Twenty regular enemies in the four northern zones still use the older, coarser art.
+The 16 regular Heartlands enemies use the same detailed canvas as the Eastern Marches ones.
 
 ## Update 132 • Evensong
 
