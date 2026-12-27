@@ -57,7 +57,7 @@ Gear previews live in js/ui/tryOn.js. Class gear is drawn on its own class with 
 
 In a party raid the scene draws one unit per hero. The active hero keeps the playerBox id and the others use ally- plus their role. updateStage compares damage dealt and taken per hero to start their animations, and playBlow keeps one canvas per hero.
 
-Raid bosses (dist/art/raid-*.png), the Bellvault, Saltwake, Galecrest and Drowned Vesper enemies, the regular Heartlands and Northroad enemies, seven rare creatures, the Amber Cellar, Sunless Court and Larkhold battle enemies, the later regional bosses and the Sunless Court bosses are drawn by tools/creature-art.py. The boss art key in data/raids.js names the file.
+Raid bosses (dist/art/raid-*.png), the Bellvault, Saltwake, Galecrest and Drowned Vesper enemies, the regular Heartlands and Northroad enemies, seven rare creatures, the Amber Cellar, Sunless Court and Larkhold battle enemies, the later regional bosses and the Sunless Court bosses are drawn by tools/creature-art.py. The boss art key in data/raids.js names the file. dist/art/vesper.png was reduced from an earlier, larger picture and finished by hand, so no script draws it. The larger picture is in the git history before Update 136.
 
 ## Backups
 

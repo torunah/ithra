@@ -1,5 +1,6 @@
 // Prepend each release here. Numbers follow Ithra's published builds.
 globalThis.IthraData.patches = [
+  [136,"27 Dec 2026","The Last Toll","world",["Vesper, the Last Toll is redrawn at the same pixel size as the other bosses, with the same bell, hammer and torn cape. The picture also loads much faster.","Health, attacks and rewards are unchanged."]],
   [135,"27 Dec 2026","Strange Company","world",["Seven rare creatures are redrawn: Nacreback, Violet Sail, Glimmercoil, Lantern Leviathan, Emberwing, The Walking Kiln and Night’s Herald.","The enemies of The Amber Cellar, The Sunless Court and the Larkhold battles have new, finer art to match. Health, attacks and rewards are unchanged."]],
   [134,"27 Dec 2026","Beyond Last Landing","world",["All 20 regular enemies along the Northroad are redrawn, from the Ice Crabs of Rimeglass Sound to the Gilded Seraph at the Crown of Noon.","Every regular zone enemy in the game now has the newer art. Health, attacks and rewards are unchanged."]],
   [133,"27 Dec 2026","Old Roads","world",["All 16 regular Heartlands enemies are redrawn, from the Timber Wolves of Briarwood Vale to the Ash Lich at Cinderwatch Keep.","The dungeon enemies that share their pictures, such as the Reed Spearman, changed with them. Health, attacks and rewards are unchanged."]],

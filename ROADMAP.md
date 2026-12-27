@@ -1,8 +1,12 @@
 # Development roadmap
 
+## Update 136 • The Last Toll
+
+Vesper, the Last Toll uses the detailed canvas, so every dungeon enemy now shares one pixel scale.
+
 ## Update 135 • Strange Company
 
-Seven rare creatures, six Cellar enemies, three Sunless Court enemies and six Larkhold battle enemies use the detailed canvas. Vesper, the Last Toll still uses an earlier, much finer picture that does not share the pixel scale.
+Seven rare creatures, six Cellar enemies, three Sunless Court enemies and six Larkhold battle enemies use the detailed canvas.
 
 ## Update 134 • Beyond Last Landing
 
