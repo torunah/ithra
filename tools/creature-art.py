@@ -1,4 +1,4 @@
-# Draws the raid bosses, the Bellvault and Saltwake enemies and nine other bosses in dist/art. Run: python3 tools/creature-art.py (needs Pillow and numpy).
+# Draws the raid bosses, the Bellvault, Saltwake and Galecrest enemies and nine other bosses in dist/art. Run: python3 tools/creature-art.py (needs Pillow and numpy).
 import math
 from PIL import Image
 import numpy as np
@@ -943,5 +943,163 @@ def chaindiver():
     for x,y,r in ((50,2,1.8),(56,-0,1.2),(62,5,2)):a.flat(oval(x+.5,y+.5,r+.5,r+.5),'#74e4b4');a.flat(oval(x+.5,y+.5,r-.5,r-.5),'#1c7480');a.px('#ffffff',(int(x),int(y)))
     a.outline();a.save('deepDiver')
 
+# Galecrest Ridge
+WOOL=ramp('#544c74 #8c86ac #c0bcd0 #e8e2d8 #fbf6ea #ffffff')
+FLINT=ramp('#4c2018 #8c4824 #cc8430 #f4b850 #ffe08c #fff8d0')
+HIDE=ramp('#2c2640 #4c4464 #746c8c #a49cb4 #d0c8d4')
+def flintram():
+    a=Art()
+    # far legs, near legs, split hooves
+    for x,b,y in ((30,-.12,44),(56,-.12,44)):
+        a.part(limb([(x,y,4),(x+1,58,2.6)],False),HIDE,3,b);a.part(poly([(x-3,58),(x+4,58),(x+5,63),(x-4,63)]),FLINT,2,b)
+    # wool body made of curls
+    a.part(poly([(20,32),(28,23),(42,20),(56,23),(63,32),(63,43),(57,51),(42,53),(28,51),(20,44)],True),WOOL,10,-.05)
+    for x,y,r in ((60,30,5),(62,38,5),(59,46,5),(51,50,5),(41,51,5),(31,49,5),(54,24,5.4),(44,21,5.4),(34,23,5.4),(56,37,5.6),(46,41,5.6),(36,42,5.6),(48,31,5.8),(38,32,5.8)):a.part(oval(x,y,r,r*.9),WOOL,5,.04)
+    for x,y in ((56,37),(46,41),(36,42),(48,31),(38,32),(54,24),(44,21),(61,45)):a.px('#c0bcd0',(x-1,y),(x,y+1),(x+1,y+1),(x+2,y),(x+1,y-1))
+    # knapped flint along the back
+    for x,y,h,b in ((37,22,8,.08),(45,20,11,.05),(53,22,9,0),(60,27,7,-.05)):a.part(poly([(x-4,y+1),(x-2,y-h*.6),(x+1,y-h),(x+4,y-h*.4),(x+4,y+2)]),HIDE,2,b+.1);a.px('#ffffff',(x-1,int(y-h*.6)))
+    a.part(oval(65,33,2.8,3.6),WOOL,3)
+    for x,b in ((24,.05),(49,.05)):
+        a.part(limb([(x,46,4.6),(x-1,58,3)],False),HIDE,3,b);a.part(poly([(x-5,57),(x+3,57),(x+4,63),(x-6,63)]),FLINT,2,b);a.px('#4c2018',(x-1,60),(x-1,61),(x-1,62))
+    # neck ruff and lowered head
+    for x,y,r in ((27,37,7),(22,42,5.4),(26,28,6)):a.part(oval(x,y,r,r),WOOL,6,.04)
+    a.part(limb([(16,28,7.6),(10,37,6.2),(5,43,4.6)]),HIDE,7,.08)
+    a.part(oval(4,44,4,3.2),HIDE,3,.16);a.px('#2c2640',(1,43),(2,44),(1,47),(2,48),(3,48),(4,48),(5,47))
+    a.part(poly([(8,24),(18,20),(23,25),(18,29),(10,29)],True),WOOL,4,.08)
+    a.flat(oval(9,33.5,3,2.4),'#2c2640');a.flat(oval(9,33.5,2.1,1.6),'#ffd848');a.px('#1c0c18',(8,33),(9,33));a.part(poly([(4,30),(13,31),(13,33),(4,32)]),HIDE,1,.1)
+    # great curled horn
+    a.part(limb([(15,21,4.6),(23,14,5.6),(33,17,5.8),(36,27,5.4),(30,35,4.6),(22,34,3.8),(19,28,2.8),(23,25,1.6)]),FLINT,5,.03)
+    for p in (((22,9),(24,18)),((30,10),(28,20)),((38,17),(31,22)),((41,27),(31,27)),((34,38),(29,31)),((24,38),(23,31))):
+        c=curve([p[0],p[1]],9,False);a.px('#8c4824',*[(int(x),int(y)) for x,y in c])
+    # sparks off the brow
+    for x,y in ((7,20),(3,25),(12,14)):a.px('#ffe08c',(x,y),(x-1,y),(x+1,y),(x,y-1),(x,y+1));a.px('#ffffff',(x,y))
+    a.outline();a.save('stoneRam')
+VIOL=ramp('#28103c #4c2068 #7c3c98 #ac60c4 #dc94e8 #fcd4ff')
+FAIR=ramp('#5c4470 #9c84b0 #ccb8d4 #ece0ec #ffffff')
+def cliffsiren():
+    a=Art()
+    def wing(f,b,o=0):
+        q=lambda x:35+f*x+o
+        for i,(u,v) in enumerate(((30,30),(32,21),(31,11),(28,2),(22,0))):a.part(limb([(q(10),30-i,4.4),(q(6+u*.55),(30+v)/2-2,4.2),(q(u),v+1,1.7)]),WOOL,4,b+i*.02);a.px('#7c3c98',(int(q(u)),int(v)+1),(int(q(u-1)),int(v)+2))
+        a.part(limb([(q(7),31,5.4),(q(14),22,5.2),(q(20),10,3.6)]),WOOL,5,b+.08)
+    wing(1,-.08);wing(-1,.06)
+    # tail feathers and taloned legs
+    for x,y in ((49,57),(54,52),(45,60)):a.part(limb([(38,42,4),(x,y,2.4)],False),VIOL,3,-.08);a.px('#fcd4ff',(x,y),(x+1,y+1))
+    for x,b in ((29,.05),(40,-.05)):
+        a.part(limb([(x,46,4.4),(x,53,3)],False),WOOL,3,b);a.part(limb([(x,53,1.8),(x,60,1.6)],False),BEAK,2,b);a.part(poly([(x+2,58),(x-5,60),(x-7,63),(x-3,62),(x-1,64),(x+1,62),(x+5,64),(x+4,60)]),BEAK,2,b)
+    # feathered dress
+    a.part(poly([(26,28),(43,28),(44,37),(48,47),(43,50),(39,51),(35,55),(31,51),(26,50),(21,47),(25,37)],True),VIOL,8)
+    for y,l,r in ((36,27,43),(41,26,45),(46,25,46)):
+        for x in range(l,r,4):a.px('#dc94e8',(x,y),(x+1,y+1),(x+2,y));a.px('#4c2068',(x,y+1),(x+1,y+2),(x+2,y+1))
+    a.part(poly([(25,33),(44,33),(44,36),(25,36)]),CROWN,2);a.part(oval(34.5,34.5,2.8,2.6),SEA,2,.1)
+    for x,y,r in ((27,28,4),(32,30,4),(38,30,4),(43,28,4)):a.part(oval(x,y,r,r*.8),WOOL,3,.05)
+    # hair streaming behind, then the face
+    a.part(poly([(24,14),(30,4),(41,3),(48,10),(56,8),(51,15),(60,20),(51,21),(54,29),(46,27),(42,31),(28,29),(23,23)],True),VIOL,7,-.03)
+    a.part(poly([(25,12),(38,11),(41,18),(38,26),(32,29),(27,25),(24,19)],True),FAIR,5,.05)
+    for x in (27,35):a.flat(poly([(x-1,15),(x+3,16),(x+3,18),(x-1,18)]),'#28103c');a.px('#7cf4e0',(x,16),(x+1,16),(x,17));a.px('#ffffff',(x,16))
+    a.px('#4c2068',(25,13),(26,13),(27,14),(28,14),(34,14),(35,14),(36,13),(37,13));a.px('#9c84b0',(31,18),(31,19),(30,19))
+    a.flat(oval(31.5,23.5,2.6,3),'#4c1038');a.flat(oval(31.5,25,1.6,1.2),'#e0587c');a.px('#ffffff',(30,21),(32,21))
+    a.part(poly([(24,16),(25,8),(31,3),(40,4),(43,13),(43,24),(40,18),(38,11),(32,9),(27,11)],True),VIOL,4,.08)
+    a.part(poly([(25,8),(29,6),(35,6),(41,9),(40,11),(34,9),(28,9)]),CROWN,2,.05)
+    for x,h in ((29,1),(34,-1),(39,1)):a.part(poly([(x-2,7),(x,h),(x+2,8)]),WOOL,2,.08)
+    # the cry
+    for r in (0,4,8):a.px('#fcd4ff' if r else '#ffffff',*[(int(19-r-math.cos(t)*3),int(24+math.sin(t)*(4+r*.6))) for t in (-1,-.7,-.35,0,.35,.7,1)])
+    a.outline();a.save('cliffSiren')
+BLUE=ramp('#121a30 #22344c #3c5874 #5c84a4 #94b8c8 #d8f0f0')
+def sparkbeetle():
+    a=Art()
+    # six jointed legs
+    for f in (-1,1):
+        for i,(kx,ky,ex,ey) in enumerate(((28,24,33,32),(31,38,34,48),(26,50,31,62))):
+            q=lambda x:35+f*x;b=.04 if f<0 else -.08
+            a.part(limb([(q(17),(32,40,48)[i],2.8),(q(kx),ky,2.4),(q(ex),ey,1.2)],False),FLINT,2,b);a.part(oval(q(kx),ky,2.6,2.4),BLUE,2,b+.05)
+    # wing cases
+    a.part(oval(35,40,22,22),BLUE,11,.02)
+    a.part(poly([(33,20),(37,20),(38,62),(32,62)]),FLINT,2)
+    for f in (-1,1):
+        q=lambda x:35+f*x
+        a.part(poly([(q(7),24),(q(12),26),(q(13),42),(q(9),57),(q(5),59),(q(7),42)],True),FLINT,3,.06 if f<0 else -.03)
+        for y in (32,40,48):a.flat(oval(q(16.5),y,2.2,2.6),'#22344c');a.flat(oval(q(16.2),y-.3,1.3,1.6),'#7cf0ff');a.px('#ffffff',(int(q(16.2)),y-1))
+    for y in (30,38,46,54):a.px('#4c2018',*[(x,y) for x in range(33,37)])
+    # thorax and head
+    a.part(poly([(17,24),(22,15),(35,12),(48,15),(53,24),(45,30),(35,31),(25,30)],True),BLUE,7,.05);
+    a.part(oval(35,13,11,8.4),BLUE,6,.06)
+    for x in (29,40):a.flat(oval(x+.5,14,3.8,3.4),'#121a30');a.flat(oval(x+.5,14,2.8,2.4),'#ffd848');a.px('#ffffff',(x-1,13));a.px('#3c0c18',(x,14),(x,15),(x+1,14),(x+1,15))
+    for f in (-1,1):a.part(poly([(35+f*1,12),(35+f*10,7),(35+f*11,10),(35+f*2,14)]),BLUE,1,.12)
+    for f,b in ((-1,.06),(1,-.03)):a.part(limb([(35+f*3,19,1.8),(35+f*5,23,1.6),(35+f*3,27,1.1)]),FLINT,2,b)
+    # forked horns
+    for f,b in ((-1,.06),(1,-.03)):
+        q=lambda x:35+f*x
+        a.part(limb([(q(5),6,2.8),(q(12),4,2.8),(q(14),-1,1.6)]),FLINT,3,b);a.part(limb([(q(12),5,2),(q(20),4,1.8),(q(22),0,1)]),FLINT,2,b)
+    # arcs of lightning
+    for pts in ([(22,0),(27,3),(30,0),(35,4),(39,0),(43,3),(48,0)],[(3,18),(6,21),(3,24),(7,28)],[(66,16),(63,20),(67,23),(64,26)]):
+        c=[]
+        for (x,y),(u,v) in zip(pts,pts[1:]):
+            n=max(abs(u-x),abs(v-y));c+=[(round(x+(u-x)*t/n),round(y+(v-y)*t/n)) for t in range(n+1)]
+        a.px('#7cf0ff',*[(x,y+1) for x,y in c]);a.px('#ffffff',*c)
+    a.outline();a.save('boltBug')
+GALE=ramp('#141c3c #24407c #3478b8 #5cb0e0 #a0e8fc #f0ffff')
+def kiteguard():
+    a=Art()
+    # the kite on its back, with a bowed tail
+    k=poly([(50,-1),(68,17),(54,42),(34,16)]);a.part(k,GALE,3,-.03)
+    a.flat(k&(((xx>50)&(yy<17+(xx-50)*.0))|((xx<=50)&(yy>=16))),'#ecf4f4');e=k&~(shift(k,1,0)&shift(k,-1,0)&shift(k,0,1)&shift(k,0,-1));a.flat(e,'#8c5c30')
+    for p in ([(50,0),(52,20),(54,41)],[(35,16),(51,16),(67,17)]):a.px('#8c5c30',*[(int(x),int(y)) for x,y in curve(p,16,False)])
+    c=curve([(55,42),(62,47),(57,53),(64,60)],10,False);a.px('#e8d0a0',*[(int(x),int(y)) for x,y in c])
+    for x,y,q in ((61,46,'#f07c50'),(58,53,'#ffd860'),(63,59,'#f07c50')):a.stamp(x-2,y-1,'o...o/oo.oo/o...o',{'o':q})
+    # legs
+    for x,b in ((38,-.08),(26,.04)):a.part(limb([(x,45,5),(x-1,55,4)],False),BLUE,4,b);a.part(poly([(x-6,54),(x+4,54),(x+5,63),(x-9,63),(x-8,59)]),FUR,3,b-.08);a.part(poly([(x-6,53),(x+5,53),(x+5,56),(x-6,56)]),BLUE,2,b)
+    # far arm with a small round shield
+    a.part(limb([(44,28,5),(51,35,4.4),(50,42,4)]),BLUE,4,-.08);a.part(oval(52,42,7.6,8),BLUE,3,-.02);a.part(oval(52,42,5.4,5.8),GALE,3);a.part(oval(52,42,2.2,2.2),CROWN,2,.1)
+    # quilted coat, sash and scarf
+    a.part(poly([(22,25),(45,25),(46,38),(50,53),(41,51),(35,55),(28,51),(18,53),(22,38)],True),BLUE,8,.03)
+    for x,y in ((28,33),(34,33),(40,33),(31,37),(37,37),(26,48),(32,49),(39,48),(44,49)):a.px('#22344c',(x,y),(x+1,y+1),(x-1,y+1),(x,y+2));
+    a.part(poly([(21,40),(47,40),(47,45),(21,45)]),GALE,3,.04);a.part(poly([(28,41),(33,41),(34,55),(29,58),(27,50)]),GALE,2,.08);a.part(oval(30.5,42.5,3,3),CROWN,2,.08)
+    # wind lance
+    a.part(limb([(11,64,1.4),(11,12,1.4)],False),ramp('#141c3c #2c4478 #4c74b0 #8cb4dc'),2,.05)
+    a.part(poly([(11,-2),(15,5),(14,14),(8,14),(7,5)]),GALE,3,.12);a.part(poly([(1,9),(8,13),(8,17),(4,16)]),GALE,2,.12);a.part(poly([(21,9),(14,13),(14,17),(18,16)]),GALE,2,.02);a.part(poly([(7,14),(15,14),(15,18),(7,18)]),CROWN,2)
+    c=curve([(13,18),(19,21),(16,26),(22,29)],10,False);a.px('#a0e8fc',*[(int(x),int(y)) for x,y in c],*[(int(x),int(y)+1) for x,y in c])
+    a.part(limb([(24,29,5.6),(17,37,5),(13,42,4)]),BLUE,5,.06);a.part(poly([(12,36),(19,41),(16,46),(9,42)],True),FUR,2);a.part(oval(11.3,44,4,3.8),SKIN,3,.05);a.px('#a86868',(9,43),(9,45),(12,44),(12,46))
+    a.part(oval(23,27,6.6,5),FUR,4);a.part(oval(45,27,5.6,4.6),FUR,4,-.08)
+    # head in a hood and goggles, scarf flying
+    a.part(poly([(42,24),(51,21),(58,25),(66,22),(61,29),(52,29),(43,30)],True),GALE,3,-.02)
+    a.part(oval(34,15,11.5,12),BLUE,7,.04)
+    a.part(poly([(25,12),(37,11),(40,18),(37,25),(28,25),(24,19)],True),SKIN,4,.03)
+    a.part(poly([(22,22),(30,24),(40,22),(46,24),(43,31),(32,32),(24,29)],True),GALE,4,.06);a.px('#24407c',(28,27),(33,28),(38,27))
+    a.part(poly([(22,14),(43,13),(43,17),(22,18)]),WOOD,1)
+    for x in (27.5,36):a.part(oval(x,16,4.4,4.2),CROWN,2,.05);a.flat(oval(x,16,2.8,2.6),'#ffb43c');a.flat(oval(x-.6,15.4,1.6,1.2),'#ffeca0');a.px('#ffffff',(int(x)-1,14))
+    a.part(poly([(23,12),(26,5),(35,2),(43,6),(46,13),(35,9)],True),BLUE,4,.1);a.part(poly([(38,5),(45,-1),(56,1),(49,4),(43,9)],True),GALE,3,.08);a.part(oval(39,6,2.4,2.4),CROWN,2,.1)
+    a.outline();a.save('kiteGuard')
+def hailgryphon():
+    a=Art()
+    LION=ramp('#4c2018 #8c4824 #c47c30 #e8a848 #fcd47c #fff0b8')
+    ICE=ramp('#24407c #5ca4dc #a8e4fc #f4ffff')
+    def wing(o,b):
+        for i,(x,y,u,v) in enumerate(((44,34,64,24),(43,31,64,14),(41,28,62,5),(38,26,56,0),(35,25,48,0))):
+            a.part(limb([(x+o,y,4.6),((x+u)/2+o,(y+v)/2-1,4.2),(u+o,v+2,2)]),WOOL,4,b+(i-2)*.03);a.part(poly([(u+o-3,v+3),(u+o+1,v),(u+o+3,v+4),(u+o,v+7)]),ICE,2,b+.05)
+        a.part(limb([(30+o,35,6.6),(39+o,25,6.2),(47+o,13,4.4)]),WOOL,6,b+.08)
+    wing(-14,-.12)
+    # tail with a tuft, haunch and hind legs
+    a.part(limb([(59,45,2.4),(65,42,2),(64,34,1.8)]),LION,2,-.05);a.part(poly([(64,37),(60,33),(63,26),(67,31),(67,35)],True),LION,3,.05)
+    a.part(limb([(56,48,5),(60,54,3.6),(56,60,3)]),LION,4,-.12);a.part(oval(54,61.5,5,2.6),LION,2,-.08)
+    a.part(poly([(26,34),(40,31),(56,34),(63,42),(60,50),(46,52),(28,51)],True),LION,9)
+    a.part(limb([(50,46,7.4),(55,53,4.4),(49,59,3.2)]),LION,6,.03);a.part(oval(46.5,61.5,5.6,2.8),LION,2,.08);a.px('#4c2018',(43,62),(45,62),(47,62))
+    # front talons
+    for x,b in ((32,-.1),(22,.03)):
+        a.part(limb([(x,44,5),(x-1,53,3)],False),WOOL,4,b);a.part(limb([(x-1,53,1.9),(x-1,60,1.7)],False),BEAK,2,b);a.part(poly([(x+2,58),(x-6,60),(x-9,63),(x-4,62),(x-2,64),(x,62),(x+3,64),(x+4,60)]),BEAK,2,b)
+    # feathered chest and neck
+    a.part(poly([(12,24),(20,17),(30,22),(38,33),(38,45),(29,51),(19,48),(13,38)],True),WOOL,8,.02)
+    for x,y in ((18,32),(23,36),(28,40),(18,40),(23,44),(29,33),(32,45)):a.px('#8c86ac',(x,y),(x+1,y+1),(x+2,y+1),(x+3,y));a.px('#ffffff',(x+1,y),(x+2,y))
+    # head
+    a.part(oval(18,17,10,9.6),WOOL,7,.06)
+    for p in ([(24,10),(33,4),(30,11)],[(26,14),(37,11),(31,18)],[(26,19),(36,20),(29,24)],[(20,8),(26,0),(26,9)]):a.part(poly(p),WOOL,2,.0);a.px('#5ca4dc',(int(p[1][0])-1,int(p[1][1])+1))
+    a.part(poly([(12,12),(5,13),(-1,18),(-1,25),(1,29),(4,25),(9,23),(14,22)],True),BEAK,4,.05);a.part(poly([(13,22),(6,24),(8,27),(15,26)],True),BEAK,2,-.1);a.px('#6c2c1c',(4,17),(5,17),*[(x,22) for x in range(6,14)])
+    a.flat(oval(15,15.5,3.4,3),'#24203c');a.flat(oval(15,15.5,2.4,2),'#7cf0ff');a.px('#1c0c18',(13,15),(14,15),(14,16));a.px('#ffffff',(15,14));a.part(poly([(9,10),(20,12),(21,14),(9,13)]),HIDE,1,.05)
+    wing(0,.03)
+    # hail
+    for x,y,r in ((6,3,1.8),(3,36,1.6),(7,46,2.2),(58,57,0),(13,-0,1.2)):
+        if r:a.part(oval(x+.5,y+.5,r+.4,r+.4),ICE,2,.1);a.px('#ffffff',(x,y))
+    a.outline();a.save('hailWing')
+
 if __name__=='__main__':
-    for draw in (gatewright,sister,sun,reed,queen,sentinel,keeper,bat,crawler,unmaker,othren,oareater,skybinder,cantor,hollow,stag,orchard,warden,regent,hours,anchorcrab,wireeel,hookbill,wrecker,chaindiver):draw()
+    for draw in (gatewright,sister,sun,reed,queen,sentinel,keeper,bat,crawler,unmaker,othren,oareater,skybinder,cantor,hollow,stag,orchard,warden,regent,hours,anchorcrab,wireeel,hookbill,wrecker,chaindiver,flintram,cliffsiren,sparkbeetle,kiteguard,hailgryphon):draw()

@@ -23,11 +23,7 @@ function sprite(id,p,q,mask){
  return write(id,w,h,grid)
 }
 sprite('pearlTurtle','jade','pearl','.......Wz/......Wzzy/.....zyyyy/....ccbxxxxc/.cc.bbzzybbbc/cobbaayxyyaabb/bbbbyyyzyyzyyyc/.aaabbbbbbbbba/..cbba....abbc/.bba........abb')
-sprite('stoneRam','pearl','gold','..yzzzy/...yxyyz.ccccc/.ccyyxyccbcccbc/cobczzbcccccccbz/bbaccbbbcbbbbbby/.aabbaaabbbabba/...yb....by.ay/...ax...ax..ax')
-sprite('boltBug','iron','gold','...z....z/...yz..zy/....yyyy/..ccaooacc/.cbbzbbzbbc/yaabzyyzbaay/.bbaz**zabb/y.abzyyzba.y/..ybaaaaby/.yx..zz..xy')
 sprite('kiteMoth','plum','ice','cc....z.z....cc/cbc....y....cbc/.bzzc.aya.czzb/.bz*zbbybbz*zb/..byybbybbyyb/...aabzyzbaa/...cbbyyybbc/..czzbbybbzzc/..b*zb.y.bz*b/..abb.....bba/..ca.......ac/..a.........a')
-sprite('cliffSiren','plum','pearl','.....ccc......z/....cbbbc...zz/.z..yoybb..zzy/.yz.yyyab.zzzy/..yzzbbabzzzy/...yzccbzzyx/....ybbbyyx/...yyabaaxy/..yx.bbbc.x/...cbbaaab../..ba.y..y.../....xx..xx')
-sprite('hailWing','gold','pearl','.............zzz/...........zzzy/..zzz....zzzzy/.zoyyz..zzzyx/ccyyyz.zzyyxx./.bxyyzzzyyxx..bc/..xyyyzyyxbb..a/...zyyyybbbbba/..yyxyxbabbba./..yx.yx..aaab./.cb.cb...a..b./........bb..bb')
 sprite('wakeLight','ice','gold','.....c/....cb.c/..c.bacb/.cb.bbb..b/.bbzzzzzbb/..zyxyxyz/...y*W*y/...y***y/...yx*xy/..zyyyyyz/....aba/.....b/....a')
 sprite('roofFiend','iron','coral','c..........cc../bc.c...c.ccbb./baccbccbccbab./abb*abb*bbbab./.aabccbbbaab../..abbbbbbab../...bcbaabab...b/..bbabbabbb..ba/..ba.abbaabbaa./.cba.bab..ba/.aa.ccb..cca')
 sprite('inkOoze','night','jade','....z....c/.......c/....cccbb/..ccbbbbbb/..bbyzbbbbb../.bba**aa**ab..y/.bbayyyyyaabb..b/bbaabaaaabbbbbb/aaabbaaaaabaabaa')
@@ -37,7 +33,6 @@ function fighter(id,p,q,head,tool,body='....ybbby/....abbba/....yzzzy/....babab/
  sprite(id,p,q,rows.map((r,i)=>(tool.split('/')[i]||'').padEnd(4,'.')+r.slice(3)).join('/'))
 }
 const spear='..z/.zzz/..y/..y/..x/..x/..yz/..x/..x/..x/..x'
-fighter('kiteGuard','iron','ice','.......zz/....ccyy/....bbbbb/....o**ob/....aacba',spear,'...cczyzccc/....bbybb.ba/....yyzyy..a/....babab/....ba.ab/...cba.abb')
 fighter('tideBow','jade','pearl','.....cb/....cbba/....booba/....b**ba/....abbaa','...z/..yz/.y.z/y..z/y..z/zzzz/y..z/y..z/.y.z/..yz/...z','....ybbaa/....abayb/....yzyzy/....bbaab/...baa..bb/...aa...a')
 fighter('vowKnight','night','gold','.......z/.....zzy/....cbbaa/....*o*oa/....byyba','...c/..cb/..cb/..cb/..cb/..cb/.zyyy/..y/..x','...ccybycczyz/....bbybbzyyyz/....zzaazyy*yy/....abbabyzzzy/....bb.bbayyy/...cba.abbaa')
 

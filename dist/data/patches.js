@@ -1,5 +1,6 @@
 // Prepend each release here. Numbers follow Ithra's published builds.
 globalThis.IthraData.patches = [
+  [131,"27 Dec 2026","High Wind","world",["Flint Ram, Cliff Siren, Spark Beetle, Kite Guard and Hail Gryphon are redrawn in the same detail as Vaun the Skybinder.","Their health, attacks and rewards are unchanged."]],
   [130,"27 Dec 2026","Low Tide","fishing",["Anchor Crab, Wire Eel, Hookbill, Wrecker and Chain Diver are redrawn in the same detail as Orro, the Oar Eater.","Their health, attacks and rewards are unchanged."]],
   [129,"27 Dec 2026","Seven Horizons","world",["Saltwake Strand, Galecrest Ridge, Drowned Vesper, Rimeglass Sound, The Briarwild, Cinderstep Caldera and Crown of Noon have new scenes in the same pixel style as the dungeons.","The new scenes also appear in zone headers, travel pages and gathering pages for those zones."]],
   [128,"27 Dec 2026","Six Halls","dungeons",["Moonfall Observatory, The Bellvault, The Amber Cellar and The Sunless Court have new scenes, shown behind their fights and in the dungeon list.","Hollowdeep Mine and The Sunken Belfry are redrawn in the same chunky pixel style, so all six dungeons match the heroes and enemies.","Dungeon bars are brighter and show the best part of each picture.","The dungeon pictures are much smaller files, so the game loads faster."]],
