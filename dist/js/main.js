@@ -55,7 +55,7 @@ import { patchNotes, journal, settings, exportBox, importBox, resetBox } from '.
 import { renderHunts, updateFight, selectMap, viewingMap } from './ui/hunts.js'
 
 import { questAction,claimRegion,newlyReady } from './systems/quests.js'
-import { questBadge } from './ui/quests.js'
+import { questBadge,foldQuest } from './ui/quests.js'
 import { openFishing,drawFishing } from './ui/fishing.js'
 import { packFish } from './core/formulas.js'
 import { openTimber,drawTimber } from './ui/timber.js'
@@ -692,6 +692,7 @@ document.addEventListener('click',event=>{
   }
   if(b.dataset.adminFold)return foldAdmin()
   if(b.dataset.runFold)return foldRun(b)
+  if(b.dataset.questFold)return foldQuest(b)
   if(b.dataset.edit||b.dataset.adminTab||b.dataset.adminRole||b.dataset.adminPart||b.dataset.turn||b.dataset.qty)return adminCommand(b.dataset)
   if(b.dataset.fortTab){
     selectFortTab(b.dataset.fortTab)

@@ -1,5 +1,6 @@
 // Prepend each release here. Numbers follow Ithra's published builds.
 globalThis.IthraData.patches = [
+  [137,"27 Dec 2026","Short Notice","scroll",["Quests are slim bars now, in every Highmere shop and on the Quests page. Click one for its story and reward. Accept, claim and travel buttons stay in view.","The Bell Road map folds away too, so your quests sit at the top of the page.","The pickaxe offer takes one row on phones."]],
   [136,"27 Dec 2026","The Last Toll","world",["Vesper, the Last Toll is redrawn at the same pixel size as the other bosses, with the same bell, hammer and torn cape. The picture also loads much faster.","Health, attacks and rewards are unchanged."]],
   [135,"27 Dec 2026","Strange Company","world",["Seven rare creatures are redrawn: Nacreback, Violet Sail, Glimmercoil, Lantern Leviathan, Emberwing, The Walking Kiln and Night’s Herald.","The enemies of The Amber Cellar, The Sunless Court and the Larkhold battles have new, finer art to match. Health, attacks and rewards are unchanged."]],
   [134,"27 Dec 2026","Beyond Last Landing","world",["All 20 regular enemies along the Northroad are redrawn, from the Ice Crabs of Rimeglass Sound to the Gilded Seraph at the Crown of Noon.","Every regular zone enemy in the game now has the newer art. Health, attacks and rewards are unchanged."]],

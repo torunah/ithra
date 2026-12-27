@@ -127,6 +127,8 @@ earlierCurves in js/core/formulas.js holds the version 42 thresholds and must ne
 
 heroArt.js draws the heroes. heroBodies are the three bodies without a weapon, and each frame adds an arm plus an item turned around the hand. Weapons and shields come from their inventory pictures, so new gear needs no extra artwork. heroFrames returns the scene frames: work frames loop in CSS, and fight frames play when stage.js marks a blow. dressHeroes publishes each hero's portrait as --look-<role>, which classes.css reads, with the original SVG as the fallback. A hero with an empty weapon slot shows a plain training weapon.
 
+questCard in js/ui/quests.js draws each quest as a bar with a hidden body. questFolds keeps what the player opened until the game is reloaded, so it is not part of the save. The board and each shop remember their own bars.
+
 ui/beginner.js derives the first steps from saved progress, so it needs no save fields and pays nothing. Only the choice to hide the strip is stored, under ithra.firstStepsHidden. questInReach in systems/quests.js decides what the board offers. It never blocks an accepted quest.
 
 Each class names its starter weapon in dist/data/classes.js. Items marked recruit arrive when the hero is recruited instead of in a new save's bag. grantStarter in systems/bags.js never gives a second copy, and saves with two copies of starter gear are rejected.

@@ -31,8 +31,6 @@ body[data-page] main>section{width:auto;max-width:none;min-height:0;margin:0 aut
 /* Pages fill the frame. Older sheets capped each one at its own width. */
 body[data-page] main :is(.skillHead,.market,.rd,.dungeonCard,.pathLayout,.lockedPath,.guildLayout,.workshopPage),body[data-page] main>section:is(#raids,#legacy,#journey)>div{max-width:none}
 body[data-page] main :is(.roster,.atlas,.zoneGrid,.dungeonCard){width:100%;max-width:none}
-body[data-page] .market:has(>.questCard){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start}
-body[data-page] .market:has(>.questCard)>:not(.questCard){grid-column:1/-1;min-width:0}
 body[data-page] main>section#settings{max-width:980px;margin-left:0}
 body[data-page] #scene>.clearing{width:100%}
 body[data-page] main :is(#dungeons,#workshop,#mastery,#guild,#hall,#hunts) .skillHead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -625,13 +623,45 @@ body[data-page] main :is(.pages h2,.optionsBook .sectionTitle){margin:0;border-r
 body[data-page] main :is(.pages h2,.optionsBook .sectionTitle)+.panel{border-radius:0 0 var(--panel-round,14px) var(--panel-round,14px)}
 .optionsBook section>.buttons{margin-top:12px}
 
-/* ---- Quest cards ---- */
-.questTitle{display:flex;align-items:center;gap:12px;margin-top:8px}
-.questTitle>:first-child{flex:none}
-body[data-page] main .questCard blockquote{font:400 16px/1.45 Tide,sans-serif}
-body[data-page] .market:has(>.questCard){align-items:stretch}
-body[data-page] main .questCard{display:flex;flex-direction:column}
-body[data-page] main .questCard .questChoices{margin-top:auto;padding-top:12px}
+/* ---- Quest bars ---- */
+body[data-page] main .questList{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:0;padding:10px 0}
+body[data-page] main .market>.questList{padding-inline:8px}
+body[data-page] main .questList .questCard{margin:0;padding:0;border:1px solid var(--card-line);border-radius:12px;background:var(--card);box-shadow:none;overflow:hidden}
+.questBar{position:relative;display:flex;align-items:center;gap:10px;padding-right:12px}
+body[data-page] main .questFold{flex:1;display:grid;grid-template-columns:36px minmax(0,1fr) auto 130px 12px;align-items:center;gap:0 16px;min-width:0;min-height:60px;margin:0;padding:8px 6px 8px 14px;border:0;border-radius:0;box-shadow:none;background:none;color:var(--ink);text-align:left;font-weight:400}
+body[data-page] main .questFold:hover{background:#ffffff0d}
+body[data-page] main .questFold:focus-visible{outline-offset:-3px}
+.questName{display:grid;min-width:0;line-height:1.3}
+body[data-page] main .questCard .questName b{margin:0;font-size:17px}
+body[data-page] main .questCard .questName small{font-size:13.5px;overflow-wrap:anywhere}
+.questPrize{display:flex;align-items:center;gap:6px;font-size:14px;white-space:nowrap}
+.questState{font-size:14px;font-weight:700;color:var(--gold);text-align:right}
+.questCard:is(.ready,.done) .questState{color:#8debac}
+.questFold[aria-expanded=true] .runArrow{transform:translateY(2px) rotate(225deg)}
+body[data-page] main .questBar>.primary{flex:none;width:150px;min-height:40px;margin:0;padding:6px 10px;font-size:14px;line-height:1.2}
+.questBar>.questTrack{position:absolute;inset:auto 0 0;height:3px;margin:0}
+.questBody:not([hidden]){display:grid;gap:10px;padding:14px;border-top:1px solid var(--card-line)}
+body[data-page] main .questBody blockquote{max-width:76ch;margin:0;font:400 16px/1.45 Tide,sans-serif}
+.questBody .questChoices{margin:0}
+body[data-page] main .roadMap .roadStops b{margin:0;color:#f0c478}
+body[data-page] main .roadMap .roadStops button:not(.sealed,.ready) small{color:#cdc6b4}
+body[data-page] main .roadMap .roadStops :is(.sealed,.ready) small{color:#8debac}
+body[data-theme=parchment][data-page] main .questFold{text-shadow:none}
+body[data-theme=parchment][data-page] main .questFold .runArrow{border-color:#63401d}
+body[data-theme=parchment][data-page] main .questCard:is(.ready,.done) .questState{color:#235337}
+body[data-page] main .questList .roadMap .questBody>*{width:100%;max-width:none;margin:0;padding:0}
+@media(max-width:760px){
+ body[data-page] main .roadMap .questFold{grid-template-columns:32px minmax(0,1fr) auto 12px;padding-right:10px}
+ body[data-page] main .roadMap .questFold .questState{display:block}
+ body[data-page] main .market .pickShop{display:grid;grid-template-columns:36px minmax(0,1fr) auto;align-items:center;gap:0 10px;padding:8px}
+ body[data-page] main .market .pickShop>*{margin:0}
+ body[data-page] main .questFold{grid-template-columns:32px minmax(0,1fr) 12px;gap:0 10px;padding:10px 4px 10px 10px}
+ .questFold>:first-child{width:32px;height:32px}
+ .questFold :is(.questPrize,.questState){display:none}
+ body[data-page] main .questCard .questName b{font-size:16px;line-height:1.2}
+ .questBar{gap:6px;padding-right:8px}
+ body[data-page] main .questBar>.primary{width:92px;padding:6px;font-size:13px}
+}
 
 /* ---- Work tiles on phones: one short line each ---- */
 .workText>span :is(i,em){font-style:normal}

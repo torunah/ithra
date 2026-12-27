@@ -1746,3 +1746,22 @@ test('dungeons are bars that open on click and stay open when redrawn',()=>{
   click.on(bar)
   assert.equal(panel.hidden,true)
 })
+
+test('quests are bars that keep their buttons in view and open on click',()=>{
+  const {mock,element,click}=page('ranger','marksman')
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  const bars=()=>[...element('city').innerHTML.matchAll(/data-quest-fold="([\w-]+)" aria-expanded="(\w+)"/g)].map(m=>[m[1],m[2]])
+  click({page:'city',stall:'forge'})
+  const shop=element('city').innerHTML,[key]=bars()[0]
+  assert.ok(bars().every(([,open])=>open==='false'))
+  assert.ok(shop.indexOf('data-verb="accept"')<shop.indexOf('class="questBody" hidden'))
+  const attrs={'aria-expanded':'false'},panel={hidden:true}
+  const bar={dataset:{questFold:key},hasAttribute:()=>false,getAttribute:k=>attrs[k],setAttribute:(k,v)=>{attrs[k]=v},parentElement:{nextElementSibling:panel}}
+  click.on(bar)
+  assert.deepEqual([attrs['aria-expanded'],panel.hidden],['true',false])
+  click({page:'city',stall:'forge'})
+  assert.deepEqual(bars().filter(([,open])=>open==='true').map(([id])=>id),[key])
+  click({page:'city',stall:'quests'})
+  assert.equal(bars()[0].join(),'road,false')
+  assert.equal(bars().filter(([,open])=>open==='true').length,1)
+})

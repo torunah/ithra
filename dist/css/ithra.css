@@ -118,9 +118,6 @@ body .gearPage .categories{flex-wrap:wrap}
 .market .counter .coins{color:var(--paper)}
 .market .tradeTools{background:var(--hammer),var(--base)}
 body .market .pickShop{margin-inline:6px}
-body .market>.questCard{margin:8px;padding:12px 16px}
-body .market>.questCard blockquote{margin:8px 0}
-body .market>.questCard .questChoices{margin-top:8px}
 /* Expedition book, settings and modal windows */
 body .picker,body #home{justify-content:flex-start;padding:20px 2vw}
 body #dungeons{padding:20px 2vw}

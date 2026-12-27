@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 137 • Short Notice
+
+Quests and The Bell Road are bars that open on click. In shops all start closed. On the Quests page the most urgent quest starts open.
+
 ## Update 136 • The Last Toll
 
 Vesper, the Last Toll uses the detailed canvas, so every dungeon enemy now shares one pixel scale.
