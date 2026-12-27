@@ -42,7 +42,7 @@ import { SAVE_KEY, fresh, restore, encodeSave, decodeSave } from './core/save.js
 import { catchUp } from './systems/offline.js'
 import { el, icon, toast, modal,drawBookPage } from './ui/common.js'
 import { routeCards, updateTimer, showAdventure, welcome } from './ui/adventure.js'
-import { navigation,updateSidebar,skillReport,markPlace,markAlerts,skillGroups } from './ui/sidebar.js'
+import { navigation,updateSidebar,skillReport,markPlace,foldPlace,markAlerts,skillGroups } from './ui/sidebar.js'
 import { drawStage,updateStage } from './ui/stage.js'
 import { guideFor } from './ui/guides.js'
 import { typeWindow } from './ui/monsterTypes.js'
@@ -639,6 +639,7 @@ document.addEventListener('click',event=>{
     return go(data.tools[data.actions[state.active]?.skill]?data.actions[state.active].skill:state.active&&!data.actions[state.active].foe?'home':'hunts')
   }
   if(b.dataset.pane){document.body.dataset.battlePane=b.dataset.pane;return}
+  if(b.dataset.foldPlace&&foldPlace(b.dataset.foldPlace))return
   if(b.id==='zones'||b.id==='quickMap'||b.dataset.world){selectMap(true,data.actions[state.active]?.region);return go('hunts')}
   if(b.id==='eachRate'||b.id==='hourRate'){
     hourly=b.id==='hourRate'

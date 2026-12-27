@@ -16,7 +16,7 @@ Normal enemies share a trick by type. Bosses and elites keep their own special a
 
 Tricks use no random rolls. In a test of 25 enemies with fitting gear, most kill rates changed by less than 5% and the largest change was 9%.
 
-## Current limits (Update 139)
+## Current limits (Update 140)
 
 - All twelve skills cap at 60, including Combat and Adventuring. Excess XP on older characters stays on file.
 - The Combat level-gap XP reduction compares the player up to level 60.

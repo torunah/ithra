@@ -773,3 +773,17 @@ body[data-page] #tracker .more{justify-content:center;min-height:28px;padding:3p
 @media(max-width:1599px){#tracker:not([hidden]){width:min(270px,calc(50% - 17vw - 34px))}body[data-page] #tracker .tracked:nth-child(n+2){display:none}}
 @media(max-width:900px){#tracker:not([hidden]){position:static;width:auto}
  body[data-page] #tracker .tracked{min-height:32px;border-radius:0;background:#141c18}}
+
+/* Places in the menu unfold into their tabs */
+#nav .runArrow{flex:none;width:7px;height:7px;margin:0 2px 0 0;border-color:#aab8ae}
+body[data-page] #nav button[data-fold-place]{gap:7px}
+body[data-page] #nav button[data-fold-place] small{letter-spacing:-.02em}
+body[data-page] #nav button[data-fold-place] small.alertPill{padding-inline:5px}
+body[data-page] #nav button small#navCount.alertPill{padding-inline:4px}
+#nav button:not(:has(small)) .runArrow{margin-left:auto}
+#nav [aria-expanded=true] .runArrow{transform:translateY(2px) rotate(225deg)}
+.navSub:not([hidden]){display:grid;grid-template-columns:minmax(0,1fr);gap:1px;margin:0 0 4px 18px;padding-left:4px;border-left:2px solid #2f3a33}
+body[data-page] #nav .navSub button{min-height:29px;gap:7px;padding-inline:8px 4px;font-size:13.5px;font-weight:600;white-space:nowrap}
+body[data-page] #nav .navSub button :is(.emblem38,.emblemArt,img,svg){width:20px;height:20px}
+body[data-page] #nav .navSub button.alertDot:after{left:auto;right:8px;top:calc(50% - 5px);width:9px;height:9px}
+@media(max-width:900px){body[data-page] #nav .navSub button{min-height:40px}}

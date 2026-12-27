@@ -1602,7 +1602,7 @@ test('every destination from the old menu is still one or two clicks away',()=>{
   for(const key of ['quests','forge','goods','training'])assert.match(shown,new RegExp('data-stall="'+key+'"'),key)
   for(const key of ['orders','charters','house','pets'])assert.match(shown,new RegExp('data-wing="'+key+'"'),key)
   for(const key of ['guide','patches','admin'])assert.match(shown,new RegExp('data-command="'+key+'"'),key)
-  for(const text of ['id="zones"','id="saveNow"','data-find-game','data-page="armory"','data-page="finds"','data-page="awards"','data-page="stats"','data-page="unlocks"','data-page="rates"'])assert.ok(shown.includes(text),text)
+  for(const text of ['id="place-world"','id="saveNow"','data-find-game','data-page="armory"','data-page="finds"','data-page="awards"','data-page="stats"','data-page="unlocks"','data-page="rates"'])assert.ok(shown.includes(text),text)
   click({page:'mining'})
   assert.equal(element('places').hidden,true)
 })
@@ -1788,4 +1788,23 @@ test('accepted quests stay in view on every page and lead to their work',()=>{
     assert.match(element('tracker').innerHTML,/class="tracked/)
     assert.equal(element('tracker').hidden,false)
   }
+})
+
+test('places in the menu unfold one at a time and fold on a second click',()=>{
+  const {mock,element,click}=page('ranger','marksman'),said={}
+  element('rail').classList.contains=()=>false
+  for(const key of ['world','bag','town','hero'])element('place-'+key).setAttribute=(name,v)=>{said[key]=v}
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  assert.match(element('nav').innerHTML,/id="sub-world" hidden>.*data-page="fort" data-sub="world\/fort"/)
+  click({page:'mining'})
+  click({world:'yes',foldPlace:'world'})
+  assert.deepEqual([element('sub-world').hidden,said.world,element('hunts').hidden],[false,'true',false])
+  click({page:'inventory',foldPlace:'bag'})
+  assert.deepEqual([element('sub-world').hidden,element('sub-bag').hidden,element('inventory').hidden],[true,false,false])
+  click({page:'inventory',foldPlace:'bag'})
+  assert.deepEqual([element('sub-bag').hidden,element('inventory').hidden],[true,false])
+  // On a phone the drawer stays open and the page behind does not change.
+  element('rail').classList.contains=()=>true
+  click({world:'yes',foldPlace:'world'})
+  assert.deepEqual([element('sub-world').hidden,element('inventory').hidden],[false,false])
 })

@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 140 • Open House
+
+The four places in the side menu unfold into their tabs, one at a time.
+
 ## Update 139 • Tooth and Venom
 
 Five monster types with one trick each: beasts, venomous, undead, shelled and thieves. Ideas for later: flyers, soldiers, casters, slimes and charged enemies.
