@@ -118,15 +118,16 @@ export function paintBlow(kind,t,put,from,to,size){
   if(t>=0&&t<blowLength[kind])blowArt[kind](t,put,from,to,size)
 }
 
-let blowTurn=0
-// Plays one blow from the hero to a target. A new blow replaces the last one.
+// Plays one blow from a hero to a target. A new blow replaces that hero's last one.
 export function playBlow(scene,kind,hero,target,strong=false){
   const field=scene?.querySelector?.('.clearing')
   if(!field?.clientWidth||!hero||!target||lessMotion?.matches||globalThis.document?.hidden)return false
-  let canvas=field.querySelector('.hitArt')
+  const by=hero.id||'hero'
+  let canvas=field.querySelector('.hitArt[data-by="'+by+'"]')
   if(!canvas){
     canvas=document.createElement('canvas')
     canvas.className='hitArt'
+    canvas.dataset.by=by
     canvas.setAttribute('aria-hidden','true')
     field.append(canvas)
   }
@@ -140,10 +141,10 @@ export function playBlow(scene,kind,hero,target,strong=false){
   const from={x:(hero.offsetLeft+hero.offsetWidth*(kind==='fire'?1.02:.98))/cell,y:(hero.offsetTop+tall*(kind==='fire'?.3:.5))/cell}
   const to={x:target.x/cell,y:target.y/cell},size=tall/cell*(strong?1.25:.95)
   const put=(x,y,color)=>{pen.fillStyle=color;pen.fillRect(Math.round(x),Math.round(y),1,1)}
-  const turn=++blowTurn,start=performance.now()
+  const turn=canvas.blowTurn=(canvas.blowTurn||0)+1,start=performance.now()
   let shown=-1
   function step(now){
-    if(turn!==blowTurn||!canvas.isConnected)return
+    if(turn!==canvas.blowTurn||!canvas.isConnected)return
     const t=Math.max(0,now-start)
     if(t>=blowLength[kind])return pen.clearRect(0,0,canvas.width,canvas.height)
     const frame=Math.floor(t/blowStep)

@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 118 • Three Against the Sun
+
+The scene shows all three heroes in the party raid. Every hero strikes, takes hits and has a health bar.
+
 ## Update 117 • Clear View
 
 Phone fights keep a clear band between the coin counter and the health boxes, so no enemy is covered.

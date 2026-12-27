@@ -279,10 +279,12 @@ function step() {
       if(expedition?.honours)checkHonours(expedition.honours)
       if(expedition?.count)toast(data.raids[wasRaid].name+' · Victory ×'+expedition.count)
       if(expedition?.losses)toast(data.raids[wasRaid].name+' · Defeat')
-    }else if(second){
-      expeditionHud(state,data)
+    }else{
       updateStage(state,data)
-      if(page==='raids')drawExpedition()
+      if(second){
+        expeditionHud(state,data)
+        if(page==='raids')drawExpedition()
+      }
     }
   }
   if(second&&state.running&&!dirty)pace.draw(state,data)

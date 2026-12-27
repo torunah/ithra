@@ -3473,7 +3473,510 @@ function legacyClick(button,s,d){
 }
 
 
+// ui/tools.js
+
+
+
+
+const silhouettes={
+  enchanting:'.........s/........sws/.......smms/......ggms/.....mggh/....wmmd/...wmmd/..wmmd/.wmmd/.ggd/gd',
+  woodcutting:'...mm..g/..wwwmgmm/.wwmmmggmm/mwmmmdghmmm/wmdd..gh.dm/m....gh/....gh/...gh/..gh/.gh/gd',
+  carpentry:'........gggg/.......ghhhg/......wmghhg/.....wmmdggg/....wmmmd/...wmmmd/..wmmdm/.wmmd/wmdm/md',
+
+  mining:'..wwmm/....mmmd/......dmmd/......ghmmd/.....gh..dm/....gh....d/...gh/..gh/.gh/gg',
+  fishing:'.......wmmm/......wm..s/.....wm...s/....wm....s/...wm.....s/...gh.....s/..gmmd....g/.ghwmd...gd/gh.dd.....g/g',
+  smithing:'....wwm/....wmmm/...dmggmm/....dmggmw/....ghdmmw/...gh..dm/..gh/.gh/gd',
+  cooking:'.....wwmm/....wmddmm/...wmddggdm/...mddgwgdm/...mdddgddm/...dmddddm/..ghdmmmd/.gh/gh/g',
+  herbalism:'...wwmm/......mmm/.......dmm/........wm/.......wmm/......wmm/....gmmmd/...ghdd/..gh/.gh/gd',
+  alchemy:'...gggg/...dmm/....wm/....wm/...wmmmss/..wmddmm.s/.wmgwwgmm.s/.wmggggdm.g/.dmgggddm/..dddddd',
+  jewels:'....wgggg/...gwmmssg/..gwmwsdmsg/..gmswdmmsg/..gsdmmmsg/...gsmmmg/..ghdggg/.gh/gh/g'
+}
+// One tint for each tool tier, from stone to legendary. The hero's hands use the same tints.
+const tierTints=['#98a0a9','#df8255','#bdcfe0','#76aace','#65e8c1','#b69efa','#ff576b','#ffc84b']
+const toolArt=new Map()
+function toolSprite(key,i,size){
+  const id=key+i
+  if(!toolArt.has(id)){
+    const m=tierTints[i]
+    toolArt.set(id,compileTile(silhouettes[key].replaceAll('/','\n'),{m,d:'#504861',w:'#fff9da',g:i===7?'#68ffdb':'#efa651',h:'#914831',s:'#74def8'}))
+  }
+  return `<svg width="${size}" height="${size}" ${toolArt.get(id)}</svg>`
+}
+function benefit(s,d,key,i){
+  const step=toolInterval(s,key,i)
+  if(!step)return 'Standard speed'
+  const bonus=key==='fishing'?i+'% Lanternfin chance':d.tools[key].effect+' every '+step
+  return '−'+d.tools[key].tiers[i].speed+'% time · '+bonus
+}
+function toolShortcut(s,d,key){
+  const i=toolRank(s,key),tool=d.tools[key]
+  return `<button data-page="workshop" data-prof="${key}"><span>${tool.tiers[i].name} ${tool.type}</span><small>${benefit(s,d,key,i)}</small>${toolSprite(key,i,28)}</button>`
+}
+function drawTools(s,d,key){
+  const scroll=el('toolRack')?.scrollLeft||0
+  const {type,tiers,trials}=d.tools[key],i=toolRank(s,key),offer=toolOffer(s,d,key)
+  const menu=Object.entries(d.tools).map(([k,t])=>{
+    const rank=toolRank(s,k)
+    return `<button data-page="workshop" data-prof="${k}" aria-pressed="${key===k}">${toolSprite(k,rank,34)}<span>${d.skills[k].name}<small>${t.tiers[rank].name} ${t.type}</small></span><b>${rank+1}/8</b></button>`
+  }).join('')
+  let deal='<h2>Legendary tool complete</h2>'
+  if(offer){
+    const {next,inputs,ready,trial,stage}=offer
+    const row=(name,n,need,art)=>`<div class="between"><span>${art} ${name}</span><strong class="${n>=need?'plus':'minus'}">${n} / ${need}</strong></div>`
+    deal=`<h2>${trial?trial.name:next.name+' '+type}</h2><p>${benefit(s,d,key,i+1)}</p>
+      ${row(d.skills[key].name,level(s.xp[key],false,key),next.level,icon(d.skills[key].icon,24))}
+      ${trial?row(d.dungeons[trial.zone].name+' marks',dungeonMarks(s,trial.zone),trial.marks,icon('seal',24)):''}
+      ${Object.entries(inputs).map(([id,n])=>row(d.items[id].name,s.items[id],n,icon(d.items[id].icon,24))).join('')}
+      <button class="wide primary" data-improve="${key}" data-rank="${i}" data-stage="${stage}" ${ready?'':'disabled'}>${trial?'Turn in · '+(stage+1)+' / 3':next.price?'Buy · '+coins(next.price,false):'Craft & equip'}</button>
+      <small>${trial?'Each stage spends the listed marks and materials. Complete all three to equip the legendary tool.':next.price?'Sold by the Highmere toolwright.':'Crafting consumes the materials shown.'}</small>`
+  }
+  const ladder=tiers.map((t,r)=>`<div class="between" ${r===i?'aria-current="true"':''}><span>${toolSprite(key,r,26)} ${t.name}</span><small>Lv. ${t.level} · −${t.speed}% ${r<=i?'✓':''}</small></div>`).join('')
+  el('workshop').innerHTML=`<div class="skillHead"><h1>Profession tools</h1></div>
+    <div class="toolGrid"><div class="toolRack" id="toolRack">${menu}</div>
+    <section class="frame toolBench"><div class="toolHero">${toolSprite(key,i,66)}<div><small>Highmere · Equipped</small><h2>${tiers[i].name} ${type}</h2>${benefit(s,d,key,i)}</div></div>
+    ${deal}<button data-page="${key}">Open ${d.skills[key].name}</button></section>
+    <section class="frame toolPath"><h2>${type} progression</h2>${ladder}
+    <small>Shared by all heroes. Tools switch automatically, including offline. Times round to 0.1s. Milestones count separately for each recipe or resource.</small>
+    <h3>Legendary trials</h3>${trials.map((t,j)=>`<small>${i===7||j<(s.trials[key]||0)?'✓ ':''}${t.name} · ${t.marks} ${d.dungeons[t.zone].name} marks</small>`).join('')}</section></div>`
+  el('toolRack').scrollLeft=scroll
+}
+
+
+// ui/armourArt.js
+
+
+// Armour is painted onto the hero cell by cell. Every cell of a body belongs to one slot,
+// so a helmet, a chest and boots from three different sets can be worn together.
+const armourSlots=['head','shoulders','back','chest','hands','legs','feet']
+const armourKey=worn=>armourSlots.map(slot=>worn?.[slot]||'').join('.')
+
+// Letters are the inks of the bodies in heroArt.js, from light to dark.
+const plateInk=(m,g,c)=>({g:m[0],f:m[1],e:m[2],i:m[3],m:m[3],j:g[0],d:g[1],h:g[2],l:g[2],c:c[0],b:c[1],a:c[2]})
+const leafInk=(g,s,l,t)=>({e:g[0],c:g[1],b:g[2],a:g[3],d:g[4],m:s[0],l:s[1],i:s[2],j:s[3],p:s[2],o:l[0],n:l[1],q:l[1],h:l[2],r:t[0],t:t[1],s:t[2]})
+const robeInk=(c,g,t)=>({b:c[0],a:c[1],c:c[2],d:c[3],e:c[4],g:g[0],h:g[1],m:g[2],n:g[3],l:t[0],j:t[1],o:t[2]})
+const armColors=(sleeve,cuff,hand)=>({sleeve,cuff,hand})
+
+function cellSlot(role,x,y,v){
+  if(role==='vanguard'){
+    if(y<=12&&(x>=5||y<6))return 'head'
+    if('abc'.includes(v))return 'back'
+    if(y<=17&&(x<=6||x>=16))return 'shoulders'
+    if(y>=18&&y<=21&&x>=4&&x<=8)return 'hands'
+    return y>=26?'feet':y>=22?'legs':'chest'
+  }
+  if(role==='ranger'){
+    if(y<=11)return 'head'
+    if(y>=26)return 'feet'
+    if('rst'.includes(v))return 'hands'
+    if(y>=15&&x<=7)return 'back'
+    return y>=22?'legs':'chest'
+  }
+  if(y<=14)return 'head'
+  if(y>=29)return 'feet'
+  if('ljo'.includes(v))return 'hands'
+  if(x<=5&&y>=16)return 'back'
+  return y>=24?'legs':'chest'
+}
+// Eyes keep their glow under any helmet. A set can pick its own.
+const eyeCell={vanguard:(x,y,v)=>y>=7&&y<=11&&x>=9&&'abc'.includes(v),ranger:(x,y,v)=>y>=6&&y<=9&&x>=11&&'ce'.includes(v),arcanist:(x,y,v)=>y>=11&&y<=14&&x>=8&&'bi'.includes(v)}
+
+// Shapes are [slot, x, y, rows]. pal gives their inks. cut removes the plume before a new crest goes on.
+const plume=[[0,0,20,4],[0,5,6,5]]
+const armourLooks={
+'Iron Vow':{ink:plateInk(['#c9d6e4','#a3b6cd','#7e93b0','#4d5a78'],['#ffe2a0','#e8b04c','#a8742c'],['#d8574a','#a03038','#6b2230']),
+  pal:{c:'#e8685a',b:'#b8363c',a:'#7c2232',l:'#c9d6e4',m:'#8fa4c0',d:'#5a6a8a',h:'#e8b04c',t:'#a8742c'},cut:plume,
+  add:[['head',8,3,'.llllhmm./lllllhmmm'],['head',11,1,'.cba/ccba/cbba/.cb'],['shoulders',1,13,'.llllm/llllmmd/hhhhhht/.lmmmd']],
+  arm:armColors(['#a3b6cd','#6d82a2','#444f6c'],'#e8b04c',['#5a4030','#8a6446']),pad:[-2,-2,'.lll/llmmm/hhhht']},
+'Gatewarden':{ink:plateInk(['#ffd0a0','#e88a58','#b85a3c','#6a2c2c'],['#fff4d0','#f4d498','#b88c58'],['#8a5a48','#64382f','#432424']),
+  pal:{h:'#fff0c8',t:'#d8b078',l:'#f09a62',m:'#c0603e',d:'#7c3630',x:'#4a2024'},eyes:{a:'#ffb020',b:'#ffd866',c:'#fff4a0'},cut:plume,
+  add:[['head',7,1,'hh..hhh..tt/hh..hhh..tt/hhhhhhhhttt/.llllhmmmm.'],['shoulders',-1,11,'hh.hh.tt/hhhhhhtt/llllmmmd/llllmmmd/hhhhhttt/.lllmmd'],
+    ['chest',8,17,'..hhhh../.hxhxht./.hxhxht./.hhhhht./.hxhxht.'],['feet',4,26,'hhhhhht'],['feet',15,26,'hhhhht']],
+  arm:armColors(['#e88a58','#a84e38','#6a2c2c'],'#fff0c8',['#8a4a33','#d87848']),pad:[-3,-3,'hh.hh.t/hhhhhtt/llllmmd/.llmmd']},
+'Heartwood':{ink:plateInk(['#dcbc94','#ac8054','#7c5636','#452e26'],['#ffe4a8','#e8a848','#a86c2c'],['#8ac858','#4e8a40','#2c5434']),
+  pal:{a:'#a4e068',b:'#5cae48',c:'#2f6a3a',l:'#c49a6c',m:'#8a6040',d:'#5a3c2c',h:'#e8a848',t:'#a86c2c'},eyes:{a:'#6ac048',b:'#a4f068',c:'#e8ffb0'},cut:plume,
+  add:[['head',5,-2,'.aa...a..../aab..ab..aa./.abm.am.aab./..bmmammab../...lmllmb.../..hhhhhhhtt./...llllhmmmm'],['shoulders',-1,12,'.lllmm../lhhhhmm./lhllhmmd/lhlhhmmd/llhhmmmd/.lmmmdd.'],
+    ['chest',9,16,'..aa/.aab/aabb/.bbc/..c.'],['feet',4,26,'hhhhhht'],['feet',15,26,'hhhhht']],
+  arm:armColors(['#ac8054','#7c5636','#452e26'],'#e8a848',['#5a3c2c','#c49a6c']),pad:[-2,-3,'..aab/.lllm/lhhmd/.lmmd']},
+'Eventide':{ink:plateInk(['#a8a4d8','#6f68b4','#4b4590','#2c2760'],['#fffbe8','#ffeeb8','#c8a868'],['#8a5ac8','#5a3496','#36205f']),
+  pal:{h:'#fff4cc',t:'#d0b070',l:'#8d86cc',m:'#544d9c',d:'#352f70',c:'#d9b8ff',e:'#8f5bea',x:'#140f2c',w:'#ffffff'},eyes:{a:'#b27cff',b:'#d9b8ff',c:'#ffffff'},cut:plume,
+  add:[['head',4,-2,'.h...........h./hh...........ht/hh...........ht/hhh.........htt/.hhh..hhh..htt./..hhhhhehhhtt..'],['head',8,4,'lllhmmmm'],
+    ['shoulders',-3,10,'h......./hh....../hhh...../.hhllll./..hlllmmm/..hhhhhht/..llmmmmd/..hhhhhtt/...lmmmd'],['chest',8,15,'..hhhh../.hcxxch./hcxxxxch/hcxwxxct/.hcxxct./..hhtt..'],
+    ['legs',4,25,'hhhhhht'],['feet',4,28,'hhhhht'],['feet',15,26,'hhhhht'],['feet',16,28,'hhhht']],
+  arm:armColors(['#8d86cc','#4b4590','#2c2760'],'#fff4cc',['#544d9c','#a8a4d8']),pad:[-3,-5,'......h/.....hh/.hhhhht/hlllmmt/hhhhhtt/.llmmd']},
+'Ashen Warlord':{ink:plateInk(['#ff9a78','#d84a3c','#9a2c34','#541a28'],['#fff0b0','#ffc858','#c87a30'],['#6a5860','#44363e','#2a2028']),
+  pal:{o:'#ff6a30',r:'#c83428',y:'#ffd050',w:'#fff6c0',l:'#f06a50',m:'#a83038',d:'#5c1c2a',h:'#ffc858',t:'#c87a30'},eyes:{a:'#ffb020',b:'#ffe060',c:'#ffffff'},cut:plume,
+  add:[['head',7,-3,'...o....r../..oo...or../.r.oo.ooo.r/.ooyo.oyo.or/.oyyyooyyoo./rooywyywyoor/.hhhhhhhhtt./..lllhmmmm..'],['shoulders',-3,10,'.o....../oo..o.../oyo.oo../.yyooyo./.hhhhhht/.llllmmd/.hhhhhtt/..lmmmd'],
+    ['chest',9,15,'..h../.hyh./hywyh/.hyh./..h..'],['legs',4,25,'hhhhhht'],['legs',15,25,'hhhht'],['feet',4,28,'hhhhht'],['feet',16,28,'hhhht']],
+  arm:armColors(['#d84a3c','#9a2c34','#541a28'],'#ffc858',['#44363e','#f06a50']),pad:[-3,-4,'..o..o/.oyooy/hhhhht/lllmmd/.hhtt']},
+'Thornwatch':{ink:leafInk(['#b8d89a','#7cb070','#4e8a58','#2f6244','#1f4234'],['#ffd08a','#d88a48','#a85e34','#6e3a28'],['#f4dcb0','#a87040','#6a4028'],['#a89878','#7a6a54','#4c4038']),
+  pal:{w:'#d8ff9a',l:'#9ae070',m:'#58a850',h:'#d88a48',t:'#8a5030',r:'#6e3a28'},eyes:{e:'#a8ff8a',c:'#a8ff8a'},
+  add:[['head',13,-4,'....ww/..wwwl/.wwllm/.wllm./wllm../.lm...'],['shoulders',1,14,'..hhhh./.hhtthh/hhttttr/.htttr.']],
+  arm:armColors(['#6aa868','#3f7450','#254a38'],'#d88a48',['#6a4028','#a87040'])},
+'Reedstalker':{ink:leafInk(['#c8fff0','#5fe0d0','#2f9ea4','#1d6a7c','#123f54'],['#fff0b8','#ffc058','#d88838','#8a5028'],['#fff4d8','#c88a4a','#744a30'],['#a8d8d8','#5a8a98','#2c5064']),
+  pal:{w:'#d8fff4',l:'#6ff0dc',m:'#2fa8ac',d:'#1d6a7c',h:'#ffc058',b:'#8a5028'},eyes:{e:'#8ffff0',c:'#8ffff0'},
+  add:[['head',3,-6,'..b......b..../..b...l..b..../..b...l..b..w./...l..l.l..w../.w.l.wl.l.wl../..wl.wllllwl.../..wllwlllwl..../...hhhhhhhhhh..'],
+    ['shoulders',-1,14,'.wllllm./wllmllmm/llmmlmmd/lmmdmmdd/.md.md.d'],['chest',8,21,'hhhhhhhh']],
+  arm:armColors(['#4fc8c0','#2a7e8a','#16485c'],'#ffc058',['#744a30','#c88a4a']),pad:[-2,-1,'wllll/lmlmm/.d.dd']},
+'Waspwing':{ink:leafInk(['#e4d4bc','#ac9680','#7a6654','#50423c','#302828'],['#fff0b8','#ffcc50','#e09a30','#8a5424'],['#ffe8b0','#9a6844','#5a3c30'],['#ffe8b0','#c89048','#6a4a34']),
+  pal:{w:'#f2fbff',g:'#b8dce8',s:'#84a8bc',h:'#ffcc50',t:'#e09a30',b:'#3a2c2c'},eyes:{e:'#c8ff5a',c:'#c8ff5a'},
+  add:[['head',5,-5,'hh.........hh/..h.......h../..t.......t../...t.....t.../....t...t..../....bb.bb....'],['chest',-6,9,'.wwgg...../wwgsggg.../wggsggsgg./.wggsggsgg/..wgggsggg/....wwgggg'],
+    ['shoulders',-1,14,'.hhhhht./hbhhbhht/hbhhbhht/.bhhbht.'],['chest',8,17,'hhhhhhht/bbbbbbbb/hhhhhhht'],['feet',8,27,'hhhhht'],['feet',16,27,'hhhhht']],
+  arm:armColors(['#ac9680','#7a6654','#50423c'],'#ffcc50',['#3a2c2c','#f2fbff']),pad:[-2,-1,'hbhbh/tbtbt']},
+'Longshadow':{ink:leafInk(['#d8d0ff','#8f86c8','#5c5494','#3c3568','#221e40'],['#ffffff','#c8bcff','#8f80e0','#54469c'],['#ffe8b0','#a06a40','#5c3a2c'],['#b8b0d8','#6c6494','#38325c']),
+  pal:{w:'#f4f0ff',h:'#c8bcff',t:'#8f80e0',l:'#7d74b8',m:'#4a427c',g:'#ffd866',x:'#171330'},eyes:{e:'#ffd866',c:'#ffd866'},
+  add:[['head',2,-5,'w..............w/wh............ht/wh............ht/whh..........htt/.whh........htt./..wwhhhgghhhtt../....hhhhhttt....'],
+    ['shoulders',-3,12,'....hhhh..../..hhllllh.../.hllllmmmh../hwllmwmmwmh./.wlmmwmmwmm./hmmwmmwmmw../.w.mw.mw.m../...w..w..w..'],['chest',9,20,'xxxgxxxx']],
+  arm:armColors(['#8f86c8','#4a427c','#2a2550'],'#c8bcff',['#5c3a2c','#a06a40']),pad:[-3,-2,'.hhhh./hllmmt/wlmwmm/.w.w.w']},
+'Kestrel':{ink:leafInk(['#d0ffe8','#5ee0ac','#2c9c80','#1c6a60','#124440'],['#fff8dc','#ffd890','#e0a050','#94602c'],['#fff4d8','#c08848','#6e4a30'],['#ffe0a0','#b88848','#6a4a34']),
+  pal:{w:'#fff8dc',h:'#ffd890',t:'#e0a050',b:'#94602c',l:'#5ee0ac',m:'#2c9c80',d:'#1c6a60'},eyes:{e:'#ffe070',c:'#ffe070'},
+  add:[['head',-2,-3,'ww........../www........./.wwww......./..hwwww...../..hhhwwww..../....hhhwwt.../......hhht...'],['head',13,2,'whhh.../whhhhht/..hhttb'],
+    ['shoulders',-5,11,'ww........./wwwll....../.wwwlllm.../h.wwllllmm./.hhwwllmmmm/..h.hwllmm./....h.hlm../......h...'],['chest',8,21,'hhhhhhhh'],['legs',8,24,'hhhhh'],['legs',15,24,'hhhh']],
+  arm:armColors(['#5ee0ac','#2c9c80','#124440'],'#ffd890',['#6e4a30','#c08848']),pad:[-4,-2,'www.../hwwll./.hwlmm/..h.hm']},
+'Astral Loom':{ink:robeInk(['#dff8ff','#a884dc','#8662c0','#5e4498','#3a2c68'],['#d8fcff','#6fdcf4','#3a98c4','#2a5a80'],['#a8b4cc','#5a6a90','#38405e']),
+  pal:{w:'#ffffff',c:'#8fecff',s:'#4ab4dc'},eyes:{b:'#8fecff'},add:[['head',7,4,'...c.../..cwc../.cwwwc./..cwc../...s...']],
+  arm:armColors(['#a884dc','#5e4498','#3a2c68'],'#6fdcf4',['#38405e','#5a6a90'])},
+'Canticle':{ink:robeInk(['#eafff8','#e0b4ff','#b884ee','#7e56bc','#4c3282'],['#f0fff8','#a4f4dc','#58b8a4','#2f7a74'],['#c8e4e0','#6a9aa0','#3c5a6c']),
+  pal:{w:'#f4fffa',c:'#a4f4dc',s:'#58b8a4',l:'#e0b4ff',m:'#9a6cd4',d:'#5c3c94',h:'#ffe08a'},cut:[[0,0,22,3]],
+  add:[['head',8,-2,'...ww.../..wccs../..wccs../.lwccsd./.lwhhsd./llwhhsdd/llwccsdd'],['head',7,5,'.lmwccsdd'],['shoulders',0,14,'wwwwww../cclllmms/.llmmmd./ccccsss.'],
+    ['chest',10,20,'wccs/wccs/whhs/wccs'],['legs',10,24,'wccs/wccs/wccs/wccs/wccs']],
+  arm:armColors(['#e0b4ff','#7e56bc','#4c3282'],'#a4f4dc',['#3c5a6c','#6a9aa0']),pad:[-3,-1,'.wwww/ccsss']},
+'Resinbound':{ink:robeInk(['#f0f4d0','#a4c094','#6e9874','#466e58','#2a463c'],['#fff0b0','#ffc048','#d88828','#8a5424'],['#f0dcb0','#a88860','#5c4a3c']),
+  pal:{w:'#fff8d0',h:'#ffc048',t:'#d88828',b:'#8a5424'},eyes:{b:'#ffc048'},
+  add:[['head',8,-3,'..h../.hh../.hwh./hwhht/hhhtt/.htt.'],['head',3,5,'..h.....h....h/..hh...hhh..hh/...hhhhhwhhht./....tthhhhtt..'],
+    ['shoulders',-1,13,'.hhhhhh./hwwhhhht/hhhhhhtt/.h.hh.t./.h..h.b./....h...'],['chest',9,17,'.hhhh./hwwhht/hwhhtt/.hhtt./..tt..'],['legs',9,24,'.h.h/.h.t/.t..']],
+  arm:armColors(['#a4c094','#6e9874','#2a463c'],'#ffc048',['#a88860','#f0dcb0']),pad:[-3,-1,'hwhhh/hhhtt/.h.t']},
+'Starless':{ink:robeInk(['#ffd0e4','#8a80c4','#645a9e','#443c78','#28234e'],['#fffbe0','#ffe89a','#cda858','#7e6236'],['#c8c0e0','#6a6294','#3a3460']),
+  pal:{w:'#fffbe0',h:'#ffe89a',t:'#cda858',p:'#ff9ac0',q:'#d85a90',l:'#8a80c4',m:'#544a8c',x:'#15112c'},eyes:{b:'#ff9ac0'},
+  add:[['head',2,-5,'.....hhhhhhh...../...hhh.....htt.../..hh.........tt../..hh.........tt../...hhh.....ttt.../.....hhhhttt.....'],['head',9,5,'.wp/wppq/.pq'],
+    ['shoulders',-2,12,'w........./hw......../hhw......./hhlhhhhh../.hlllmmmh./..hllmpmmh/..hllmmmht/.hhhhhhhtt/.p..p..p..'],['chest',9,19,'.hhhh./hxxxxt/hxpqxt/hxxxxt/.httt.']],
+  arm:armColors(['#8a80c4','#443c78','#28234e'],'#ffe89a',['#3a3460','#6a6294']),pad:[-3,-2,'.hhhh/hlmmt/.p.p.']},
+'Emberglass':{ink:robeInk(['#ffe0ff','#f08ad8','#b050b4','#7a3a90','#482660'],['#e8fdff','#8ae8ff','#48a8d8','#2c6a98'],['#c8d8f0','#7a88b8','#443c68']),
+  pal:{w:'#ffffff',p:'#ffa8ec',q:'#d858c0',v:'#8a3494',c:'#8ae8ff',s:'#48a8d8',l:'#f08ad8',m:'#a84cb0',d:'#6a3080'},eyes:{b:'#ff8ae0'},
+  add:[['head',8,-3,'..w../.wpq./.ppq./.ppq./..q..'],['head',1,2,'.p..../.pp.../.wpq../..wpq./..ppqv/...pqv'],['head',16,2,'...p/..pq/.wpq/.pqv/wpq./pqv.'],
+    ['shoulders',-2,9,'.p....../.pp..p../.wpq.pq./..wpqpq./..ppqqv./cccccccs/.llllmmd/..ccccs.'],['chest',10,17,'.cc./cwcs/ccss/.ss.'],['legs',8,25,'.c...c../cwc.cwc./.c...c..']],
+  arm:armColors(['#f08ad8','#7a3a90','#482660'],'#8ae8ff',['#443c68','#c8d8f0']),pad:[-3,-4,'..p.../.wpq.p/.ppqpq/cccccs/.llmd']}
+}
+
+// Everything else takes the two main colours of its own icon.
+const rgb=color=>[1,3,5].map(i=>parseInt(color.slice(i,i+2),16))
+const hex=parts=>'#'+parts.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('')
+const blend=(from,to,share)=>{const a=rgb(from),b=rgb(to);return hex(a.map((v,i)=>v*(1-share)+b[i]*share))}
+const iconInks=new Map()
+function iconColors(name){
+  if(iconInks.has(name))return iconInks.get(name)
+  // Shades of one hue count together. Lively colours outweigh shadow, so a red cloak never turns brown.
+  const groups=[]
+  for(const [,color,path] of icon(name,40).matchAll(/<path fill="(#[0-9a-f]{6})" d="([^"]+)"/gi)){
+    const parts=rgb(color),top=Math.max(...parts),low=Math.min(...parts),size=(path.match(/M\d+ \d+h1/g)||[]).length||1
+    if(top<62)continue
+    const [r,g,b]=parts,span=top-low,gray=span<top*.16
+    const hue=gray?0:60*(top===r?((g-b)/span+6)%6:top===g?(b-r)/span+2:(r-g)/span+4)
+    const weight=size*(.35+(top?span/top:0))*(top/255)
+    const near=groups.find(q=>q.gray===gray&&(gray||Math.min(Math.abs(q.hue-hue),360-Math.abs(q.hue-hue))<26))
+    if(near){near.size+=weight;near.sum=near.sum.map((v,i)=>v+parts[i]*weight)}
+    else groups.push({hue,gray,size:weight,sum:parts.map(v=>v*weight)})
+  }
+  groups.sort((a,b)=>b.size-a.size)
+  const flat=q=>{
+    const mean=q.sum.map(v=>v/q.size),middle=(mean[0]+mean[1]+mean[2])/3
+    return hex(mean.map(v=>middle+(v-middle)*1.3))
+  }
+  const main=groups[0]?flat(groups[0]):'#98a0a9',trim=groups[1]?flat(groups[1]):blend(main,'#ffffff',.5)
+  const pair=[main,trim]
+  iconInks.set(name,pair)
+  return pair
+}
+const shades=(color,...steps)=>steps.map(n=>n>0?blend(color,'#ffffff',n):blend(color,'#17122c',-n))
+const plainPads={vanguard:null,ranger:['shoulders',0,14,'.lllll./llllmmd/tttttts/.lmmmd.'],arcanist:['shoulders',0,14,'.lllll./llllmmd/tttttts/.t.t.t.']}
+function plainLook(role,slot,name){
+  const [main,trim]=iconColors(name),m=shades(main,.38,.16,-.12,-.42),t=shades(trim,.35,0,-.3,-.55)
+  const ink=role==='vanguard'?plateInk(slot==='back'?t:m,t,slot==='back'?shades(main,.12,-.15,-.4):shades(trim,-.1,-.32,-.55))
+    :role==='ranger'?leafInk(shades(main,.42,.16,-.12,-.36,-.6),slot==='head'?t:shades(trim,.35,0,-.25,-.5),slot==='feet'?m:t,m)
+    :robeInk(shades(main,.42,.16,-.08,-.34,-.6),t,m)
+  const [light,mid,dark]=shades(main,.2,-.12,-.45)
+  return {ink,pal:{l:light,m:mid,d:dark,t:t[1],s:t[2]},add:slot==='shoulders'&&plainPads[role]?[plainPads[role]]:[],pad:slot==='shoulders'?[-2,-2,'.lll/llmmd/tttts']:null,
+    arm:armColors(shades(main,.16,-.12,-.42),t[1],shades(main,-.25,.1))}
+}
+function stampShape(tile,x0,y0,pal,put){
+  tile.split('/').forEach((row,y)=>[...row].forEach((v,x)=>{if(v!=='.')put(x+x0,y+y0,pal[v])}))
+}
+// base is [x,y,letter,color] for every cell of the bare body.
+function dressBody(d,role,worn,base,arm){
+  const look={}
+  for(const slot of armourSlots){
+    const id=worn?.[slot],item=d.items[id]
+    if(item)look[slot]=Object.hasOwn(armourLooks,item.set)&&item.role===role?armourLooks[item.set]:plainLook(role,slot,item.icon)
+  }
+  // A chest piece is a whole suit until other armour covers the rest.
+  if(look.chest)for(const slot of ['shoulders','back','legs'])look[slot]??=look.chest
+  const cut=(x,y)=>look.head?.cut?.some(([left,top,right,bottom])=>x>=left&&x<=right&&y>=top&&y<=bottom)
+  const cells=new Map()
+  for(const [x,y,v,color] of base){
+    if(cut(x,y))continue
+    const own=look[cellSlot(role,x,y,v)],eye=eyeCell[role](x,y,v)
+    cells.set(x+','+y,[x,y,eye?look.head?.eyes?.[v]||color:v!=='k'&&own?.ink[v]||color])
+  }
+  for(const slot of ['back','legs','feet','chest','head','shoulders','hands'])for(const [part,x,y,tile] of look[slot]?.add||[])
+    if(part===slot)stampShape(tile,x,y,look[slot].pal,(i,j,color)=>cells.set(i+','+j,[i,j,color]))
+  const pad=[],over=look.shoulders
+  if(over?.pad)stampShape(over.pad[2],over.pad[0],over.pad[1],over.pal,(x,y,color)=>pad.push([x,y,color]))
+  return {cells:[...cells.values()],pad,arm:{sleeve:(look.chest?.arm||arm).sleeve,cuff:(look.hands?.arm||arm).cuff,hand:(look.hands?.arm||arm).hand}}
+}
+
+
+// ui/heroArt.js
+
+
+
+
+// Heroes are drawn without a weapon. Armour, arms, equipped gear and hand tools are added per frame,
+// on the same pixel grid, so a new item appears in hand without extra artwork.
+// Palette first, then rows. k is the outline.
+const heroBodies={
+  ranger:['a116457 b22ae78 c8af084 d113838 ec8ffb4 f231d37 g41233a h834331 ieb3932 j951e37 lff7851 mffda66 nbd6234 offf4c2 pb5dbde qed963c r6482a0 s392262 t374862','........kkkkkkkk/......kkabbccbbakk/....kkdabeccbbaaabk/...kddaccbbaadddabak/...kdacbbaadkkkkkkaak/..kdaebbadkkffffffkd/..kdabbadkfffkkkkffk/..kdabbakffkkkeekkek/...kdabdkffkkkcckkck/...kddaakfggkkkkkkfk/....kdaddkhhgggghhk/...kkdadddkkkkkkddk/..kijjkkkkiiillliikk/.kjlliiijjmmiiijjjik/kijjkkmnnnomnjkkkjak/kjkkpbaaanqhddbbddar/kk.krbccbbhhnaabaast/..kaddaadaanqnbaaakr/..kddakkddddnqhmmakk/.kdabbkrkdaaanqhddkk/.kdaakrrrkdabbhhadk/kdaaaktrrkhhhhmmhhk/kdaddkfffknnnqmmqnk/kdaddkhhqkaaddddaak/kddaddkkdaaddkkkdaak/kdadddkdabbak..kabak/kdddkkkhnnhhk..knnhk/kkkk..khmqnhk..khmqhk/......khhhghk..khhghhk/.....kghhhhgk..kghhhhgk/.....kkkkkkkk..kkkkkkkk'],
+  vanguard:['a951e37 beb3932 cff7851 dffda66 e6482a0 fb5dbde gf5fcff hed963c i374862 jfff4c2 lbd6234 m834331','......kkkkkkkk/....kkaabbcccabk/...kabbcbbbbbaabk/..kbbakkaaaakabk/..kak...kkakkdk/..kk...kkefgddfkkk/......kegffedhffgfk/.....kegffeedhfeffek/.....keffeeidheeeeek/.....kheedddjdddddhk/.....kefkkkkdhkkkkik/.....keikkcbkhkcbkik/....kkieikkklhkkkeik/..kkdakefeikmmkiefk/.khdddhhkeeiiiiikdh/kdeffggeddkkmmkkefe/khefffeeihdddjddhei/klddhhddlkeefdfdeki/kaakeeekefeedhdei/kabkiikkieeeddeik/kaakeefikiieeeikk/kabkifefkmmmddmmk/kaaakieikllhddhlk/kabakkkkeeeeeeeikk/kaaakkfeiiekkkiefek/kaaakeefefk...kefek/kabkeeiffek...kefeik/kaakidddhlk...khddlk/kakkiieeek....keiiek/kk.kieefek....keeifek/..kieeeeek....kieeeeik/..kkkkkkkk....kkkkkkkk'],
+  arcanist:['aaf79fb b4fe7ff cf9a2ff d6441bd e392262 f231d37 gfff4c2 hffda66 if5fcff j6482a0 lb5dbde med963c n834331 o374862','..........kk/.........kak......b/........kcadk/.......kaaddek/......kaddeddk/.....kcadefeddk/....kaaddefeeddk/....kadeeddeddadk/...kaddddaaccadddk/..kdddaacggghhhaadk/.kkaaghddeeddeehhaakkk/kachddeekkkkkkkkkdddaak/.kddeeffkkkbbkkbbkeeek/..kkkedfkfkiikkiikfkk/....kajakfkkkkkkkfk/...kkaladkeeeddeekk/..kadhlhaahhhhhhhdd/.kdaadaddmddhbddmdd/.kadddekdedhbbdhded/kdeedakfdeddhddedke/keeeakjdkeeedheedkk/keedkkjlknnnhghnnk/keeakkokddaahhaaddk/kedak.kdeeddhmdeedk/kedk.kddedddhmddedk/kedkkadedaadhmddedak/keekadeddaddhmdddedak/kkkadeddaddehmedddeddk/..kdedaaddeehmeeddaddak/.kahhhmhhhhhghhhhmhhhmk/.kddeeeddddkkkdddeddddk/..kkkkkkkkk...kkkkkkkk']
+}
+const heroInk='#120f20',bowString='#e9e2d0',lookW=54,lookH=46,lookLeft=9,lookFloor=45
+// Sleeve from light to dark, cuff, then hand from dark to light.
+const heroArms={
+  ranger:{sleeve:['#25b07a','#13675a','#103b3d'],cuff:'#ee9a3a',hand:['#8a4a33','#c4652f']},
+  vanguard:{sleeve:['#b5dce0','#6484a8','#3a4a68'],cuff:'#ffd866',hand:['#6484a8','#b5dce0']},
+  arcanist:{sleeve:['#b27cff','#6541bd','#3a2362'],cuff:'#ffd866',hand:['#3a4a68','#6484a8']}
+}
+const shoulderAt=[18,17]
+// Hand tools lie flat with the grip on the left and the working edge below,
+// so the edge leads the swing: forward when raised, down when it lands.
+// Weapons use their inventory pictures.
+const handTools={
+  pick:'......ml/.......lll/.........ll/.........mll/.........tlm/rRrrrRrrrtTlm/.........tmm/.........mmm/.........mm/.......mmm/......dm',
+  axe:'.........m/........ttt/rRrrrRrrrtTt/........ttt/........mmm/.......wlllm/.......wllll/.......lllll',
+  hammer:'......dmmd/......mmmm/......TTTT/rRrrrrTTTT/......TTTT/......mlll/......mlll/......lwww',
+  small:'......mmm/......TTT/rRrrrrTTT/......TTT/......mll/......lww',
+  rod:'...hh/RRRrrrrrrrrrrrtttttttt/...uu',
+  saw:'.tt/t..tllllllllll/R..twwwwwwwwwww/t..tmmmmmmmmmm/.tt.d.d.d.d.d',
+  sickle:'........mm/......mmmmmm/.....ttt..mmm/RrRrrt......ml/...........ml/..........mml/.........mmll/.......lllwll/.........lll',
+  ladle:'..........mm/.........ll.mm/rRrrrrrrrtl..mm/.........lloomm/..........ooo',
+  flask:'....hh.eee/....h.eeeee/RrtttheeeccE/....h.eeeEE/....hh.EEE',
+  wand:'............c/.........c.wcw/RrRrrrhrrt.ccwcc/.........C.wcw/............c',
+  stick:'..............hhh/.............h..Th/rRrrrRrrrrrrRrrh.TTh/.............h..h/..............hh'
+}
+const handInk={r:'#a8683a',R:'#6e4028',l:'#cdd8ea',m:'#8593b4',d:'#55607f',w:'#ffffff',t:'#c98d3c',T:'#ffd866',h:'#e8d2a0',u:'#8a5a30',o:'#e06a34',e:'#ff6d8e',E:'#b52a55',c:'#6fe8ff',C:'#b27cff'}
+// The parts that carry the tier: metal heads, the rod's upper half, the flask and the wand.
+const tierParts={rod:{t:'m',h:'l',u:'d'},flask:{h:'l',e:'m',E:'d'},wand:{r:'m',R:'d',h:'l',C:'d',c:'m'},small:{l:'l',m:'m',d:'d',T:'m'}}
+function mixInk(ink,to,share){
+  const part=(color,i)=>parseInt(color.slice(i,i+2),16)
+  return '#'+[1,3,5].map(i=>Math.round(part(ink,i)*(1-share)+part(to,i)*share).toString(16).padStart(2,'0')).join('')
+}
+function tierInk(name,tier){
+  const m=tierTints[tier],shade={l:mixInk(m,'#ffffff',.25),m,d:mixInk(m,'#2b2145',.45)},ink={...handInk}
+  for(const [letter,part] of Object.entries(tierParts[name]||{l:'l',m:'m',d:'d'}))ink[letter]=shade[part]
+  // Legendary tools swap their brass fittings for teal, like their icons.
+  if(tier===tierTints.length-1&&name!=='rod'&&name!=='flask')Object.assign(ink,{t:'#35b795',T:'#68ffdb'})
+  return ink
+}
+// Hand position from the shoulder, then the angle of whatever it holds.
+const swing=[[4,-5,72],[6,-2,28],[5,3,-18,{lean:2}],[6,-1,24,{lean:1}]]
+const heroWork={
+  mining:['pick',swing],woodcutting:['axe',swing],smithing:['hammer',swing],jewels:['small',[[5,-2,58],[6,0,18],[6,2,-22,{lean:1}],[6,0,18]]],
+  carpentry:['saw',[[4,4,-6],[6,3,-6,{lean:2}]]],herbalism:['sickle',[[6,1,25],[5,3,-24,{lean:2}]]],cooking:['ladle',[[5,0,-42],[6,0,-56,{lean:1}]]],
+  alchemy:['flask',[[6,-1,10],[6,0,-38,{lean:1}]]],enchanting:['wand',[[4,-5,72],[6,-1,15,{lean:1}]]],
+  fishing:['rod',[[6,1,38],[5,-2,56]],{size:1,line:40}],
+  wayfinding:['stick',[[6,2,88,{leg:1}],[6,1,80,{step:1}],[6,2,88,{leg:2}],[6,1,80,{step:1}]],{grip:9}]
+}
+
+const lookGrid=(w=lookW,h=lookH)=>Array.from({length:h},()=>Array(w).fill(''))
+function eachInk(grid,visit){grid.forEach((row,y)=>row.forEach((ink,x)=>{if(ink)visit(ink,x,y)}))}
+function layer(base,top){eachInk(top,(ink,x,y)=>{if(base[y])base[y][x]=ink});return base}
+function inkEdges(grid){
+  const out=grid.map(row=>[...row]),solid=ink=>ink&&ink!==heroInk&&ink!==bowString
+  grid.forEach((row,y)=>row.forEach((ink,x)=>{if(!ink&&[[0,1],[1,0],[0,-1],[-1,0]].some(([i,j])=>solid(grid[y+j]?.[x+i])))out[y][x]=heroInk}))
+  return out
+}
+// Doubling with corner detection keeps turned pixels clean.
+function smoothDouble(g){
+  const out=lookGrid(g[0].length*2,g.length*2)
+  g.forEach((row,y)=>row.forEach((p,x)=>{
+    const a=g[y-1]?.[x]||'',b=row[x+1]||'',c=row[x-1]||'',e=g[y+1]?.[x]||''
+    out[2*y][2*x]=c===a&&c!==e&&a!==b?a:p
+    out[2*y][2*x+1]=a===b&&a!==c&&b!==e?b:p
+    out[2*y+1][2*x]=e===c&&e!==b&&c!==a?c:p
+    out[2*y+1][2*x+1]=b===e&&b!==a&&e!==c?e:p
+  }))
+  return out
+}
+function turnItem(item,[gx,gy],[hx,hy],degrees,size){
+  const out=lookGrid(),src=smoothDouble(smoothDouble(item)),t=degrees*Math.PI/180,c=Math.cos(t),s=Math.sin(t)
+  out.forEach((row,y)=>row.forEach((_,x)=>{
+    const dx=x-hx,dy=y-hy
+    row[x]=src[Math.floor((gy+.5+(dx*s+dy*c)/size)*4)]?.[Math.floor((gx+.5+(dx*c-dy*s)/size)*4)]||''
+  }))
+  return inkEdges(out)
+}
+function drawArm(arm,[sx,sy],[hx,hy]){
+  const out=lookGrid(),n=Math.max(Math.abs(hx-sx),Math.abs(hy-sy))*2||1,flat=Math.abs(hx-sx)>=Math.abs(hy-sy)
+  const dot=(x,y,ink)=>{if(out[y])out[y][x]=ink}
+  for(let i=0;i<=n;i++)for(const k of [0,1,2])
+    dot(Math.round(sx+(hx-sx)*i/n)+(flat?0:k-1),Math.round(sy+(hy-sy)*i/n)+(flat?k-1:0),i/n>.62&&i/n<.84?arm.cuff:arm.sleeve[k])
+  for(const [u,v,k] of [[0,-1,1],[1,-1,1],[0,0,0],[1,0,0],[0,1,0]])dot(hx+u,hy+v,arm.hand[k])
+  return inkEdges(out)
+}
+function drawLine(grid,[x,y],[u,v],ink){
+  const n=Math.max(Math.abs(u-x),Math.abs(v-y))||1
+  for(let i=0;i<=n;i++)grid[Math.round(y+(v-y)*i/n)][Math.round(x+(u-x)*i/n)]=ink
+}
+// Inventory pictures are pixel tiles with their own outline, which the turned copy redraws.
+const itemGrids=new Map()
+function itemGrid(d,id){
+  if(!itemGrids.has(id)){
+    const art=icon(d.items[id].icon,40),[,w,h]=art.match(/viewBox="0 0 (\d+) (\d+)"/).map(Number),grid=lookGrid(18,18)
+    const left=w>=16?(18-w)/2:2,top=18-h-(w>=16?(18-h)/2:0)
+    for(const [,ink,path] of art.matchAll(/<path fill="(#[0-9a-f]{6})" d="([^"]+)"/gi)){
+      if(/^#(07060c|190f26|100e18)$/i.test(ink))continue
+      for(const [,x,y] of path.matchAll(/M(\d+) (\d+)h1/g))if(grid[+y+top])grid[+y+top][+x+left]=ink
+    }
+    // One-sided axes are mirrored along the handle so the blade faces the enemy.
+    if(d.items[id].weaponType==='Axe'){
+      let back=0
+      eachInk(grid,(ink,x,y)=>{back+=x+y<17?1:x+y>17?-1:0})
+      if(back>0){
+        const turned=lookGrid(18,18)
+        eachInk(grid,(ink,x,y)=>{turned[17-x][17-y]=ink})
+        turned.forEach((row,y)=>{grid[y]=row})
+      }
+    }
+    itemGrids.set(id,grid)
+  }
+  return itemGrids.get(id)
+}
+function toolGrid(name,tier){
+  const key='tool/'+name+tier
+  if(!itemGrids.has(key)){
+    const rows=handTools[name].split('/'),middle=rows.findIndex(row=>/^[rR]/.test(row)),grid=lookGrid(24,24)
+    const inks=name==='stick'?handInk:tierInk(name,tier)
+    rows.forEach((row,j)=>[...row].forEach((ink,i)=>{if(ink!=='.')grid[10+j-middle][i]=inks[ink]}))
+    itemGrids.set(key,grid)
+  }
+  return itemGrids.get(key)
+}
+const bareBodies=new Map()
+function bareBody(role){
+  if(!bareBodies.has(role)){
+    const [colors,tile]=heroBodies[role],ink={k:heroInk},cells=[]
+    for(const color of colors.split(' '))ink[color[0]]='#'+color.slice(1)
+    const rows=tile.split('/')
+    rows.forEach((row,y)=>[...row].forEach((v,x)=>{if(v!=='.')cells.push([x,y,v,ink[v]])}))
+    bareBodies.set(role,{cells,tall:rows.length})
+  }
+  return bareBodies.get(role)
+}
+function heroFrame(role,{item,grip,pose:[px,py,degrees],size=1,bow,pull,shield,armour,leg=0,step=0,line=0,lean=0}){
+  const {cells,arm,pad}=armour,grid=lookGrid(),body=lookGrid()
+  const top=lookFloor-bareBody(role).tall-step,tilt=y=>y<20?lean:y<26?lean>>1:0,split=role==='ranger'?14:12
+  for(const [x,y,ink] of cells)body[y+top-(leg&&role!=='arcanist'&&y>=26&&(leg===1)===(x<split)?1:0)][x+lookLeft+tilt(y)]=ink
+  layer(grid,inkEdges(body))
+  if(shield){
+    const front=lookGrid()
+    eachInk(shield,(v,x,y)=>{front[y+top+14][x+lookLeft-6]=v})
+    layer(grid,inkEdges(front))
+  }
+  const shoulder=[shoulderAt[0]+lookLeft+lean,shoulderAt[1]+top],hand=[shoulder[0]+px,shoulder[1]+py]
+  if(item){
+    // The painted string and arrow are removed so the string can follow the other hand.
+    const held=bow?item.map(row=>row.map(v=>['#cfc7b4','#c98d4e','#f4fbff'].includes(v)?'':v)):item
+    const front=turnItem(held,grip,hand,degrees,size)
+    if(bow){
+      const tips=[]
+      front.forEach((row,y)=>{const x=row.findIndex(v=>v&&v!==heroInk);if(x>=0)tips.push([x,y])})
+      const nock=[pull?shoulder[0]-5:tips[0][0]-1,hand[1]]
+      for(const tip of [tips[0],tips.at(-1)])drawLine(front,tip,nock,bowString)
+      if(pull){
+        const y=nock[1]-1,end=hand[0]+4
+        for(let x=nock[0];x<=end+1;x++)front[y][x]=x>=end?'#ffffff':x<nock[0]+3?'#ff7a4d':'#e0a860'
+        front[y-1][end]='#dfe9ef';front[y+1][end]='#8a9aae'
+        layer(front,drawArm(arm,[lookLeft+7,shoulder[1]],[nock[0]+1,y]))
+      }
+    }
+    if(line){
+      let tip=[0,lookH]
+      eachInk(front,(v,x,y)=>{if(v!==heroInk&&y<tip[1])tip=[x,y]})
+      drawLine(front,[tip[0]+1,tip[1]+1],[tip[0]+1,Math.min(lookFloor-8,tip[1]+line)],bowString)
+    }
+    layer(grid,front)
+  }
+  layer(grid,drawArm(arm,shoulder,hand))
+  // The near shoulder plate sits on top of the arm.
+  const plate=lookGrid()
+  for(const [x,y,ink] of pad)plate[y+shoulder[1]][x+shoulder[0]]=ink
+  return layer(grid,inkEdges(plate))
+}
+function lookSVG(grid,box=[0,0,lookW,lookH]){
+  const paths={}
+  grid.forEach((row,y)=>{
+    for(let x=0,end;x<lookW;x=end){
+      end=x+1
+      while(end<lookW&&row[end]===row[x])end++
+      if(row[x])paths[row[x]]=(paths[row[x]]||'')+'M'+x+' '+y+'h'+(end-x)+'v1H'+x+'z'
+    }
+  })
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+box.join(' ')+'" shape-rendering="crispEdges">'+Object.entries(paths).map(([ink,path])=>'<path fill="'+ink+'" d="'+path+'"/>').join('')+'</svg>'
+}
+// Heroes without a weapon still fight, so they carry their starter one.
+function heldGear(d,role,worn){
+  const wielded=worn?.[role==='ranger'?'ranged':'main'],id=d.items[wielded]?wielded:d.classes[role].starter,off=worn?.off,kind=d.items[id]?.weaponType
+  return {id,kind,shield:d.items[off]&&role==='vanguard'?off:'',armour:armourKey(worn)}
+}
+// Rest first, then the frames of one attack.
+function fightPoses(role,kind){
+  if(kind==='Bow')return [[9,0,-45,{pull:true}],[9,0,-45]]
+  if(kind==='Crossbow')return [[9,0,-45],[7,-1,-38]]
+  if(kind==='Staff'||kind==='Wand')return [[7,3,45],[8,1,14]]
+  return [[4,4,0],[5,-6,40],[6,3,-52]]
+}
+function gearOptions(d,{id,kind,shield}){
+  return {item:itemGrid(d,id),bow:kind==='Bow',shield:shield?itemGrid(d,shield):null,
+    ...(kind==='Bow'?{grip:[10,7],size:1.35}:kind==='Crossbow'?{grip:[8,9],size:1.2}:kind==='Staff'||kind==='Wand'?{grip:[7,10],size:1.3}:{grip:[4,13],size:1})}
+}
+const lookCache=new Map()
+function remembered(key,make){
+  if(!lookCache.has(key)){
+    if(lookCache.size>60)lookCache.clear()
+    lookCache.set(key,make())
+  }
+  return lookCache.get(key)
+}
+// Frames for the scene. Work frames loop in CSS; fight frames play when a blow lands.
+function heroFrames(d,role,worn,skill,tier=0){
+  role||='ranger'
+  const work=heroWork[skill],gear=heldGear(d,role,worn)
+  return remembered([role,work?skill+tier:gear.id+'/'+gear.shield,gear.armour].join('/'),()=>{
+    const [tool,poses,extra={}]=work||['',fightPoses(role,gear.kind)]
+    const options=work?{item:toolGrid(tool,tier),size:1.25,...extra,grip:[extra.grip||1,10]}:gearOptions(d,gear)
+    const armour=dressBody(d,role,worn,bareBody(role).cells,heroArms[role])
+    return poses.map(pose=>lookSVG(heroFrame(role,{...options,armour,...pose[3],pose}))).join('')
+  })
+}
+function heroPortrait(d,role,worn){
+  const gear=heldGear(d,role,worn)
+  return remembered(['portrait',role,gear.id,gear.shield,gear.armour].join('/'),()=>{
+    const grid=heroFrame(role,{...gearOptions(d,gear),armour:dressBody(d,role,worn,bareBody(role).cells,heroArms[role]),pose:fightPoses(role,gear.kind)[0],...fightPoses(role,gear.kind)[0][3]})
+    const top=grid.findIndex(row=>row.some(Boolean))
+    return lookSVG(grid,[2,top,46,lookH-top])
+  })
+}
+// Every portrait reads --look-<role>, so one update dresses the whole interface.
+let dressed=''
+function dressHeroes(s,d,root=globalThis.document?.documentElement){
+  const worn=role=>role===s.role?s.equipped:s.loadouts?.[role]
+  const key=Object.keys(heroBodies).map(role=>Object.values(heldGear(d,role,worn(role))).join()).join('/')
+  if(key===dressed||!root?.style?.setProperty)return
+  dressed=key
+  for(const role of Object.keys(heroBodies))root.style.setProperty('--look-'+role,'url("data:image/svg+xml,'+encodeURIComponent(heroPortrait(d,role,worn(role)))+'")')
+}
+
+
 // ui/raids.js
+
 
 
 
@@ -3507,7 +4010,7 @@ function raidMeter(value,max){
 function raidCard(s,d,h,party){
   const r=s.raids,c=d.classes[h.role],t=d.raidTactics[h.role],alt=r.tactics[h.i]
   const name=h.job?.name||c.name,hp=h.stats?.health||0,left=Math.max(0,hp-(h.unit?.wounds||0))
-  return '<article class="rd-hero"><div class="rd-row"><img src="art/'+h.role+'.svg" alt="" width="50" height="48"><div><small>'+
+  return '<article class="rd-hero"><div class="rd-row"><span class="rd-look" aria-hidden="true">'+heroPortrait(d,h.role,h.role===s.role?s.equipped:s.loadouts?.[h.role])+'</span><div><small>'+
     (party?t.role:'Solo')+' · '+c.name+'</small><b>'+name+(h.rank?' · '+h.rank:'')+'</b></div></div>'+
     (h.stats?`<small>${h.weapon} · ${h.slots} worn</small>
     <div class="rd-numbers"><span>${left} / ${hp} HP</span><strong>~${Math.round(h.stats.dps*h.power)} DPS</strong></div>
@@ -4891,15 +5394,16 @@ function paintBlow(kind,t,put,from,to,size){
   if(t>=0&&t<blowLength[kind])blowArt[kind](t,put,from,to,size)
 }
 
-let blowTurn=0
-// Plays one blow from the hero to a target. A new blow replaces the last one.
+// Plays one blow from a hero to a target. A new blow replaces that hero's last one.
 function playBlow(scene,kind,hero,target,strong=false){
   const field=scene?.querySelector?.('.clearing')
   if(!field?.clientWidth||!hero||!target||lessMotion?.matches||globalThis.document?.hidden)return false
-  let canvas=field.querySelector('.hitArt')
+  const by=hero.id||'hero'
+  let canvas=field.querySelector('.hitArt[data-by="'+by+'"]')
   if(!canvas){
     canvas=document.createElement('canvas')
     canvas.className='hitArt'
+    canvas.dataset.by=by
     canvas.setAttribute('aria-hidden','true')
     field.append(canvas)
   }
@@ -4913,10 +5417,10 @@ function playBlow(scene,kind,hero,target,strong=false){
   const from={x:(hero.offsetLeft+hero.offsetWidth*(kind==='fire'?1.02:.98))/cell,y:(hero.offsetTop+tall*(kind==='fire'?.3:.5))/cell}
   const to={x:target.x/cell,y:target.y/cell},size=tall/cell*(strong?1.25:.95)
   const put=(x,y,color)=>{pen.fillStyle=color;pen.fillRect(Math.round(x),Math.round(y),1,1)}
-  const turn=++blowTurn,start=performance.now()
+  const turn=canvas.blowTurn=(canvas.blowTurn||0)+1,start=performance.now()
   let shown=-1
   function step(now){
-    if(turn!==blowTurn||!canvas.isConnected)return
+    if(turn!==canvas.blowTurn||!canvas.isConnected)return
     const t=Math.max(0,now-start)
     if(t>=blowLength[kind])return pen.clearRect(0,0,canvas.width,canvas.height)
     const frame=Math.floor(t/blowStep)
@@ -4929,508 +5433,6 @@ function playBlow(scene,kind,hero,target,strong=false){
   }
   requestAnimationFrame(step)
   return true
-}
-
-
-// ui/tools.js
-
-
-
-
-const silhouettes={
-  enchanting:'.........s/........sws/.......smms/......ggms/.....mggh/....wmmd/...wmmd/..wmmd/.wmmd/.ggd/gd',
-  woodcutting:'...mm..g/..wwwmgmm/.wwmmmggmm/mwmmmdghmmm/wmdd..gh.dm/m....gh/....gh/...gh/..gh/.gh/gd',
-  carpentry:'........gggg/.......ghhhg/......wmghhg/.....wmmdggg/....wmmmd/...wmmmd/..wmmdm/.wmmd/wmdm/md',
-
-  mining:'..wwmm/....mmmd/......dmmd/......ghmmd/.....gh..dm/....gh....d/...gh/..gh/.gh/gg',
-  fishing:'.......wmmm/......wm..s/.....wm...s/....wm....s/...wm.....s/...gh.....s/..gmmd....g/.ghwmd...gd/gh.dd.....g/g',
-  smithing:'....wwm/....wmmm/...dmggmm/....dmggmw/....ghdmmw/...gh..dm/..gh/.gh/gd',
-  cooking:'.....wwmm/....wmddmm/...wmddggdm/...mddgwgdm/...mdddgddm/...dmddddm/..ghdmmmd/.gh/gh/g',
-  herbalism:'...wwmm/......mmm/.......dmm/........wm/.......wmm/......wmm/....gmmmd/...ghdd/..gh/.gh/gd',
-  alchemy:'...gggg/...dmm/....wm/....wm/...wmmmss/..wmddmm.s/.wmgwwgmm.s/.wmggggdm.g/.dmgggddm/..dddddd',
-  jewels:'....wgggg/...gwmmssg/..gwmwsdmsg/..gmswdmmsg/..gsdmmmsg/...gsmmmg/..ghdggg/.gh/gh/g'
-}
-// One tint for each tool tier, from stone to legendary. The hero's hands use the same tints.
-const tierTints=['#98a0a9','#df8255','#bdcfe0','#76aace','#65e8c1','#b69efa','#ff576b','#ffc84b']
-const toolArt=new Map()
-function toolSprite(key,i,size){
-  const id=key+i
-  if(!toolArt.has(id)){
-    const m=tierTints[i]
-    toolArt.set(id,compileTile(silhouettes[key].replaceAll('/','\n'),{m,d:'#504861',w:'#fff9da',g:i===7?'#68ffdb':'#efa651',h:'#914831',s:'#74def8'}))
-  }
-  return `<svg width="${size}" height="${size}" ${toolArt.get(id)}</svg>`
-}
-function benefit(s,d,key,i){
-  const step=toolInterval(s,key,i)
-  if(!step)return 'Standard speed'
-  const bonus=key==='fishing'?i+'% Lanternfin chance':d.tools[key].effect+' every '+step
-  return '−'+d.tools[key].tiers[i].speed+'% time · '+bonus
-}
-function toolShortcut(s,d,key){
-  const i=toolRank(s,key),tool=d.tools[key]
-  return `<button data-page="workshop" data-prof="${key}"><span>${tool.tiers[i].name} ${tool.type}</span><small>${benefit(s,d,key,i)}</small>${toolSprite(key,i,28)}</button>`
-}
-function drawTools(s,d,key){
-  const scroll=el('toolRack')?.scrollLeft||0
-  const {type,tiers,trials}=d.tools[key],i=toolRank(s,key),offer=toolOffer(s,d,key)
-  const menu=Object.entries(d.tools).map(([k,t])=>{
-    const rank=toolRank(s,k)
-    return `<button data-page="workshop" data-prof="${k}" aria-pressed="${key===k}">${toolSprite(k,rank,34)}<span>${d.skills[k].name}<small>${t.tiers[rank].name} ${t.type}</small></span><b>${rank+1}/8</b></button>`
-  }).join('')
-  let deal='<h2>Legendary tool complete</h2>'
-  if(offer){
-    const {next,inputs,ready,trial,stage}=offer
-    const row=(name,n,need,art)=>`<div class="between"><span>${art} ${name}</span><strong class="${n>=need?'plus':'minus'}">${n} / ${need}</strong></div>`
-    deal=`<h2>${trial?trial.name:next.name+' '+type}</h2><p>${benefit(s,d,key,i+1)}</p>
-      ${row(d.skills[key].name,level(s.xp[key],false,key),next.level,icon(d.skills[key].icon,24))}
-      ${trial?row(d.dungeons[trial.zone].name+' marks',dungeonMarks(s,trial.zone),trial.marks,icon('seal',24)):''}
-      ${Object.entries(inputs).map(([id,n])=>row(d.items[id].name,s.items[id],n,icon(d.items[id].icon,24))).join('')}
-      <button class="wide primary" data-improve="${key}" data-rank="${i}" data-stage="${stage}" ${ready?'':'disabled'}>${trial?'Turn in · '+(stage+1)+' / 3':next.price?'Buy · '+coins(next.price,false):'Craft & equip'}</button>
-      <small>${trial?'Each stage spends the listed marks and materials. Complete all three to equip the legendary tool.':next.price?'Sold by the Highmere toolwright.':'Crafting consumes the materials shown.'}</small>`
-  }
-  const ladder=tiers.map((t,r)=>`<div class="between" ${r===i?'aria-current="true"':''}><span>${toolSprite(key,r,26)} ${t.name}</span><small>Lv. ${t.level} · −${t.speed}% ${r<=i?'✓':''}</small></div>`).join('')
-  el('workshop').innerHTML=`<div class="skillHead"><h1>Profession tools</h1></div>
-    <div class="toolGrid"><div class="toolRack" id="toolRack">${menu}</div>
-    <section class="frame toolBench"><div class="toolHero">${toolSprite(key,i,66)}<div><small>Highmere · Equipped</small><h2>${tiers[i].name} ${type}</h2>${benefit(s,d,key,i)}</div></div>
-    ${deal}<button data-page="${key}">Open ${d.skills[key].name}</button></section>
-    <section class="frame toolPath"><h2>${type} progression</h2>${ladder}
-    <small>Shared by all heroes. Tools switch automatically, including offline. Times round to 0.1s. Milestones count separately for each recipe or resource.</small>
-    <h3>Legendary trials</h3>${trials.map((t,j)=>`<small>${i===7||j<(s.trials[key]||0)?'✓ ':''}${t.name} · ${t.marks} ${d.dungeons[t.zone].name} marks</small>`).join('')}</section></div>`
-  el('toolRack').scrollLeft=scroll
-}
-
-
-// ui/armourArt.js
-
-
-// Armour is painted onto the hero cell by cell. Every cell of a body belongs to one slot,
-// so a helmet, a chest and boots from three different sets can be worn together.
-const armourSlots=['head','shoulders','back','chest','hands','legs','feet']
-const armourKey=worn=>armourSlots.map(slot=>worn?.[slot]||'').join('.')
-
-// Letters are the inks of the bodies in heroArt.js, from light to dark.
-const plateInk=(m,g,c)=>({g:m[0],f:m[1],e:m[2],i:m[3],m:m[3],j:g[0],d:g[1],h:g[2],l:g[2],c:c[0],b:c[1],a:c[2]})
-const leafInk=(g,s,l,t)=>({e:g[0],c:g[1],b:g[2],a:g[3],d:g[4],m:s[0],l:s[1],i:s[2],j:s[3],p:s[2],o:l[0],n:l[1],q:l[1],h:l[2],r:t[0],t:t[1],s:t[2]})
-const robeInk=(c,g,t)=>({b:c[0],a:c[1],c:c[2],d:c[3],e:c[4],g:g[0],h:g[1],m:g[2],n:g[3],l:t[0],j:t[1],o:t[2]})
-const armColors=(sleeve,cuff,hand)=>({sleeve,cuff,hand})
-
-function cellSlot(role,x,y,v){
-  if(role==='vanguard'){
-    if(y<=12&&(x>=5||y<6))return 'head'
-    if('abc'.includes(v))return 'back'
-    if(y<=17&&(x<=6||x>=16))return 'shoulders'
-    if(y>=18&&y<=21&&x>=4&&x<=8)return 'hands'
-    return y>=26?'feet':y>=22?'legs':'chest'
-  }
-  if(role==='ranger'){
-    if(y<=11)return 'head'
-    if(y>=26)return 'feet'
-    if('rst'.includes(v))return 'hands'
-    if(y>=15&&x<=7)return 'back'
-    return y>=22?'legs':'chest'
-  }
-  if(y<=14)return 'head'
-  if(y>=29)return 'feet'
-  if('ljo'.includes(v))return 'hands'
-  if(x<=5&&y>=16)return 'back'
-  return y>=24?'legs':'chest'
-}
-// Eyes keep their glow under any helmet. A set can pick its own.
-const eyeCell={vanguard:(x,y,v)=>y>=7&&y<=11&&x>=9&&'abc'.includes(v),ranger:(x,y,v)=>y>=6&&y<=9&&x>=11&&'ce'.includes(v),arcanist:(x,y,v)=>y>=11&&y<=14&&x>=8&&'bi'.includes(v)}
-
-// Shapes are [slot, x, y, rows]. pal gives their inks. cut removes the plume before a new crest goes on.
-const plume=[[0,0,20,4],[0,5,6,5]]
-const armourLooks={
-'Iron Vow':{ink:plateInk(['#c9d6e4','#a3b6cd','#7e93b0','#4d5a78'],['#ffe2a0','#e8b04c','#a8742c'],['#d8574a','#a03038','#6b2230']),
-  pal:{c:'#e8685a',b:'#b8363c',a:'#7c2232',l:'#c9d6e4',m:'#8fa4c0',d:'#5a6a8a',h:'#e8b04c',t:'#a8742c'},cut:plume,
-  add:[['head',8,3,'.llllhmm./lllllhmmm'],['head',11,1,'.cba/ccba/cbba/.cb'],['shoulders',1,13,'.llllm/llllmmd/hhhhhht/.lmmmd']],
-  arm:armColors(['#a3b6cd','#6d82a2','#444f6c'],'#e8b04c',['#5a4030','#8a6446']),pad:[-2,-2,'.lll/llmmm/hhhht']},
-'Gatewarden':{ink:plateInk(['#ffd0a0','#e88a58','#b85a3c','#6a2c2c'],['#fff4d0','#f4d498','#b88c58'],['#8a5a48','#64382f','#432424']),
-  pal:{h:'#fff0c8',t:'#d8b078',l:'#f09a62',m:'#c0603e',d:'#7c3630',x:'#4a2024'},eyes:{a:'#ffb020',b:'#ffd866',c:'#fff4a0'},cut:plume,
-  add:[['head',7,1,'hh..hhh..tt/hh..hhh..tt/hhhhhhhhttt/.llllhmmmm.'],['shoulders',-1,11,'hh.hh.tt/hhhhhhtt/llllmmmd/llllmmmd/hhhhhttt/.lllmmd'],
-    ['chest',8,17,'..hhhh../.hxhxht./.hxhxht./.hhhhht./.hxhxht.'],['feet',4,26,'hhhhhht'],['feet',15,26,'hhhhht']],
-  arm:armColors(['#e88a58','#a84e38','#6a2c2c'],'#fff0c8',['#8a4a33','#d87848']),pad:[-3,-3,'hh.hh.t/hhhhhtt/llllmmd/.llmmd']},
-'Heartwood':{ink:plateInk(['#dcbc94','#ac8054','#7c5636','#452e26'],['#ffe4a8','#e8a848','#a86c2c'],['#8ac858','#4e8a40','#2c5434']),
-  pal:{a:'#a4e068',b:'#5cae48',c:'#2f6a3a',l:'#c49a6c',m:'#8a6040',d:'#5a3c2c',h:'#e8a848',t:'#a86c2c'},eyes:{a:'#6ac048',b:'#a4f068',c:'#e8ffb0'},cut:plume,
-  add:[['head',5,-2,'.aa...a..../aab..ab..aa./.abm.am.aab./..bmmammab../...lmllmb.../..hhhhhhhtt./...llllhmmmm'],['shoulders',-1,12,'.lllmm../lhhhhmm./lhllhmmd/lhlhhmmd/llhhmmmd/.lmmmdd.'],
-    ['chest',9,16,'..aa/.aab/aabb/.bbc/..c.'],['feet',4,26,'hhhhhht'],['feet',15,26,'hhhhht']],
-  arm:armColors(['#ac8054','#7c5636','#452e26'],'#e8a848',['#5a3c2c','#c49a6c']),pad:[-2,-3,'..aab/.lllm/lhhmd/.lmmd']},
-'Eventide':{ink:plateInk(['#a8a4d8','#6f68b4','#4b4590','#2c2760'],['#fffbe8','#ffeeb8','#c8a868'],['#8a5ac8','#5a3496','#36205f']),
-  pal:{h:'#fff4cc',t:'#d0b070',l:'#8d86cc',m:'#544d9c',d:'#352f70',c:'#d9b8ff',e:'#8f5bea',x:'#140f2c',w:'#ffffff'},eyes:{a:'#b27cff',b:'#d9b8ff',c:'#ffffff'},cut:plume,
-  add:[['head',4,-2,'.h...........h./hh...........ht/hh...........ht/hhh.........htt/.hhh..hhh..htt./..hhhhhehhhtt..'],['head',8,4,'lllhmmmm'],
-    ['shoulders',-3,10,'h......./hh....../hhh...../.hhllll./..hlllmmm/..hhhhhht/..llmmmmd/..hhhhhtt/...lmmmd'],['chest',8,15,'..hhhh../.hcxxch./hcxxxxch/hcxwxxct/.hcxxct./..hhtt..'],
-    ['legs',4,25,'hhhhhht'],['feet',4,28,'hhhhht'],['feet',15,26,'hhhhht'],['feet',16,28,'hhhht']],
-  arm:armColors(['#8d86cc','#4b4590','#2c2760'],'#fff4cc',['#544d9c','#a8a4d8']),pad:[-3,-5,'......h/.....hh/.hhhhht/hlllmmt/hhhhhtt/.llmmd']},
-'Ashen Warlord':{ink:plateInk(['#ff9a78','#d84a3c','#9a2c34','#541a28'],['#fff0b0','#ffc858','#c87a30'],['#6a5860','#44363e','#2a2028']),
-  pal:{o:'#ff6a30',r:'#c83428',y:'#ffd050',w:'#fff6c0',l:'#f06a50',m:'#a83038',d:'#5c1c2a',h:'#ffc858',t:'#c87a30'},eyes:{a:'#ffb020',b:'#ffe060',c:'#ffffff'},cut:plume,
-  add:[['head',7,-3,'...o....r../..oo...or../.r.oo.ooo.r/.ooyo.oyo.or/.oyyyooyyoo./rooywyywyoor/.hhhhhhhhtt./..lllhmmmm..'],['shoulders',-3,10,'.o....../oo..o.../oyo.oo../.yyooyo./.hhhhhht/.llllmmd/.hhhhhtt/..lmmmd'],
-    ['chest',9,15,'..h../.hyh./hywyh/.hyh./..h..'],['legs',4,25,'hhhhhht'],['legs',15,25,'hhhht'],['feet',4,28,'hhhhht'],['feet',16,28,'hhhht']],
-  arm:armColors(['#d84a3c','#9a2c34','#541a28'],'#ffc858',['#44363e','#f06a50']),pad:[-3,-4,'..o..o/.oyooy/hhhhht/lllmmd/.hhtt']},
-'Thornwatch':{ink:leafInk(['#b8d89a','#7cb070','#4e8a58','#2f6244','#1f4234'],['#ffd08a','#d88a48','#a85e34','#6e3a28'],['#f4dcb0','#a87040','#6a4028'],['#a89878','#7a6a54','#4c4038']),
-  pal:{w:'#d8ff9a',l:'#9ae070',m:'#58a850',h:'#d88a48',t:'#8a5030',r:'#6e3a28'},eyes:{e:'#a8ff8a',c:'#a8ff8a'},
-  add:[['head',13,-4,'....ww/..wwwl/.wwllm/.wllm./wllm../.lm...'],['shoulders',1,14,'..hhhh./.hhtthh/hhttttr/.htttr.']],
-  arm:armColors(['#6aa868','#3f7450','#254a38'],'#d88a48',['#6a4028','#a87040'])},
-'Reedstalker':{ink:leafInk(['#c8fff0','#5fe0d0','#2f9ea4','#1d6a7c','#123f54'],['#fff0b8','#ffc058','#d88838','#8a5028'],['#fff4d8','#c88a4a','#744a30'],['#a8d8d8','#5a8a98','#2c5064']),
-  pal:{w:'#d8fff4',l:'#6ff0dc',m:'#2fa8ac',d:'#1d6a7c',h:'#ffc058',b:'#8a5028'},eyes:{e:'#8ffff0',c:'#8ffff0'},
-  add:[['head',3,-6,'..b......b..../..b...l..b..../..b...l..b..w./...l..l.l..w../.w.l.wl.l.wl../..wl.wllllwl.../..wllwlllwl..../...hhhhhhhhhh..'],
-    ['shoulders',-1,14,'.wllllm./wllmllmm/llmmlmmd/lmmdmmdd/.md.md.d'],['chest',8,21,'hhhhhhhh']],
-  arm:armColors(['#4fc8c0','#2a7e8a','#16485c'],'#ffc058',['#744a30','#c88a4a']),pad:[-2,-1,'wllll/lmlmm/.d.dd']},
-'Waspwing':{ink:leafInk(['#e4d4bc','#ac9680','#7a6654','#50423c','#302828'],['#fff0b8','#ffcc50','#e09a30','#8a5424'],['#ffe8b0','#9a6844','#5a3c30'],['#ffe8b0','#c89048','#6a4a34']),
-  pal:{w:'#f2fbff',g:'#b8dce8',s:'#84a8bc',h:'#ffcc50',t:'#e09a30',b:'#3a2c2c'},eyes:{e:'#c8ff5a',c:'#c8ff5a'},
-  add:[['head',5,-5,'hh.........hh/..h.......h../..t.......t../...t.....t.../....t...t..../....bb.bb....'],['chest',-6,9,'.wwgg...../wwgsggg.../wggsggsgg./.wggsggsgg/..wgggsggg/....wwgggg'],
-    ['shoulders',-1,14,'.hhhhht./hbhhbhht/hbhhbhht/.bhhbht.'],['chest',8,17,'hhhhhhht/bbbbbbbb/hhhhhhht'],['feet',8,27,'hhhhht'],['feet',16,27,'hhhhht']],
-  arm:armColors(['#ac9680','#7a6654','#50423c'],'#ffcc50',['#3a2c2c','#f2fbff']),pad:[-2,-1,'hbhbh/tbtbt']},
-'Longshadow':{ink:leafInk(['#d8d0ff','#8f86c8','#5c5494','#3c3568','#221e40'],['#ffffff','#c8bcff','#8f80e0','#54469c'],['#ffe8b0','#a06a40','#5c3a2c'],['#b8b0d8','#6c6494','#38325c']),
-  pal:{w:'#f4f0ff',h:'#c8bcff',t:'#8f80e0',l:'#7d74b8',m:'#4a427c',g:'#ffd866',x:'#171330'},eyes:{e:'#ffd866',c:'#ffd866'},
-  add:[['head',2,-5,'w..............w/wh............ht/wh............ht/whh..........htt/.whh........htt./..wwhhhgghhhtt../....hhhhhttt....'],
-    ['shoulders',-3,12,'....hhhh..../..hhllllh.../.hllllmmmh../hwllmwmmwmh./.wlmmwmmwmm./hmmwmmwmmw../.w.mw.mw.m../...w..w..w..'],['chest',9,20,'xxxgxxxx']],
-  arm:armColors(['#8f86c8','#4a427c','#2a2550'],'#c8bcff',['#5c3a2c','#a06a40']),pad:[-3,-2,'.hhhh./hllmmt/wlmwmm/.w.w.w']},
-'Kestrel':{ink:leafInk(['#d0ffe8','#5ee0ac','#2c9c80','#1c6a60','#124440'],['#fff8dc','#ffd890','#e0a050','#94602c'],['#fff4d8','#c08848','#6e4a30'],['#ffe0a0','#b88848','#6a4a34']),
-  pal:{w:'#fff8dc',h:'#ffd890',t:'#e0a050',b:'#94602c',l:'#5ee0ac',m:'#2c9c80',d:'#1c6a60'},eyes:{e:'#ffe070',c:'#ffe070'},
-  add:[['head',-2,-3,'ww........../www........./.wwww......./..hwwww...../..hhhwwww..../....hhhwwt.../......hhht...'],['head',13,2,'whhh.../whhhhht/..hhttb'],
-    ['shoulders',-5,11,'ww........./wwwll....../.wwwlllm.../h.wwllllmm./.hhwwllmmmm/..h.hwllmm./....h.hlm../......h...'],['chest',8,21,'hhhhhhhh'],['legs',8,24,'hhhhh'],['legs',15,24,'hhhh']],
-  arm:armColors(['#5ee0ac','#2c9c80','#124440'],'#ffd890',['#6e4a30','#c08848']),pad:[-4,-2,'www.../hwwll./.hwlmm/..h.hm']},
-'Astral Loom':{ink:robeInk(['#dff8ff','#a884dc','#8662c0','#5e4498','#3a2c68'],['#d8fcff','#6fdcf4','#3a98c4','#2a5a80'],['#a8b4cc','#5a6a90','#38405e']),
-  pal:{w:'#ffffff',c:'#8fecff',s:'#4ab4dc'},eyes:{b:'#8fecff'},add:[['head',7,4,'...c.../..cwc../.cwwwc./..cwc../...s...']],
-  arm:armColors(['#a884dc','#5e4498','#3a2c68'],'#6fdcf4',['#38405e','#5a6a90'])},
-'Canticle':{ink:robeInk(['#eafff8','#e0b4ff','#b884ee','#7e56bc','#4c3282'],['#f0fff8','#a4f4dc','#58b8a4','#2f7a74'],['#c8e4e0','#6a9aa0','#3c5a6c']),
-  pal:{w:'#f4fffa',c:'#a4f4dc',s:'#58b8a4',l:'#e0b4ff',m:'#9a6cd4',d:'#5c3c94',h:'#ffe08a'},cut:[[0,0,22,3]],
-  add:[['head',8,-2,'...ww.../..wccs../..wccs../.lwccsd./.lwhhsd./llwhhsdd/llwccsdd'],['head',7,5,'.lmwccsdd'],['shoulders',0,14,'wwwwww../cclllmms/.llmmmd./ccccsss.'],
-    ['chest',10,20,'wccs/wccs/whhs/wccs'],['legs',10,24,'wccs/wccs/wccs/wccs/wccs']],
-  arm:armColors(['#e0b4ff','#7e56bc','#4c3282'],'#a4f4dc',['#3c5a6c','#6a9aa0']),pad:[-3,-1,'.wwww/ccsss']},
-'Resinbound':{ink:robeInk(['#f0f4d0','#a4c094','#6e9874','#466e58','#2a463c'],['#fff0b0','#ffc048','#d88828','#8a5424'],['#f0dcb0','#a88860','#5c4a3c']),
-  pal:{w:'#fff8d0',h:'#ffc048',t:'#d88828',b:'#8a5424'},eyes:{b:'#ffc048'},
-  add:[['head',8,-3,'..h../.hh../.hwh./hwhht/hhhtt/.htt.'],['head',3,5,'..h.....h....h/..hh...hhh..hh/...hhhhhwhhht./....tthhhhtt..'],
-    ['shoulders',-1,13,'.hhhhhh./hwwhhhht/hhhhhhtt/.h.hh.t./.h..h.b./....h...'],['chest',9,17,'.hhhh./hwwhht/hwhhtt/.hhtt./..tt..'],['legs',9,24,'.h.h/.h.t/.t..']],
-  arm:armColors(['#a4c094','#6e9874','#2a463c'],'#ffc048',['#a88860','#f0dcb0']),pad:[-3,-1,'hwhhh/hhhtt/.h.t']},
-'Starless':{ink:robeInk(['#ffd0e4','#8a80c4','#645a9e','#443c78','#28234e'],['#fffbe0','#ffe89a','#cda858','#7e6236'],['#c8c0e0','#6a6294','#3a3460']),
-  pal:{w:'#fffbe0',h:'#ffe89a',t:'#cda858',p:'#ff9ac0',q:'#d85a90',l:'#8a80c4',m:'#544a8c',x:'#15112c'},eyes:{b:'#ff9ac0'},
-  add:[['head',2,-5,'.....hhhhhhh...../...hhh.....htt.../..hh.........tt../..hh.........tt../...hhh.....ttt.../.....hhhhttt.....'],['head',9,5,'.wp/wppq/.pq'],
-    ['shoulders',-2,12,'w........./hw......../hhw......./hhlhhhhh../.hlllmmmh./..hllmpmmh/..hllmmmht/.hhhhhhhtt/.p..p..p..'],['chest',9,19,'.hhhh./hxxxxt/hxpqxt/hxxxxt/.httt.']],
-  arm:armColors(['#8a80c4','#443c78','#28234e'],'#ffe89a',['#3a3460','#6a6294']),pad:[-3,-2,'.hhhh/hlmmt/.p.p.']},
-'Emberglass':{ink:robeInk(['#ffe0ff','#f08ad8','#b050b4','#7a3a90','#482660'],['#e8fdff','#8ae8ff','#48a8d8','#2c6a98'],['#c8d8f0','#7a88b8','#443c68']),
-  pal:{w:'#ffffff',p:'#ffa8ec',q:'#d858c0',v:'#8a3494',c:'#8ae8ff',s:'#48a8d8',l:'#f08ad8',m:'#a84cb0',d:'#6a3080'},eyes:{b:'#ff8ae0'},
-  add:[['head',8,-3,'..w../.wpq./.ppq./.ppq./..q..'],['head',1,2,'.p..../.pp.../.wpq../..wpq./..ppqv/...pqv'],['head',16,2,'...p/..pq/.wpq/.pqv/wpq./pqv.'],
-    ['shoulders',-2,9,'.p....../.pp..p../.wpq.pq./..wpqpq./..ppqqv./cccccccs/.llllmmd/..ccccs.'],['chest',10,17,'.cc./cwcs/ccss/.ss.'],['legs',8,25,'.c...c../cwc.cwc./.c...c..']],
-  arm:armColors(['#f08ad8','#7a3a90','#482660'],'#8ae8ff',['#443c68','#c8d8f0']),pad:[-3,-4,'..p.../.wpq.p/.ppqpq/cccccs/.llmd']}
-}
-
-// Everything else takes the two main colours of its own icon.
-const rgb=color=>[1,3,5].map(i=>parseInt(color.slice(i,i+2),16))
-const hex=parts=>'#'+parts.map(v=>Math.round(Math.max(0,Math.min(255,v))).toString(16).padStart(2,'0')).join('')
-const blend=(from,to,share)=>{const a=rgb(from),b=rgb(to);return hex(a.map((v,i)=>v*(1-share)+b[i]*share))}
-const iconInks=new Map()
-function iconColors(name){
-  if(iconInks.has(name))return iconInks.get(name)
-  // Shades of one hue count together. Lively colours outweigh shadow, so a red cloak never turns brown.
-  const groups=[]
-  for(const [,color,path] of icon(name,40).matchAll(/<path fill="(#[0-9a-f]{6})" d="([^"]+)"/gi)){
-    const parts=rgb(color),top=Math.max(...parts),low=Math.min(...parts),size=(path.match(/M\d+ \d+h1/g)||[]).length||1
-    if(top<62)continue
-    const [r,g,b]=parts,span=top-low,gray=span<top*.16
-    const hue=gray?0:60*(top===r?((g-b)/span+6)%6:top===g?(b-r)/span+2:(r-g)/span+4)
-    const weight=size*(.35+(top?span/top:0))*(top/255)
-    const near=groups.find(q=>q.gray===gray&&(gray||Math.min(Math.abs(q.hue-hue),360-Math.abs(q.hue-hue))<26))
-    if(near){near.size+=weight;near.sum=near.sum.map((v,i)=>v+parts[i]*weight)}
-    else groups.push({hue,gray,size:weight,sum:parts.map(v=>v*weight)})
-  }
-  groups.sort((a,b)=>b.size-a.size)
-  const flat=q=>{
-    const mean=q.sum.map(v=>v/q.size),middle=(mean[0]+mean[1]+mean[2])/3
-    return hex(mean.map(v=>middle+(v-middle)*1.3))
-  }
-  const main=groups[0]?flat(groups[0]):'#98a0a9',trim=groups[1]?flat(groups[1]):blend(main,'#ffffff',.5)
-  const pair=[main,trim]
-  iconInks.set(name,pair)
-  return pair
-}
-const shades=(color,...steps)=>steps.map(n=>n>0?blend(color,'#ffffff',n):blend(color,'#17122c',-n))
-const plainPads={vanguard:null,ranger:['shoulders',0,14,'.lllll./llllmmd/tttttts/.lmmmd.'],arcanist:['shoulders',0,14,'.lllll./llllmmd/tttttts/.t.t.t.']}
-function plainLook(role,slot,name){
-  const [main,trim]=iconColors(name),m=shades(main,.38,.16,-.12,-.42),t=shades(trim,.35,0,-.3,-.55)
-  const ink=role==='vanguard'?plateInk(slot==='back'?t:m,t,slot==='back'?shades(main,.12,-.15,-.4):shades(trim,-.1,-.32,-.55))
-    :role==='ranger'?leafInk(shades(main,.42,.16,-.12,-.36,-.6),slot==='head'?t:shades(trim,.35,0,-.25,-.5),slot==='feet'?m:t,m)
-    :robeInk(shades(main,.42,.16,-.08,-.34,-.6),t,m)
-  const [light,mid,dark]=shades(main,.2,-.12,-.45)
-  return {ink,pal:{l:light,m:mid,d:dark,t:t[1],s:t[2]},add:slot==='shoulders'&&plainPads[role]?[plainPads[role]]:[],pad:slot==='shoulders'?[-2,-2,'.lll/llmmd/tttts']:null,
-    arm:armColors(shades(main,.16,-.12,-.42),t[1],shades(main,-.25,.1))}
-}
-function stampShape(tile,x0,y0,pal,put){
-  tile.split('/').forEach((row,y)=>[...row].forEach((v,x)=>{if(v!=='.')put(x+x0,y+y0,pal[v])}))
-}
-// base is [x,y,letter,color] for every cell of the bare body.
-function dressBody(d,role,worn,base,arm){
-  const look={}
-  for(const slot of armourSlots){
-    const id=worn?.[slot],item=d.items[id]
-    if(item)look[slot]=Object.hasOwn(armourLooks,item.set)&&item.role===role?armourLooks[item.set]:plainLook(role,slot,item.icon)
-  }
-  // A chest piece is a whole suit until other armour covers the rest.
-  if(look.chest)for(const slot of ['shoulders','back','legs'])look[slot]??=look.chest
-  const cut=(x,y)=>look.head?.cut?.some(([left,top,right,bottom])=>x>=left&&x<=right&&y>=top&&y<=bottom)
-  const cells=new Map()
-  for(const [x,y,v,color] of base){
-    if(cut(x,y))continue
-    const own=look[cellSlot(role,x,y,v)],eye=eyeCell[role](x,y,v)
-    cells.set(x+','+y,[x,y,eye?look.head?.eyes?.[v]||color:v!=='k'&&own?.ink[v]||color])
-  }
-  for(const slot of ['back','legs','feet','chest','head','shoulders','hands'])for(const [part,x,y,tile] of look[slot]?.add||[])
-    if(part===slot)stampShape(tile,x,y,look[slot].pal,(i,j,color)=>cells.set(i+','+j,[i,j,color]))
-  const pad=[],over=look.shoulders
-  if(over?.pad)stampShape(over.pad[2],over.pad[0],over.pad[1],over.pal,(x,y,color)=>pad.push([x,y,color]))
-  return {cells:[...cells.values()],pad,arm:{sleeve:(look.chest?.arm||arm).sleeve,cuff:(look.hands?.arm||arm).cuff,hand:(look.hands?.arm||arm).hand}}
-}
-
-
-// ui/heroArt.js
-
-
-
-
-// Heroes are drawn without a weapon. Armour, arms, equipped gear and hand tools are added per frame,
-// on the same pixel grid, so a new item appears in hand without extra artwork.
-// Palette first, then rows. k is the outline.
-const heroBodies={
-  ranger:['a116457 b22ae78 c8af084 d113838 ec8ffb4 f231d37 g41233a h834331 ieb3932 j951e37 lff7851 mffda66 nbd6234 offf4c2 pb5dbde qed963c r6482a0 s392262 t374862','........kkkkkkkk/......kkabbccbbakk/....kkdabeccbbaaabk/...kddaccbbaadddabak/...kdacbbaadkkkkkkaak/..kdaebbadkkffffffkd/..kdabbadkfffkkkkffk/..kdabbakffkkkeekkek/...kdabdkffkkkcckkck/...kddaakfggkkkkkkfk/....kdaddkhhgggghhk/...kkdadddkkkkkkddk/..kijjkkkkiiillliikk/.kjlliiijjmmiiijjjik/kijjkkmnnnomnjkkkjak/kjkkpbaaanqhddbbddar/kk.krbccbbhhnaabaast/..kaddaadaanqnbaaakr/..kddakkddddnqhmmakk/.kdabbkrkdaaanqhddkk/.kdaakrrrkdabbhhadk/kdaaaktrrkhhhhmmhhk/kdaddkfffknnnqmmqnk/kdaddkhhqkaaddddaak/kddaddkkdaaddkkkdaak/kdadddkdabbak..kabak/kdddkkkhnnhhk..knnhk/kkkk..khmqnhk..khmqhk/......khhhghk..khhghhk/.....kghhhhgk..kghhhhgk/.....kkkkkkkk..kkkkkkkk'],
-  vanguard:['a951e37 beb3932 cff7851 dffda66 e6482a0 fb5dbde gf5fcff hed963c i374862 jfff4c2 lbd6234 m834331','......kkkkkkkk/....kkaabbcccabk/...kabbcbbbbbaabk/..kbbakkaaaakabk/..kak...kkakkdk/..kk...kkefgddfkkk/......kegffedhffgfk/.....kegffeedhfeffek/.....keffeeidheeeeek/.....kheedddjdddddhk/.....kefkkkkdhkkkkik/.....keikkcbkhkcbkik/....kkieikkklhkkkeik/..kkdakefeikmmkiefk/.khdddhhkeeiiiiikdh/kdeffggeddkkmmkkefe/khefffeeihdddjddhei/klddhhddlkeefdfdeki/kaakeeekefeedhdei/kabkiikkieeeddeik/kaakeefikiieeeikk/kabkifefkmmmddmmk/kaaakieikllhddhlk/kabakkkkeeeeeeeikk/kaaakkfeiiekkkiefek/kaaakeefefk...kefek/kabkeeiffek...kefeik/kaakidddhlk...khddlk/kakkiieeek....keiiek/kk.kieefek....keeifek/..kieeeeek....kieeeeik/..kkkkkkkk....kkkkkkkk'],
-  arcanist:['aaf79fb b4fe7ff cf9a2ff d6441bd e392262 f231d37 gfff4c2 hffda66 if5fcff j6482a0 lb5dbde med963c n834331 o374862','..........kk/.........kak......b/........kcadk/.......kaaddek/......kaddeddk/.....kcadefeddk/....kaaddefeeddk/....kadeeddeddadk/...kaddddaaccadddk/..kdddaacggghhhaadk/.kkaaghddeeddeehhaakkk/kachddeekkkkkkkkkdddaak/.kddeeffkkkbbkkbbkeeek/..kkkedfkfkiikkiikfkk/....kajakfkkkkkkkfk/...kkaladkeeeddeekk/..kadhlhaahhhhhhhdd/.kdaadaddmddhbddmdd/.kadddekdedhbbdhded/kdeedakfdeddhddedke/keeeakjdkeeedheedkk/keedkkjlknnnhghnnk/keeakkokddaahhaaddk/kedak.kdeeddhmdeedk/kedk.kddedddhmddedk/kedkkadedaadhmddedak/keekadeddaddhmdddedak/kkkadeddaddehmedddeddk/..kdedaaddeehmeeddaddak/.kahhhmhhhhhghhhhmhhhmk/.kddeeeddddkkkdddeddddk/..kkkkkkkkk...kkkkkkkk']
-}
-const heroInk='#120f20',bowString='#e9e2d0',lookW=54,lookH=46,lookLeft=9,lookFloor=45
-// Sleeve from light to dark, cuff, then hand from dark to light.
-const heroArms={
-  ranger:{sleeve:['#25b07a','#13675a','#103b3d'],cuff:'#ee9a3a',hand:['#8a4a33','#c4652f']},
-  vanguard:{sleeve:['#b5dce0','#6484a8','#3a4a68'],cuff:'#ffd866',hand:['#6484a8','#b5dce0']},
-  arcanist:{sleeve:['#b27cff','#6541bd','#3a2362'],cuff:'#ffd866',hand:['#3a4a68','#6484a8']}
-}
-const shoulderAt=[18,17]
-// Hand tools lie flat with the grip on the left and the working edge below,
-// so the edge leads the swing: forward when raised, down when it lands.
-// Weapons use their inventory pictures.
-const handTools={
-  pick:'......ml/.......lll/.........ll/.........mll/.........tlm/rRrrrRrrrtTlm/.........tmm/.........mmm/.........mm/.......mmm/......dm',
-  axe:'.........m/........ttt/rRrrrRrrrtTt/........ttt/........mmm/.......wlllm/.......wllll/.......lllll',
-  hammer:'......dmmd/......mmmm/......TTTT/rRrrrrTTTT/......TTTT/......mlll/......mlll/......lwww',
-  small:'......mmm/......TTT/rRrrrrTTT/......TTT/......mll/......lww',
-  rod:'...hh/RRRrrrrrrrrrrrtttttttt/...uu',
-  saw:'.tt/t..tllllllllll/R..twwwwwwwwwww/t..tmmmmmmmmmm/.tt.d.d.d.d.d',
-  sickle:'........mm/......mmmmmm/.....ttt..mmm/RrRrrt......ml/...........ml/..........mml/.........mmll/.......lllwll/.........lll',
-  ladle:'..........mm/.........ll.mm/rRrrrrrrrtl..mm/.........lloomm/..........ooo',
-  flask:'....hh.eee/....h.eeeee/RrtttheeeccE/....h.eeeEE/....hh.EEE',
-  wand:'............c/.........c.wcw/RrRrrrhrrt.ccwcc/.........C.wcw/............c',
-  stick:'..............hhh/.............h..Th/rRrrrRrrrrrrRrrh.TTh/.............h..h/..............hh'
-}
-const handInk={r:'#a8683a',R:'#6e4028',l:'#cdd8ea',m:'#8593b4',d:'#55607f',w:'#ffffff',t:'#c98d3c',T:'#ffd866',h:'#e8d2a0',u:'#8a5a30',o:'#e06a34',e:'#ff6d8e',E:'#b52a55',c:'#6fe8ff',C:'#b27cff'}
-// The parts that carry the tier: metal heads, the rod's upper half, the flask and the wand.
-const tierParts={rod:{t:'m',h:'l',u:'d'},flask:{h:'l',e:'m',E:'d'},wand:{r:'m',R:'d',h:'l',C:'d',c:'m'},small:{l:'l',m:'m',d:'d',T:'m'}}
-function mixInk(ink,to,share){
-  const part=(color,i)=>parseInt(color.slice(i,i+2),16)
-  return '#'+[1,3,5].map(i=>Math.round(part(ink,i)*(1-share)+part(to,i)*share).toString(16).padStart(2,'0')).join('')
-}
-function tierInk(name,tier){
-  const m=tierTints[tier],shade={l:mixInk(m,'#ffffff',.25),m,d:mixInk(m,'#2b2145',.45)},ink={...handInk}
-  for(const [letter,part] of Object.entries(tierParts[name]||{l:'l',m:'m',d:'d'}))ink[letter]=shade[part]
-  // Legendary tools swap their brass fittings for teal, like their icons.
-  if(tier===tierTints.length-1&&name!=='rod'&&name!=='flask')Object.assign(ink,{t:'#35b795',T:'#68ffdb'})
-  return ink
-}
-// Hand position from the shoulder, then the angle of whatever it holds.
-const swing=[[4,-5,72],[6,-2,28],[5,3,-18,{lean:2}],[6,-1,24,{lean:1}]]
-const heroWork={
-  mining:['pick',swing],woodcutting:['axe',swing],smithing:['hammer',swing],jewels:['small',[[5,-2,58],[6,0,18],[6,2,-22,{lean:1}],[6,0,18]]],
-  carpentry:['saw',[[4,4,-6],[6,3,-6,{lean:2}]]],herbalism:['sickle',[[6,1,25],[5,3,-24,{lean:2}]]],cooking:['ladle',[[5,0,-42],[6,0,-56,{lean:1}]]],
-  alchemy:['flask',[[6,-1,10],[6,0,-38,{lean:1}]]],enchanting:['wand',[[4,-5,72],[6,-1,15,{lean:1}]]],
-  fishing:['rod',[[6,1,38],[5,-2,56]],{size:1,line:40}],
-  wayfinding:['stick',[[6,2,88,{leg:1}],[6,1,80,{step:1}],[6,2,88,{leg:2}],[6,1,80,{step:1}]],{grip:9}]
-}
-
-const lookGrid=(w=lookW,h=lookH)=>Array.from({length:h},()=>Array(w).fill(''))
-function eachInk(grid,visit){grid.forEach((row,y)=>row.forEach((ink,x)=>{if(ink)visit(ink,x,y)}))}
-function layer(base,top){eachInk(top,(ink,x,y)=>{if(base[y])base[y][x]=ink});return base}
-function inkEdges(grid){
-  const out=grid.map(row=>[...row]),solid=ink=>ink&&ink!==heroInk&&ink!==bowString
-  grid.forEach((row,y)=>row.forEach((ink,x)=>{if(!ink&&[[0,1],[1,0],[0,-1],[-1,0]].some(([i,j])=>solid(grid[y+j]?.[x+i])))out[y][x]=heroInk}))
-  return out
-}
-// Doubling with corner detection keeps turned pixels clean.
-function smoothDouble(g){
-  const out=lookGrid(g[0].length*2,g.length*2)
-  g.forEach((row,y)=>row.forEach((p,x)=>{
-    const a=g[y-1]?.[x]||'',b=row[x+1]||'',c=row[x-1]||'',e=g[y+1]?.[x]||''
-    out[2*y][2*x]=c===a&&c!==e&&a!==b?a:p
-    out[2*y][2*x+1]=a===b&&a!==c&&b!==e?b:p
-    out[2*y+1][2*x]=e===c&&e!==b&&c!==a?c:p
-    out[2*y+1][2*x+1]=b===e&&b!==a&&e!==c?e:p
-  }))
-  return out
-}
-function turnItem(item,[gx,gy],[hx,hy],degrees,size){
-  const out=lookGrid(),src=smoothDouble(smoothDouble(item)),t=degrees*Math.PI/180,c=Math.cos(t),s=Math.sin(t)
-  out.forEach((row,y)=>row.forEach((_,x)=>{
-    const dx=x-hx,dy=y-hy
-    row[x]=src[Math.floor((gy+.5+(dx*s+dy*c)/size)*4)]?.[Math.floor((gx+.5+(dx*c-dy*s)/size)*4)]||''
-  }))
-  return inkEdges(out)
-}
-function drawArm(arm,[sx,sy],[hx,hy]){
-  const out=lookGrid(),n=Math.max(Math.abs(hx-sx),Math.abs(hy-sy))*2||1,flat=Math.abs(hx-sx)>=Math.abs(hy-sy)
-  const dot=(x,y,ink)=>{if(out[y])out[y][x]=ink}
-  for(let i=0;i<=n;i++)for(const k of [0,1,2])
-    dot(Math.round(sx+(hx-sx)*i/n)+(flat?0:k-1),Math.round(sy+(hy-sy)*i/n)+(flat?k-1:0),i/n>.62&&i/n<.84?arm.cuff:arm.sleeve[k])
-  for(const [u,v,k] of [[0,-1,1],[1,-1,1],[0,0,0],[1,0,0],[0,1,0]])dot(hx+u,hy+v,arm.hand[k])
-  return inkEdges(out)
-}
-function drawLine(grid,[x,y],[u,v],ink){
-  const n=Math.max(Math.abs(u-x),Math.abs(v-y))||1
-  for(let i=0;i<=n;i++)grid[Math.round(y+(v-y)*i/n)][Math.round(x+(u-x)*i/n)]=ink
-}
-// Inventory pictures are pixel tiles with their own outline, which the turned copy redraws.
-const itemGrids=new Map()
-function itemGrid(d,id){
-  if(!itemGrids.has(id)){
-    const art=icon(d.items[id].icon,40),[,w,h]=art.match(/viewBox="0 0 (\d+) (\d+)"/).map(Number),grid=lookGrid(18,18)
-    const left=w>=16?(18-w)/2:2,top=18-h-(w>=16?(18-h)/2:0)
-    for(const [,ink,path] of art.matchAll(/<path fill="(#[0-9a-f]{6})" d="([^"]+)"/gi)){
-      if(/^#(07060c|190f26|100e18)$/i.test(ink))continue
-      for(const [,x,y] of path.matchAll(/M(\d+) (\d+)h1/g))if(grid[+y+top])grid[+y+top][+x+left]=ink
-    }
-    // One-sided axes are mirrored along the handle so the blade faces the enemy.
-    if(d.items[id].weaponType==='Axe'){
-      let back=0
-      eachInk(grid,(ink,x,y)=>{back+=x+y<17?1:x+y>17?-1:0})
-      if(back>0){
-        const turned=lookGrid(18,18)
-        eachInk(grid,(ink,x,y)=>{turned[17-x][17-y]=ink})
-        turned.forEach((row,y)=>{grid[y]=row})
-      }
-    }
-    itemGrids.set(id,grid)
-  }
-  return itemGrids.get(id)
-}
-function toolGrid(name,tier){
-  const key='tool/'+name+tier
-  if(!itemGrids.has(key)){
-    const rows=handTools[name].split('/'),middle=rows.findIndex(row=>/^[rR]/.test(row)),grid=lookGrid(24,24)
-    const inks=name==='stick'?handInk:tierInk(name,tier)
-    rows.forEach((row,j)=>[...row].forEach((ink,i)=>{if(ink!=='.')grid[10+j-middle][i]=inks[ink]}))
-    itemGrids.set(key,grid)
-  }
-  return itemGrids.get(key)
-}
-const bareBodies=new Map()
-function bareBody(role){
-  if(!bareBodies.has(role)){
-    const [colors,tile]=heroBodies[role],ink={k:heroInk},cells=[]
-    for(const color of colors.split(' '))ink[color[0]]='#'+color.slice(1)
-    const rows=tile.split('/')
-    rows.forEach((row,y)=>[...row].forEach((v,x)=>{if(v!=='.')cells.push([x,y,v,ink[v]])}))
-    bareBodies.set(role,{cells,tall:rows.length})
-  }
-  return bareBodies.get(role)
-}
-function heroFrame(role,{item,grip,pose:[px,py,degrees],size=1,bow,pull,shield,armour,leg=0,step=0,line=0,lean=0}){
-  const {cells,arm,pad}=armour,grid=lookGrid(),body=lookGrid()
-  const top=lookFloor-bareBody(role).tall-step,tilt=y=>y<20?lean:y<26?lean>>1:0,split=role==='ranger'?14:12
-  for(const [x,y,ink] of cells)body[y+top-(leg&&role!=='arcanist'&&y>=26&&(leg===1)===(x<split)?1:0)][x+lookLeft+tilt(y)]=ink
-  layer(grid,inkEdges(body))
-  if(shield){
-    const front=lookGrid()
-    eachInk(shield,(v,x,y)=>{front[y+top+14][x+lookLeft-6]=v})
-    layer(grid,inkEdges(front))
-  }
-  const shoulder=[shoulderAt[0]+lookLeft+lean,shoulderAt[1]+top],hand=[shoulder[0]+px,shoulder[1]+py]
-  if(item){
-    // The painted string and arrow are removed so the string can follow the other hand.
-    const held=bow?item.map(row=>row.map(v=>['#cfc7b4','#c98d4e','#f4fbff'].includes(v)?'':v)):item
-    const front=turnItem(held,grip,hand,degrees,size)
-    if(bow){
-      const tips=[]
-      front.forEach((row,y)=>{const x=row.findIndex(v=>v&&v!==heroInk);if(x>=0)tips.push([x,y])})
-      const nock=[pull?shoulder[0]-5:tips[0][0]-1,hand[1]]
-      for(const tip of [tips[0],tips.at(-1)])drawLine(front,tip,nock,bowString)
-      if(pull){
-        const y=nock[1]-1,end=hand[0]+4
-        for(let x=nock[0];x<=end+1;x++)front[y][x]=x>=end?'#ffffff':x<nock[0]+3?'#ff7a4d':'#e0a860'
-        front[y-1][end]='#dfe9ef';front[y+1][end]='#8a9aae'
-        layer(front,drawArm(arm,[lookLeft+7,shoulder[1]],[nock[0]+1,y]))
-      }
-    }
-    if(line){
-      let tip=[0,lookH]
-      eachInk(front,(v,x,y)=>{if(v!==heroInk&&y<tip[1])tip=[x,y]})
-      drawLine(front,[tip[0]+1,tip[1]+1],[tip[0]+1,Math.min(lookFloor-8,tip[1]+line)],bowString)
-    }
-    layer(grid,front)
-  }
-  layer(grid,drawArm(arm,shoulder,hand))
-  // The near shoulder plate sits on top of the arm.
-  const plate=lookGrid()
-  for(const [x,y,ink] of pad)plate[y+shoulder[1]][x+shoulder[0]]=ink
-  return layer(grid,inkEdges(plate))
-}
-function lookSVG(grid,box=[0,0,lookW,lookH]){
-  const paths={}
-  grid.forEach((row,y)=>{
-    for(let x=0,end;x<lookW;x=end){
-      end=x+1
-      while(end<lookW&&row[end]===row[x])end++
-      if(row[x])paths[row[x]]=(paths[row[x]]||'')+'M'+x+' '+y+'h'+(end-x)+'v1H'+x+'z'
-    }
-  })
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="'+box.join(' ')+'" shape-rendering="crispEdges">'+Object.entries(paths).map(([ink,path])=>'<path fill="'+ink+'" d="'+path+'"/>').join('')+'</svg>'
-}
-// Heroes without a weapon still fight, so they carry their starter one.
-function heldGear(d,role,worn){
-  const wielded=worn?.[role==='ranger'?'ranged':'main'],id=d.items[wielded]?wielded:d.classes[role].starter,off=worn?.off,kind=d.items[id]?.weaponType
-  return {id,kind,shield:d.items[off]&&role==='vanguard'?off:'',armour:armourKey(worn)}
-}
-// Rest first, then the frames of one attack.
-function fightPoses(role,kind){
-  if(kind==='Bow')return [[9,0,-45,{pull:true}],[9,0,-45]]
-  if(kind==='Crossbow')return [[9,0,-45],[7,-1,-38]]
-  if(kind==='Staff'||kind==='Wand')return [[7,3,45],[8,1,14]]
-  return [[4,4,0],[5,-6,40],[6,3,-52]]
-}
-function gearOptions(d,{id,kind,shield}){
-  return {item:itemGrid(d,id),bow:kind==='Bow',shield:shield?itemGrid(d,shield):null,
-    ...(kind==='Bow'?{grip:[10,7],size:1.35}:kind==='Crossbow'?{grip:[8,9],size:1.2}:kind==='Staff'||kind==='Wand'?{grip:[7,10],size:1.3}:{grip:[4,13],size:1})}
-}
-const lookCache=new Map()
-function remembered(key,make){
-  if(!lookCache.has(key)){
-    if(lookCache.size>60)lookCache.clear()
-    lookCache.set(key,make())
-  }
-  return lookCache.get(key)
-}
-// Frames for the scene. Work frames loop in CSS; fight frames play when a blow lands.
-function heroFrames(d,role,worn,skill,tier=0){
-  role||='ranger'
-  const work=heroWork[skill],gear=heldGear(d,role,worn)
-  return remembered([role,work?skill+tier:gear.id+'/'+gear.shield,gear.armour].join('/'),()=>{
-    const [tool,poses,extra={}]=work||['',fightPoses(role,gear.kind)]
-    const options=work?{item:toolGrid(tool,tier),size:1.25,...extra,grip:[extra.grip||1,10]}:gearOptions(d,gear)
-    const armour=dressBody(d,role,worn,bareBody(role).cells,heroArms[role])
-    return poses.map(pose=>lookSVG(heroFrame(role,{...options,armour,...pose[3],pose}))).join('')
-  })
-}
-function heroPortrait(d,role,worn){
-  const gear=heldGear(d,role,worn)
-  return remembered(['portrait',role,gear.id,gear.shield,gear.armour].join('/'),()=>{
-    const grid=heroFrame(role,{...gearOptions(d,gear),armour:dressBody(d,role,worn,bareBody(role).cells,heroArms[role]),pose:fightPoses(role,gear.kind)[0],...fightPoses(role,gear.kind)[0][3]})
-    const top=grid.findIndex(row=>row.some(Boolean))
-    return lookSVG(grid,[2,top,46,lookH-top])
-  })
-}
-// Every portrait reads --look-<role>, so one update dresses the whole interface.
-let dressed=''
-function dressHeroes(s,d,root=globalThis.document?.documentElement){
-  const worn=role=>role===s.role?s.equipped:s.loadouts?.[role]
-  const key=Object.keys(heroBodies).map(role=>Object.values(heldGear(d,role,worn(role))).join()).join('/')
-  if(key===dressed||!root?.style?.setProperty)return
-  dressed=key
-  for(const role of Object.keys(heroBodies))root.style.setProperty('--look-'+role,'url("data:image/svg+xml,'+encodeURIComponent(heroPortrait(d,role,worn(role)))+'")')
 }
 
 
@@ -5465,7 +5467,10 @@ function lifeBar(id,name,size){
 }
 function foeOf(s,a){return a.rooms?.[s.hunt.room]||a.foe}
 
-let raidWounds=0,fallen=[]
+// A raid team from left to right, tank nearest the boss. Health bars use the same order.
+const raidRanks=['arcanist','ranger','vanguard']
+const raiderBox=(s,role)=>role===s.role?'playerBox':'ally-'+role
+let raidSeen={},fallen=[]
 function drawStage(s,d){
   const raid=s.raids.active,a=raid?null:d.actions[s.active]
   const boss=raid&&raidBoss(s.raids,d),foe=a?.foe&&foeOf(s,a)
@@ -5473,14 +5478,17 @@ function drawStage(s,d){
   const gear=heldGear(d,s.role||'ranger',s.equipped),walking=a?.skill==='wayfinding'
   // Building at Larkhold uses the smith's hammer.
   const work=foe||boss?'':a?.fort?'smithing':a?.skill,tier=d.tools[work]?toolRank(s,work):0
+  const party=raid&&d.raids[raid].party?raidRanks:null,outfit=role=>role===s.role?s.equipped:s.loadouts?.[role]
   dressHeroes(s,d)
-  const key=[s.role,gear.id,gear.shield,gear.armour,s.job,raid,boss?.art,s.active,foe?.name,size,a?.fort||'',tier].join('/')
+  const key=[s.role,gear.id,gear.shield,gear.armour,s.job,raid,boss?.art,s.active,foe?.name,size,a?.fort||'',tier,party?party.map(role=>Object.values(heldGear(d,role,outfit(role)))):''].join('/')
   const scene=el('scene')
   scene.classList.toggle('resting',!s.running&&!raid)
   if(key!==staged){
     staged=key
     lastBlow=s.hunt.log[0]
     fallen=[]
+    raidSeen={}
+    scene.classList.toggle('party',!!party)
     const fighting=foe||boss,job=technique(d,s)
     const file=raid?d.zones[d.raids[raid].zone].art+'.png':sceneArt(s,d,a)
     const subject=boss?raidPortrait(boss.art)
@@ -5492,10 +5500,14 @@ function drawStage(s,d){
     scene.innerHTML=`<div class="clearing${walking?' walking':''}" style="--region:url('${artURL(file)}')">
       ${a?.fort?'<div id="stageFort"></div>':''}
       ${walking?'<div class="passing"><i></i><i></i><i></i><i></i></div>':''}
-      <div class="unit ${s.role||'hunter'}" id="playerBox"><span class="heroSprite ${fighting?'fighting':a?'working':''} poses${frames.split('<svg').length-1}">${frames}</span></div>
+      ${party?party.filter(role=>role!==s.role).map(role=>{
+        const look=heroFrames(d,role,outfit(role),'',0)
+        return `<div class="unit raider ${role}" id="ally-${role}" style="--spot:${2-party.indexOf(role)}"><span class="heroSprite fighting poses${look.split('<svg').length-1}">${look}</span></div>`
+      }).join(''):''}
+      <div class="unit ${party?'raider ':''}${s.role||'hunter'}" id="playerBox" ${party?`style="--spot:${2-party.indexOf(s.role)}"`:''}><span class="heroSprite ${fighting?'fighting':a?'working':''} poses${frames.split('<svg').length-1}">${frames}</span></div>
       ${subject?`<div class="unit ${foe?'wildMob'+(foe.boss?' bossPortrait':size===3?' pack':''):boss?'raidFoe':'workpiece'}" id="enemyBox" ${foe?`style="--creature:url('${artURL(foe.art+'.png')}')"`:''}>${subject}
         <div class="castFX"><i></i><i></i><i></i></div></div>`:''}
-      ${fighting?lifeBar('hero',job?.name||d.classes[s.role]?.name||'Wayfarer',1)+lifeBar('foe',(foe||boss).name+(size>1?' ×'+size:''),size):''}
+      ${fighting?lifeBar('hero',party?'Raid team':job?.name||d.classes[s.role]?.name||'Wayfarer',party?.length||1)+lifeBar('foe',(foe||boss).name+(size>1?' ×'+size:''),size):''}
     </div>`
   }
   if(a?.fort)paintFort(s,d,'stageFort')
@@ -5506,12 +5518,12 @@ function drawStage(s,d){
 function beat(node,name){node.dataset[name]=node.dataset[name]==='a'?'b':'a'}
 // Specials that hit one enemy use a larger version of the same blow.
 const strongBlows=['pierce','sunder','ember']
-function strikeAt(id,strong){
+function strikeAt(id,strong,from='playerBox',kind=el('scene').dataset.blow){
   const box=el('enemyBox'),mob=id&&el(id),scene=el('scene')
   if(!box?.offsetWidth)return
   const spot={x:box.offsetLeft+(mob?.offsetLeft||0)+(mob?.offsetWidth||box.offsetWidth)/2,
     y:box.offsetTop+(mob?.offsetTop||0)+(mob?.offsetHeight||box.offsetHeight)*.52}
-  playBlow(scene,scene.dataset.blow,el('playerBox'),spot,strong)
+  playBlow(scene,kind,el(from),spot,strong)
 }
 function setLife(id,ratio){
   el(id).style.width=100*Math.max(0,Math.min(1,ratio))+'%'
@@ -5520,10 +5532,22 @@ function updateStage(s,d){
   if(s.raids.active){
     const boss=raidBoss(s.raids,d)
     setLife('foeBar0',1-s.raids.wounds/boss.health)
-    if(s.raids.wounds>raidWounds){beat(el('playerBox'),'strike');strikeAt('',false)}
-    raidWounds=s.raids.wounds
-    const hero=raidTeam(s,d).find(h=>h.role===s.role)
-    if(hero?.stats)setLife('heroBar0',1-hero.unit.wounds/hero.stats.health)
+    const team=raidTeam(s,d),order=d.raids[s.raids.active].party?raidRanks:[s.role]
+    let landed=false
+    for(const h of team){
+      if(!h.stats)continue
+      setLife('heroBar'+order.indexOf(h.role),1-h.unit.wounds/h.stats.health)
+      const box=raiderBox(s,h.role),seen=raidSeen[h.role],{damage,taken}=h.unit
+      raidSeen[h.role]={damage,taken}
+      if(!seen)continue
+      if(damage>seen.damage){
+        landed=true
+        beat(el(box),'strike')
+        strikeAt('',false,box,blowKind(heldGear(d,h.role,h.role===s.role?s.equipped:s.loadouts?.[h.role]).kind))
+      }
+      if(taken>seen.taken)beat(el(box),'pulse')
+    }
+    if(landed)beat(el('enemyBox'),'pulse')
     return
   }
   const a=d.actions[s.active]
@@ -10619,10 +10643,12 @@ function step() {
       if(expedition?.honours)checkHonours(expedition.honours)
       if(expedition?.count)toast(data.raids[wasRaid].name+' · Victory ×'+expedition.count)
       if(expedition?.losses)toast(data.raids[wasRaid].name+' · Defeat')
-    }else if(second){
-      expeditionHud(state,data)
+    }else{
       updateStage(state,data)
-      if(page==='raids')drawExpedition()
+      if(second){
+        expeditionHud(state,data)
+        if(page==='raids')drawExpedition()
+      }
     }
   }
   if(second&&state.running&&!dirty)pace.draw(state,data)

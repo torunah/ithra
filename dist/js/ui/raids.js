@@ -1,5 +1,6 @@
 import {combatPhase} from '../core/formulas.js'
 import {icon,fmt,coins} from './common.js'
+import {heroPortrait} from './heroArt.js'
 import {raidBoss,raidTeam,raidGate,raidCommand} from '../systems/raids.js'
 
 // Mirror the left half of each hand-placed boss portrait through the centre pixel.
@@ -31,7 +32,7 @@ function raidMeter(value,max){
 function raidCard(s,d,h,party){
   const r=s.raids,c=d.classes[h.role],t=d.raidTactics[h.role],alt=r.tactics[h.i]
   const name=h.job?.name||c.name,hp=h.stats?.health||0,left=Math.max(0,hp-(h.unit?.wounds||0))
-  return '<article class="rd-hero"><div class="rd-row"><img src="art/'+h.role+'.svg" alt="" width="50" height="48"><div><small>'+
+  return '<article class="rd-hero"><div class="rd-row"><span class="rd-look" aria-hidden="true">'+heroPortrait(d,h.role,h.role===s.role?s.equipped:s.loadouts?.[h.role])+'</span><div><small>'+
     (party?t.role:'Solo')+' · '+c.name+'</small><b>'+name+(h.rank?' · '+h.rank:'')+'</b></div></div>'+
     (h.stats?`<small>${h.weapon} · ${h.slots} worn</small>
     <div class="rd-numbers"><span>${left} / ${hp} HP</span><strong>~${Math.round(h.stats.dps*h.power)} DPS</strong></div>

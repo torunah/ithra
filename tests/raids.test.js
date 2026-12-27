@@ -31,6 +31,16 @@ for(const role of ['vanguard','ranger','arcanist']){
  }
 }
 assert.equal(raidGate(ra,d),'')
+// Team cards show each hero in their own gear.
+const {heroPortrait}=await import('../dist/js/ui/heroArt.js')
+{
+ const cards=raidsPage({...ra,raids:{...ra.raids,focus:'spire'}},d)
+ for(const role of ['vanguard','ranger','arcanist']){
+  const worn=role===ra.role?ra.equipped:ra.loadouts[role],look=heroPortrait(d,role,worn)
+  assert.ok(cards.includes(look),role)
+  assert.notEqual(look,heroPortrait(d,role,{}))
+ }
+}
 const raidClone=x=>decodeSave(encodeSave(x),d)
 for(const name of ['spire','flood','veil']){
  const u=raidClone(ra)

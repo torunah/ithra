@@ -28,7 +28,10 @@ function lifeBar(id,name,size){
 }
 function foeOf(s,a){return a.rooms?.[s.hunt.room]||a.foe}
 
-let raidWounds=0,fallen=[]
+// A raid team from left to right, tank nearest the boss. Health bars use the same order.
+const raidRanks=['arcanist','ranger','vanguard']
+const raiderBox=(s,role)=>role===s.role?'playerBox':'ally-'+role
+let raidSeen={},fallen=[]
 export function drawStage(s,d){
   const raid=s.raids.active,a=raid?null:d.actions[s.active]
   const boss=raid&&raidBoss(s.raids,d),foe=a?.foe&&foeOf(s,a)
@@ -36,14 +39,17 @@ export function drawStage(s,d){
   const gear=heldGear(d,s.role||'ranger',s.equipped),walking=a?.skill==='wayfinding'
   // Building at Larkhold uses the smith's hammer.
   const work=foe||boss?'':a?.fort?'smithing':a?.skill,tier=d.tools[work]?toolRank(s,work):0
+  const party=raid&&d.raids[raid].party?raidRanks:null,outfit=role=>role===s.role?s.equipped:s.loadouts?.[role]
   dressHeroes(s,d)
-  const key=[s.role,gear.id,gear.shield,gear.armour,s.job,raid,boss?.art,s.active,foe?.name,size,a?.fort||'',tier].join('/')
+  const key=[s.role,gear.id,gear.shield,gear.armour,s.job,raid,boss?.art,s.active,foe?.name,size,a?.fort||'',tier,party?party.map(role=>Object.values(heldGear(d,role,outfit(role)))):''].join('/')
   const scene=el('scene')
   scene.classList.toggle('resting',!s.running&&!raid)
   if(key!==staged){
     staged=key
     lastBlow=s.hunt.log[0]
     fallen=[]
+    raidSeen={}
+    scene.classList.toggle('party',!!party)
     const fighting=foe||boss,job=technique(d,s)
     const file=raid?d.zones[d.raids[raid].zone].art+'.png':sceneArt(s,d,a)
     const subject=boss?raidPortrait(boss.art)
@@ -55,10 +61,14 @@ export function drawStage(s,d){
     scene.innerHTML=`<div class="clearing${walking?' walking':''}" style="--region:url('${artURL(file)}')">
       ${a?.fort?'<div id="stageFort"></div>':''}
       ${walking?'<div class="passing"><i></i><i></i><i></i><i></i></div>':''}
-      <div class="unit ${s.role||'hunter'}" id="playerBox"><span class="heroSprite ${fighting?'fighting':a?'working':''} poses${frames.split('<svg').length-1}">${frames}</span></div>
+      ${party?party.filter(role=>role!==s.role).map(role=>{
+        const look=heroFrames(d,role,outfit(role),'',0)
+        return `<div class="unit raider ${role}" id="ally-${role}" style="--spot:${2-party.indexOf(role)}"><span class="heroSprite fighting poses${look.split('<svg').length-1}">${look}</span></div>`
+      }).join(''):''}
+      <div class="unit ${party?'raider ':''}${s.role||'hunter'}" id="playerBox" ${party?`style="--spot:${2-party.indexOf(s.role)}"`:''}><span class="heroSprite ${fighting?'fighting':a?'working':''} poses${frames.split('<svg').length-1}">${frames}</span></div>
       ${subject?`<div class="unit ${foe?'wildMob'+(foe.boss?' bossPortrait':size===3?' pack':''):boss?'raidFoe':'workpiece'}" id="enemyBox" ${foe?`style="--creature:url('${artURL(foe.art+'.png')}')"`:''}>${subject}
         <div class="castFX"><i></i><i></i><i></i></div></div>`:''}
-      ${fighting?lifeBar('hero',job?.name||d.classes[s.role]?.name||'Wayfarer',1)+lifeBar('foe',(foe||boss).name+(size>1?' ×'+size:''),size):''}
+      ${fighting?lifeBar('hero',party?'Raid team':job?.name||d.classes[s.role]?.name||'Wayfarer',party?.length||1)+lifeBar('foe',(foe||boss).name+(size>1?' ×'+size:''),size):''}
     </div>`
   }
   if(a?.fort)paintFort(s,d,'stageFort')
@@ -69,12 +79,12 @@ export function drawStage(s,d){
 function beat(node,name){node.dataset[name]=node.dataset[name]==='a'?'b':'a'}
 // Specials that hit one enemy use a larger version of the same blow.
 const strongBlows=['pierce','sunder','ember']
-function strikeAt(id,strong){
+function strikeAt(id,strong,from='playerBox',kind=el('scene').dataset.blow){
   const box=el('enemyBox'),mob=id&&el(id),scene=el('scene')
   if(!box?.offsetWidth)return
   const spot={x:box.offsetLeft+(mob?.offsetLeft||0)+(mob?.offsetWidth||box.offsetWidth)/2,
     y:box.offsetTop+(mob?.offsetTop||0)+(mob?.offsetHeight||box.offsetHeight)*.52}
-  playBlow(scene,scene.dataset.blow,el('playerBox'),spot,strong)
+  playBlow(scene,kind,el(from),spot,strong)
 }
 function setLife(id,ratio){
   el(id).style.width=100*Math.max(0,Math.min(1,ratio))+'%'
@@ -83,10 +93,22 @@ export function updateStage(s,d){
   if(s.raids.active){
     const boss=raidBoss(s.raids,d)
     setLife('foeBar0',1-s.raids.wounds/boss.health)
-    if(s.raids.wounds>raidWounds){beat(el('playerBox'),'strike');strikeAt('',false)}
-    raidWounds=s.raids.wounds
-    const hero=raidTeam(s,d).find(h=>h.role===s.role)
-    if(hero?.stats)setLife('heroBar0',1-hero.unit.wounds/hero.stats.health)
+    const team=raidTeam(s,d),order=d.raids[s.raids.active].party?raidRanks:[s.role]
+    let landed=false
+    for(const h of team){
+      if(!h.stats)continue
+      setLife('heroBar'+order.indexOf(h.role),1-h.unit.wounds/h.stats.health)
+      const box=raiderBox(s,h.role),seen=raidSeen[h.role],{damage,taken}=h.unit
+      raidSeen[h.role]={damage,taken}
+      if(!seen)continue
+      if(damage>seen.damage){
+        landed=true
+        beat(el(box),'strike')
+        strikeAt('',false,box,blowKind(heldGear(d,h.role,h.role===s.role?s.equipped:s.loadouts?.[h.role]).kind))
+      }
+      if(taken>seen.taken)beat(el(box),'pulse')
+    }
+    if(landed)beat(el('enemyBox'),'pulse')
     return
   }
   const a=d.actions[s.active]

@@ -582,3 +582,18 @@ body[data-page] button.tryTile:hover{border-color:var(--teal)}
 @media(max-width:540px){body[data-page] button.tryTile{width:36px}.tryTile>svg{width:28px;height:28px}.tryOn svg{width:80px;height:80px}.smallLook svg{width:48px;height:48px}}
 body[data-page] .tryTile>i :is(svg,img){display:block;width:15px;height:15px;filter:none}
 @media(max-width:540px){body[data-page] .tryTile>i :is(svg,img){width:12px;height:12px}}
+/* Raid team: three smaller heroes in a line, tank in front. The whole fight moves right to make room. */
+#scene.party{--step:clamp(36px,6vw,110px);--shift:calc(var(--step)*.9)}
+body[data-page] #scene.party :is(#playerBox,.raider).raider{left:auto;right:calc(50% + 10px + var(--spot)*var(--step) - var(--shift));margin:0;transform:none;z-index:calc(3 - var(--spot))}
+body[data-page] #scene.party #enemyBox{left:calc(50% + 10px + var(--shift));margin:0}
+#scene.party .raider .heroSprite svg{height:118%}
+#scene.party .raider.unit:before{inset:89% 12% -3% 34%}
+.heroLife:has(.track+.track){grid-template-columns:repeat(3,1fr)}.heroLife b{grid-column:1/-1}
+@media(min-width:901px){
+ #scene.party .heroLife{right:calc(50% + var(--fighter) + 25px + 2*var(--step) - var(--shift));width:min(210px,calc(50% - var(--fighter) - 37px - 2*var(--step) + var(--shift)))}
+ #scene.party .foeLife{left:calc(50% + var(--foes) + 25px + var(--shift));width:min(210px,calc(50% - var(--foes) - 37px - var(--shift)))}
+}
+@media(max-width:900px){#scene.party{--step:clamp(36px,11.5vw,80px);--shift:calc(var(--step)*.5)}}
+@media(max-width:560px){#scene.party{--shift:0px}}
+@media(max-width:380px){#scene.party{--shift:14px}}
+.rd-look svg{display:block;width:60px;height:60px;image-rendering:pixelated}

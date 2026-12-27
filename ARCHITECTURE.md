@@ -55,6 +55,8 @@ Armour is painted in js/ui/armourArt.js. cellSlot assigns every cell of a hero's
 
 Gear previews live in js/ui/tryOn.js. Class gear is drawn on its own class with that hero's loadout, other gear on the current hero. Buttons with data-try open the preview window.
 
+In a party raid the scene draws one unit per hero. The active hero keeps the playerBox id and the others use ally- plus their role. updateStage compares damage dealt and taken per hero to start their animations, and playBlow keeps one canvas per hero.
+
 ## Local admin panel
 
 F8 and Settings open the active browser save editor. This static game has no server identities. Any player can edit their own local save. The game validates drafts with restore before committing through the existing save guard. Each save slot has a separate .beforeEdit snapshot. Undo history is in memory and cleared when loading a different save. Restoring a snapshot also restores the queue and rolls back any later gains.
