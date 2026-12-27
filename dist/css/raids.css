@@ -4,7 +4,8 @@
 .rd-tabs button{display:flex;align-items:center;text-align:left;justify-content:flex-start;gap:12px;padding:12px 14px;line-height:1.28}
 .rd-tabs button:disabled{opacity:.68}
 .rd-tabs button[aria-pressed=true],.rd-controls button[aria-pressed=true]{background:linear-gradient(125deg,#3c443d,#2d342e);border-color:#5cd9be;color:#c5fff3;opacity:1}
-.rd-tabs button svg{flex:none;width:42px;height:36px}
+.raidArt{image-rendering:pixelated;object-fit:contain}
+.rd-tabs button .raidArt{flex:none;width:52px;height:48px}
 .rd small{display:block;color:#b9c9de;line-height:1.42;font-size:13px;font-weight:500}
 .rd-board{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(255px,1fr);gap:14px}
 .rd .frame{display:flex;flex-direction:column;justify-content:space-between;gap:12px;padding:18px;min-width:0;margin:0}
@@ -17,7 +18,7 @@
 .rd-fight .rd-numbers small+small{max-width:65%;text-align:right}
 .rd h2{margin:0;line-height:1.18}
 .rd-boss{min-height:84px;gap:16px}
-.rd-boss svg{width:clamp(72px,10vw,128px);height:auto;flex:none;filter:drop-shadow(0 5px 0 #0005)}
+.rd-boss .raidArt{width:clamp(108px,12vw,144px);height:auto;flex:none;filter:drop-shadow(0 5px 0 #0005)}
 .rd-boss h2{padding:4px 0}
 .rd-track{overflow:hidden;height:9px;border-radius:20px;background:#0d110d}
 .rd-track i{height:100%;display:block;background:linear-gradient(90deg,#28a49b,#70e1c0);border-radius:inherit}

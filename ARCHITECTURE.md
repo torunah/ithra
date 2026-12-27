@@ -57,6 +57,8 @@ Gear previews live in js/ui/tryOn.js. Class gear is drawn on its own class with 
 
 In a party raid the scene draws one unit per hero. The active hero keeps the playerBox id and the others use ally- plus their role. updateStage compares damage dealt and taken per hero to start their animations, and playBlow keeps one canvas per hero.
 
+Raid bosses are dist/art/raid-*.png, drawn by tools/raid-art.py. The boss art key in data/raids.js names the file.
+
 ## Local admin panel
 
 F8 and Settings open the active browser save editor. This static game has no server identities. Any player can edit their own local save. The game validates drafts with restore before committing through the existing save guard. Each save slot has a separate .beforeEdit snapshot. Undo history is in memory and cleared when loading a different save. Restoring a snapshot also restores the queue and rolls back any later gains.

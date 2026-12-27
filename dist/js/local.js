@@ -3981,28 +3981,9 @@ function dressHeroes(s,d,root=globalThis.document?.documentElement){
 
 
 
-// Mirror the left half of each hand-placed boss portrait through the centre pixel.
-const raidMasks={
-  mask:['#593c53','#b05747','#f7a359','#fff1ad',
-    '11......11','121....123','1221...133','1232111122','1233222233','.122233333','..12321111','..12214411','..12111411','..12221122','.121222333','.11.121212','....11.111'],
-  oracle:['#333356','#805590','#d0a4ff','#fcebd8',
-    '.........4','.....4..44','..1....111','..11..1233','..12112223','.112221111','..12211444','..12114111','..12111141','.122131111','.123122112','1233112223','111...1111'],
-  sun:['#602f45','#c45129','#ffb229','#fffcc9',
-    '.........3','....3...33','....33..34','.3...33344','..33331111','...3312222','..33123333','3333121112','4433121441','..33121114','..33312331','.33.331112','....3..323','.......3.4'],
-  reed:['#233d49','#246d6a','#7fcb84','#ffdc7f',
-    '..3.......','..13..3...','..13.13..3','3.13113.13','1312122112','.112223322','..12344412','.122211122','1222322221','1222233333','.111444444','..12211111','...121.122','...11...11'],
-  crystal:['#283364','#4469af','#64e3ef','#fcfcff',
-    '.........4','......3.34','...4.13.34','...3.13134','..13123233','..12333444','.112231111','..12311444','..12321111','.121323112','121.122233','11..121123','....11..12','.........1']
-}
-const raidPortraits={}
+// Drawn by tools/raid-art.py.
 function raidPortrait(key){
-  if(raidPortraits[key])return raidPortraits[key]
-  const pattern=raidMasks[key]
-  let paths=['','','','']
-  pattern.slice(4).forEach((row,y)=>[...row+row.slice(0,-1).split('').reverse().join('')].forEach((c,x)=>{
-    if(c!=='.')paths[+c-1]+='M'+x+' '+y+'h1v1h-1Z'
-  }))
-  return raidPortraits[key]='<svg aria-hidden="true" viewBox="0 0 19 14" shape-rendering="crispEdges">'+paths.map((path,i)=>'<path fill="'+pattern[i]+'" d="'+path+'"/>').join('')+'</svg>'
+  return '<img class="raidArt" alt="" src="art/raid-'+key+'.png">'
 }
 function raidMeter(value,max){
   return '<div class="rd-track"><i style="width:'+Math.min(100,Math.max(0,value*100/max))+'%"></i></div>'

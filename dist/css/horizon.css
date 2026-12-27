@@ -81,17 +81,17 @@ body[data-theme=parchment] :is(#raids,#legacy){--ink:#eef4fc;--box:#202621;--dim
 @media(prefers-reduced-motion:reduce){body *,body *:before,body *:after{animation-duration:0s!important;transition-duration:0s!important}}
 .exitTrial{display:block;color:var(--sun);text-align:center;font-size:12px;padding:5px;border:1px solid #ffc96c3a;border-radius:10px;background:#ffca720a;text-decoration:none}
 body .rd .rd-fight.frame{background:linear-gradient(115deg,#151a16e6,#171c18c2),var(--raid-scene) center/cover;isolation:isolate;color:#f0f7ff}
-body .rd-fight .rd-boss svg{filter:drop-shadow(0 5px 0 #070a0760)}
+body .rd-fight .rd-boss .raidArt{filter:drop-shadow(0 5px 0 #070a0760)}
 .rd-route{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
 .rd-route>span{display:flex;align-items:center;gap:6px;border-radius:10px;border:1px solid #c8d6ed1c;background:#111511bb;color:#c4cde1;padding:8px;font-size:13px;font-weight:700}
-.rd-route>span svg{width:30px;flex-shrink:0}
+.rd-route>span .raidArt{width:36px;flex-shrink:0}
 .rd-route>span small{font-size:11px}
 .rd-route .current{border-color:#f8cc7599;background:#3c2920cc;color:#ffe1a3}
 .rd-route .won{color:var(--foam);background:#14423ac7}
 #legacy .lgTasks button:not(:disabled){text-align:left;justify-content:start;padding:5px 2px}
 @media(max-width:1150px){.rd-route>span{flex-direction:column;text-align:center;padding:5px;line-height:1.2;font-size:12px}}
-@media(max-width:520px){.rd-route>span{font-size:11px}.rd-route>span small{font-size:10px}.rd-route>span svg{width:22px}}
-.recordLine[data-expedition] svg{width:36px;height:34px}
+@media(max-width:520px){.rd-route>span{font-size:11px}.rd-route>span small{font-size:10px}.rd-route>span .raidArt{width:22px}}
+.recordLine[data-expedition] .raidArt{width:36px;height:34px}
 }
 @layer firm{
 body :is(main,dialog) button:not(.tile,.plain,.link,.award,.mapPin,.chartKey):not(.primary,.stop,.danger,.selected,[aria-pressed=true],[data-trade],#fightToggle){background:linear-gradient(130deg,#323a34,#282f29);border-color:#94bce12f;box-shadow:none}

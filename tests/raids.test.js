@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import {fresh,encodeSave,decodeSave} from '../dist/js/core/save.js'
 import {createGame} from '../dist/js/core/game.js'
 import {createBus} from '../dist/js/core/events.js'
@@ -31,6 +32,7 @@ for(const role of ['vanguard','ranger','arcanist']){
  }
 }
 assert.equal(raidGate(ra,d),'')
+for(const raid of Object.values(d.raids))for(const boss of raid.bosses)assert.ok(fs.existsSync(new URL('../dist/art/raid-'+boss.art+'.png',import.meta.url)),boss.name)
 // Team cards show each hero in their own gear.
 const {heroPortrait}=await import('../dist/js/ui/heroArt.js')
 {

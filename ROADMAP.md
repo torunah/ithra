@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 119 • Faces of the Fallen
+
+The five raid bosses are full creatures instead of masks. Older dungeon bosses with coarse art, such as Othren and the Unmaker, remain a candidate for the same treatment.
+
 ## Update 118 • Three Against the Sun
 
 The scene shows all three heroes in the party raid. Every hero strikes, takes hits and has a health bar.
