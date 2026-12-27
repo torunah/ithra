@@ -415,6 +415,7 @@ body[data-page] #nav #profile:has(.alertBar){flex-wrap:wrap;row-gap:7px;padding-
  #scene[data-blow=slash] .creature.down{transition-delay:.18s}
  #scene[data-blow=arrow] .creature.down{transition-delay:.2s}
  #scene[data-blow=fire] .creature.down{transition-delay:.3s}
+ #scene .creature.down[style*='--fall']{transition-delay:var(--fall)}
 }
 /* Phones: a slim coin box and slim health boxes leave a clear band for every fighter's head. */
 @media(max-width:560px){
@@ -638,7 +639,8 @@ body[data-page] main .questCard .questChoices{margin-top:auto;padding-top:12px}
 .workText>span em{display:none}
 @media(max-width:560px){.workText>span{white-space:nowrap}.workText>span i{display:none}.workText>span em{display:inline}}
 @media(max-width:900px){body[data-page] main .recordPage .folioTabs button,body[data-page] main .cap .link{min-height:36px}}
-@media(max-width:900px){#stage #fieldGain{bottom:54px}}
+/* On small screens the loot message uses the free strip between the menu and the coins. */
+@media(max-width:900px){#stage #fieldGain{inset:12px auto auto 58px;transform:none;min-height:24px;max-width:calc(100% - 196px);flex-wrap:wrap;justify-content:flex-start;gap:0 5px;padding:3px 8px;font-size:12px;line-height:1.35;white-space:normal}#stage #fieldGain :is(img,svg,.emblem38){width:16px!important;height:16px!important}}
 body[data-page] main .mineLayout .forgeTabs{margin-inline:0}
 .wilds .details .rewards{justify-content:flex-start}
 .wilds .details .rewards>span{border:0}
@@ -658,3 +660,9 @@ body[data-page] .fight.wilds .vitals>.between:first-child>b{flex:none}
 /* Click effects, drawn by js/ui/clickFx.js. */
 #clickLayer{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:hidden;pointer-events:none;z-index:99;image-rendering:pixelated}
 #clickLayer:not(:popover-open){display:none}
+@media(max-width:900px) and (prefers-reduced-motion:no-preference){
+ #stage #fieldGain[data-beat=a]{animation-name:gainStayA}
+ #stage #fieldGain[data-beat=b]{animation-name:gainStayB}
+ @keyframes gainStayA{10%,70%{opacity:1}}
+ @keyframes gainStayB{10%,70%{opacity:1}}
+}

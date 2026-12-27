@@ -3,7 +3,7 @@ import { encounterSize } from '../systems/combat.js'
 import { raidBoss,raidTeam } from '../systems/raids.js'
 import { raidPortrait } from './raids.js'
 import { el,icon,fmt } from './common.js'
-import { blowKind,playBlow } from './hitArt.js'
+import { blowKind,blowLands,playBlow } from './hitArt.js'
 import { paintFort } from './fort.js'
 import { dressHeroes,heldGear,heroFrames } from './heroArt.js'
 
@@ -66,8 +66,7 @@ export function drawStage(s,d){
         return `<div class="unit raider ${role}" id="ally-${role}" style="--spot:${2-party.indexOf(role)}"><span class="heroSprite fighting poses${look.split('<svg').length-1}">${look}</span></div>`
       }).join(''):''}
       <div class="unit ${party?'raider ':''}${s.role||'hunter'}" id="playerBox" ${party?`style="--spot:${2-party.indexOf(s.role)}"`:''}><span class="heroSprite ${fighting?'fighting':a?'working':''} poses${frames.split('<svg').length-1}">${frames}</span></div>
-      ${subject?`<div class="unit ${foe?'wildMob'+(foe.boss?' bossPortrait':size===3?' pack':''):boss?'raidFoe':'workpiece'}" id="enemyBox" ${foe?`style="--creature:url('${artURL(foe.art+'.png')}')"`:''}>${subject}
-        <div class="castFX"><i></i><i></i><i></i></div></div>`:''}
+      ${subject?`<div class="unit ${foe?'wildMob'+(foe.boss?' bossPortrait':size===3?' pack':''):boss?'raidFoe':'workpiece'}" id="enemyBox" ${foe?`style="--creature:url('${artURL(foe.art+'.png')}')"`:''}>${subject}</div>`:''}
       ${fighting?lifeBar('hero',party?'Raid team':job?.name||d.classes[s.role]?.name||'Wayfarer',party?.length||1)+lifeBar('foe',(foe||boss).name+(size>1?' ×'+size:''),size):''}
     </div>`
   }
@@ -82,9 +81,21 @@ const strongBlows=['pierce','sunder','ember']
 function strikeAt(id,strong,from='playerBox',kind=el('scene').dataset.blow){
   const box=el('enemyBox'),mob=id&&el(id),scene=el('scene')
   if(!box?.offsetWidth)return
+  for(let i=0;i<3;i++)el('mob'+i)?.style.removeProperty('--fall')
   const spot={x:box.offsetLeft+(mob?.offsetLeft||0)+(mob?.offsetWidth||box.offsetWidth)/2,
     y:box.offsetTop+(mob?.offsetTop||0)+(mob?.offsetHeight||box.offsetHeight)*.52}
   playBlow(scene,kind,el(from),spot,strong)
+}
+// Specials that hit a group are drawn once across everyone still standing.
+function strikeGroup(ids,kind){
+  const box=el('enemyBox')
+  if(!box?.offsetWidth)return
+  // Each enemy falls when its own arrow, bolt or blade arrives.
+  ids.forEach((id,n)=>el(id).style.setProperty('--fall',(blowLands[kind]||0)+n*120+'ms'))
+  playBlow(el('scene'),kind,el('playerBox'),ids.map(id=>{
+    const mob=el(id),top=box.offsetTop+mob.offsetTop
+    return {x:box.offsetLeft+mob.offsetLeft+mob.offsetWidth/2,y:top+mob.offsetHeight*.56,foot:top+mob.offsetHeight*.95}
+  }))
 }
 function setLife(id,ratio){
   el(id).style.width=100*Math.max(0,Math.min(1,ratio))+'%'
@@ -118,10 +129,12 @@ export function updateStage(s,d){
   const slain=foe.rare&&s.tracks[a.zone]!==-1
   setLife('heroBar0',1-h.injury/health)
   let aim=''
+  const standing=[]
   for(let i=0;i<encounterSize(a,s.size,h.room);i++){
     const wounds=slain?foe.health:i?h.others[i-1]:h.wounds
     setLife('foeBar'+i,1-wounds/foe.health)
     if(!aim&&!fallen[i])aim='mob'+i
+    if(!fallen[i])standing.push('mob'+i)
     fallen[i]=wounds>=foe.health
     el('mob'+i).classList.toggle('down',wounds>=foe.health)
   }
@@ -139,7 +152,8 @@ export function updateStage(s,d){
     }
     if(blow.amount)beat(el(outgoing?'enemyBox':'playerBox'),'pulse')
   }
-  if(!strongBlows.includes(el('scene').dataset.fx)&&fresh(h.log.find(e=>e.special)))beat(el('enemyBox'),'cast')
+  const effect=el('scene').dataset.fx
+  if(!strongBlows.includes(effect)&&fresh(h.log.find(e=>e.special)))strikeGroup(standing.length?standing:['mob0'],effect)
 }
 function drawUpNext(s,d){
   const waiting=s.queue.slice(s.scheduled&&s.running?1:0)

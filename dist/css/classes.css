@@ -33,24 +33,6 @@ body[data-page=classes] .tools [data-page=classes]{color:var(--gold);box-shadow:
 .portraitArt .between{position:relative;z-index:1}
 #paperDoll{isolation:isolate;position:relative;image-rendering:pixelated}
 #paperDoll:before{background-size:62% auto;background-position:center 36%}
-.castFX{position:absolute;inset:0;pointer-events:none;opacity:0;display:flex;align-items:center;justify-content:space-evenly;filter:drop-shadow(0 0 7px var(--glow))}
-.castFX i{width:26%;height:90%;background:var(--spell) center/contain no-repeat;image-rendering:pixelated}
-[data-fx=rain],[data-fx=pierce]{--spell:url(../art/arrow.svg)}
-[data-fx=rain] .castFX{transform:rotate(15deg)}
-[data-fx=storm]{--spell:url(../art/bolt.svg)}
-[data-fx=sunder]{--spell:url(../art/slash.svg)}
-[data-fx=pierce] .castFX{transform:rotate(58deg)}
-:is([data-fx=sunder],[data-fx=pierce],[data-fx=ember],[data-fx=cyclone]) .castFX i:not(:first-child){display:none}
-[data-fx=ember]{--spell:url(../art/fire.svg)}
-[data-fx=cyclone]{--spell:url(../art/spin.svg)}
-[data-fx=ember] .castFX i{width:30%}
-[data-fx=cyclone] .castFX i,[data-fx=sunder] .castFX i{width:74%}
-@media(prefers-reduced-motion:no-preference){
- [data-cast=a] .castFX{animation:spellA .85s steps(9)}
- [data-cast=b] .castFX{animation:spellB .85s steps(9)}
- @keyframes spellA{0%{translate:0 -40%;scale:.5;opacity:0}24%,53%{opacity:1}100%{translate:0 20%;scale:1.35;opacity:0}}
- @keyframes spellB{0%{translate:0 -40%;scale:.5;opacity:0}24%,53%{opacity:1}100%{translate:0 20%;scale:1.35;opacity:0}}
-}
 @media(min-width:901px) and (max-width:1320px){.brand span,#hudIcon{display:none}.brand{margin:0}#skillHud{padding:0 10px;flex:1;width:auto}.tools button{min-width:55px;padding-inline:5px}header{gap:6px}}
 @media(max-height:790px) and (min-width:801px){
  .fight{padding-block:7px;gap:7px}.duel{max-width:960px}.fighterBody .details{margin:4px 0}

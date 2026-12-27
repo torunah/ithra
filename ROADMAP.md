@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 125 • Storm of Blades
+
+Blade Cyclone, Arrow Rain and Thunderfall match the other attack effects.
+
 ## Update 124 • A Satisfying Click
 
 Buttons sink, spring back and throw pixels. Rewards throw coins.

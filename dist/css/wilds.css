@@ -29,7 +29,6 @@
 .unit.pack .creature{background-size:contain;background-position:center bottom;inset:25% auto 13% 0;width:43%}
 .unit.pack .mob2{left:auto;right:0}
 .unit.pack .mob1{inset:14% 25% 0;width:50%;z-index:1}
-.unit .castFX{z-index:2}
 #fieldGain{display:flex;gap:6px;align-items:center;justify-content:center;position:absolute;bottom:12%;left:50%;transform:translateX(-50%);color:#fff7be;text-shadow:0 2px 3px black;font:bold 16px Georgia;opacity:0;background:#111917df;padding:5px 10px;border:1px solid var(--brass);white-space:nowrap;pointer-events:none}
 .warband{display:grid;grid-template-columns:1fr minmax(195px,23%) 1fr;align-items:center;gap:2%;padding:7px 1.6%;background:var(--patina);border-top:2px solid #b39258}
 .vitals{min-width:0}

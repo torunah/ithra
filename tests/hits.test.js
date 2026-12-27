@@ -30,4 +30,26 @@ test('the arrow has no green in it',()=>{
     assert.ok(g<=Math.max(r,b),color)
   }
 })
+test('group specials reach every enemy, repeat exactly and end',()=>{
+  const all=[{x:78,y:40,foot:58},{x:104,y:44,foot:62},{x:130,y:40,foot:58}]
+  const draw=(kind,t,to)=>{
+    const dots=[]
+    paintBlow(kind,t,(x,y,color)=>dots.push([Math.round(x),Math.round(y),color]),{x:14,y:36},to,62)
+    return dots
+  }
+  for(const kind of ['cyclone','rain','storm'])for(const to of [all,all.slice(0,1),all.slice(2)]){
+    const reached=new Set
+    for(let t=0;t<blowLength[kind];t+=33){
+      const dots=draw(kind,t,to)
+      assert.deepEqual(draw(kind,t,to),dots)
+      for(const [x,y,color] of dots){
+        assert.ok(Number.isFinite(x)&&Number.isFinite(y),kind+t)
+        assert.match(color,/^#[\da-f]{6}([\da-f]{2})?$/)
+        to.forEach((p,i)=>{if(Math.abs(x-p.x)<6&&Math.abs(y-p.y)<8)reached.add(i)})
+      }
+    }
+    assert.equal(reached.size,to.length,kind)
+    assert.equal(draw(kind,blowLength[kind],to).length,0)
+  }
+})
 test('a missing scene is skipped quietly',()=>assert.equal(playBlow(null,'slash',null,null),false))
