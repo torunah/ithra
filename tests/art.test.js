@@ -182,11 +182,12 @@ test('arms keep their length while working',async()=>{
     assert.ok(reach>=5&&reach<=6.75,skill+' reach '+reach)
   }
 })
-test('all six dungeon scenes share one pixel scale and palette size',()=>{
+test('dungeon and later zone scenes share one pixel scale and palette size',()=>{
   const halls=Object.values(d.dungeons).filter(a=>!a.heroic&&!a.siege)
   assert.equal(halls.length,6)
   assert.equal(new Set(halls.map(a=>a.art)).size,6)
-  for(const a of halls){
+  const lands=['shoal','crag','nave','rime','briarwild','cinder','zenith'].map(id=>d.zones[id])
+  for(const a of [...halls,...lands]){
     const png=fs.readFileSync('dist/art/'+a.art+'.png')
     assert.equal(png.readUInt32BE(16),480,a.name)
     const at=png.indexOf('PLTE')

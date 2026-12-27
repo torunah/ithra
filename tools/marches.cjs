@@ -49,61 +49,7 @@ fighter('vowKnight','night','gold','.......z/.....zzy/....cbbaa/....*o*oa/....by
 // Layered skies, silhouettes, landmarks and reflections.
 let seed=57
 const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-function scene(id,palette){
- const grid=[],[sky,haze,sun,far,mid,rock,ink,light]=palette.split(' ')
- function box(x,y,w,h,c){
-   for(let j=Math.max(0,y|0);j<Math.min(176,y+h);j++)
-    for(let i=Math.max(0,x|0);i<Math.min(480,x+w);i++)grid[j*480+i]=c
- }
- for(let y=0;y<176;y++)box(0,y,480,1,y<34?sky:y<67?haze:y<115?sun:mid)
- for(let i=0;i<130;i++)box(random()*480,random()*88,random()*70,random()*4,random()<.5?haze:far)
- for(let y=-20;y<=20;y++){
-   const r=Math.sqrt(400-y*y)
-   box(322-r,59+y,2*r,1,light)
- }
- for(let n=0;n<3;n++)for(let x=0;x<480;x++){
-   const height=25+n*22+Math.abs(50-((x+n*37)%100))*.66+16*Math.sin(x/27+n)+random()*5
-   box(x,height,1,116-height,[far,mid,rock][n])
-   if(height<40&&n===0&&id==='crag')box(x,height,1,6,light)
- }
- for(let x=0;x<480;x++){
-   const y=114+(id==='crag'?46:0)+random()*4
-   box(x,y,1,176-y,mid)
- }
- for(let i=0;i<500;i++)box(random()*480,118+random()*58,2+random()*16,1,random()<.7?rock:haze)
- if(id==='shoal'){
-   for(const x of [70,200,382]){
-     box(x,40,4,91,ink);box(x-24,54,51,3,ink)
-     for(let i=0;i<44;i++)box(x-20+i/6,57+i,18-i/6,1,haze)
-     for(let i=0;i<17;i++)box(x-49+i,111+i,98-i*2,1,ink)
-     for(let i=0;i<7;i++)box(x-32+i*10,117,4,2,light)
-   }
- }else{
-   for(const x of [48,87,201,245,289,400,434]){
-     const y=30+random()*49
-     box(x-12,y,24,136-y,ink)
-     box(x-12,y,4,133-y,rock)
-     if(id==='nave'){
-       for(let i=0;i<38;i++)box(x-i*.44,y-38+i,1+i*.88,1,ink)
-       for(let i=-1;i<=1;i++)box(x+i*6-1,y+7,2,17,light)
-     }else{
-       box(x-15,y,30,4,light)
-       box(x,y-25,2,26,ink)
-       for(let i=0;i<10;i++)box(x+2,y-24+i,18-i,1,haze)
-       for(let i=0;i<55;i++)box(x+i,y+4+Math.sin(i/17)*12,2,2,ink)
-     }
-   }
- }
- for(let x=0;x<480;x++){
-   const y=153+Math.sin(x/26)*12+random()*7
-   box(x,y,1,176-y,ink)
-   if(random()<.2)box(x,y-6,2,7,rock)
- }
- write(id,480,176,grid)
-}
-scene('shoal','317584 87b29d e0bd88 619694 35787e 235166 122d40 fff2b0')
-scene('crag','484573 957896 f3ad91 70638b 504973 353457 1c223c ffde9d')
-scene('nave','1c2848 426078 80a6a4 36526b 30435e 242d47 131c33 95faca')
+// shoal.png, crag.png and nave.png are finished pictures now. See Zone and dungeon scenes in ARCHITECTURE.md.
 function atlas(){
  const grid=[]
  for(let y=0;y<240;y++)for(let x=0;x<360;x++){
@@ -126,4 +72,4 @@ atlas()
 
 // Bellvault
 sprite('pell','jade','gold','...z..z.....c/..cyccy....cb/.cbbbbb..ccbb/cbWobbbcbyyab/bbbbybbcbya...c/.aayyybbba...bc/...zyybbbbaabb/...abbaaabbaa/..zz....zz')
-// vaultHall.png is a finished picture now. See Dungeon scenes in ARCHITECTURE.md.
+// vaultHall.png is a finished picture now. See Zone and dungeon scenes in ARCHITECTURE.md.

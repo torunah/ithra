@@ -1,8 +1,12 @@
 # Development roadmap
 
+## Update 129 • Seven Horizons
+
+New scenes for the three Eastern Marches zones and the four northern zones, matching the dungeon pictures.
+
 ## Update 128 • Six Halls
 
-New scenes for the four plainer dungeons, and all six pictures brought to one chunky pixel style. Next in line are the seven later hunting zones that still use simple scenes.
+New scenes for the four plainer dungeons, and all six pictures brought to one chunky pixel style.
 
 ## Update 127 • Safe Keeping
 
