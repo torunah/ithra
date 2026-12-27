@@ -1,8 +1,12 @@
 # Development roadmap
 
+## Update 122 • Crowns of the North
+
+Harth, the Orchard King, Orren, Aureth and Ilse are redrawn, which completes the bosses. Coarse art remains on regular enemies in the later regions.
+
 ## Update 121 • Four Fearsome Faces
 
-Orro, Vaun, Eris and the Hollow Sun are redrawn in the style of the raid bosses. Coarse art remains on 18 regular enemies in the later regions and on the plain round bosses there, such as the Star Keeper and the Last Regent.
+Orro, Vaun, Eris and the Hollow Sun are redrawn in the style of the raid bosses.
 
 ## Update 120 • The Choir Returns
 
