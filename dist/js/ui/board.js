@@ -28,7 +28,7 @@ export function workBoard(s,d,skill,{entries,attr,selected,blocked=()=>'',note=(
     return `<div class="workCell${running?' going':''}${idle?' short':''}">
       <button class="workCard" ${attr(id)} aria-pressed="${id===selected}">
         <span class="workArt">${icon(x.picture,64)}${x===best&&open.length>1?'<em>Best XP</em>':''}</span>
-        <span class="workText"><b>${x.name}</b><span>${x.rate?fmt(Math.round(x.rate))+' XP/h · ':''}${+(x.ms/1000).toFixed(1)}s</span><small>${stock}</small></span>
+        <span class="workText"><b>${x.name}</b><span>${x.rate?fmt(Math.round(x.rate))+' XP/h<i> · ':'<i>'}${+(x.ms/1000).toFixed(1)}s</i></span><small>${stock}</small></span>
         <span class="workStars" title="${stars} of ${steps.length} mastery stars · ${fmt(s.counts[id],false)} done"><i style="width:${progress}%"></i><small>${stars}★</small></span>
       </button>
       ${idle?'':`<button class="workGo${running?' stop':''}" data-route="${id}" title="${running?'Pause':paused?'Resume':'Start'} · ${x.name}" aria-label="${running?'Pause':paused?'Resume':'Start'} ${x.name}">${icon(running?'pause':'play',16)}</button>`}
@@ -37,7 +37,7 @@ export function workBoard(s,d,skill,{entries,attr,selected,blocked=()=>'',note=(
   const next=shut[0],curve=skillCurve(skill)
   const upcoming=next?`<div class="workCell locked"><button class="workCard" ${attr(next.id)} aria-pressed="${next.id===selected}">
       <span class="workArt">${icon(next.picture,64)}</span>
-      <span class="workText"><b>${next.name}</b><span>Unlocks at level ${next.need}</span><small>${fmt(curve[next.need]-s.xp[skill])} XP to go</small></span>
+      <span class="workText"><b>${next.name}</b><span><i>Unlocks at level</i><em>Level</em> ${next.need}</span><small>${fmt(curve[next.need]-s.xp[skill])} XP to go</small></span>
       <span class="workStars"><i style="width:${100*s.xp[skill]/curve[next.need]}%"></i></span></button></div>`:''
   const later=shut.slice(1).map(x=>`<button class="laterTile" ${attr(x.id)} aria-pressed="${x.id===selected}" title="${x.name} · Level ${x.need}" aria-label="${x.name}, level ${x.need}">${icon(x.picture,34)}<small>Lv. ${x.need}</small></button>`).join('')
   return `<div class="workGrid">${open.map(card).join('')}${upcoming}</div>${later?`<div class="laterRow"><small>Later</small>${later}</div>`:''}`

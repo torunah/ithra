@@ -4,6 +4,12 @@ import { killPeriod } from '../systems/combat.js'
 import { el,fmt,timeText,modal,icon } from './common.js'
 
 // Retain the last five active minutes per activity, excluding pauses and catch-up.
+// Long waits read better without the seconds.
+function coarseTime(ms){
+  const hours=Math.floor(ms/3600000)
+  if(hours>=24)return Math.floor(hours/24)+'d'+(hours%24?' '+hours%24+'h':'')
+  return hours?timeText(ms-ms%60000):timeText(ms)
+}
 export function paceTracker(){
   const samples=new Map(),session=new Map()
   function scoped(id,skill,role){
@@ -36,7 +42,7 @@ export function paceTracker(){
     const need=Math.ceil((goal-xp)/points)
     const eta=a.foe?(goal-xp)*3600000/rate:ms*need-s.elapsed-s.remainder
     const short=a.inputs&&craftLimit(s,a)<need||a.fort&&fortSteps(s,d,a)<need||a.foe?.rare&&need>1||s.scheduled&&s.queue[0].left<need
-    const label=cap?'Max level':'Lv. '+(rank+1)+' in '+timeText(Math.max(1000,Math.ceil(eta/1000)*1000))+(short?' *':'')
+    const label=cap?'Max level':'Lv. '+(rank+1)+' in '+coarseTime(Math.max(1000,Math.ceil(eta/1000)*1000))+(short?' *':'')
     node.innerHTML='<b>'+(live||cap?'':'~')+fmt(Math.round(rate),s.options.compact)+' XP/h</b><small>'+label+'</small>'
     node.title=d.skills[key].name+' · '+(live?'Measured over '+timeText(Math.min(300000,t.time))+' of active play':'Projected until first reward')+' · '+fmt(Math.round(rate),false)+' XP/h · '+(short?'* Requires more actions or supplies at this pace':label)
   }
@@ -44,7 +50,7 @@ export function paceTracker(){
     const rows=Object.entries(d.skills).map(([key,skill])=>{
       const t=session.get(scoped(key,key,s.role)),xp=s.xp[key],{rank,goal}=xpProgress(xp,s.options.virtual,key)
       const rate=t?.time?t.total*3600000/t.time:0
-      const next=!goal||rank>=skill.cap?'Max level':rate?'Lv. '+(rank+1)+' in '+timeText(Math.ceil((goal-xp)*3600/rate)*1000):'Waiting for XP'
+      const next=!goal||rank>=skill.cap?'Max level':rate?'Lv. '+(rank+1)+' in '+coarseTime(Math.ceil((goal-xp)*3600/rate)*1000):'Waiting for XP'
       return `<div class="awayStep"><div class="between"><b>${icon(skill.icon,21)} ${skill.name} · ${rank}</b><b>${fmt(Math.round(rate),false)} XP/h</b></div>
         <small>+${fmt(t?.total||0,false)} XP · ${timeText(t?.time||0)} active · ${next}</small></div>`
     }).join('')

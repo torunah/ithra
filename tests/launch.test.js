@@ -1688,3 +1688,12 @@ test('every tab opens its page in place and never a pop-up',()=>{
   click({page:'mining'})
   assert.equal(element('records').hidden,true)
 })
+test('the combat log always holds five rows and long waits skip the seconds',()=>{
+  const hunts=fs.readFileSync(new URL('../dist/js/ui/hunts.js',import.meta.url),'utf8')
+  assert.match(hunts,/logLine blank/)
+  const pace=fs.readFileSync(new URL('../dist/js/ui/pace.js',import.meta.url),'utf8')
+  const coarse=new Function('timeText','return '+pace.match(/function coarseTime[\s\S]*?\n}/)[0])(ms=>Math.floor(ms/3600000)+'h '+Math.floor(ms/60000)%60+'m')
+  assert.equal(coarse(3904*3600000+51*60000),'162d 16h')
+  assert.equal(coarse(48*3600000),'2d')
+  assert.equal(coarse(2*3600000+5*60000+9000),'2h 5m')
+})

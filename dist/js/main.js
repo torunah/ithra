@@ -127,7 +127,45 @@ function drawExpedition(){
     b.dataset.raid===key.raid && b.dataset.value===key.value
   )?.focus({preventScroll:true})
 }
-function render() {
+// Lists inside a page keep their place when the page is redrawn.
+const scrolledLists=new Set()
+document.addEventListener('scroll',e=>{
+  const node=e.target
+  if(!node.closest?.('main'))return
+  if(node.scrollTop||node.scrollLeft)scrolledLists.add(node)
+  else scrolledLists.delete(node)
+},{capture:true,passive:true})
+function listRoute(node){
+  const route=[]
+  for(;node.parentElement&&node.tagName!=='MAIN';node=node.parentElement)route.unshift([...node.parentElement.children].indexOf(node))
+  return route
+}
+let drawnPage=''
+function render(){
+  const offset=window.scrollY||0,same=drawnPage===page
+  drawnPage=page
+  const held=[...scrolledLists].filter(n=>n.isConnected).map(n=>({n,route:listRoute(n),top:n.scrollTop,left:n.scrollLeft}))
+  drawAll()
+  scrolledLists.clear()
+  for(const {n,route,top,left} of held){
+    const node=n.isConnected?n:route.reduce((at,i)=>at?.children[i],document.querySelector('main'))
+    if(!node||node.className!==n.className)continue
+    if(node!==n){node.scrollTop=top;node.scrollLeft=left}
+    scrolledLists.add(node)
+  }
+  holdOffset(same?offset:0)
+}
+// A page that gets shorter must not slide under the reader.
+function holdOffset(offset){
+  const section=Object.hasOwn(recordPages,page)?el('records'):el(page)
+  if(!section?.style)return
+  if(section.style.minHeight)section.style.minHeight=''
+  if(!offset||!document.documentElement?.scrollHeight)return
+  const short=offset+window.innerHeight-document.documentElement.scrollHeight
+  if(short>0)section.style.minHeight=Math.ceil(section.getBoundingClientRect().height+short)+'px'
+  if(window.scrollY!==offset)window.scrollTo(0,offset)
+}
+function drawAll() {
   checkHonours()
   clearTimers()
   if(page==='raids')drawExpedition()
@@ -188,6 +226,7 @@ function menu(open) {
   el('menu').setAttribute('aria-expanded',String(open))
 }
 function go(next,stall,selection) {
+  const from=page
   if(next==='back') next=lastSkill
   if((next==='stats'||next==='unlocks')&&!Object.hasOwn(recordPages,page))recordSkill=hudSkillKey()
   setSheet(false)
@@ -209,8 +248,10 @@ function go(next,stall,selection) {
     openCity(data,shop)
   }
   if(page==='settings') settings(state)
+  if(page!==from)scrolledLists.clear()
   render()
-  window.scrollTo(0,0)
+  // Picking something on the open page keeps the reader where they are.
+  if(page!==from||!selection)window.scrollTo(0,0)
 }
 function save(manual=false) {
   if(blocked) return false
@@ -782,7 +823,9 @@ document.addEventListener('click',event=>{
     if(page==='city'&&questAction(state,data,quest,verb)){
       const q=data.quests[quest]
       save()
+      const top=window.scrollY
       go('city',b.dataset.board?'quests':q.vendor)
+      window.scrollTo(0,top)
       toast((verb==='accept'?'Quest accepted · ':'Reward collected · ')+q.title)
     }
     return
@@ -804,8 +847,13 @@ document.addEventListener('click',event=>{
     setSheet(true)
     return clearSheet()
   }
+  const offset=window.scrollY||0,top=b.dataset.mode&&b.getBoundingClientRect?.().top
   if(page==='city'&&cityClick(b,state,data,game)){
     if(b.dataset.stall)shop=b.dataset.stall
+    holdOffset(offset)
+    // Buy and Sell stay under the pointer while the stock changes.
+    const twin=top&&el('city').querySelector('[data-mode="'+b.dataset.mode+'"]')
+    if(twin)holdOffset(Math.max(0,offset+twin.getBoundingClientRect().top-top))
     return
   }
   if(page==='inventory'&&(b.dataset.trade||b.dataset.acceptTrade)){

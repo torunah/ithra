@@ -40,7 +40,7 @@ function questCard(s,data,id,vendor,asking){
   const action=stage==='offer'?'accept':stage==='ready'?'claim':''
   return `<article class="questCard ${stage}">
     <div class="between"><small>${line} · ${step}</small><b>${questLabels[stage]}</b></div>
-    <div class="between">${icon(q.icon,40)}<div><h2>${q.title}</h2><small>${keeper.keeper} · ${keeper.name}</small></div></div>
+    <div class="questTitle">${icon(q.icon,40)}<div><h2>${q.title}</h2><small>${keeper.keeper} · ${keeper.name}</small></div></div>
     <blockquote>“${talk?q.answer:q[stage]}”</blockquote>
     <div class="between"><strong>${q.objective}</strong><b>${questTally(q,count)}</b></div>
     <small>${data.skills[target.skill].name} Lv. ${target.foe?.level||target.level}</small>

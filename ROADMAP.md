@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 123 • Steady Hands
+
+The activity bar, combat log, lists and shop pages keep their place while the game runs. RELEASE_CHECKLIST.md collects what remains before a public test.
+
 ## Update 122 • Crowns of the North
 
 Harth, the Orchard King, Orren, Aureth and Ilse are redrawn, which completes the bosses. Coarse art remains on regular enemies in the later regions.

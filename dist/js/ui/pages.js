@@ -17,9 +17,9 @@ export function journal(s,data) {
     }).join('')}</div></div>`
   }
   el('journal').innerHTML=pageTitle('Journal')+`<div class="pages"><div><h2>${icon('book',24)}Activities</h2>
-    <div class="panel records">${Object.entries(data.actions).map(([id,a])=>`<div class="item">${a.foe?'<img class="pixel" width="30" alt="" src="art/'+a.foe.art+'.png">':icon(a.icon)}${a.name}<strong>${n(s.counts[id])}</strong></div>`).join('')}
-    <div class="item">${icon('helm')}Deaths<strong>${n(s.deaths)}</strong></div>
-    <div class="item">${icon('bag')}Coin<strong>${coins(s.copper,s.options.compact,true)}</strong></div></div></div>
+    <div class="panel records">${Object.entries(data.actions).map(([id,a])=>`<div class="item">${a.foe?'<img class="pixel" width="30" alt="" src="art/'+a.foe.art+'.png">':icon(a.icon,30)}${a.name}<strong>${n(s.counts[id])}</strong></div>`).join('')}
+    <div class="item">${icon('helm',30)}Deaths<strong>${n(s.deaths)}</strong></div>
+    <div class="item">${icon('bag',30)}Coin<strong>${coins(s.copper,s.options.compact,true)}</strong></div></div></div>
     ${Object.entries(data.skills).map(([id,skill])=>milestones(id,skill)).join('')}</div>`
 }
 export function settings(s) {

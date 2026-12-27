@@ -5612,7 +5612,7 @@ function workBoard(s,d,skill,{entries,attr,selected,blocked=()=>'',note=()=>''})
     return `<div class="workCell${running?' going':''}${idle?' short':''}">
       <button class="workCard" ${attr(id)} aria-pressed="${id===selected}">
         <span class="workArt">${icon(x.picture,64)}${x===best&&open.length>1?'<em>Best XP</em>':''}</span>
-        <span class="workText"><b>${x.name}</b><span>${x.rate?fmt(Math.round(x.rate))+' XP/h · ':''}${+(x.ms/1000).toFixed(1)}s</span><small>${stock}</small></span>
+        <span class="workText"><b>${x.name}</b><span>${x.rate?fmt(Math.round(x.rate))+' XP/h<i> · ':'<i>'}${+(x.ms/1000).toFixed(1)}s</i></span><small>${stock}</small></span>
         <span class="workStars" title="${stars} of ${steps.length} mastery stars · ${fmt(s.counts[id],false)} done"><i style="width:${progress}%"></i><small>${stars}★</small></span>
       </button>
       ${idle?'':`<button class="workGo${running?' stop':''}" data-route="${id}" title="${running?'Pause':paused?'Resume':'Start'} · ${x.name}" aria-label="${running?'Pause':paused?'Resume':'Start'} ${x.name}">${icon(running?'pause':'play',16)}</button>`}
@@ -5621,7 +5621,7 @@ function workBoard(s,d,skill,{entries,attr,selected,blocked=()=>'',note=()=>''})
   const next=shut[0],curve=skillCurve(skill)
   const upcoming=next?`<div class="workCell locked"><button class="workCard" ${attr(next.id)} aria-pressed="${next.id===selected}">
       <span class="workArt">${icon(next.picture,64)}</span>
-      <span class="workText"><b>${next.name}</b><span>Unlocks at level ${next.need}</span><small>${fmt(curve[next.need]-s.xp[skill])} XP to go</small></span>
+      <span class="workText"><b>${next.name}</b><span><i>Unlocks at level</i><em>Level</em> ${next.need}</span><small>${fmt(curve[next.need]-s.xp[skill])} XP to go</small></span>
       <span class="workStars"><i style="width:${100*s.xp[skill]/curve[next.need]}%"></i></span></button></div>`:''
   const later=shut.slice(1).map(x=>`<button class="laterTile" ${attr(x.id)} aria-pressed="${x.id===selected}" title="${x.name} · Level ${x.need}" aria-label="${x.name}, level ${x.need}">${icon(x.picture,34)}<small>Lv. ${x.need}</small></button>`).join('')
   return `<div class="workGrid">${open.map(card).join('')}${upcoming}</div>${later?`<div class="laterRow"><small>Later</small>${later}</div>`:''}`
@@ -7661,6 +7661,12 @@ function batchPreview(s,d,id,n,append,commit){
 
 
 // Retain the last five active minutes per activity, excluding pauses and catch-up.
+// Long waits read better without the seconds.
+function coarseTime(ms){
+  const hours=Math.floor(ms/3600000)
+  if(hours>=24)return Math.floor(hours/24)+'d'+(hours%24?' '+hours%24+'h':'')
+  return hours?timeText(ms-ms%60000):timeText(ms)
+}
 function paceTracker(){
   const samples=new Map(),session=new Map()
   function scoped(id,skill,role){
@@ -7693,7 +7699,7 @@ function paceTracker(){
     const need=Math.ceil((goal-xp)/points)
     const eta=a.foe?(goal-xp)*3600000/rate:ms*need-s.elapsed-s.remainder
     const short=a.inputs&&craftLimit(s,a)<need||a.fort&&fortSteps(s,d,a)<need||a.foe?.rare&&need>1||s.scheduled&&s.queue[0].left<need
-    const label=cap?'Max level':'Lv. '+(rank+1)+' in '+timeText(Math.max(1000,Math.ceil(eta/1000)*1000))+(short?' *':'')
+    const label=cap?'Max level':'Lv. '+(rank+1)+' in '+coarseTime(Math.max(1000,Math.ceil(eta/1000)*1000))+(short?' *':'')
     node.innerHTML='<b>'+(live||cap?'':'~')+fmt(Math.round(rate),s.options.compact)+' XP/h</b><small>'+label+'</small>'
     node.title=d.skills[key].name+' · '+(live?'Measured over '+timeText(Math.min(300000,t.time))+' of active play':'Projected until first reward')+' · '+fmt(Math.round(rate),false)+' XP/h · '+(short?'* Requires more actions or supplies at this pace':label)
   }
@@ -7701,7 +7707,7 @@ function paceTracker(){
     const rows=Object.entries(d.skills).map(([key,skill])=>{
       const t=session.get(scoped(key,key,s.role)),xp=s.xp[key],{rank,goal}=xpProgress(xp,s.options.virtual,key)
       const rate=t?.time?t.total*3600000/t.time:0
-      const next=!goal||rank>=skill.cap?'Max level':rate?'Lv. '+(rank+1)+' in '+timeText(Math.ceil((goal-xp)*3600/rate)*1000):'Waiting for XP'
+      const next=!goal||rank>=skill.cap?'Max level':rate?'Lv. '+(rank+1)+' in '+coarseTime(Math.ceil((goal-xp)*3600/rate)*1000):'Waiting for XP'
       return `<div class="awayStep"><div class="between"><b>${icon(skill.icon,21)} ${skill.name} · ${rank}</b><b>${fmt(Math.round(rate),false)} XP/h</b></div>
         <small>+${fmt(t?.total||0,false)} XP · ${timeText(t?.time||0)} active · ${next}</small></div>`
     }).join('')
@@ -8756,7 +8762,7 @@ function questCard(s,data,id,vendor,asking){
   const action=stage==='offer'?'accept':stage==='ready'?'claim':''
   return `<article class="questCard ${stage}">
     <div class="between"><small>${line} · ${step}</small><b>${questLabels[stage]}</b></div>
-    <div class="between">${icon(q.icon,40)}<div><h2>${q.title}</h2><small>${keeper.keeper} · ${keeper.name}</small></div></div>
+    <div class="questTitle">${icon(q.icon,40)}<div><h2>${q.title}</h2><small>${keeper.keeper} · ${keeper.name}</small></div></div>
     <blockquote>“${talk?q.answer:q[stage]}”</blockquote>
     <div class="between"><strong>${q.objective}</strong><b>${questTally(q,count)}</b></div>
     <small>${data.skills[target.skill].name} Lv. ${target.foe?.level||target.level}</small>
@@ -9756,9 +9762,9 @@ function journal(s,data) {
     }).join('')}</div></div>`
   }
   el('journal').innerHTML=pageTitle('Journal')+`<div class="pages"><div><h2>${icon('book',24)}Activities</h2>
-    <div class="panel records">${Object.entries(data.actions).map(([id,a])=>`<div class="item">${a.foe?'<img class="pixel" width="30" alt="" src="art/'+a.foe.art+'.png">':icon(a.icon)}${a.name}<strong>${n(s.counts[id])}</strong></div>`).join('')}
-    <div class="item">${icon('helm')}Deaths<strong>${n(s.deaths)}</strong></div>
-    <div class="item">${icon('bag')}Coin<strong>${coins(s.copper,s.options.compact,true)}</strong></div></div></div>
+    <div class="panel records">${Object.entries(data.actions).map(([id,a])=>`<div class="item">${a.foe?'<img class="pixel" width="30" alt="" src="art/'+a.foe.art+'.png">':icon(a.icon,30)}${a.name}<strong>${n(s.counts[id])}</strong></div>`).join('')}
+    <div class="item">${icon('helm',30)}Deaths<strong>${n(s.deaths)}</strong></div>
+    <div class="item">${icon('bag',30)}Coin<strong>${coins(s.copper,s.options.compact,true)}</strong></div></div></div>
     ${Object.entries(data.skills).map(([id,skill])=>milestones(id,skill)).join('')}</div>`
 }
 function settings(s) {
@@ -10130,10 +10136,12 @@ function showHits(h,foe,role,job){
     number.dataset.kind=event?.kind||''
     if(event?.amount && event.at>(previous?.at??-1) && h.time-event.at<400)number.dataset.pulse=number.dataset.pulse==='a'?'b':'a'
   }
-  el('combatLog').innerHTML=h.log.length?h.log.slice(0,5).map(e=>
+  // Always five rows, so the panels below keep their place.
+  const blank=Math.max(0,5-Math.max(1,h.log.length))
+  el('combatLog').innerHTML=(h.log.length?h.log.slice(0,5).map(e=>
     `<div title="${e.extra?'Weapon effect · +'+e.extra+' damage included':''}" class="logLine ${e.outgoing?'out':'in'}"><span>${e.charged?foe.move.name:e.variant?job.moves[e.variant]:e.special?job.ability:e.outgoing?(role?.attack||'Bow shot'):foe.attack}${e.targets>1?' ×'+e.targets:''}</span>
       <small>${e.extra?'✦ +'+e.extra+' ':''}${e.kill?(e.kills>1?e.kills+' kills':'Kill'):['Critical','Block'].includes(e.kind)?e.kind:''}</small><b>${hitText(e)}</b></div>`).join(''):
-    '<p>Hits will appear here.</p>'
+    '<div class="logLine"><span>Hits will appear here.</span></div>')+'<div class="logLine blank"></div>'.repeat(blank)
 }
 function updateFight(s,data){
   if(!s.zone||choosing||huntView!==duelKey(s))return
@@ -10472,7 +10480,45 @@ function drawExpedition(){
     b.dataset.raid===key.raid && b.dataset.value===key.value
   )?.focus({preventScroll:true})
 }
-function render() {
+// Lists inside a page keep their place when the page is redrawn.
+const scrolledLists=new Set()
+document.addEventListener('scroll',e=>{
+  const node=e.target
+  if(!node.closest?.('main'))return
+  if(node.scrollTop||node.scrollLeft)scrolledLists.add(node)
+  else scrolledLists.delete(node)
+},{capture:true,passive:true})
+function listRoute(node){
+  const route=[]
+  for(;node.parentElement&&node.tagName!=='MAIN';node=node.parentElement)route.unshift([...node.parentElement.children].indexOf(node))
+  return route
+}
+let drawnPage=''
+function render(){
+  const offset=window.scrollY||0,same=drawnPage===page
+  drawnPage=page
+  const held=[...scrolledLists].filter(n=>n.isConnected).map(n=>({n,route:listRoute(n),top:n.scrollTop,left:n.scrollLeft}))
+  drawAll()
+  scrolledLists.clear()
+  for(const {n,route,top,left} of held){
+    const node=n.isConnected?n:route.reduce((at,i)=>at?.children[i],document.querySelector('main'))
+    if(!node||node.className!==n.className)continue
+    if(node!==n){node.scrollTop=top;node.scrollLeft=left}
+    scrolledLists.add(node)
+  }
+  holdOffset(same?offset:0)
+}
+// A page that gets shorter must not slide under the reader.
+function holdOffset(offset){
+  const section=Object.hasOwn(recordPages,page)?el('records'):el(page)
+  if(!section?.style)return
+  if(section.style.minHeight)section.style.minHeight=''
+  if(!offset||!document.documentElement?.scrollHeight)return
+  const short=offset+window.innerHeight-document.documentElement.scrollHeight
+  if(short>0)section.style.minHeight=Math.ceil(section.getBoundingClientRect().height+short)+'px'
+  if(window.scrollY!==offset)window.scrollTo(0,offset)
+}
+function drawAll() {
   checkHonours()
   clearTimers()
   if(page==='raids')drawExpedition()
@@ -10533,6 +10579,7 @@ function menu(open) {
   el('menu').setAttribute('aria-expanded',String(open))
 }
 function go(next,stall,selection) {
+  const from=page
   if(next==='back') next=lastSkill
   if((next==='stats'||next==='unlocks')&&!Object.hasOwn(recordPages,page))recordSkill=hudSkillKey()
   setSheet(false)
@@ -10554,8 +10601,10 @@ function go(next,stall,selection) {
     openCity(data,shop)
   }
   if(page==='settings') settings(state)
+  if(page!==from)scrolledLists.clear()
   render()
-  window.scrollTo(0,0)
+  // Picking something on the open page keeps the reader where they are.
+  if(page!==from||!selection)window.scrollTo(0,0)
 }
 function save(manual=false) {
   if(blocked) return false
@@ -11127,7 +11176,9 @@ document.addEventListener('click',event=>{
     if(page==='city'&&questAction(state,data,quest,verb)){
       const q=data.quests[quest]
       save()
+      const top=window.scrollY
       go('city',b.dataset.board?'quests':q.vendor)
+      window.scrollTo(0,top)
       toast((verb==='accept'?'Quest accepted · ':'Reward collected · ')+q.title)
     }
     return
@@ -11149,8 +11200,13 @@ document.addEventListener('click',event=>{
     setSheet(true)
     return clearSheet()
   }
+  const offset=window.scrollY||0,top=b.dataset.mode&&b.getBoundingClientRect?.().top
   if(page==='city'&&cityClick(b,state,data,game)){
     if(b.dataset.stall)shop=b.dataset.stall
+    holdOffset(offset)
+    // Buy and Sell stay under the pointer while the stock changes.
+    const twin=top&&el('city').querySelector('[data-mode="'+b.dataset.mode+'"]')
+    if(twin)holdOffset(Math.max(0,offset+twin.getBoundingClientRect().top-top))
     return
   }
   if(page==='inventory'&&(b.dataset.trade||b.dataset.acceptTrade)){
