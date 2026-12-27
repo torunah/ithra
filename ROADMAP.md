@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 117 • Clear View
+
+Phone fights keep a clear band between the coin counter and the health boxes, so no enemy is covered.
+
 ## Update 116 • Try It On
 
 The bag, shops, gear lists and marks windows preview weapons, shields and armour on the hero before you equip or buy them.
