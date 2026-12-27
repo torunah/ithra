@@ -22,7 +22,7 @@ const zones=[
  ['briarwild','1b303a 275953 609553 bad65a ffd96d','sapOoze vineBoar barkBeetle rootThief thornOwl orchardKing resinWing','blob boar bug hood owl tree moth'],
  ['cinder','3a1c37 713343 c14b39 ff8544 ffe473','slagBug sootBat magmaJaw ironMask coalDrake brassWarden kilnWalker','bug bat wolf helm drake giant furnace'],
  ['zenith','392b60 715599 ba76ad feb86d fff7ae','sunSprite mirrorBird hourBeast dialSentry goldSeraph lastRegent nightHerald','star bird wolf helm angel crown owl'],
- ['court','1f1b3c 453469 7b60ac bd94ff ffb8d0','courtGuard courtWeaver starKeeper ashMoth hollowSun','helm spider crown moth sun']
+ ['court','1f1b3c 453469 7b60ac bd94ff ffb8d0','courtGuard courtWeaver starKeeper ashMoth','helm spider crown moth']
 ]
 for(const [zone,palette,names,types] of zones){
  const [ink,shade,mid,lit,glow]=palette.split(' ')

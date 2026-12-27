@@ -26,7 +26,6 @@ sprite('reefCrab','coral','gold','..c...........c/.cb.c.......c.bc/cbbbb..*.*..b
 sprite('wireEel','jade','gold','.....z........c/..cczyz......cb/.cbbbbba....cb./bbobbbab....b../zyyya..ba...bc./.zzz...bb...abb/......cba....ab/.....cba.....bb/.....bbbbcccbb./......aaabbba')
 sprite('saltGull','pearl','gold','.............cc/..........cccb/..cc....cccbb/.cocc..cccbc/zyyccccccba...cc/.zybcccccb..ccb/....bcccccccbc/.....abbbcbaa/.......ay.y/.......z..z')
 sprite('pearlTurtle','jade','pearl','.......Wz/......Wzzy/.....zyyyy/....ccbxxxxc/.cc.bbzzybbbc/cobbaayxyyaabb/bbbbyyyzyyzyyyc/.aaabbbbbbbbba/..cbba....abbc/.bba........abb')
-sprite('oarEater','plum','jade','.......cccc/.....ccbbbbb/....ccbbcbbbb/....cbbyzzbbba/...abbayyyabbb...c/..c.ao*aaa*oa...cb/.cb.bbaazaabb..cb..c/.ba.abbyyybba..bb.cb/c.bbabbaxabbabbba.ba/b..aabbbaabbbaa..cb/bbccbaabbaabbcccbb./.aaba.cba.abbaaaba/..cb.cbba..abbc..bc/.ba..ba......ab...a/.bb...bb....bb...bb/..ac...a....a...ca')
 sprite('stoneRam','pearl','gold','..yzzzy/...yxyyz.ccccc/.ccyyxyccbcccbc/cobczzbcccccccbz/bbaccbbbcbbbbbby/.aabbaaabbbabba/...yb....by.ay/...ax...ax..ax')
 sprite('boltBug','iron','gold','...z....z/...yz..zy/....yyyy/..ccaooacc/.cbbzbbzbbc/yaabzyyzbaay/.bbaz**zabb/y.abzyyzba.y/..ybaaaaby/.yx..zz..xy')
 sprite('kiteMoth','plum','ice','cc....z.z....cc/cbc....y....cbc/.bzzc.aya.czzb/.bz*zbbybbz*zb/..byybbybbyyb/...aabzyzbaa/...cbbyyybbc/..czzbbybbzzc/..b*zb.y.bz*b/..abb.....bba/..ca.......ac/..a.........a')
@@ -46,8 +45,6 @@ fighter('kiteGuard','iron','ice','.......zz/....ccyy/....bbbbb/....o**ob/....aac
 fighter('tideBow','jade','pearl','.....cb/....cbba/....booba/....b**ba/....abbaa','...z/..yz/.y.z/y..z/y..z/zzzz/y..z/y..z/.y.z/..yz/...z','....ybbaa/....abayb/....yzyzy/....bbaab/...baa..bb/...aa...a')
 fighter('deepDiver','gold','jade','.....yy/....cccc/..ycbbbbc/..ybbzyyba/..ybby*ybax/..yabyybaax','///.c/.b/.b/.bb/.bb/.a/.a','...ccbbbbbcc/..bbyyzyyybba/..baabbbaabba/....bbabbba/....aa..aa/...bbb..bbb')
 fighter('vowKnight','night','gold','.......z/.....zzy/....cbbaa/....*o*oa/....byyba','...c/..cb/..cb/..cb/..cb/..cb/.zyyy/..y/..x','...ccybycczyz/....bbybbzyyyz/....zzaazyy*yy/....abbabyzzzy/....bb.bbayyy/...cba.abbaa')
-sprite('skyBinder','ice','gold','........z.....z/..c....yz.....y/.cb....yzzzzzzzy/.cb....cbbbabb/.cb....b**ab**b/.cb....ccyxycc/.cb..zzcccbcbcczz/zzzzzzybbcccbbyyzz/.yy.bbbbybbbbybbbbc/.yycbbbbyyyyyyabbbc/.xbbaaabbbzzbbaabbba/...a..yyyzzzyyy..aa/......bbbbaabbb/......bbaa..abb/.....cyyb...byyc/....bbbaa...aabbb')
-sprite('bellShade','night','jade','.......zzz/......y...y/.......yyy/....z.ccbcc.z/....ycbbaaaby/....bbo***obb/...bbbooboobbb/..zyabyyyyybayz/...bbbyzzybbba/...cbbyyzybbbc../.ccbabbyyybbabc/zbba.bbayaabb.bbz/yya.abbbabbbb..yy/.y..bbbyyabbb...y/...bbaayyyabbc/..caa.ay.ya.aab/..a...y...y...a')
 
 // Layered skies, silhouettes, landmarks and reflections.
 let seed=57

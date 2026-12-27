@@ -1,8 +1,12 @@
 # Development roadmap
 
+## Update 121 • Four Fearsome Faces
+
+Orro, Vaun, Eris and the Hollow Sun are redrawn in the style of the raid bosses. Coarse art remains on 18 regular enemies in the later regions and on the plain round bosses there, such as the Star Keeper and the Last Regent.
+
 ## Update 120 • The Choir Returns
 
-The six Bellvault enemies are redrawn in the style of the raid bosses. 21 other enemies, mostly in the later regions, still have coarse art and are candidates for later.
+The six Bellvault enemies are redrawn in the style of the raid bosses.
 
 ## Update 119 • Faces of the Fallen
 
