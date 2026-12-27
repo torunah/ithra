@@ -5986,7 +5986,56 @@ function gearBook(s,d,sets=false){
 }
 
 
+// ui/tryOn.js
+
+
+
+
+// Class gear is shown on its own class, everything else on the current hero.
+const wearer=(s,item)=>item.role||item.weaponRole||s.role
+const outfitOf=(s,role)=>(role===s.role?s.equipped:s.loadouts?.[role])||{}
+const gearOf=(d,role,worn)=>Object.values(heldGear(d,role,worn)).join('/')
+function showsOnHero(s,d,id){
+  const item=d.items[id],role=item&&wearer(s,item)
+  if(!item?.slot||!role)return false
+  return !['ring','neck','trinket'].includes(item.slot)&&(item.slot!=='off'||role==='vanguard')&&(item.slot!=='main'||role!=='ranger')&&(item.slot!=='ranged'||role==='ranger')
+}
+function picture(d,role,worn,label,mark=''){
+  return `<figure class="${mark}" role="img" aria-label="${label}">${heroPortrait(d,role,worn)}<figcaption>${label}</figcaption></figure>`
+}
+// Two pictures, before and after. One is enough when nothing would change.
+function tryOnView(s,d,id){
+  if(!showsOnHero(s,d,id))return ''
+  const item=d.items[id],role=wearer(s,item),now=outfitOf(s,role),next={...now,[item.slot]:id}
+  const same=gearOf(d,role,now)===gearOf(d,role,next),name=role===s.role?'':d.classes[role].name+' · '
+  return `<div class="tryOn">${same?picture(d,role,now,name+'Worn now'):picture(d,role,now,name+'Now')+'<i aria-hidden="true">→</i>'+picture(d,role,next,'With it','new')}</div>`
+}
+function smallLook(s,d,id){
+  if(!showsOnHero(s,d,id))return ''
+  const item=d.items[id],role=wearer(s,item)
+  return `<span class="smallLook" aria-hidden="true">${heroPortrait(d,role,{...outfitOf(s,role),[item.slot]:id})}</span>`
+}
+function setLook(s,d,set){
+  if(!set.role)return ''
+  const worn={...outfitOf(s,set.role)}
+  for(const id of set.ids)worn[d.items[id].slot]=id
+  return `<div class="tryOn">${picture(d,set.role,worn,'Full set','new')}</div>`
+}
+// In shops and gear lists the item picture opens the preview.
+function tryTile(s,d,id,size){
+  const item=d.items[id],art=icon(item.icon,size)
+  return showsOnHero(s,d,id)?`<button class="tile tryTile tier${item.rarity}" data-try="${id}" aria-label="Try on ${item.name}" title="Try on">${art}<i>${icon('helm',16)}</i></button>`:`<div class="tile">${art}</div>`
+}
+function openTryOn(s,d,id){
+  const item=d.items[id]
+  if(!item||!showsOnHero(s,d,id))return
+  modal(item.name,`<p>${d.rarities[item.rarity]} · ${d.slots[item.slot]} · Combat ${item.requiredCombat||1}</p>${tryOnView(s,d,id)}
+    <div class="diff">${s.equipped[item.slot]===id?'':compareView(s,d,item.slot,id)}</div><button class="primary wide" data-close>Close</button>`)
+}
+
+
 // ui/dungeons.js
+
 
 
 
@@ -6081,8 +6130,8 @@ function siegeStore(s,d,source,review){
       return `<section class="markPiece tier${item.rarity}">
         <div>${icon(item.icon,42)}<div><b>${item.name}</b><small>${d.slots[item.slot]||'Trinket'} · Combat ${item.requiredCombat}${owned?' · '+owned:''}</small>
         <small>${Object.entries(item.stats).map(([stat,n])=>'+'+n+' '+d.attributes[stat]).join(' · ')} · ${item.ward.percent}% ${item.ward.element} resistance</small>
-        <div class="diff">${s.role?compareView(s,d,item.slot,id):''}</div></div></div>
-        <div><div><small>${fmt(marks,false)} / ${item.cost} marks</small><progress value="${Math.min(marks,item.cost)}" max="${item.cost}" aria-label="${item.name} marks"></progress></div>
+        <div class="diff">${s.role?compareView(s,d,item.slot,id):''}</div></div>${review?'':smallLook(s,d,id)}</div>${review?tryOnView(s,d,id):''}
+        <div class="markBuy"><div><small>${fmt(marks,false)} / ${item.cost} marks</small><progress value="${Math.min(marks,item.cost)}" max="${item.cost}" aria-label="${item.name} marks"></progress></div>
         <button class="primary" ${marks<item.cost?'disabled':''} data-${review?'redeem':'inspect-mark'}="${id}">${review?'Spend '+item.cost:marks<item.cost?(item.cost-marks)+' to go':'Review'}</button></div>
       </section>`
     }).join('')}
@@ -6110,13 +6159,13 @@ function quartermaster(s,d,role,review){
       return `<section class="markPiece tier${item.rarity}">
         <div>${icon(item.icon,42)}<div><b>${item.name}</b>
         <small>${item.armourType} · Combat ${item.requiredCombat} ${owned?' · '+owned:''}</small>
-        <small>${stats}</small><div class="diff">${detail}</div></div></div>
-        <div><div><small>${d.dungeons[key].name} · ${fmt(marks,false)} / ${item.cost} marks</small>
+        <small>${stats}</small><div class="diff">${detail}</div></div>${review?'':smallLook(s,d,id)}</div>${review?tryOnView(s,d,id):''}
+        <div class="markBuy"><div><small>${d.dungeons[key].name} · ${fmt(marks,false)} / ${item.cost} marks</small>
         <progress value="${Math.min(marks,item.cost)}" max="${item.cost}" aria-label="${item.name} marks"></progress></div>
         <button class="primary" ${marks<item.cost?'disabled':''} data-${review?'redeem':'inspect-mark'}="${id}">${review?'Spend '+item.cost:marks<item.cost?(item.cost-marks)+' to go':'Review'}</button></div>
       </section>`
     }).join('')
-    const card=setView({...s,job:s.training[role]?.selected,equipped:outfit},d,v)
+    const card=setView({...s,job:s.training[role]?.selected,equipped:outfit},d,v)+(review?'':setLook(s,d,v))
     const source=d.items[v.ids[0]].markSource
     return review?card+pieces:`<details class="warSet"><summary>${icon(d.items[v.ids[0]].icon,30)}<span>${v.name}<small>${d.dungeons[source].name} · ${v.ids.length} pieces${v.resonance?' · '+d.classes[role].jobs[v.resonance.job].name:''}</small></span><b>${fmt(dungeonMarks(s,source),false)} marks</b></summary>${card}${pieces}</details>`
   }).join('')
@@ -8132,6 +8181,7 @@ function prizeSummary(gain,data){
 
 
 
+
 let selected,slot,filter,query,sort,sheet=false
 // Narrow screens show item details in a sheet above the shortcuts.
 function setSheet(open){
@@ -8243,7 +8293,7 @@ function drawInventory(s,data){
     return `<button class="tile tier${item.rarity} ${q===100?'perfect':''}" aria-label="${item.name}" title="${tooltip(s,data,id)}" data-item="${id}" aria-pressed="${selected===id}">${icon(item.icon,44)}${rankBadge(s,id)}${q?'<span class="gradeBadge">'+q+'%</span>':''}${s.locked.includes(id)?'<i class="lockTag">'+icon('lock',15)+'</i>':''}<b>${fmt(s.items[id],s.options.compact)}</b></button>`
   }).join('')+'<div class="tile blank"></div>'.repeat(Math.max(0,capacity(s,data)-owned.length))
   const item=data.items[selected]
-  el('details').innerHTML=item?`${itemHeading(data,item)}
+  el('details').innerHTML=item?`${itemHeading(data,item)}${tryOnView(s,data,selected)}
     <div class="between"><small>In inventory</small><b>${fmt(s.items[selected],false)}</b></div>
     ${item.slot?gearSheet(s,data,item):''}
     ${item.slot?gradePanel(s,data,selected):''}${forgeLinks(s,data,selected,true)}${bankItem(s,selected)}${sellLinks(s,data,selected)}${salvageButton(s,data,selected)}${data.enchanting?.runes[selected]?'<button class="wide" data-resource="'+selected+'">Open Enchanting</button>':''}<p>${source(data,selected)}</p>${item.starter?'<p>'+item.description+'</p>':''}
@@ -8288,7 +8338,7 @@ function drawEquipment(s,data){
   const choices=Object.keys(data.items).filter(k=>fits(data,k,slot))
   const option=k=>{
     const other=data.items[k],where=Object.keys(s.equipped).find(key=>s.equipped[key]===k)
-    return `<div class="option tier${other.rarity}">${icon(other.icon,34)}<div><b>${other.name}</b><small>${gradeText(other,bestGrade(s,k))}</small><small>${equipmentNote(data,other)}</small>
+    return `<div class="option tier${other.rarity}">${tryTile(s,data,k,34)}<div><b>${other.name}</b><small>${gradeText(other,bestGrade(s,k))}</small><small>${equipmentNote(data,other)}</small>
       ${s.items[k]?'<div class="diff">'+compareView(s,data,slot,k)+'</div>':'<small>'+(where?'Equipped · '+data.slots[where]:s.overflow[k]?'In overflow':source(data,k))+'</small>'}</div>
       ${s.items[k]&&!gearLock(s,data,k)?'<button class="primary" data-wear="'+k+'" data-where="'+slot+'">'+(item?'Swap':'Equip')+'</button>':''}</div>`
   }
@@ -8758,6 +8808,7 @@ function regionBanner(s,d,key,p){
 
 
 
+
 let stall,mode,batch,asking
 function openCity(data,initial){
   asking=null
@@ -8777,7 +8828,7 @@ function marketItem(s,data,id,stall,mode,batch,local){
   const label=mode==='buy'?'Buy':'Sell'
   const detail=item.slot?summary(data,item):item.description
   return `<div class="marketRow tier${item.rarity}">
-    <div class="tile">${icon(item.icon,38)}</div>
+    ${tryTile(s,data,id,38)}
     <div><b>${item.name}</b><small>${detail}</small>
       <small>In bag ×${fmt(s.items[id],false)} · ${coins(price,false)} each</small></div>
     <button data-trade="${id}" ${local?`data-counter="${local}" data-side="${mode}"`:''} data-count="${n}" aria-label="${label} ${item.name} ×${n}" ${n>max?'disabled':''}>
@@ -10347,6 +10398,7 @@ let hallSkill='mining',hallWing='orders'
 
 
 
+
 const data=globalThis.IthraData
 const bus=createBus()
 const pace=paceTracker()
@@ -10897,6 +10949,7 @@ document.addEventListener('click',event=>{
     if(el('dialog').open)el('dialog').close()
     return page==='fort'?render():go('fort')
   }
+  if(b.dataset.try)return openTryOn(state,data,b.dataset.try)
   if(b.dataset.siegeStore)return siegeStore(state,data,b.dataset.siegeStore)
   if(b.dataset.fortView){
     selectFortTab('build')

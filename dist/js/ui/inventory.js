@@ -13,6 +13,7 @@ import { lootChance } from '../core/formulas.js'
 import { gearLock,fits,level,tradePrice,tradeLimit } from '../core/formulas.js'
 import { el, icon, fmt, coins } from './common.js'
 import { gearIcon } from './gearIcons.js'
+import { tryOnView,tryTile } from './tryOn.js'
 
 let selected,slot,filter,query,sort,sheet=false
 // Narrow screens show item details in a sheet above the shortcuts.
@@ -125,7 +126,7 @@ export function drawInventory(s,data){
     return `<button class="tile tier${item.rarity} ${q===100?'perfect':''}" aria-label="${item.name}" title="${tooltip(s,data,id)}" data-item="${id}" aria-pressed="${selected===id}">${icon(item.icon,44)}${rankBadge(s,id)}${q?'<span class="gradeBadge">'+q+'%</span>':''}${s.locked.includes(id)?'<i class="lockTag">'+icon('lock',15)+'</i>':''}<b>${fmt(s.items[id],s.options.compact)}</b></button>`
   }).join('')+'<div class="tile blank"></div>'.repeat(Math.max(0,capacity(s,data)-owned.length))
   const item=data.items[selected]
-  el('details').innerHTML=item?`${itemHeading(data,item)}
+  el('details').innerHTML=item?`${itemHeading(data,item)}${tryOnView(s,data,selected)}
     <div class="between"><small>In inventory</small><b>${fmt(s.items[selected],false)}</b></div>
     ${item.slot?gearSheet(s,data,item):''}
     ${item.slot?gradePanel(s,data,selected):''}${forgeLinks(s,data,selected,true)}${bankItem(s,selected)}${sellLinks(s,data,selected)}${salvageButton(s,data,selected)}${data.enchanting?.runes[selected]?'<button class="wide" data-resource="'+selected+'">Open Enchanting</button>':''}<p>${source(data,selected)}</p>${item.starter?'<p>'+item.description+'</p>':''}
@@ -170,7 +171,7 @@ export function drawEquipment(s,data){
   const choices=Object.keys(data.items).filter(k=>fits(data,k,slot))
   const option=k=>{
     const other=data.items[k],where=Object.keys(s.equipped).find(key=>s.equipped[key]===k)
-    return `<div class="option tier${other.rarity}">${icon(other.icon,34)}<div><b>${other.name}</b><small>${gradeText(other,bestGrade(s,k))}</small><small>${equipmentNote(data,other)}</small>
+    return `<div class="option tier${other.rarity}">${tryTile(s,data,k,34)}<div><b>${other.name}</b><small>${gradeText(other,bestGrade(s,k))}</small><small>${equipmentNote(data,other)}</small>
       ${s.items[k]?'<div class="diff">'+compareView(s,data,slot,k)+'</div>':'<small>'+(where?'Equipped · '+data.slots[where]:s.overflow[k]?'In overflow':source(data,k))+'</small>'}</div>
       ${s.items[k]&&!gearLock(s,data,k)?'<button class="primary" data-wear="'+k+'" data-where="'+slot+'">'+(item?'Swap':'Equip')+'</button>':''}</div>`
   }

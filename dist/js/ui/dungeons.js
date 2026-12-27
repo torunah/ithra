@@ -1,5 +1,6 @@
 import { riskLabel } from './survival.js'
 import { setView,compareView } from './armory.js'
+import { smallLook,tryOnView,setLook } from './tryOn.js'
 import { itemLevel } from '../systems/quality.js'
 import { siegeOpen,combatPhase,readyFood,balance,attributes,specialPower,fightStats,dungeonMarks,missingClear,combatGain,fortPerk,level } from '../core/formulas.js'
 import { modal,icon,coins,fmt } from './common.js'
@@ -92,8 +93,8 @@ export function siegeStore(s,d,source,review){
       return `<section class="markPiece tier${item.rarity}">
         <div>${icon(item.icon,42)}<div><b>${item.name}</b><small>${d.slots[item.slot]||'Trinket'} · Combat ${item.requiredCombat}${owned?' · '+owned:''}</small>
         <small>${Object.entries(item.stats).map(([stat,n])=>'+'+n+' '+d.attributes[stat]).join(' · ')} · ${item.ward.percent}% ${item.ward.element} resistance</small>
-        <div class="diff">${s.role?compareView(s,d,item.slot,id):''}</div></div></div>
-        <div><div><small>${fmt(marks,false)} / ${item.cost} marks</small><progress value="${Math.min(marks,item.cost)}" max="${item.cost}" aria-label="${item.name} marks"></progress></div>
+        <div class="diff">${s.role?compareView(s,d,item.slot,id):''}</div></div>${review?'':smallLook(s,d,id)}</div>${review?tryOnView(s,d,id):''}
+        <div class="markBuy"><div><small>${fmt(marks,false)} / ${item.cost} marks</small><progress value="${Math.min(marks,item.cost)}" max="${item.cost}" aria-label="${item.name} marks"></progress></div>
         <button class="primary" ${marks<item.cost?'disabled':''} data-${review?'redeem':'inspect-mark'}="${id}">${review?'Spend '+item.cost:marks<item.cost?(item.cost-marks)+' to go':'Review'}</button></div>
       </section>`
     }).join('')}
@@ -121,13 +122,13 @@ export function quartermaster(s,d,role,review){
       return `<section class="markPiece tier${item.rarity}">
         <div>${icon(item.icon,42)}<div><b>${item.name}</b>
         <small>${item.armourType} · Combat ${item.requiredCombat} ${owned?' · '+owned:''}</small>
-        <small>${stats}</small><div class="diff">${detail}</div></div></div>
-        <div><div><small>${d.dungeons[key].name} · ${fmt(marks,false)} / ${item.cost} marks</small>
+        <small>${stats}</small><div class="diff">${detail}</div></div>${review?'':smallLook(s,d,id)}</div>${review?tryOnView(s,d,id):''}
+        <div class="markBuy"><div><small>${d.dungeons[key].name} · ${fmt(marks,false)} / ${item.cost} marks</small>
         <progress value="${Math.min(marks,item.cost)}" max="${item.cost}" aria-label="${item.name} marks"></progress></div>
         <button class="primary" ${marks<item.cost?'disabled':''} data-${review?'redeem':'inspect-mark'}="${id}">${review?'Spend '+item.cost:marks<item.cost?(item.cost-marks)+' to go':'Review'}</button></div>
       </section>`
     }).join('')
-    const card=setView({...s,job:s.training[role]?.selected,equipped:outfit},d,v)
+    const card=setView({...s,job:s.training[role]?.selected,equipped:outfit},d,v)+(review?'':setLook(s,d,v))
     const source=d.items[v.ids[0]].markSource
     return review?card+pieces:`<details class="warSet"><summary>${icon(d.items[v.ids[0]].icon,30)}<span>${v.name}<small>${d.dungeons[source].name} · ${v.ids.length} pieces${v.resonance?' · '+d.classes[role].jobs[v.resonance.job].name:''}</small></span><b>${fmt(dungeonMarks(s,source),false)} marks</b></summary>${card}${pieces}</details>`
   }).join('')

@@ -157,6 +157,24 @@ test('every armour piece shows on the hero, alone and mixed',async()=>{
     assert.ok(![one,two].map(gear=>heroPortrait(d,role,gear)).includes(mixed))
   }
 })
+test('gear previews show the change before equipping',async()=>{
+  const {tryOnView,showsOnHero,tryTile,setLook}=await import('../dist/js/ui/tryOn.js')
+  for(const role of Object.keys(d.classes)){
+    const s={role,equipped:{},loadouts:{},xp:{adventuring:0}},before=JSON.stringify(s)
+    for(const [id,t] of Object.entries(d.items)){
+      const view=tryOnView(s,d,id)
+      assert.doesNotMatch(view,/undefined|NaN/,id)
+      assert.equal(!!view,showsOnHero(s,d,id))
+      assert.equal(tryTile(s,d,id,38).includes('data-try'),!!view)
+      if(!t.slot||['ring','neck','trinket'].includes(t.slot))assert.equal(view,'')
+      if(['head','back','chest'].includes(t.slot))assert.match(view,/With it/)
+    }
+    assert.match(tryOnView({...s,equipped:{chest:'vault_vanguard_chest'}},{...d},'vault_vanguard_chest'),role==='vanguard'?/Worn now/:/Vanguard · Now/)
+    assert.equal(JSON.stringify(s),before)
+  }
+  for(const set of Object.values(d.gearSets))assert.doesNotMatch(setLook({role:'ranger',equipped:{}},d,set),/undefined|NaN/)
+  assert.equal(showsOnHero({role:null,equipped:{}},d,Object.keys(d.items).find(id=>d.items[id].slot==='head'&&!d.items[id].role)),false)
+})
 test('arms keep their length while working',async()=>{
   const {heroWork}=await import('../dist/js/ui/heroArt.js')
   for(const [skill,[,poses]] of Object.entries(heroWork))for(const [x,y] of poses){

@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 116 • Try It On
+
+The bag, shops, gear lists and marks windows preview weapons, shields and armour on the hero before you equip or buy them.
+
 ## Update 115 • Dressed for the Road
 
 Seven armour slots show on the hero. The 15 class sets are drawn by hand and the other pieces take their colours from their icons.

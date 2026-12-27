@@ -27,6 +27,7 @@ import { clearTimers,paintTimers } from './ui/timers.js'
 import { balance } from './core/formulas.js'
 import { openMine,drawMine,selectVein } from './ui/mining.js'
 import { openCity,drawCity,cityClick,tradeClick } from './ui/city.js'
+import { openTryOn } from './ui/tryOn.js'
 import { lootTable } from './ui/loot.js'
 import { classPicker } from './ui/classes.js'
 import { setSheet,closeSheet,drawInventory,drawEquipment,resetInventory,inventoryClick,inventoryFilter } from './ui/inventory.js'
@@ -608,6 +609,7 @@ document.addEventListener('click',event=>{
     if(el('dialog').open)el('dialog').close()
     return page==='fort'?render():go('fort')
   }
+  if(b.dataset.try)return openTryOn(state,data,b.dataset.try)
   if(b.dataset.siegeStore)return siegeStore(state,data,b.dataset.siegeStore)
   if(b.dataset.fortView){
     selectFortTab('build')

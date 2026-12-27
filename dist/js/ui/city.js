@@ -6,6 +6,7 @@ import { pickShop } from './mining.js'
 import { level,tradePrice,tradeLimit } from '../core/formulas.js'
 import { el,icon,coins,fmt,modal,toast } from './common.js'
 import { summary } from './inventory.js'
+import { tryTile } from './tryOn.js'
 
 import { questPanel } from './quests.js'
 let stall,mode,batch,asking
@@ -27,7 +28,7 @@ function marketItem(s,data,id,stall,mode,batch,local){
   const label=mode==='buy'?'Buy':'Sell'
   const detail=item.slot?summary(data,item):item.description
   return `<div class="marketRow tier${item.rarity}">
-    <div class="tile">${icon(item.icon,38)}</div>
+    ${tryTile(s,data,id,38)}
     <div><b>${item.name}</b><small>${detail}</small>
       <small>In bag ×${fmt(s.items[id],false)} · ${coins(price,false)} each</small></div>
     <button data-trade="${id}" ${local?`data-counter="${local}" data-side="${mode}"`:''} data-count="${n}" aria-label="${label} ${item.name} ×${n}" ${n>max?'disabled':''}>
