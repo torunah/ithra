@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 138 • Spare Change
+
+First steps shows what a shop step still costs and how to earn it: a quest, a sale of spare gear, or a hunt.
+
 ## Update 137 • Short Notice
 
 Quests and The Bell Road are bars that open on click. In shops all start closed. On the Quests page the most urgent quest starts open.

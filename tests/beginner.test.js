@@ -11,7 +11,7 @@ const { restore }=await import('../dist/js/core/save.js')
 const { stackCount }=await import('../dist/js/systems/bags.js')
 const { questAction,questInReach,questStatus }=await import('../dist/js/systems/quests.js')
 const { questPanel }=await import('../dist/js/ui/quests.js')
-const { firstSteps,nextStep,firstWeapon,firstArmour }=await import('../dist/js/ui/beginner.js')
+const { firstSteps,nextStep,firstWeapon,firstArmour,waysToEarn }=await import('../dist/js/ui/beginner.js')
 
 test('a new character is offered only quests near their level',()=>{
   const s=fresh(d,0)
@@ -116,5 +116,41 @@ test('early class weapons drop more often and leave room for no drop',()=>{
     // They stay last, so every other item keeps its exact roll.
     assert.deepEqual(loot.slice(-3),weapons)
     for(const [,n] of weapons)assert.equal(n,weight)
+  }
+})
+
+test('a shop step the hero cannot pay for says how to earn the rest',()=>{
+  const s=fresh(d,0),g=createGame(s,d,createBus()),step=()=>firstSteps(s,d)[5]
+  const words=way=>[way.label,way.go]
+  g.train('ranger','learn')
+  s.quests.road='done';s.items.boots=0;s.equipped.feet='boots';s.equipped.hands='rivets';s.copper=25
+  const before=JSON.stringify(s)
+  assert.match(step().text,/Watchman’s Cap|Watchman's Cap/);assert.match(step().text,/more: accept A Bell for the Forge \(pays/)
+  assert.match(step().text,/or hunt about 12 boars/)
+  assert.deepEqual(words(step()),['Open quests','data-page="city" data-stall="quests"'])
+  assert.deepEqual(words(step().also),['Go hunting','data-hunts-key="reach"'])
+  assert.equal(JSON.stringify(s),before)
+  // An accepted quest is named with its progress, then its reward.
+  questAction(s,d,'copper','accept');s.counts.copperOre+=2
+  assert.match(step().text,/finish A Bell for the Forge · 2 \/ 6 \(pays/);assert.equal(step().go,'data-objective="copper"')
+  s.counts.copperOre+=4;assert.equal(step().label,'Claim reward')
+  questAction(s,d,'copper','claim')
+  // Spare gear is offered only when it covers the rest.
+  for(const id of ['vest','bow'])if(s.items[id])g.equip(d.items[id].slot,id)
+  const [id]=Object.entries(d.items).find(([,item])=>item.slot==='feet'&&item.rarity===1&&!item.starter&&!item.bound)
+  s.locked=[];s.items[id]=20;s.equipped.feet=id
+  assert.match(waysToEarn(s,d,100)[0].go,/bulk/)
+  assert.ok(!waysToEarn(s,d,1e6)[0].go.includes('bulk'))
+  s.locked=[id];assert.ok(!waysToEarn(s,d,100)[0].go.includes('bulk'))
+  // With the coins in hand it is an ordinary shop step again.
+  s.copper=160;assert.match(step().text,/^Buy /);assert.match(step().go,/forge/);assert.ok(!step().later&&!step().also)
+})
+test('suggested hunts never pass the hero’s level or name a boss',()=>{
+  const s=fresh(d,0);s.role='ranger'
+  for(let n=1;n<=60;n++){
+    s.xp.adventuring=skillCurve('adventuring')[n]
+    const way=waysToEarn(s,d,5000).find(x=>x.label==='Go hunting')
+    const foe=Object.values(d.monsters).find(m=>way.text.includes(m.plural+' ('))
+    assert.ok(foe.level<=n&&!foe.boss&&!foe.elite,String(n))
   }
 })
