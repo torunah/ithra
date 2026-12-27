@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 130 • Low Tide
+
+The five regular Saltwake Strand enemies match their boss. Thirty regular enemies in the other six later zones still use the older, coarser art.
+
 ## Update 129 • Seven Horizons
 
 New scenes for the three Eastern Marches zones and the four northern zones, matching the dungeon pictures.
