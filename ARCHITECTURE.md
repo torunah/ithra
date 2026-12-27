@@ -131,6 +131,8 @@ When a pack falls and the hero cannot eat, combat.js adds the time needed to hea
 
 ## Attack effects
 
+ui/clickFx.js animates presses. It listens on window before main.js, so it reads the button's label before the redraw, then springs whichever button sits there afterwards. Its canvas is a manual popover, which keeps it above dialogs. Buttons whose text starts with Claim or Collect throw coins.
+
 ui/hitArt.js draws the sword arc, fireball and arrow in code on one canvas over the scene. stage.js calls playBlow when a new blow appears in the combat log or a raid boss loses health. The weapon type picks the effect. paintBlow only depends on the time and positions, so tests can run it without a browser. The effects never touch game state or its random numbers, and stay off with reduced motion. Delays in stage.css keep the flinch in step with blowLands.
 
 ## Larkhold (v46)

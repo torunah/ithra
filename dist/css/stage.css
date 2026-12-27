@@ -654,3 +654,7 @@ body[data-page] .fight.wilds .vitals>.between:first-child{flex-wrap:nowrap;align
 body[data-page] .fight.wilds .vitals h2{min-width:0;line-height:1.1;overflow-wrap:normal}
 body[data-page] .fight.wilds .vitals>.between:first-child>b{flex:none}
 @media(max-width:560px){.recordPage .item{flex-wrap:wrap;gap:6px 10px}.hallItem b,.guildStep b{min-width:0}}
+
+/* Click effects, drawn by js/ui/clickFx.js. */
+#clickLayer{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:none;overflow:hidden;pointer-events:none;z-index:99;image-rendering:pixelated}
+#clickLayer:not(:popover-open){display:none}

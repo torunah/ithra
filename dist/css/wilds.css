@@ -5,7 +5,6 @@
 .wilds .plate:after{content:'';position:absolute;inset:2px;pointer-events:none;z-index:2;background:var(--rivet) left top,var(--rivet) right top,var(--rivet) left bottom,var(--rivet) right bottom;background-size:10px 10px;background-repeat:no-repeat}
 .wilds button:not(.tile){border:1px solid #927647;box-shadow:inset 0 0 0 1px #0007,inset 0 2px #fff3,0 2px 2px #0004;border-radius:2px;font:600 14px 'Segoe UI',sans-serif;background:var(--oak);color:var(--paper)}
 .wilds button:hover:not(:disabled){border-color:#f6d79a;filter:brightness(1.19)}
-.wilds button:active:not(:disabled){transform:translateY(1px)}
 .wilds button[aria-pressed=true]:not(.tile),.wilds #fightToggle{background:var(--hammer),linear-gradient(#437451,#24503e);border-color:#d3b16d;color:#fff4d6}
 .wilds #fightToggle.stop{background:var(--hammer),linear-gradient(#923f32,#59241d)}
 .wilds .theatre{padding:4px;background:var(--oak);color:var(--paper)}

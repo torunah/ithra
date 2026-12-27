@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 124 • A Satisfying Click
+
+Buttons sink, spring back and throw pixels. Rewards throw coins.
+
 ## Update 123 • Steady Hands
 
 The activity bar, combat log, lists and shop pages keep their place while the game runs. RELEASE_CHECKLIST.md collects what remains before a public test.

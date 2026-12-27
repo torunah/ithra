@@ -59,6 +59,7 @@ import { packFish } from './core/formulas.js'
 import { openTimber,drawTimber } from './ui/timber.js'
 import { openBench,drawBench,potionPicker } from './ui/apothecary.js'
 import { openKitchen,drawKitchen,mealPicker } from './ui/cooking.js'
+import { startClickFx } from './ui/clickFx.js'
 const data=globalThis.IthraData
 const bus=createBus()
 const pace=paceTracker()
@@ -542,6 +543,7 @@ async function command(name) {
     toast(name==='apply'?'Save imported':'Progress reset')
   }
 }
+startClickFx()
 document.addEventListener('click',event=>{
   const b=event.target.closest('button')
   if(!b) return
