@@ -1,4 +1,4 @@
-# Draws the raid bosses, the Bellvault, Saltwake and Galecrest enemies and nine other bosses in dist/art. Run: python3 tools/creature-art.py (needs Pillow and numpy).
+# Draws the raid bosses, the Bellvault, Saltwake, Galecrest and Drowned Vesper enemies and nine other bosses in dist/art. Run: python3 tools/creature-art.py (needs Pillow and numpy).
 import math
 from PIL import Image
 import numpy as np
@@ -1101,5 +1101,149 @@ def hailgryphon():
         if r:a.part(oval(x+.5,y+.5,r+.4,r+.4),ICE,2,.1);a.px('#ffffff',(x,y))
     a.outline();a.save('hailWing')
 
+# Drowned Vesper
+def wakelantern():
+    a=Art()
+    # cold flames above and ghostly arms at the sides
+    for p,b in (([(20,24),(14,14),(17,4),(23,11),(27,2),(31,9),(35,-1),(40,9),(45,3),(47,12),(54,6),(55,16),(49,25)],-.04),([(25,22),(23,14),(28,9),(32,14),(35,6),(39,14),(43,9),(46,16),(44,22)],.18)):a.part(poly(p,True),GALE,6,b,False)
+    a.flat(poly([(30,21),(31,15),(35,11),(38,15),(39,21)],True),'#f0ffff')
+    for f,b in ((-1,.06),(1,-.04)):
+        q=lambda x:34.5+f*x
+        a.part(limb([(q(14),33,3.6),(q(23),37,3.2),(q(29),29,2.6),(q(30),23,1.8)]),GALE,4,b)
+        for u,v in ((25,18),(29,16),(33,19)):a.part(limb([(q(30),24,1.5),(q(u),v,.9)],False),GALE,2,b+.1)
+    # tail of cold fire below
+    a.part(poly([(25,50),(44,50),(42,56),(46,59),(39,59),(35,65),(33,60),(27,62),(29,56)],True),GALE,5,.0);a.part(poly([(31,51),(39,51),(37,57),(33,61),(33,56)],True),GALE,3,.2,False)
+    # lantern body
+    a.part(poly([(20,24),(49,24),(46,50),(23,50)]),BRASS,5)
+    g=poly([(25,29),(44,29),(42,46),(27,46)]);a.flat(g,'#94582c');a.flat(g&oval(34.5,39,9,10),'#f2be5c');a.flat(g&oval(34.5,40,7,8),'#ffe88c');a.flat(g&oval(34.5,42,4.4,4.6),'#fffbe0')
+    e=(shift(g,1,0)|shift(g,-1,0)|shift(g,0,1)|shift(g,0,-1))&~g;a.flat(e,'#2e1818')
+    # a face in the glass
+    for x in (29,37):a.flat(poly([(x,33.5),(x+4,33.5) if x>30 else (x+4,35.5),(x+4,38),(x+1,38)] if x<30 else [(x,35.5),(x+4,33.5),(x+3,38),(x,38)]),'#3c1414');a.px('#7cf0ff',(x+1,36),(x+2,36))
+    a.flat(poly([(29,41),(40,41),(38,45),(31,45)]),'#3c1414');a.px('#fffbe0',(31,41),(33,41),(35,41),(37,41),(32,44),(36,44))
+    # caps, ribs and a carrying ring
+    a.part(poly([(16,22),(27,18),(42,18),(53,22),(51,27),(18,27)]),BRASS,4,.06);a.part(poly([(18,48),(51,48),(54,53),(15,53)]),BRASS,3,.05)
+    for x,y in ((20,24),(27,22),(34,21),(41,22),(48,24),(20,50),(30,50),(39,50),(49,50)):a.px('#fff0b0',(x,y));a.px('#5c3422',(x+1,y+1))
+    a.px('#48c8a8',(17,26),(18,28),(52,26),(51,28),(17,52),(52,54),(23,46),(22,45));a.px('#1f8a84',(18,27),(51,27),(23,47))
+    for x,y in ((8,8),(60,10),(12,54),(57,53)):a.px('#5cb0e0',(x-1,y),(x+1,y),(x,y-1),(x,y+1));a.px('#ffffff',(x,y))
+    a.outline();a.save('wakeLight')
+BONE=ramp('#50485c #8c8490 #c0b8b4 #e8e0d0 #fffbec')
+def drownedarcher():
+    a=Art()
+    # ragged cloak
+    a.part(poly([(33,14),(48,14),(56,28),(60,44),(65,58),(58,56),(56,63),(50,57),(45,63),(39,57),(33,62),(28,56),(30,38)],True),SEA,8,-.14)
+    # legs and quiver
+    a.part(limb([(50,14,3),(58,26,3)],False),WOOD,3,-.05)
+    for x,y in ((48,5),(52,4),(55,8)):a.part(limb([(x+1,y+8,.9),(x,y,.9)],False),WOOD,1);a.part(poly([(x-2,y-3),(x+2,y-4),(x+3,y+2),(x-1,y+3)]),FROST,1,.1)
+    for x,b in ((47,-.1),(35,.02)):a.part(limb([(x,46,4.2),(x-1,56,3.4)],False),SEA,4,b-.05);a.part(poly([(x-6,55),(x+3,55),(x+4,63),(x-9,63),(x-7,59)]),WOOD,3,b)
+    # bone plates over a soaked tunic
+    a.part(poly([(32,24),(48,24),(50,38),(51,50),(43,48),(38,51),(31,48),(31,36)],True),SEA,7)
+    for y in (30,34,38):
+        a.part(limb([(33,y,1.3),(40,y+1.6,1.5),(47,y,1.3)]),BONE,2,.05)
+    a.part(poly([(30,42),(50,42),(50,46),(30,46)]),BONE,2);a.px('#50485c',*[(x,44) for x in range(33,50,4)]);a.part(oval(39.5,44,3,3),BRASS,2,.05)
+    # draw arm pulls the string back behind the cheek
+    a.part(limb([(46,27,4.8),(55,31,4.2),(48,34,3.2)]),SEA,4,-.02);
+    # bow and string
+    a.part(limb([(18,-0,1.4),(9,10,2),(4,24,2.4),(3,30,2.6),(4,36,2.4),(9,50,2),(18,60,1.4)]),BONE,3,.06)
+    for y in (12,20,40,48):a.px('#1f8a84',*[(x,y) for x in range(1,14) if a.c[y+PAD,x+PAD,3]])
+    a.part(limb([(3,27,2.8),(3,33,2.8)],False),WOOD,2,.05)
+    for p,q in (((18,0),(43,28)),((43,28),(18,60))):
+        n=max(abs(q[0]-p[0]),abs(q[1]-p[1]));a.px('#d8f4e8',*[(round(p[0]+(q[0]-p[0])*t/n),round(p[1]+(q[1]-p[1])*t/n)) for t in range(n+1)])
+    # bow arm along the arrow
+    a.part(limb([(34,27,4.8),(22,31,4.2),(11,31,3.4)]),SEA,4,.06);a.part(poly([(17,28),(25,27),(26,34),(18,35)]),BONE,2,.05);a.part(oval(6.5,31,3.8,3.8),GLOW,3,.05)
+    # arrow with a barbed cold tip, laid over the bow hand
+    a.flat((yy>26)&(yy<27)&(xx>2)&(xx<44),'#f4d8a0');a.flat((yy>27)&(yy<28)&(xx>2)&(xx<44),'#7c4a30');a.part(poly([(-1,27),(6,23),(5,27),(6,31)]),FROST,2,.15)
+    a.part(poly([(37,24),(42,24),(44,27),(42,30),(37,30),(39,27)]),FROST,1,.1)
+    a.part(oval(44,30,3.8,3.6),GLOW,3,.08);a.px('#0c3434',(42,29),(42,31),(45,32))
+    a.part(oval(34,25,5.4,4.4),BONE,3,.02);a.part(oval(47,25,5,4.2),BONE,3,-.08)
+    # hood with a drowned face
+    a.part(poly([(28,14),(32,4),(41,-1),(48,5),(53,13),(50,23),(41,27),(31,24)],True),SEA,7,.04);a.flat(poly([(28,12),(38,9),(42,15),(39,23),(31,23),(27,18)],True),'#062028')
+    a.part(poly([(29,14),(37,12),(40,17),(37,22),(31,22)],True),GLOW,4,-.05)
+    for x in (30,35):a.flat(oval(x+.5,17,2,1.9),'#062028');a.px('#ffe45c',(x,17));a.px('#ffffff',(x,16))
+    a.px('#062028',(31,20),(32,21),(33,20),(34,21),(35,20))
+    a.px('#9cf4cc',(52,18),(53,19),(54,45),(58,52),(29,57),(45,60));a.stamp(43,1,'g../.gg/..g',{'g':'#1f8a84'})
+    a.outline();a.save('tideBow')
+def roofgargoyle():
+    a=Art();ROCK=ramp('#1a1e30 #343e56 #54667e #7c94a6 #a8bec4 #dce8e4')
+    def wing(f,b):
+        q=lambda x:34+f*x
+        m=poly([(q(5),34),(q(9),20),(q(17),8),(q(27),1),(q(33),6),(q(34),18),(q(33),32),(q(27),26),(q(24),35),(q(18),29),(q(14),38)]);a.part(m,ROCK,6,b-.16)
+        for u,v in ((33,31),(24,34),(15,36)):a.part(limb([(q(26),3,1.4),(q((26+u)/2+1),(3+v)/2,1.2),(q(u),v,.8)],False),ROCK,2,b+.05)
+        a.part(limb([(q(6),32,3),(q(12),16,2.6),(q(26),2,1.9)]),ROCK,3,b+.06);a.part(poly([(q(24),3),(q(27),-2),(q(29),4)]),BONE,1,.1)
+    wing(1,-.05);wing(-1,.05)
+    # tail and crouched haunches
+    a.part(limb([(46,54,3.4),(57,57,3),(64,50,2.6),(61,43,2)]),ROCK,3,-.05);a.part(poly([(58,45),(60,37),(65,41),(64,46)]),ROCK,2)
+    for f,b in ((1,-.08),(-1,.05)):
+        q=lambda x:34+f*x
+        a.part(limb([(q(11),46,7),(q(17),52,5.6),(q(12),59,4)]),ROCK,6,b)
+        a.part(poly([(q(6),57),(q(17),57),(q(20),63),(q(4),63)]),ROCK,3,b+.06)
+        for x in (6,11,16):a.px('#fffbec',(int(q(x)),62),(int(q(x)),61))
+    a.part(poly([(22,30),(46,30),(49,44),(43,56),(25,56),(19,44)],True),ROCK,9)
+    for y in (40,45,50):a.px('#343e56',*[(x,y+abs(x-34)//5) for x in range(27,42)]);a.px('#a8bec4',*[(x,y+1+abs(x-34)//5) for x in range(28,38,2)])
+    # long arms planted between the feet
+    for f,b in ((1,-.06),(-1,.07)):
+        q=lambda x:34+f*x
+        a.part(limb([(q(12),32,5.4),(q(17),42,4.2),(q(9),52,3.6)]),ROCK,5,b);a.part(oval(q(7.5),56,4.6,3.6),ROCK,3,b+.05)
+        for x in (5,8,11):a.px('#fffbec',(int(q(x)),59),(int(q(x)),60))
+    # head: horns, heavy brow and a drain-spout mouth
+    for f,b in ((1,-.03),(-1,.06)):
+        q=lambda x:34+f*x
+        a.part(poly([(q(9),20),(q(19),13),(q(17),21),(q(10),26)]),ROCK,3,b);a.part(limb([(q(8),14,3),(q(12),7,2.4),(q(9),1,1.4)]),BONE,3,b)
+    a.part(poly([(23,14),(28,9),(40,9),(45,14),(46,25),(41,33),(27,33),(22,25)],True),ROCK,7,.06)
+    a.part(poly([(22,17),(33,20),(35,20),(46,17),(46,21),(36,24),(32,24),(22,21)]),ROCK,2,.12)
+    for x in (26,37):a.flat(poly([(x,21),(x+5,22) if x<30 else (x+5,20.6),(x+5,25),(x,25)]),'#1a1e30');a.px('#ffd848',(x+1,23),(x+2,23),(x+3,23));a.px('#fff8c0',(x+1+(x<30),23))
+    a.flat(poly([(27,27),(41,27),(39,32),(29,32)]),'#101424');a.px('#fffbec',(28,27),(28,28),(31,27),(36,27),(39,27),(39,28),(33,31),(35,31))
+    # lake water still runs out of it, moss in the seams
+    a.px('#5cc8d8',*[(33,y) for y in range(30,40)],*[(34,y) for y in range(31,43)]);a.px('#e0ffff',(33,33),(34,36),(34,40),(33,38))
+    a.px('#30b48c',(20,31),(21,32),(22,31),(47,33),(48,34),(15,18),(52,14),(27,55),(41,53),(42,54),(24,46),(52,57));a.px('#7cf0b4',(21,31),(47,34),(41,54))
+    a.px('#1a1e30',(41,11),(40,12),(41,13),(40,14),(25,37),(26,38),(26,39),(44,38),(43,39))
+    a.outline();a.save('roofFiend')
+def inkslime():
+    a=Art();INK=ramp('#0c0a22 #1e1a40 #342e62 #504a92 #7a78cc #c8ccff')
+    # splashes thrown up
+    for x,y,r in ((14,9,2.6),(46,4,2),(66,9,1.8),(5,25,1.8)):a.part(oval(x,y,r,r),INK,2,.1)
+    # tentacle of ink and the spreading pool
+    a.part(limb([(53,48,6),(61,45,4.8),(64,36,3.6),(60,28,2.8),(63,21,2),(66,17,1)]),INK,5,-.04)
+    a.part(poly([(1,57),(10,52),(22,55),(46,54),(60,51),(68,57),(66,63),(50,64),(20,64),(3,63)],True),INK,4,-.06)
+    # body
+    a.part(poly([(8,50),(12,34),(20,22),(27,17),(31,9),(37,17),(47,21),(56,33),(61,49),(56,60),(35,62),(13,60)],True),INK,13,.03)
+    for x,y,n in ((14,48,9),(24,52,8),(47,50,9),(55,46,8)):a.px('#7a78cc',*[(x,y+i) for i in range(n)]);a.px('#1e1a40',*[(x+1,y+i) for i in range(n+1)])
+    a.flat(oval(23,28,4.4,2.6,-38),'#c8ccff');a.flat(oval(17,36,1.6,2.4,20),'#c8ccff')
+    # things it swallowed: a quill, a page, a small bell
+    a.part(poly([(44,33),(54,37),(51,47),(41,43)]),BONE,2,-.12);a.px('#50485c',*[(45+i,36+i//3) for i in range(6)],*[(44+i,39+i//3) for i in range(6)])
+    a.part(limb([(39,30,.8),(49,16,.8)],False),BONE,1);a.part(poly([(44,20),(48,10),(55,5),(54,13),(48,20)],True),GLOW,3,.05);a.px('#0c3434',*[(47+i,18-int(i*1.6)) for i in range(6)])
+    # face
+    for x,r in ((22,5),(35,5)):a.flat(oval(x,37,r+.6,r),'#0c0a22');a.flat(oval(x,37.4,r-1,r-1.4),'#ffd848');a.flat(oval(x-1,36.4,1.8,1.2),'#fff8c0');a.flat(oval(x-1,38,1.4,2),'#0c0a22')
+    a.part(poly([(15,30),(28,34),(28,37),(15,34)]),INK,2,.1);a.part(poly([(42,30),(30,34),(30,37),(42,34)]),INK,2,.05)
+    m=poly([(16,46),(24,48),(34,48),(42,45),(39,55),(29,59),(20,55)],True);a.flat(m,'#0c0a22');a.flat(m&(yy>52),'#167064');a.flat(m&(yy>54)&oval(29,57,7,4),'#30b48c');a.px('#e4ffe8',(19,48),(23,49),(23,50),(28,49),(33,49),(33,50),(38,48));a.px('#7cf0b4',(27,55),(28,55))
+    a.px('#7cf0b4',(12,58),(13,58),(58,57),(48,60));a.px('#ffffff',(12,8),(45,3),(65,8))
+    a.outline();a.save('inkOoze')
+def oathguard():
+    a=Art();VOW=ramp('#100e26 #24214a #3f3c78 #625fae #8f90dc #ccd0ff')
+    # torn cape
+    a.part(poly([(24,22),(46,22),(56,36),(61,50),(66,61),(57,58),(51,63),(44,58),(26,60),(17,63),(18,44)],True),GLOOM,7,-.05)
+    # legs
+    for x,b in ((41,-.08),(27,.04)):a.part(limb([(x,45,5.2),(x,55,4.4)],False),VOW,4,b);a.part(oval(x-.5,49,4.2,3.6),BRASS,3,b);a.part(poly([(x-6,55),(x+5,55),(x+6,63),(x-9,63),(x-8,60)]),VOW,3,b+.05)
+    # plate body and tabard with a bell
+    a.part(poly([(21,24),(47,24),(48,36),(45,48),(23,48),(20,36)],True),VOW,8)
+    a.part(poly([(27,28),(41,28),(42,46),(40,55),(34,58),(28,55),(26,46)]),ramp('#2a1424 #54243c #88384c #b85c58'),4,.02)
+    a.part(poly([(33,32),(36,32),(39,36),(40,40),(29,40),(30,36)]),BRASS,2,.1);a.px('#f2be5c',(34,42),(35,42),(34,31),(35,31));a.px('#f2be5c',*[(x,53) for x in range(29,41,2)])
+    a.part(poly([(21,43),(47,43),(47,46),(21,46)]),BRASS,2)
+    # far shoulder and bell-shaped shield
+    a.part(oval(47,27,7,6),VOW,5,-.05)
+    sh=poly([(44,33),(48,28),(57,27),(65,29),(68,34),(67,46),(62,54),(56,58),(49,53),(45,45)],True);a.part(sh,BRASS,5,.02);a.part(poly([(48,34),(56,31),(64,34),(63,45),(56,53),(50,46)],True),VOW,3,.05);a.part(poly([(55,31),(58,31),(58,52),(55,52)]),BRASS,1,.05);a.part(poly([(49,38),(64,38),(64,41),(49,41)]),BRASS,1,.05);a.part(oval(56.5,39.5,3.4,3.4),GLOW,3,.1)
+    # head: closed helm, gold wings, soaked plume
+    a.part(poly([(37,8),(42,-1),(52,-1),(58,6),(55,14),(50,9),(46,16),(41,13)],True),GLOW,4,-.05)
+    a.part(poly([(24,11),(29,4),(39,4),(45,10),(45,22),(40,28),(29,28),(23,22)],True),VOW,7,.06)
+    a.part(poly([(22,13),(33,15),(45,13),(45,17),(33,19),(22,17)]),BRASS,2,.06);a.part(poly([(31,15),(35,15),(35,29),(33,31),(31,29)]),BRASS,2,.08)
+    for x in (25,36):a.flat(poly([(x,19),(x+5,20),(x+5,23),(x,22)] if x<30 else [(x,20),(x+6,19),(x+6,22),(x,23)]),'#0c0a20');a.px('#7cf0b4',(x+1,20+(x<30)),(x+2,21),(x+3,21));a.px('#ffffff',(x+2,21))
+    for x in (27,29,37,39):a.px('#100e26',(x,25),(x,26))
+    a.part(poly([(24,13),(18,9),(14,1),(21,4),(26,9)],True),BRASS,3,.1);a.part(poly([(44,12),(48,8),(49,2),(44,5),(41,9)],True),BRASS,3)
+    # sword arm; a tide-green blade
+    a.part(poly([(8,37),(6,8),(10,-1),(14,8),(12,37)]),ramp('#24407c #5a78c0 #94b4ec #d4e8ff #ffffff'),3,.05);a.px('#30b48c',*[(10,y) for y in range(7,36) if y%6<4])
+    a.part(limb([(22,30,5.4),(16,39,4.6),(12,44,4)]),VOW,5,.06);a.part(oval(20,26,8,6.4),VOW,6,.08);a.part(poly([(12,28),(20,31),(28,28),(28,31),(20,34),(12,31)]),BRASS,1,.08)
+    a.part(limb([(10,40,1.6),(10,52,1.6)],False),WOOD,1);a.part(poly([(0,35),(10,37),(20,35),(20,39),(10,41),(0,39)]),BRASS,2,.08);a.part(oval(10,53,2.8,2.8),GLOW,2,.1);a.part(oval(11,45.5,4.6,4),VOW,3,.1);a.px('#100e26',(8,45),(8,47),(11,45),(11,47))
+    a.px('#48c8a8',(22,38),(23,39),(44,37),(26,57),(41,58),(15,27));
+    a.outline();a.save('vowKnight')
+
 if __name__=='__main__':
-    for draw in (gatewright,sister,sun,reed,queen,sentinel,keeper,bat,crawler,unmaker,othren,oareater,skybinder,cantor,hollow,stag,orchard,warden,regent,hours,anchorcrab,wireeel,hookbill,wrecker,chaindiver,flintram,cliffsiren,sparkbeetle,kiteguard,hailgryphon):draw()
+    for draw in (gatewright,sister,sun,reed,queen,sentinel,keeper,bat,crawler,unmaker,othren,oareater,skybinder,cantor,hollow,stag,orchard,warden,regent,hours,anchorcrab,wireeel,hookbill,wrecker,chaindiver,flintram,cliffsiren,sparkbeetle,kiteguard,hailgryphon,wakelantern,drownedarcher,roofgargoyle,inkslime,oathguard):draw()

@@ -1,8 +1,12 @@
 # Development roadmap
 
+## Update 132 • Evensong
+
+The five regular Drowned Vesper enemies match their boss, which finishes the Eastern Marches. Twenty regular enemies in the four northern zones still use the older, coarser art.
+
 ## Update 131 • High Wind
 
-The five regular Galecrest Ridge enemies match their boss. Twenty-five regular enemies in the other five later zones still use the older, coarser art.
+The five regular Galecrest Ridge enemies match their boss.
 
 ## Update 130 • Low Tide
 

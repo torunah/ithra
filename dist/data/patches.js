@@ -1,5 +1,6 @@
 // Prepend each release here. Numbers follow Ithra's published builds.
 globalThis.IthraData.patches = [
+  [132,"27 Dec 2026","Evensong","world",["Wake Lantern, Drowned Archer, Roof Gargoyle, Ink Slime and Vesper Oathguard are redrawn in the same detail as Eris, Last Cantor.","Every enemy in the Eastern Marches now has the newer art. Health, attacks and rewards are unchanged."]],
   [131,"27 Dec 2026","High Wind","world",["Flint Ram, Cliff Siren, Spark Beetle, Kite Guard and Hail Gryphon are redrawn in the same detail as Vaun the Skybinder.","Their health, attacks and rewards are unchanged."]],
   [130,"27 Dec 2026","Low Tide","fishing",["Anchor Crab, Wire Eel, Hookbill, Wrecker and Chain Diver are redrawn in the same detail as Orro, the Oar Eater.","Their health, attacks and rewards are unchanged."]],
   [129,"27 Dec 2026","Seven Horizons","world",["Saltwake Strand, Galecrest Ridge, Drowned Vesper, Rimeglass Sound, The Briarwild, Cinderstep Caldera and Crown of Noon have new scenes in the same pixel style as the dungeons.","The new scenes also appear in zone headers, travel pages and gathering pages for those zones."]],

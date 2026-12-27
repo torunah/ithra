@@ -24,17 +24,12 @@ function sprite(id,p,q,mask){
 }
 sprite('pearlTurtle','jade','pearl','.......Wz/......Wzzy/.....zyyyy/....ccbxxxxc/.cc.bbzzybbbc/cobbaayxyyaabb/bbbbyyyzyyzyyyc/.aaabbbbbbbbba/..cbba....abbc/.bba........abb')
 sprite('kiteMoth','plum','ice','cc....z.z....cc/cbc....y....cbc/.bzzc.aya.czzb/.bz*zbbybbz*zb/..byybbybbyyb/...aabzyzbaa/...cbbyyybbc/..czzbbybbzzc/..b*zb.y.bz*b/..abb.....bba/..ca.......ac/..a.........a')
-sprite('wakeLight','ice','gold','.....c/....cb.c/..c.bacb/.cb.bbb..b/.bbzzzzzbb/..zyxyxyz/...y*W*y/...y***y/...yx*xy/..zyyyyyz/....aba/.....b/....a')
-sprite('roofFiend','iron','coral','c..........cc../bc.c...c.ccbb./baccbccbccbab./abb*abb*bbbab./.aabccbbbaab../..abbbbbbab../...bcbaabab...b/..bbabbabbb..ba/..ba.abbaabbaa./.cba.bab..ba/.aa.ccb..cca')
-sprite('inkOoze','night','jade','....z....c/.......c/....cccbb/..ccbbbbbb/..bbyzbbbbb../.bba**aa**ab..y/.bbayyyyyaabb..b/bbaabaaaabbbbbb/aaabbaaaaabaabaa')
 sprite('glassWyrm','ice','plum','....c..z..c/...bb.czcb./..cccbzyb....z/.co*bbbba...zy/bbbbbyaa...zbb/.aaazzba....bb../....zybbc....ba/.....zyabbc..ab/..cccczyabbc.bb/.cbbbbbzybbbbba/bbaa..aaaabba')
 function fighter(id,p,q,head,tool,body='....ybbby/....abbba/....yzzzy/....babab/....aa.aa/...bbb.bbb'){
  const rows=(head+'/'+body).split('/')
  sprite(id,p,q,rows.map((r,i)=>(tool.split('/')[i]||'').padEnd(4,'.')+r.slice(3)).join('/'))
 }
 const spear='..z/.zzz/..y/..y/..x/..x/..yz/..x/..x/..x/..x'
-fighter('tideBow','jade','pearl','.....cb/....cbba/....booba/....b**ba/....abbaa','...z/..yz/.y.z/y..z/y..z/zzzz/y..z/y..z/.y.z/..yz/...z','....ybbaa/....abayb/....yzyzy/....bbaab/...baa..bb/...aa...a')
-fighter('vowKnight','night','gold','.......z/.....zzy/....cbbaa/....*o*oa/....byyba','...c/..cb/..cb/..cb/..cb/..cb/.zyyy/..y/..x','...ccybycczyz/....bbybbzyyyz/....zzaazyy*yy/....abbabyzzzy/....bb.bbayyy/...cba.abbaa')
 
 // Layered skies, silhouettes, landmarks and reflections.
 let seed=57
