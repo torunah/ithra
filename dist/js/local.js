@@ -8627,6 +8627,44 @@ function cutNote(s,d,id){
 }
 
 
+// ui/keeper.js
+// The maker's private way into the admin panel. Opening the game with #key=<phrase> unlocks this browser.
+// Only a fingerprint of the phrase is stored here. This keeps the tools out of sight; it cannot stop someone
+// from editing their own save, because the whole game runs in the player's browser.
+const keeperMark='f6115ed1f92c6c2f'
+const keeperKey='ithra.keeper'
+let keeperOn=null
+function phraseMark(text){
+  let a=0xdeadbeef,b=0x41c6ce57
+  for(const c of text.trim().toLowerCase()){
+    a=Math.imul(a^c.codePointAt(0),2654435761)
+    b=Math.imul(b^c.codePointAt(0),1597334677)
+  }
+  a=Math.imul(a^a>>>16,2246822507)^Math.imul(b^b>>>13,3266489909)
+  b=Math.imul(b^b>>>16,2246822507)^Math.imul(a^a>>>13,3266489909)
+  return (b>>>0).toString(16).padStart(8,'0')+(a>>>0).toString(16).padStart(8,'0')
+}
+function isKeeper(){
+  if(keeperOn===null)try{keeperOn=localStorage.getItem(keeperKey)==='yes'}catch{keeperOn=false}
+  return keeperOn
+}
+function setKeeper(on){
+  keeperOn=on
+  try{localStorage.setItem(keeperKey,on?'yes':'no')}catch{/* The choice still lasts for this visit. */}
+}
+// Returns true when the address holds the right phrase, and removes any phrase from the address bar.
+function readKey(place=globalThis.location,past=globalThis.history,mark=keeperMark){
+  const found=/^#key=(.+)$/.exec(place?.hash||'')
+  if(!found)return false
+  try{past.replaceState(null,'',place.pathname+place.search)}catch{/* Some browsers refuse this for local files. */}
+  let phrase=''
+  try{phrase=decodeURIComponent(found[1])}catch{return false}
+  if(phraseMark(phrase)!==mark)return false
+  setKeeper(true)
+  return true
+}
+
+
 // ui/debug.js
 
 
@@ -9328,6 +9366,7 @@ function welcome(result,data) {
 
 
 
+
 // Skills by what you do, then four places. Everything else is a tab inside its place.
 const skillGroups=[
   ['Fight',['adventuring','wayfinding']],
@@ -9382,12 +9421,13 @@ function navigation(data){
       <button id="saveNow" title="Save game" aria-label="Save game">${icon('save',24)}</button>
       <button data-command="guide" title="Guide" aria-label="Guide">${icon('book',24)}</button>
       <button id="patches" data-command="patches" title="Patch notes" aria-label="Patch notes">${icon('scroll',24)}</button>
-      <button data-command="admin" title="Admin panel · F8" aria-label="Admin panel">${icon('seal',24)}</button>
+      <button id="adminButton" hidden data-command="admin" title="Admin panel · F8" aria-label="Admin panel">${icon('seal',24)}</button>
       <button id="gear" data-page="settings" data-group="settings" title="Settings" aria-label="Settings">${icon('gear',24)}</button>
     </div>
     <span id="saved" role="status">Starting…</span>`
 }
 function updateSidebar(s,d){
+  el('adminButton').hidden=!isKeeper()
   const c=d.classes[s.role],job=c?.jobs[s.job]
   const training=s.training[s.role],trial=c?.jobs[training?.trial]
   const target=trial&&d.training.trials[trial.targets]
@@ -9920,6 +9960,7 @@ function beginnerPage(s,d){
 
 
 
+
 function pageTitle(name){
   return `<div class="between"><h1>${icon(name==='Journal'?'book':'gear',26)}${name}</h1><button class="square" data-page="back" aria-label="Close">${icon('x')}</button></div>`
 }
@@ -9957,7 +9998,7 @@ function settings(s) {
    ${select('autosave','Autosave interval',balance.saveChoices.map(n=>[n,n+' seconds']))}
    ${select('cap','Offline cap',Array.from({length:balance.capLimit+1},(_,n)=>[n,n?n+(n===1?' hour':' hours'):'Off']))}
    </div>
-   <div class="buttons"><button class="primary" data-command="admin">Admin panel · F8</button><button data-command="debug">Debug console</button></div>
+   ${isKeeper()?'<div class="buttons"><button class="primary" data-command="admin">Admin panel · F8</button><button data-command="debug">Debug console</button><button data-command="lockTools">Hide on this browser</button></div>':''}
    </section><section><div class="sectionTitle"><h2>Save management</h2><i></i></div>
    <div class="panel preferences"><p>Progress stays in this browser. Export a save before moving the folder, changing browsers or switching to a hosted copy.</p>
    <div class="buttons"><button data-command="export">Export save</button><button data-command="import">Import save</button>
@@ -10721,6 +10762,7 @@ let hallSkill='mining',hallWing='orders'
 
 
 
+
 const data=globalThis.IthraData
 const bus=createBus()
 const pace=paceTracker()
@@ -11063,6 +11105,7 @@ function toggleAction(id) {
 const testKey=SAVE_KEY+'.test'
 let saveKey=SAVE_KEY,undoEdit=null
 function debugCommand(name){
+  if(!isKeeper())return
   const testing=saveKey===testKey
   try{
     const previousTest=localStorage.getItem(testKey)
@@ -11113,6 +11156,7 @@ function debugCommand(name){
 }
 const adminUndo=[]
 function adminCommand(b={}){
+  if(!isKeeper())return
   const key=saveKey+'.beforeEdit'
   try{
     let backup=localStorage.getItem(key)
@@ -11165,7 +11209,26 @@ function adminCommand(b={}){
     else toast('Admin unavailable · '+err.message)
   }
 }
+function unlockTools(){
+  if(!readKey())return
+  toast('Admin panel unlocked on this browser')
+  showTools()
+}
+function showTools(){
+  if(page==='settings')settings(state)
+  render()
+}
+// Leave the test copy first, so the main save is the one that stays open.
+function lockTools(){
+  if(saveKey===testKey)debugCommand('debug-exit')
+  if(saveKey===testKey)return
+  if(adminOpen())el('adminBox').close()
+  setKeeper(false)
+  toast('Admin panel hidden on this browser')
+  showTools()
+}
 async function command(name) {
+  if(name==='lockTools')return lockTools()
   if(name==='admin')return adminCommand()
   if(name==='hideSteps'||name==='showSteps'){
     hideSteps(name==='hideSteps')
@@ -11588,7 +11651,7 @@ document.addEventListener('keydown',e=>{
     e.preventDefault()
     return el('adminBox').close()
   }
-  if(e.key==='F8'&&!e.repeat){
+  if(e.key==='F8'&&!e.repeat&&isKeeper()){
     e.preventDefault();step()
     if(!blocked){menu(false);adminCommand()}
     return
@@ -11633,6 +11696,7 @@ window.addEventListener('pageshow',wake)
 
 for(const type of ['pointerdown','pointermove','pointerup','pointercancel'])document.addEventListener(type,dragAdmin)
 window.addEventListener('resize',placeAdmin)
+window.addEventListener('hashchange',unlockTools)
 for(const type of ['pointerdown','pointerup','pointercancel'])document.addEventListener(type,()=>{held=type==='pointerdown'?Date.now():0},true)
 for(const node of document.querySelectorAll('[data-icon]')) node.innerHTML=icon(node.dataset.icon)
 el('nav').innerHTML=navigation(data)
@@ -11658,6 +11722,7 @@ if(blocked) {
     }
   }
 }
+unlockTools()
 requestAnimationFrame(frame)
 
 

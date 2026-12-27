@@ -61,6 +61,8 @@ Raid bosses (dist/art/raid-*.png) the Bellvault enemies, the later regional boss
 
 ## Local admin panel
 
+js/ui/keeper.js hides the panel, F8 and the debug console unless this browser was unlocked. Opening the game with #key= and the private phrase unlocks it and saves ithra.keeper outside the save. Settings has a button to hide the tools again. The repository only holds phraseMark of the phrase, never the phrase. To change it, replace keeperMark. This hides the tools and is not security, because the game runs in the player's browser.
+
 F8 and Settings open the active browser save editor. This static game has no server identities. Any player can edit their own local save. The game validates drafts with restore before committing through the existing save guard. Each save slot has a separate .beforeEdit snapshot. Undo history is in memory and cleared when loading a different save. Restoring a snapshot also restores the queue and rolls back any later gains.
 
 The panel is its own non-modal dialog (#adminBox), so the game stays usable under it and ordinary windows open above it. dragAdmin, nudgeAdmin and placeAdmin in js/ui/admin.js move it and keep it on screen. Its place is a browser preference in ithra.adminPanel, outside the save. The test copy buttons reuse the debug console's separate .test save. The fort edits in js/systems/admin.js take a picture frame from 0 (ruin) to 6 (level 3), where odd frames are building sites, and keep counts, ranks and the hall rule consistent.

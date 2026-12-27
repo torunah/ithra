@@ -6,6 +6,7 @@ import { bagIsFull,capacity,stackCount } from '../systems/bags.js'
 import { questsWaiting } from './quests.js'
 import { balance,xpProgress,skillCurve } from '../core/formulas.js'
 import { el,icon,fmt,modal } from './common.js'
+import { isKeeper } from './keeper.js'
 
 // Skills by what you do, then four places. Everything else is a tab inside its place.
 export const skillGroups=[
@@ -61,12 +62,13 @@ export function navigation(data){
       <button id="saveNow" title="Save game" aria-label="Save game">${icon('save',24)}</button>
       <button data-command="guide" title="Guide" aria-label="Guide">${icon('book',24)}</button>
       <button id="patches" data-command="patches" title="Patch notes" aria-label="Patch notes">${icon('scroll',24)}</button>
-      <button data-command="admin" title="Admin panel · F8" aria-label="Admin panel">${icon('seal',24)}</button>
+      <button id="adminButton" hidden data-command="admin" title="Admin panel · F8" aria-label="Admin panel">${icon('seal',24)}</button>
       <button id="gear" data-page="settings" data-group="settings" title="Settings" aria-label="Settings">${icon('gear',24)}</button>
     </div>
     <span id="saved" role="status">Starting…</span>`
 }
 export function updateSidebar(s,d){
+  el('adminButton').hidden=!isKeeper()
   const c=d.classes[s.role],job=c?.jobs[s.job]
   const training=s.training[s.role],trial=c?.jobs[training?.trial]
   const target=trial&&d.training.trials[trial.targets]

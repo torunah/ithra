@@ -22,6 +22,7 @@ let hallSkill='mining',hallWing='orders'
 import { guildPage } from './ui/professions.js'
 import { talentPage } from './ui/mastery.js'
 import { openForge,selectPattern,drawForge } from './ui/smithing.js'
+import { isKeeper,setKeeper,readKey } from './ui/keeper.js'
 import { debugPanel,debugEdit,debugFilter } from './ui/debug.js'
 import { clearTimers,paintTimers } from './ui/timers.js'
 import { balance } from './core/formulas.js'
@@ -402,6 +403,7 @@ function toggleAction(id) {
 const testKey=SAVE_KEY+'.test'
 let saveKey=SAVE_KEY,undoEdit=null
 function debugCommand(name){
+  if(!isKeeper())return
   const testing=saveKey===testKey
   try{
     const previousTest=localStorage.getItem(testKey)
@@ -452,6 +454,7 @@ function debugCommand(name){
 }
 const adminUndo=[]
 function adminCommand(b={}){
+  if(!isKeeper())return
   const key=saveKey+'.beforeEdit'
   try{
     let backup=localStorage.getItem(key)
@@ -504,7 +507,26 @@ function adminCommand(b={}){
     else toast('Admin unavailable · '+err.message)
   }
 }
+function unlockTools(){
+  if(!readKey())return
+  toast('Admin panel unlocked on this browser')
+  showTools()
+}
+function showTools(){
+  if(page==='settings')settings(state)
+  render()
+}
+// Leave the test copy first, so the main save is the one that stays open.
+function lockTools(){
+  if(saveKey===testKey)debugCommand('debug-exit')
+  if(saveKey===testKey)return
+  if(adminOpen())el('adminBox').close()
+  setKeeper(false)
+  toast('Admin panel hidden on this browser')
+  showTools()
+}
 async function command(name) {
+  if(name==='lockTools')return lockTools()
   if(name==='admin')return adminCommand()
   if(name==='hideSteps'||name==='showSteps'){
     hideSteps(name==='hideSteps')
@@ -927,7 +949,7 @@ document.addEventListener('keydown',e=>{
     e.preventDefault()
     return el('adminBox').close()
   }
-  if(e.key==='F8'&&!e.repeat){
+  if(e.key==='F8'&&!e.repeat&&isKeeper()){
     e.preventDefault();step()
     if(!blocked){menu(false);adminCommand()}
     return
@@ -972,6 +994,7 @@ window.addEventListener('pageshow',wake)
 
 for(const type of ['pointerdown','pointermove','pointerup','pointercancel'])document.addEventListener(type,dragAdmin)
 window.addEventListener('resize',placeAdmin)
+window.addEventListener('hashchange',unlockTools)
 for(const type of ['pointerdown','pointerup','pointercancel'])document.addEventListener(type,()=>{held=type==='pointerdown'?Date.now():0},true)
 for(const node of document.querySelectorAll('[data-icon]')) node.innerHTML=icon(node.dataset.icon)
 el('nav').innerHTML=navigation(data)
@@ -997,4 +1020,5 @@ if(blocked) {
     }
   }
 }
+unlockTools()
 requestAnimationFrame(frame)

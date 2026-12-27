@@ -1,4 +1,5 @@
 import { balance,skillCurve } from '../core/formulas.js'
+import { isKeeper } from './keeper.js'
 import { el,icon,fmt,coins,modal } from './common.js'
 
 
@@ -39,7 +40,7 @@ export function settings(s) {
    ${select('autosave','Autosave interval',balance.saveChoices.map(n=>[n,n+' seconds']))}
    ${select('cap','Offline cap',Array.from({length:balance.capLimit+1},(_,n)=>[n,n?n+(n===1?' hour':' hours'):'Off']))}
    </div>
-   <div class="buttons"><button class="primary" data-command="admin">Admin panel · F8</button><button data-command="debug">Debug console</button></div>
+   ${isKeeper()?'<div class="buttons"><button class="primary" data-command="admin">Admin panel · F8</button><button data-command="debug">Debug console</button><button data-command="lockTools">Hide on this browser</button></div>':''}
    </section><section><div class="sectionTitle"><h2>Save management</h2><i></i></div>
    <div class="panel preferences"><p>Progress stays in this browser. Export a save before moving the folder, changing browsers or switching to a hosted copy.</p>
    <div class="buttons"><button data-command="export">Export save</button><button data-command="import">Import save</button>

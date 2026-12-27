@@ -76,7 +76,7 @@ body[data-page] #nav h3{margin:6px 9px 1px;padding:0;border:0;background:none;fo
 body[data-page] #nav #profile{min-height:50px;background:#212925;padding:5px 9px;margin-bottom:4px}
 body[data-page] #nav #finder{min-height:34px;background:#101512;color:#aab8ae;font-weight:400;font-size:14px}
 #finder kbd{margin-left:auto;border:1px solid #435047;border-radius:5px;padding:0 6px;font:12px/18px Tide,sans-serif}
-#nav .railTools{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:auto;padding-top:10px}
+#nav .railTools{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:3px;margin-top:auto;padding-top:10px}
 body[data-page] #nav .railTools button{justify-content:center;padding:0;min-height:36px;background:#212925}
 body[data-page] #nav #saved{display:block;position:static;margin:5px 0 0;padding:0;background:none;text-align:center;font-size:12px;color:#8f9f94}
 body[data-page] #nav #saved[data-warning=true]{color:#ff9799}

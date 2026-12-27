@@ -18,7 +18,7 @@ Use the live game, not the admin panel, and start a new character. Export your r
 
 ## 2. Must be done before strangers play
 
-- [ ] Hide the admin panel, the F8 key and the debug console from players. Everyone can open them today.
+- [x] Hide the admin panel, the F8 key and the debug console from players. Done in Update 126.
 - [ ] Remind players to export a save now and then. Clearing the browser deletes their character.
 - [ ] Ask the browser to keep the save (persistent storage).
 - [ ] Give the page a proper title, description and preview picture for shared links.

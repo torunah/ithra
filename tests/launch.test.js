@@ -36,8 +36,8 @@ import '../dist/data/fort.js'
 import '../dist/data/patches.js'
 import { fresh,SAVE_KEY, decodeSave, encodeSave } from '../dist/js/core/save.js'
 
-function page(role,job,supplied=false){
-  const nodes={},handlers={},storage=new Map()
+function page(role,job,supplied=false,keeper=true){
+  const nodes={},handlers={},storage=new Map(keeper?[['ithra.keeper','yes']]:[])
   function element(id) {
     return nodes[id]??={id,style:{setProperty(){}},parentNode:{setAttribute(){}},dataset:{},
       classList:{toggle(){}},hasAttribute:()=>false,focus(){},select(){},setAttribute(){},
@@ -1696,4 +1696,34 @@ test('the combat log always holds five rows and long waits skip the seconds',()=
   assert.equal(coarse(3904*3600000+51*60000),'162d 16h')
   assert.equal(coarse(48*3600000),'2d')
   assert.equal(coarse(2*3600000+5*60000+9000),'2h 5m')
+})
+
+test('players never see or reach the admin tools',()=>{
+  const {mock,element,click,read,handlers}=page('ranger','marksman',false,false)
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'settings'})
+  assert.equal(element('adminButton').hidden,true)
+  assert.doesNotMatch(element('settings').innerHTML,/admin|debug|lockTools/i)
+  let stopped=false
+  handlers.keydown({key:'F8',preventDefault(){stopped=true}})
+  assert.equal(stopped,false)
+  const before=read().items.copperOre
+  for(const ask of [{command:'admin'},{command:'debug'},{command:'debug-copy'},{edit:'give',key:'copperOre'}])click(ask)
+  assert.ok(!element('adminBox').open)
+  assert.equal(mock.localStorage.getItem(SAVE_KEY+'.test'),null)
+  assert.equal(read().items.copperOre,before)
+})
+test('the tools can be hidden again, leaving the test copy first',()=>{
+  const {mock,element,click}=page('ranger','marksman')
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  assert.equal(element('adminButton').hidden,false)
+  click({command:'debug-copy'})
+  assert.equal(element('debugBadge').hidden,false)
+  click({page:'settings'})
+  click({command:'lockTools'})
+  assert.equal(element('debugBadge').hidden,true)
+  assert.equal(element('adminButton').hidden,true)
+  assert.equal(mock.localStorage.getItem('ithra.keeper'),'no')
+  click({page:'settings'})
+  assert.doesNotMatch(element('settings').innerHTML,/admin/i)
 })

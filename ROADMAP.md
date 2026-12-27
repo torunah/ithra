@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 126 • Behind the Curtain
+
+The admin panel, F8 and the debug console only appear in a browser unlocked with the private link.
+
 ## Update 125 • Storm of Blades
 
 Blade Cyclone, Arrow Rain and Thunderfall match the other attack effects.
