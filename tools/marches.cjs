@@ -22,15 +22,6 @@ function sprite(id,p,q,mask){
  }))
  return write(id,w,h,grid)
 }
-sprite('pearlTurtle','jade','pearl','.......Wz/......Wzzy/.....zyyyy/....ccbxxxxc/.cc.bbzzybbbc/cobbaayxyyaabb/bbbbyyyzyyzyyyc/.aaabbbbbbbbba/..cbba....abbc/.bba........abb')
-sprite('kiteMoth','plum','ice','cc....z.z....cc/cbc....y....cbc/.bzzc.aya.czzb/.bz*zbbybbz*zb/..byybbybbyyb/...aabzyzbaa/...cbbyyybbc/..czzbbybbzzc/..b*zb.y.bz*b/..abb.....bba/..ca.......ac/..a.........a')
-sprite('glassWyrm','ice','plum','....c..z..c/...bb.czcb./..cccbzyb....z/.co*bbbba...zy/bbbbbyaa...zbb/.aaazzba....bb../....zybbc....ba/.....zyabbc..ab/..cccczyabbc.bb/.cbbbbbzybbbbba/bbaa..aaaabba')
-function fighter(id,p,q,head,tool,body='....ybbby/....abbba/....yzzzy/....babab/....aa.aa/...bbb.bbb'){
- const rows=(head+'/'+body).split('/')
- sprite(id,p,q,rows.map((r,i)=>(tool.split('/')[i]||'').padEnd(4,'.')+r.slice(3)).join('/'))
-}
-const spear='..z/.zzz/..y/..y/..x/..x/..yz/..x/..x/..x/..x'
-
 // Layered skies, silhouettes, landmarks and reflections.
 let seed=57
 const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)

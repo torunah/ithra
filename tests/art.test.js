@@ -204,3 +204,13 @@ test('regular zone enemies use the detailed creature canvas',()=>{
     assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[72,68],id)
   }
 })
+test('rare, Cellar, Court and Larkhold enemies use the detailed creature canvas',()=>{
+  const rares=Object.values(d.actions).filter(a=>a.foe?.rare&&(d.zones[a.zone].march||d.zones[a.zone].north)).map(a=>a.foe.art)
+  const rooms=['cellar','court','siege1','siege2','siege3'].flatMap(id=>d.dungeons[id].rooms.map(r=>r.art))
+  const arts=new Set([...rares,...rooms])
+  assert.equal(rares.length,7)
+  for(const art of arts){
+    const png=fs.readFileSync('dist/art/'+art+'.png')
+    assert.deepEqual([png.readUInt32BE(16),png.readUInt32BE(20)],[72,68],art)
+  }
+})

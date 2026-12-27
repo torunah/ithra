@@ -1,8 +1,12 @@
 # Development roadmap
 
+## Update 135 • Strange Company
+
+Seven rare creatures, six Cellar enemies, three Sunless Court enemies and six Larkhold battle enemies use the detailed canvas. Vesper, the Last Toll still uses an earlier, much finer picture that does not share the pixel scale.
+
 ## Update 134 • Beyond Last Landing
 
-The 20 regular Northroad enemies use the detailed canvas, so every regular zone enemy now does. The seven rare encounters, six Cellar enemies, three Sunless Court enemies and six Larkhold battle enemies still use older pictures.
+The 20 regular Northroad enemies use the detailed canvas, so every regular zone enemy now does.
 
 ## Update 133 • Old Roads
 

@@ -57,7 +57,7 @@ Gear previews live in js/ui/tryOn.js. Class gear is drawn on its own class with 
 
 In a party raid the scene draws one unit per hero. The active hero keeps the playerBox id and the others use ally- plus their role. updateStage compares damage dealt and taken per hero to start their animations, and playBlow keeps one canvas per hero.
 
-Raid bosses (dist/art/raid-*.png) the Bellvault, Saltwake, Galecrest and Drowned Vesper enemies, the regular Heartlands and Northroad enemies, the later regional bosses and the Sunless Court bosses are drawn by tools/creature-art.py. The boss art key in data/raids.js names the file.
+Raid bosses (dist/art/raid-*.png), the Bellvault, Saltwake, Galecrest and Drowned Vesper enemies, the regular Heartlands and Northroad enemies, seven rare creatures, the Amber Cellar, Sunless Court and Larkhold battle enemies, the later regional bosses and the Sunless Court bosses are drawn by tools/creature-art.py. The boss art key in data/raids.js names the file.
 
 ## Backups
 
@@ -155,7 +155,7 @@ paintFort in js/ui/fort.js owns the picture on the fort page and on the stage. I
 
 Fort battles siege1 to siege3 are dungeon entries with a siege field that names the Watchtower level they need. siegeOpen in js/core/formulas.js is the one check, used by game.choose, the queue and save validation. They share rooms, marks and offline play with dungeons, but stay off the Dungeons page and out of the dungeon run records. Their loot tables may add up to less than a full roll, so a win can drop no gear. siegeStore in js/ui/dungeons.js sells battle gear for marks. The tower fire shows once quest fort4 is done, so the tower artwork itself has a cold brazier.
 
-tools/atlas/siege.py draws the six Unlit, the yard at night and the fire. It imports fort.py for the buildings.
+tools/atlas/siege.py draws the yard at night and the fire. It imports fort.py for the buildings.
 
 ## Zone and dungeon scenes
 
