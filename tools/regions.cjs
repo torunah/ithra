@@ -125,65 +125,6 @@ const colors={x:'110f20',k:'252036',d:'49263a',b:'7e4134',f:'c77345',o:'ffac56',
 function ink(x,y,raw){
  raw.split('/').forEach((row,v)=>[...row].forEach((a,u)=>{if(colors[a])dot(x+u,y+v,'#'+colors[a])}))
 }
-const heads={
- bandit:'    xxxxxxxx/  xxrreeeerrxx/ xreeeterrrrrdx/xreetrrrrxxxxxxx/xrrrrxxxxffffbxx/xddxxkkxyxkxyxkx/ xkkbfffoofffbx/ xrrreeeerrrrrx/  xreeerrrrrdx/   xdddddddxx',
- kobold:'        xx/       xoyx/       xywx/        xx/       xwwx/       xyox/    xxxxyoxxxx/xx xfooyyyyofx xx/xffxofffffffbxxfx/ xbxfyxxfbxxfbfx/  xxbbexffexbbx/ xfffbbfffbbbx/xxxbbbooffbbx/xkkffbbfbwwx/ xxxxwwxxxx',
- raider:'       xrrxx/      xreerxx/     xretexxxx/    xxllllllmmxx/x  xljjjlllmmlmx  x/xlxlljjllllmmmlmxlx/ xmlmmxxlllmxxmmmx/  xmmkyexmxeykmmx/  xwlllmjjlmlmlwx/  xwajllmmlllmawx/  xmwwxxxxxxxwwmx/   xmllmmmmmllmx/    xxxxxxxxxxx',
- shaman:' x              x/xax   xxxxxx   xax/xawxxxagwwgaxxxwax/ xawwaawwaaaawwax/  xagwwwaawwaagx/  xgwxkkawkkxagx/   xgxxxggxxxgx/   xwxcyxxcyxwx/   xmlmllllmmmx/   xwlmmllmmwax/    xawxxxxwax/     xmllllmx/     xxxxxxxx',
- troll:'      xx    x/     xetx xxex/  x  xetexetx/  xexxeeteeexx/   xrrrereeex/xxxgccqqqqggxxx/xgqqxggqqqqggqqx/ xxquxxqqqxxuqgx/  xgqeyxqxyeqqx/ xwgggqcqgggggwx/ xwagqcqqggggawx/  xawqggxxxgawx/   xgwwqqqgwwx/    xgqqqgggx/     xxxxxxx',
- witch:'          xxxxxx/         xplhhvx/        xhvhxxx/      xxphhhvx/     xphhhhvvx/    xphvvhvvvxx/   xyljjjjllmmx/ xxpphhhhhvvhvvxx/xhhvvvkkxxxxvvvhhx/ xxxxxjjxkjjxxxxxx/   xmlxxkkxxlmx/   xjlmkxkkmlmx/  xllmmjjjmmllx/  xmxxlmmmlxxmx/  xx xxxxxxx xx',
- stalker:'    xxxxxxxxx/  xxhpppphhhxx/ xhpzzphhhhhhvx/xhphhvvvvvvvhhx/xxvvkkkkkkkkvvxx/xaaxpkccxxcckpax/ xxzgxxxxgxxzxx/  xpzvvvvvvvpx/  xhpzhvvhhphx/ xhhpzhhhhhpphx/xhhphxxxxxxxvhhx',
- spellblade:'     xxxxxxx/   xxywwyyyyoxx/  xywyyoooyyyoox/ xyyoyyocoyyyoox/xyyoyooocoooyyox/xyopppzoqzpppyyx/xozpccxpppxccpyx/xxppzzzppzzzppyxx/ xypzzzzzzzzpyxx/ xyoppzzzzzppyx/xyyoxppppppxyyox/xyox xxxxxxxxyox',
- knight:' x             x/xgx   xxxxxx  xgx/xgaxxxguuuugxxagx/ xaggggguuugggax/  xuuuaaggauuux/  xgaggauuggugx/  xgguuuuuuuugx/  xaxkkkggkkkax/  xgxerrxxreexx/  xxwaxawwwawx/   xawwxaxwwax/   xggxxxxgggx/    xawawawax/     xxxxxxx',
- lich:'  x     x     x/  xyx  xyx  xyx/  xoyxxowoxxyox/   xyoyeeeyoyx/   xyooeyeooyx/  xrryyoooyyrrx/ xrewwwwwaawarrx/xrrwakkkwwkkkagrx/xrrawxeyxxyeaggrx/xrrxwaaaaxaaagxrx/xrdxgaaxxxaagxxdx/xdxxxaawawaaaxxdx/xx  xxxxxxxx   xx'
-}
-const mail=[
- '     xxxxxxxxx/  xxxABBBCCCCCxxx/ xAAAABByyBBBAABBx/xABBBBByoBBCBBBCCx/xBCCCCBCooBCCCCCkx/ xxkkxAABoyBBxxkxx/ xgugxBBBCooCxugux/ xgugxdddddddxugux/ xffxboxxyyxxxbffx/ xbbxABBCooCCxxbbx/  xxxBBCCxxCCBxxx/    xuggx  xggux/    xugux  xugux/   xbbbdx  xdbbbx/  xbbdddx  xdddbbx/  xxxxxxx  xxxxxxx',
- ' x  xxxxxxxx  x/xaxxyyBBCBByxxax/xgaayyABBCyygaax/xuuggooABooguugx/xxguxBAyoBBxugxx/xlllxxBByoBxxlllx/xlmmxBBCCyCCxmlmx/xyggxbbbyybbxggyx/xgggxkouggokxgggx/xllmxCCByyBCxmllx/xmmxxABBCBBCxxmmx/ xx xBBCxxCBx xx/   xggux  xuggx/   xugux  xugux/  xbbbbx  xbbbbx/ xbddddx  xddddbx/ xxxxxxx  xxxxxxx',
- '    xxxxxxxxx/  xxABByyyBBBx/ xAABByowoyBBAxx/xABBCBBoyoBBCBBBx/xBBCxABCyBBCxBCCx/xCCxxBBBBBBCxxCCx/xBBxxooyyyoboxBBx/xCCxBByowoyBCxCCx/xyoxBBByoyBCCxyox/xggxABBByBBCCxggx/ xxABBCByBCBCCxx/  xBBCBCyCCBCCx/ xABBCBCyCCBBCCx/ xBCBBCCyCCBBCCx/xooooooyyyoooooox/xxkxxkxxxxxxkxxkx'
-]
-const fighters={
- bandit:[0,'ter','knife'],kobold:[0,'fbd','pick'],raider:[1,'ter','axe'],shaman:[2,'jmn','storm'],
- troll:[1,'ofy','spear'],witch:[2,'phv','hex'],stalker:[0,'phv','bow'],spellblade:[0,'cqu','sword'],
- knight:[1,'agu','blade'],lich:[2,'erd','pyre']
-}
-const weapons={
- knife:'x/xsx/xasx/ xasx/ xgax/  xgax/  xgax/  xugxx/ xxxoyx/ xoyox/  xxfx/   xbx/    xx',
- pick:'     xxxx/  xxxsaagxxx/ xsaaggggugx/xaguxxbxxxxx/xux  xfx/xx   xfx/     xfx/     xbx/     xbx/     xbx/     xbx/     xxx',
- axe:'    x   xx/  xxax xax/ xsagxxagx/xagguyyugx/xaguxbxxux/xggxxfx xx/xux xfx/xx  xfx/    xbx/    xbx/    xbx/    xbx/    xbx/    xxx',
- spear:'   x/  xax/ xsagx/ xsagx/xssagux/ xuaux/  xyx/  xbx/  xfx/  xfx/  xfx/  xbx/  xbx/  xbx/  xbx/  xbx/  xbx/  xbx/  xbx/  xbx/  xbx/  xbx/  xxx',
- bow:'     xx/    xyx/   xyox/  xyoxx/ xyox x/xyo x x/xyx   x/xox   x/xxxxxxxxxx/xox   x/xyx   x/ xyox x/  xyoxx/   xyox/    xyx/     xx',
- sword:'  x/ xcx/xscqx/xscqx/xscqx/xscqx/xscqx/xscqx/xcqqx/xqqhx/xxqhxx/xoycyox/ xxoxx/  xbx/  xbx/  xyx/  xxx',
- blade:'  xx/ xgax/xuaggx/xugagx/xugugx/xurugx/xugugx/xurugx/xugugx/xurugx/xxugxx/xgggggx/ xueux/  xbx/  xbx/  xbx/  xxx'
-}
-for(const [id,[body,trim,weapon]] of Object.entries(fighters)){
- const head=heads[id],h=head.split('/').length
- size(31,h+16)
- const tint=raw=>raw.replace(/[ABC]/g,ch=>trim['ABC'.indexOf(ch)])
- let armour=tint(mail[body])
- if(id==='knight')armour=armour.replaceAll('l','g').replaceAll('m','u')
- if(id==='troll')armour=armour.replaceAll('l','q').replaceAll('m','g')
- ink(10,h-1,armour)
- ink(10,0,head)
- if(['stalker','spellblade'].includes(id)){
-   ink(5,3,'xx/xpxx/ xzzpx/  xzppx/   xxxx')
-   ink(24,3,'    xx/  xxpx/ xppzx/xppzx/xxxx')
- }
- // A bent arm joins the shoulder and the weapon grip.
- ink(6,h+4,'     xxx/   xxggux/ xxgggux/ xgguux/  xxxx')
- if(['storm','hex','pyre'].includes(weapon)){
-  const glow={storm:'scq',hex:'wjl',pyre:'wye'}[weapon]
-  ink(1,1,'   x/ x xAx x/xBxAAAxBx/xBxABCxBx/xBCABCBCx/ xBCBCCx/  xyyyx/   xox/   xfx/   xfx/   xbx/   xbx/   xbx/   xox/   xbx/   xbx/   xbx/   xbx/   xbx/   xbx/   xbx/   xbx/   xbx/   xbx/   xxx'.replace(/[ABC]/g,ch=>glow['ABC'.indexOf(ch)]))
- }else{
-   const w=weapons[weapon],y=h+8-({knife:9,pick:11,axe:13,spear:15,bow:8,sword:13,blade:13}[weapon])
-   ink(weapon==='pick'?0:2,y,w)
-
- }
- const grip=({pick:6,axe:7,knife:6,spear:5,bow:3,sword:4,blade:4})[weapon]||4
- ink(grip-2,h+6,' xxx/xagguux/xgguux/ xux/  x')
- if(['axe','pick','storm','hex','pyre'].includes(weapon))ink(grip-1,h+10,'xbx/xox/ x')
- save(id)
-}
 const materials={
  cloth:'   xxxxx/  xwwwwax/ xwwaagaax/xwaagwwwax/xagwwaaagx/ xaaagggx/  xgggux/   xxx',
  ore:'    xxx/  xxywyx/ xywyyoxx/xyooofywyx/xfbyyoyyox/xbyyyyofx/ xfoofbx/  xxxxx',

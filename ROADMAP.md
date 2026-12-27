@@ -1,8 +1,12 @@
 # Development roadmap
 
+## Update 133 • Old Roads
+
+The 16 regular Heartlands enemies use the same detailed canvas as the Eastern Marches ones. Twenty regular enemies in the four northern zones still use the older, coarser art.
+
 ## Update 132 • Evensong
 
-The five regular Drowned Vesper enemies match their boss, which finishes the Eastern Marches. Twenty regular enemies in the four northern zones still use the older, coarser art.
+The five regular Drowned Vesper enemies match their boss, which finishes the Eastern Marches.
 
 ## Update 131 • High Wind
 

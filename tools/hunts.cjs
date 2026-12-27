@@ -26,49 +26,6 @@ function hunter(){
  rect(16,15,11,1,'#ffeaad');rect(25,14,1,3,'#f8ead2')
 }
 size(30,28);hunter();save('archer')
-size(36,23);sprite(0,0,[
-'       xx   x',
-'       xgx xx',
-'      xgavxgx',
-'     xgaggggxx                 xx',
-'    xagagggvggxx              xgx',
-'   xgyxgvvgagggvxxxxxxxx    xxggx',
-'  xgxogvvsvaaggggggggggvxxxxgggvx',
-' xxxgggvvgaggggvvvvvvvvggvgvvgvx',
-'xkwwwagvgawaggvvvssssvvggvvvvsx',
-'xxxkkggawwwagggvvvvvvvvggvsxxx',
-'   xxxgwwwwaggvvvvvvvggggvsx',
-'     xvawwgggagggggvggggvsx',
-'     xvgawgvaaaaaaaxggvvvsx',
-'      xgggvxagxxxxxxvgvsxvsx',
-'      xgvgsxgx      xvgvxxvsx',
-'      xvvxsgx       xvgvx xvsx',
-'      xggxsvx        xvgx  xgx',
-'     xggxxggx        xggx  xgx',
-'    xwaxxwax        xwax  xgax',
-'    xxxxxxxxx       xxxxxxxxxx'])
-save('wolf')
-size(34,22);sprite(0,0,[
-'             xx xx x',
-'       xxx  xusxsxxsx',
-'        xtxxutsusssksxxx',
-'         xttuttssssssskxx',
-'      xxxxbtbtttbbussusskx',
-'    xuttbbxtbbdbbbtbbbskkxx  xxx',
-'   xbtbbbxxtbddbbdbbbbdsskkxxkxkx',
-'  xbxyexbbdddddbbdddddkddskx xxx',
-'xxdbbbbbywxkkdddkkkkkkkdddkx',
-'xttttbbbywxkkdddkkkskkkdddkx',
-'xbxbxbbywxkkkkkkkkskkkddddkx',
-'xdddbwwxxdddddddbbddddsskkx',
-' xxxxyyxxkkdssssddddddsskkx',
-'        xbdkkxssxxxxxkdbbkx',
-'        xbbkx xdkx  xdkx xbkx',
-'       xbbkx xbkx   xbkx xbkx',
-'       xdkx  xdkx   xdkx  xdkx',
-'      xkkx  xkkx   xkkx  xkkx',
-'      xxxx  xxxx   xxxx  xxxx'])
-save('boar')
 size(16);sprite(0,0,['  xx     xx','  xgx   xgx','  xvgxxxggx','  xggvvvggvx',' xxagggggavxx','xggvxgggxvggx','xgvxyxvxyxvgx',' xxgggavgggx','  xgawxwagx','  xvawwwavx','  xvgaagvvx',' xgvvgvgvvgx','xgxxvgxgvxxgx','xx  xvxvx  xx','     xxx']);save('pelt')
 size(16);sprite(0,0,['          xx','          xwx','          xwx','          xwyx','         xwwyx','        xwwyyx','       xwwyyyx','     xxwwyyofx','   xxwwwyyofx','  xfwwyyyofx','  xofwyyofx',' xfoofyofx',' xffooffx','  xbfffx','   xxxx']);save('tusk')
 function grad(stops,y=125){let g=c.createLinearGradient(0,0,0,y);stops.forEach((v,i)=>g.addColorStop(i/(stops.length-1),v));return g}
