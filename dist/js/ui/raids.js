@@ -3,7 +3,7 @@ import {icon,fmt,coins} from './common.js'
 import {heroPortrait} from './heroArt.js'
 import {raidBoss,raidTeam,raidGate,raidCommand} from '../systems/raids.js'
 
-// Drawn by tools/raid-art.py.
+// Drawn by tools/creature-art.py.
 export function raidPortrait(key){
   return '<img class="raidArt" alt="" src="art/raid-'+key+'.png">'
 }

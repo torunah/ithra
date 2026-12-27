@@ -1,4 +1,4 @@
-# Draws the raid bosses in dist/art. Run: python3 tools/raid-art.py (needs Pillow and numpy).
+# Draws the raid bosses and the Bellvault enemies in dist/art. Run: python3 tools/creature-art.py (needs Pillow and numpy).
 import math
 from PIL import Image
 import numpy as np
@@ -74,7 +74,7 @@ class Art:
         o=other.c.copy();m=s.c[...,3]>0;o[m]=s.c[m];s.c=o
     def outline(s,col=OUT):
         a=s.c[...,3]>0;e=(shift(a,1,0)|shift(a,-1,0)|shift(a,0,1)|shift(a,0,-1))&~a;s.c[e]=(*col,255)
-    def save(s,name):Image.fromarray(s.c).save(Path(__file__).parent.parent/'dist/art'/('raid-'+name+'.png'),optimize=True)
+    def save(s,name):Image.fromarray(s.c).save(Path(__file__).parent.parent/'dist/art'/(name+'.png'),optimize=True)
 IRON=ramp('#17111f #2b2030 #433244 #604a5a #866a72 #c09a8c')
 EMBER=ramp('#4a1420 #8c2423 #cc4424 #f27c2c #ffbe4c #fff2a8')
 def gatewright():
@@ -110,7 +110,7 @@ def gatewright():
     a.part(limb([(8,60,1.5),(9,28,1.5)],False),ramp('#2a1622 #54303a #8a5444 #b87c54'),2)
     a.part(poly([(0,50),(19,50),(20,62),(0,62)]),IRON,4,.12);a.flat(poly([(0,55),(20,55),(20,57),(0,57)]),'#cc4424');a.px('#ffbe4c',*[(x,55) for x in range(2,18,3)]);a.px('#fff2a8',(5,55),(11,55))
     a.part(oval(9,42,5.5,4.8),IRON,4,.1);a.px('#1f1626',(6,43),(6,44),(9,44),(9,45),(12,43),(12,44))
-    a.outline();a.save('mask')
+    a.outline();a.save('raid-mask')
 ASH=ramp('#181230 #2a2050 #41347a #60509e #8a74c8 #c4b2f4')
 PALE=ramp('#3c2c58 #6c5488 #a88cc0 #dcc8ea #fbf2ff')
 def sister():
@@ -138,7 +138,7 @@ def sister():
     a.flat(poly([(25,15),(37,14),(37,18),(25,19)]),'#1e1734');a.px('#ff9ae0',(27,16),(28,16),(32,16),(33,16));a.px('#ffffff',(27,16),(32,16));a.px('#a04058',(29,23),(30,23),(31,23))
     a.px('#a88cc0',(28,20),(33,20),(27,21))
     moon=oval(33,3,13,8.5)&~oval(33,-1.5,11.5,8.5);a.part(moon,ramp('#5a4a3c #a88448 #e8c468 #fff2b8'),3,.1);a.stamp(32,8,'.p./pwp/.p.',{'p':'#ff7ad0','w':'#ffffff'})
-    a.outline();a.save('oracle')
+    a.outline();a.save('raid-oracle')
 GOLD=ramp('#4a2018 #8c4420 #cc7c28 #f4b23c #ffe07c #fffbd0')
 BRONZE=ramp('#2c1420 #54242c #8a3c30 #c0643c #e89a58 #ffd49a')
 def sun():
@@ -175,7 +175,7 @@ def sun():
     a.flat(poly([(28,17),(33,18),(33,20),(28,19)]),'#2a0a18');a.flat(poly([(40,17),(35,18),(35,20),(40,19)]),'#2a0a18');a.px('#ffffff',(30,18),(37,18));a.px('#ff6a2c',(31,18),(29,18),(38,18),(36,18))
     a.px('#8c4420',(34,19),(34,20),(34,21),(32,24),(33,24),(34,24),(35,24),(36,24));a.px('#fffbd0',(33,20),(33,21))
     a.part(poly([(26,14),(25,5),(29,10),(31,2),(34,8),(37,2),(39,10),(43,5),(42,14)]),GOLD,3,.12);a.px('#e03c3c',(33,11),(34,11),(33,12),(34,12));a.px('#ff9a8a',(33,11));a.px('#ffffff',(25,5),(31,2),(37,2),(43,5))
-    a.outline();a.save('sun')
+    a.outline();a.save('raid-sun')
 MOSS=ramp('#10262a #1c4040 #2e6450 #4e8e58 #84b860 #cce488')
 BARK=ramp('#20181e #3e2c2c #62463a #8c6a4a #bc9a68')
 def reed():
@@ -209,7 +209,7 @@ def reed():
     for x in (20,24,28):a.stamp(x,59,'.ww/wwt/wt./w..',{'w':'#fff4cc','t':'#a89868'})
     # water
     for x,y,w in ((8,62,14),(38,63,20),(30,62,10),(14,63,12)):a.px('#4aa8a8',*[(x+i,y) for i in range(w)]);a.px('#a8f0dc',*[(x+i,y) for i in range(2,w,5)])
-    a.outline();a.save('reed')
+    a.outline();a.save('raid-reed')
 ICE=ramp('#1c2a5c #2c4c94 #4484cc #70c0ec #b4ecff #ffffff')
 def crystal(a,x0,y0,x1,y1,w,tone=0):
     """Two flat faces with one bright edge. Tone 1 is the violet ice behind the queen."""
@@ -244,7 +244,172 @@ def queen():
     # orbiting splinters and a gathered spell
     for v in ((5,40,9,34,1.8,0),(58,54,62,48,1.8,0),(3,52,6,47,1.4,0),(62,8,60,3,1.5,0),(12,14,14,9,1.4,0)):crystal(a,*v)
     a.stamp(8,17,'..m../.mwm./mwwwm/.mwm./..m..',{'m':'#c070ff','w':'#ffffff'});a.px('#e8c0ff',(6,15),(14,15),(7,23),(16,20),(5,19))
-    a.outline();a.outline((22,20,66));a.save('crystal')
+    a.outline();a.outline((22,20,66));a.save('raid-crystal')
 PALEB=ramp('#30488c #5c88c4 #94c4ec #cceaff #ffffff')
+
+# The Bellvault
+BRASS=ramp('#2e1818 #5c3422 #94582c #cc8a3c #f2be5c #fff0b0')
+WAX=ramp('#5a4a5c #8c7c88 #bcaeb0 #e0d6cc #f8f0dc #ffffff')
+STEEL=ramp('#141a2c #26324c #3e5474 #62809c #98b4c0 #dceae8')
+def drip(a,x,y,n,c1,c2):a.px(c1,*[(x,y+i) for i in range(n)],*[(x+1,y+i) for i in range(n-1)]);a.px(c2,(x,y+n-1),(x+1,y+n-1))
+def sentinel():
+    a=Art()
+    # far arm, melted robe
+    a.part(limb([(46,29,5),(53,36,4.4),(52,43,3.6)]),WAX,5,-.14)
+    a.part(poly([(24,26),(44,26),(49,40),(53,53),(59,61),(50,63),(44,61),(36,63),(28,61),(20,63),(10,61),(17,52),(20,38)],True),WAX,8)
+    for x,y,n in ((22,44,9),(27,50,8),(33,46,11),(40,49,9),(46,46,10),(30,40,6),(43,40,5)):
+        a.px('#8c7c88',*[(x+2,y+i) for i in range(n)]);a.px('#f8f0dc',*[(x,y+i) for i in range(n)],*[(x+1,y+i) for i in range(n)]);a.px('#ffffff',(x,y+n-2),(x,y+n-1));a.px('#bcaeb0',(x+1,y+n),(x,y+n))
+    # brass gorget, belt and plates
+    a.part(poly([(24,37),(45,37),(46,43),(35,46),(23,43)]),BRASS,3);a.stamp(32,39,'.oo./oyyo/oyyo/.oo.',{'o':'#ff8a30','y':'#fff2a8'})
+    a.part(oval(47,28,7,5.4),BRASS,5,-.05);drip(a,45,31,5,'#e0d6cc','#ffffff');drip(a,50,30,4,'#bcaeb0','#e0d6cc')
+    # head: a thick candle with a burning wick
+    a.part(poly([(25,15),(28,12),(42,12),(44,15),(44,29),(39,32),(29,32),(25,29)],True),WAX,6,.06)
+    a.part(oval(34.5,13,9.4,3),WAX,2,.2);a.flat(oval(34.5,13,6,1.5),'#ffcf7c')
+    for x,y,n in ((26,16,7),(31,15,4),(38,15,6),(42,16,9)):drip(a,x,y,n,'#ffffff','#e0d6cc')
+    a.part(poly([(23,20),(45,20),(45,24),(41,26),(27,26),(23,24)]),BRASS,3,.06);a.flat(poly([(25,22),(40,22),(40,25),(25,25)]),'#2a1420')
+    a.px('#ff9a3c',(27,23),(28,23),(29,23),(34,23),(35,23),(36,23));a.px('#fff2a8',(27,23),(34,23));a.px('#cc4424',(28,24),(35,24))
+    a.px('#5c3422',(34,11),(34,10),(35,12))
+    a.flat(poly([(34.5,-1),(38,4),(39,8),(36.5,11.5),(32.5,11.5),(30,8),(31.5,4)],True),'#f27c2c');a.flat(poly([(34.5,2),(37,6),(37,9),(35.5,11),(33,11),(32,8)],True),'#ffbe4c');a.flat(oval(34.5,8.5,1.8,2.4),'#fff8d0');a.px('#ff9a3c',(29,2),(40,1),(27,6))
+    # near arm with a snuffer pike
+    a.part(limb([(11,63,1.3),(11,16,1.3)],False),ramp('#2a1622 #54303a #8a5444 #b87c54'),2)
+    a.part(limb([(23,29,5.4),(16,37,4.8),(12,42,4)]),WAX,5,.05);a.part(oval(12,43,4,3.6),BRASS,3,.08)
+    a.part(oval(21,27,8,6),BRASS,5,.06);drip(a,17,30,6,'#f8f0dc','#ffffff');drip(a,22,31,4,'#ffffff','#e0d6cc')
+    a.part(poly([(11,1),(14,8),(18,17),(4,17),(8,8)]),BRASS,4,.08);a.part(poly([(3,16),(19,16),(19,19),(3,19)]),BRASS,2);a.px('#ff8a30',(6,20),(11,20),(15,20))
+    a.outline();a.save('wickGuard')
+ROYAL=ramp('#220f34 #42205c #6c348c #9c58b8 #d08ce0 #f8d0ff')
+SKIN=ramp('#5a3044 #a86868 #dca088 #f8d0ac #fff0d8')
+def keeper():
+    a=Art()
+    # train and gown
+    a.part(poly([(24,24),(46,24),(54,40),(61,58),(56,63),(30,63),(16,61),(20,42)],True),ramp('#160a26 #2c1444 #4a2468 #6c348c'),8)
+    a.part(poly([(26,28),(42,28),(45,40),(52,55),(51,62),(17,62),(18,54),(24,40)],True),ROYAL,8)
+    for p in ([(29,42),(25,52),(22,61)],[(40,42),(44,52),(47,61)],[(43,40),(50,55)]):a.px('#42205c',*[(int(x),int(y)) for x,y in curve(p,14,False)])
+    # brass stole with keyholes and a ring of keys
+    a.part(poly([(30,30),(38,30),(40,46),(41,61),(27,61),(29,46)]),BRASS,3,.02)
+    for y in (42,52):a.stamp(32,y,'.kk./kkkk/.kk./.kk./kkkk',{'k':'#2e1818'})
+    a.part(poly([(24,38),(44,38),(45,42),(23,42)]),ramp('#160a26 #2c1444 #4a2468 #6c348c'),2);a.stamp(43,42,'.oo./o..o/.oo./.o../.oo./.o../.oo.',{'o':'#f2be5c'});a.stamp(47,43,'oo./.o./.oo/.o./.oo',{'o':'#cc8a3c'})
+    a.flat(poly([(16,59),(52,59),(52,61),(16,61)]),'#cc8a3c');a.px('#fff0b0',*[(x,59) for x in range(18,52,4)])
+    # far arm on the hip
+    a.part(limb([(43,30,4.2),(51,36,4),(46,41,2.6)]),ROYAL,4,-.1)
+    # great key, held like a halberd
+    a.part(limb([(10,63,1.8),(10,18,1.8)],False),BRASS,2,.05)
+    a.part(oval(10,10,9,9),BRASS,3,.05);a.flat(oval(10,10,4.6,4.6),'#00ff00');a.c[(a.c[...,0]==0)&(a.c[...,1]==255)]=0
+    a.part(oval(10,1.5,2.6,2.4),BRASS,2,.1);a.part(poly([(5,19),(15,19),(15,22),(5,22)]),BRASS,2)
+    for y,w in ((50,8),(57,6)):a.part(poly([(1.5,y),(1.5+w,y),(1.5+w,y+4),(1.5,y+4)]),BRASS,2)
+    a.part(limb([(27,31,4.6),(19,36,4.2),(12,36,2.8)]),ROYAL,4,.06);a.part(poly([(21,34),(14,34),(14,42),(20,47),(25,40)],True),ROYAL,4);a.part(oval(10.5,36,3,2.8),SKIN,2,.05)
+    # high collar, face, hair and crown
+    a.part(poly([(22,30),(20,17),(27,24),(42,24),(49,16),(47,30),(35,34)],True),ROYAL,4,.06);a.px('#f2be5c',(20,17),(21,20),(22,23),(48,17),(48,20),(47,23))
+    a.part(poly([(25,12),(34,7),(44,11),(46,22),(42,28),(27,28),(24,20)],True),ramp('#3c3a4c #706c80 #a8a4b4 #dcd8e0'),5)
+    a.part(poly([(26,15),(38,14),(39,22),(35,28),(30,28),(26,23)],True),SKIN,5,.05)
+    a.px('#5a3044',(27,18),(28,18),(29,18),(33,18),(34,18),(35,18),(36,17),(26,17));a.px('#ffffff',(27,20),(33,20));a.px('#8c2fa8',(28,20),(34,20));a.px('#a86868',(30,22),(30,23),(29,23));a.px('#8c2c4c',(29,25),(30,25),(31,25),(32,25));a.px('#a86868',(27,23),(35,23))
+    a.part(poly([(25,14),(24,4),(28,9),(31,2),(34,8),(38,2),(40,9),(44,4),(44,14)]),BRASS,3,.08);a.px('#f060e8',(34,11),(35,11),(28,12),(40,12));a.px('#ffffff',(34,11),(24,4),(31,2),(38,2),(44,4))
+    a.outline();a.save('keyMatron')
+NIGHT=ramp('#141030 #28224e #403a78 #6058a8 #8f86d8 #cac4ff')
+def bat():
+    a=Art()
+    def wing(f,b):
+        q=lambda p:[(34+(x-34)*f,y) for x,y in p]
+        m=poly(q([(38,28),(45,14),(56,5),(67,8),(66,22),(67,38),(60,33),(56,43),(50,36),(44,44),(40,38)]))
+        a.part(m,ramp('#2c1244 #54206c #843898 #b85cc0'),7,b)
+        for e in ((67,37),(56,42),(44,43)):a.part(limb([((34+22*f),6,1.1),(34+(e[0]-34)*f,e[1],.8)],False),NIGHT,2,.05)
+        a.part(limb([(34+5*f,28,2.6),(34+13*f,14,2),(34+22*f,5,1.6),(34+32*f,8,1)],False),NIGHT,2,.08)
+        a.px('#fff4cc',(int(34+22*f),2),(int(34+22*f),3))
+    wing(1,-.05);wing(-1,.06)
+    # body and feet
+    for x in (28,38):a.part(limb([(x+1,48,1.8),(x+1,56,1.4)],False),NIGHT,2);a.px('#fff4cc',(x-1,58),(x+1,59),(x+3,58),(x-1,57),(x+3,57))
+    a.part(oval(34,40,11,13),NIGHT,8)
+    for x,y in ((30,44),(36,47),(33,50),(39,43),(28,48)):a.stamp(x,y,'l.l/.l.',{'l':'#8f86d8'})
+    # choir ruff
+    for i in range(9):
+        x=22+i*3;y=34+4.5*math.sin(i*math.pi/8);a.part(oval(x,y,2.8,3.4),WAX,3,.08)
+    a.part(poly([(32,40),(36,40),(37,49),(34,52),(31,49)]),ramp('#5a1430 #9c2844 #dc5464 #ff9c94'),2)
+    # head with great ears and a singing mouth
+    for f,b in ((1,-.05),(-1,.08)):
+        e=lambda p:[(34+(x-34)*f,y) for x,y in p]
+        a.part(poly(e([(37,16),(41,3),(47,0),(48,10),(44,20)]),True),NIGHT,4,b);a.flat(poly(e([(41,14),(43,6),(46,4),(46,10),(43,17)])),'#c868b8')
+    a.part(oval(34,22,12.5,11.5),NIGHT,8,.05)
+    for x in (27,39):a.flat(oval(x+.5,18.5,3.4,3.2),'#141030');a.flat(oval(x+.5,18.5,2.5,2.3),'#ffd84c');a.px('#fff8d0',(x-1,17),(x,17));a.px('#3a1430',(x+1,18),(x+1,19),(x,19))
+    a.flat(oval(34,28,4.8,4.2),'#22081c');a.flat(oval(34,30,3.2,1.8),'#e0587c');a.px('#ffffff',(31,25),(31,26),(36,25),(36,26));a.px('#28224e',(33,21),(35,21),(34,22));a.px('#cac4ff',(33,20),(34,20))
+    # notes
+    for x,y,c in ((6,48,'#f8b0ff'),(58,50,'#8fecff')):a.stamp(x,y,'..oo/..o./..o./ooo./ooo.',{'o':c})
+    a.outline();a.save('choirBat')
+def crawler():
+    a=Art()
+    # far legs
+    for p in ([(30,46,2),(27,40,1.8),(22,56,1.2)],[(42,46,2),(46,38,1.8),(49,56,1.2)],[(52,44,2),(60,38,1.8),(64,56,1.2)]):a.part(limb(p,False),ramp('#1e1018 #3e2220 #643c28 #94582c'),2)
+    # shell: a riveted boiler with a glass tank
+    a.part(poly([(18,42),(19,28),(28,18),(42,14),(56,20),(64,32),(63,44),(52,51),(30,51)],True),BRASS,9)
+    for x0,y0,x1,y1 in ((28,18,25,50),(55,20,56,49)):
+        a.px('#5c3422',*[(int(x),int(y)) for x,y in curve([(x0,y0),((x0+x1)/2-1,(y0+y1)/2),(x1,y1)],16,False)]);a.px('#fff0b0',*[(int(x)+1,int(y)) for x,y in curve([(x0,y0+3),((x0+x1)/2-1,(y0+y1)/2)],8,False)][::3])
+    a.part(oval(41,31,11.5,10.5),BRASS,3,.12);a.flat(oval(41,31,9,8),'#164a68');a.flat(oval(41,31,9,8)&(yy>28),'#2c8cb8');a.flat(oval(41,31,9,8)&(yy>33),'#1f6c98');a.px('#a8f4ff',*[(x,28) for x in range(33,50)]);a.px('#ffffff',(35,26),(36,25),(37,24),(35,27),(47,35),(46,36),(38,28),(44,28));a.px('#7cd8f0',(38,33),(43,31),(40,36),(45,33),(37,31))
+    a.part(poly([(20,46),(62,46),(60,52),(48,54),(30,54),(22,52)]),ramp('#1e1018 #3e2220 #643c28 #94582c #cc8a3c'),4)
+    for x in range(24,60,6):a.px('#fff0b0',(x,48));a.px('#2e1818',(x+1,49))
+    # valve wheel and steam pipe on the back
+    a.part(limb([(56,20,2.4),(59,12,2.2),(64,10,2.2)],False),BRASS,2);a.px('#e8f4f8',(67,8),(66,6),(68,5));
+    a.part(limb([(36,15,1.4),(36,8,1.4)],False),BRASS,2);a.part(oval(36,7,7,3)&~oval(36,7,4.6,1.4),ramp('#5a1420 #a02c2c #e05c40 #ff9c70'),2,.1);a.px('#ff9c70',(36,6),(36,7),(33,7),(39,7))
+    # near legs
+    for p in ([(28,48,2.6),(20,42,2.3),(15,60,1.4)],[(40,51,2.6),(36,45,2.2),(33,61,1.4)],[(52,50,2.6),(56,44,2.3),(57,61,1.4)]):
+        a.part(limb(p,False),BRASS,3,.04);a.part(oval(p[1][0],p[1][1],2.8,2.6),BRASS,2,.1)
+    # head and shears
+    a.part(oval(16,36,9,8.5),BRASS,6,.05);a.flat(poly([(8,33),(20,31),(20,36),(8,37)]),'#1e1018');a.px('#a8f4ff',(10,34),(11,34),(16,33),(17,33));a.px('#ffffff',(10,34),(16,33));a.px('#2c8cb8',(11,35),(17,34),(10,35),(16,34))
+    a.part(limb([(17,29,1),(13,22,.9),(7,20,.9)]),BRASS,2);a.part(limb([(21,28,1),(20,20,.9),(15,15,.9)]),BRASS,2);a.px('#a8f4ff',(6,19),(7,19),(14,14),(15,14))
+    a.part(poly([(11,42),(3,40),(-1,45),(0,53),(4,57),(4,49),(8,46)],True),STEEL,3,.1);a.part(poly([(16,44),(12,48),(11,56),(6,60),(15,58),(19,49)],True),STEEL,3,.05)
+    a.outline();a.save('sluiceBug')
+HOT=ramp('#5c1420 #a42c24 #e4582c #ff9a48 #ffe08c')
+def unmaker():
+    a=Art()
+    # exhaust stacks
+    for x,h,b in ((44,3,-.05),(52,7,-.1)):a.part(limb([(x,20,3.2),(x+2,h+2,3)],False),STEEL,3,b);a.part(poly([(x-2,h),(x+6,h),(x+6,h+3),(x-2,h+3)]),STEEL,2);a.px('#ff9a48',*[(x+i,h) for i in range(0,5)]);a.px('#ffe08c',(x+1,h),(x+2,h));a.px('#8a90a0',(x+2,h-2),(x+4,h-3))
+    # legs
+    a.part(limb([(44,46,5.6),(49,54,5),(48,59,4)],False),STEEL,5,-.1);a.part(poly([(42,57),(56,57),(58,63),(40,63)]),STEEL,3,-.05)
+    a.part(limb([(27,46,5.8),(24,54,5.2),(24,59,4)],False),STEEL,5);a.part(poly([(17,57),(31,57),(32,63),(14,63)]),STEEL,3,.06)
+    # far arm with a grinder
+    a.part(limb([(52,24,6),(60,32,5),(59,42,4.6)]),STEEL,5,-.1);a.part(oval(58,47,8,8),HOT,3);a.part(oval(58,47,4.6,4.6),STEEL,3);a.px('#ffe08c',(58,39),(65,44),(64,53),(56,55),(51,50),(51,43))
+    # torso: a press with a furnace core
+    a.part(poly([(16,20),(24,12),(46,12),(55,20),(53,36),(47,49),(24,49),(18,36)],True),STEEL,8)
+    a.part(poly([(24,24),(47,24),(49,30),(45,44),(27,44),(23,30)]),STEEL,3,.1);a.flat(oval(36,34,8.4,8.4),'#141a2c')
+    for r,c in ((7.2,'#a42c24'),(5.8,'#e4582c'),(4.2,'#ff9a48'),(2.4,'#ffe08c')):a.flat(oval(36,34,r,r),c)
+    for i in range(6):
+        t=i*math.pi/3+.3;a.flat(limb([(36+math.cos(t)*3.6,34+math.sin(t)*3.6,.6),(36+math.cos(t)*8.4,34+math.sin(t)*8.4,.9)],False),'#26324c')
+    for p in ((26,27),(45,27),(28,42),(43,42)):a.px('#dceae8',p);a.px('#141a2c',(p[0]+1,p[1]+1))
+    for x in range(21,51,4):a.flat(poly([(x,46),(x+2,46),(x+1,49),(x-1,49)]),'#ffc84c')
+    # head: a low anvil with one slit
+    a.part(poly([(20,6),(43,5),(47,9),(44,13),(43,21),(25,21),(23,13),(14,10)]),STEEL,5,.1);a.flat(poly([(24,13),(40,13),(40,17),(24,17)]),'#141a2c');a.px('#ffe08c',*[(x,14) for x in range(26,38)]);a.px('#ff9a48',*[(x,15) for x in range(26,38)]);a.px('#ffffff',(28,14),(34,14))
+    for x in (28,32,36,40):a.px('#141a2c',(x,18),(x,19),(x,20))
+    # near shoulder, arm and glowing crusher jaw
+    a.part(oval(54,20,7.5,6.5),STEEL,5,-.05);a.part(limb([(14,24,6.4),(7,33,5.6),(9,42,5)]),STEEL,6,.05);a.part(oval(15,19,9,7.6),STEEL,6,.08)
+    for x,y in ((12,16),(18,15),(9,20)):a.px('#dceae8',(x,y));a.px('#141a2c',(x+1,y+1))
+    for y in (30,33):a.px('#ff9a48',(3,y),(4,y),(5,y));
+    a.part(poly([(2,41),(17,41),(19,47),(16,58),(12,60),(12,50),(7,50),(7,60),(2,58),(0,47)]),STEEL,4,.08);a.part(poly([(12,51),(16,50),(15,58),(12,60)]),HOT,2);a.part(poly([(2,50),(6,51),(7,60),(3,58)]),HOT,2,.1);a.px('#ffe08c',(5,58),(13,58),(9,54),(10,56))
+    a.outline();a.save('unmaker')
+SEA=ramp('#0c2c34 #14545a #1f8a84 #48c8a8 #9cf4cc #f0fff0')
+def othren():
+    a=Art()
+    # chain and yoke
+    a.part(poly([(20,3),(48,3),(50,8),(18,8)]),ramp('#20141a #40282a #6c4838 #9c7050'),3);a.part(oval(34,5,5.5,5.5)&~oval(34,5,2.6,2.6),BRASS,2,.05)
+    for x in (20,46):
+        for y in range(0,3):a.px('#98b4c0',(x+(y%2),y))
+    # great bell
+    a.part(poly([(28,8),(40,8),(47,14),(50,26),(53,40),(60,50),(62,56),(6,56),(8,50),(15,40),(18,26),(21,14)]),BRASS,10)
+    a.part(poly([(5,53),(63,53),(65,59),(3,59)]),BRASS,3,.08)
+    for y,l,r in ((16,21,47),(45,12,56)):a.px('#5c3422',*[(x,y+1) for x in range(l,r)]);a.px('#fff0b0',*[(x,y) for x in range(l,r) if x%3])
+    # verdigris running down
+    for x,y,n in ((22,18,7),(25,46,5),(46,18,9),(51,34,8),(15,42,7),(55,47,6),(42,46,5),(19,28,5)):a.px('#1f8a84',*[(x,y+i) for i in range(n)],*[(x+1,y+i) for i in range(n-2)]);a.px('#48c8a8',(x,y),(x,y+n-1),(x+1,y+1))
+    # the crack, and the drowned voice looking out
+    hole=poly([(33,18),(40,20),(46,28),(48,40),(44,51),(35,53),(25,51),(20,41),(22,29),(27,21)]);a.flat(hole,'#0a1420');e=(shift(hole,1,0)|shift(hole,-1,0)|shift(hole,0,1)|shift(hole,0,-1))&~hole;a.flat(e,'#5c3422');a.px('#fff0b0',(27,20),(26,21),(24,24),(22,28),(21,32),(33,17),(20,37))
+    for p in ([(27,20),(24,13),(27,10)],[(45,27),(52,23),(51,17)],[(21,41),(14,38),(13,33)],[(47,43),(54,42),(57,36)]):a.px('#2e1818',*[(int(x),int(y)) for x,y in curve(p,8,False) if a.c[int(y)+PAD,int(x)+PAD,3]])
+    a.part(poly([(28,24),(34,21),(40,24),(43,32),(42,42),(45,51),(36,53),(24,51),(26,42),(25,32)],True)&hole,SEA,6,.02)
+    for x in (29,37):a.flat(oval(x+.5,31,2.6,3),'#062028');a.px('#f0fff0',(x,31),(x,30));a.px('#9cf4cc',(x+1,31),(x,32))
+    a.flat(oval(34,42,3.8,6),'#062028');a.flat(oval(34,45,2.2,2.2),'#14545a');a.px('#0c2c34',(33,35),(34,35),(28,27),(29,27),(38,27),(39,27))
+    a.part(poly([(26,26),(25,19),(29,22),(31,17),(34,21),(37,17),(39,22),(43,19),(42,26),(34,24)]),SEA,2,.15);a.px('#f0fff0',(25,19),(31,17),(37,17),(43,19))
+    # hands gripping the broken edge
+    for x,b,f in ((14,.08,1),(46,-.02,-1)):
+        a.part(oval(x+4,45,5,3.8),SEA,3,b)
+        for i in range(4):a.part(limb([(x+1+i*2,44,1.2),(x+i*2,50,1)],False),SEA,2,b+.05);a.px('#f0fff0',(x+i*2,51))
+    # clapper and sound rings
+    a.part(limb([(34,58,1.4),(34,60,1.6)],False),SEA,2);a.part(oval(34,61.5,4,3),SEA,3,.1)
+    for x0,s in ((3,-1),(65,1)):
+        for r,c in ((0,'#48c8a8'),(0,'#48c8a8')):a.px(c,(x0,20),(x0+s,21),(x0+s,22),(x0+s,23),(x0+s,24),(x0,25));a.px('#9cf4cc',(x0-3*s,21),(x0-2*s,22),(x0-2*s,23),(x0-3*s,24))
+    a.outline();a.save('othren')
 if __name__=='__main__':
-    for draw in (gatewright,sister,sun,reed,queen):draw()
+    for draw in (gatewright,sister,sun,reed,queen,sentinel,keeper,bat,crawler,unmaker,othren):draw()

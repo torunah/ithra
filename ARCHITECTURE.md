@@ -57,7 +57,7 @@ Gear previews live in js/ui/tryOn.js. Class gear is drawn on its own class with 
 
 In a party raid the scene draws one unit per hero. The active hero keeps the playerBox id and the others use ally- plus their role. updateStage compares damage dealt and taken per hero to start their animations, and playBlow keeps one canvas per hero.
 
-Raid bosses are dist/art/raid-*.png, drawn by tools/raid-art.py. The boss art key in data/raids.js names the file.
+Raid bosses (dist/art/raid-*.png) and the Bellvault enemies are drawn by tools/creature-art.py. The boss art key in data/raids.js names the file.
 
 ## Local admin panel
 

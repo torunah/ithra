@@ -128,12 +128,6 @@ function atlas(){
 atlas()
 
 // Bellvault
-sprite('wickGuard','pearl','gold','......z/.....zy/.....yz/....cccc/....bbcb/....*ao*/...zbbbby...z/..zyyzzzyy..z/..yabbcbaayzy/..a.bccbb...x/...cbbabba..x/..cbaabaabc.x/.bba.acbbabb')
-sprite('keyMatron','plum','gold','...z...z....zzz/...yyzyy...zy.yz/..ccbbbba..zy.yz/..bo**oob...yyy/.cbbzyzbbc...z./.bbyyyzybb...y/cbazbybbabyzzy/ba.bcycba....y/...bbzybb....yy/..cbboobbc...y/.cbbayzabbc..yy/abbaaayaaaba')
-sprite('choirBat','night','plum','c.............c/bbc..z...z..cbb/babb.ycccy.bbab/bzybcb*o*bcbyzb/.byybbbbbbbyyb/.aaaybzzzbyaaa/..a..baaab..a/.....a...a')
-sprite('sluiceBug','gold','ice','...c.c...c.c/..cb.bcccb.bc/.cbbayzzzyabbc/.abbaayzyaabba/..a.cbbbbbca./..cbbaazaabbc/.baaayzyzyaaab/..cbbaazaabbc/.baa.bbbbb.aab/a...aa...aa...a')
-sprite('unmaker','iron','coral','..cc........cc/..bba.cccc.abb/...abbbbbbbba/zz..aa****aa..zz/yyzccabyybacczyy/bbbbaaccccaabbbb/bcba.bbyybb.abcb/aba..byzzyb..aba/zzya.abyyaa.ayzz/byyb.bbaabb.byyb/....bba..abb/...cbaa..aabc')
-sprite('othren','gold','jade','........z/.....z.zyz.z/.....bycccyb/......bbybb/...c.cbbabbc.c/..cbcb*aoa*bcbc/..abbbaoooabbba/...aabyzzzybaa/..z.cabyzybac.z/.zy.cbbbybbbc.yz/.y.cbbyyyyybbc.y/z.cbbyaaaaaybbc.z/ycbbaazyyyz aabby/.cbbayyyyyyyabbc/ccbbbbbbabbbbbbcc/aaabbbbbybbbbbaaa/.......zyz/........y'.replace(' ',''))
 sprite('pell','jade','gold','...z..z.....c/..cyccy....cb/.cbbbbb..ccbb/cbWobbbcbyyab/bbbbybbcbya...c/.aayyybbba...bc/...zyybbbbaabb/...abbaaabbaa/..zz....zz')
 function vault(){
  const grid=[]

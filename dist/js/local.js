@@ -3981,7 +3981,7 @@ function dressHeroes(s,d,root=globalThis.document?.documentElement){
 
 
 
-// Drawn by tools/raid-art.py.
+// Drawn by tools/creature-art.py.
 function raidPortrait(key){
   return '<img class="raidArt" alt="" src="art/raid-'+key+'.png">'
 }

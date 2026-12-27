@@ -1,8 +1,12 @@
 # Development roadmap
 
+## Update 120 • The Choir Returns
+
+The six Bellvault enemies are redrawn in the style of the raid bosses. 21 other enemies, mostly in the later regions, still have coarse art and are candidates for later.
+
 ## Update 119 • Faces of the Fallen
 
-The five raid bosses are full creatures instead of masks. Older dungeon bosses with coarse art, such as Othren and the Unmaker, remain a candidate for the same treatment.
+The five raid bosses are full creatures instead of masks.
 
 ## Update 118 • Three Against the Sun
 
