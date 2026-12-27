@@ -2,7 +2,7 @@ import { trimGrades } from '../systems/quality.js'
 import { restore } from '../core/save.js'
 import { createGame } from '../core/game.js'
 import { createBus } from '../core/events.js'
-import { newHunt } from './combat.js'
+import { newHunt,returnPurse } from './combat.js'
 import { regionProgress } from './quests.js'
 import { storeItem,collectStack } from './bags.js'
 import { swapGear } from './equipment.js'
@@ -36,6 +36,7 @@ function clearFight(s){
   s.active=s.target=s.zone=s.defeat=null
   s.running=s.scheduled=false
   s.elapsed=s.remainder=0
+  returnPurse(s)
   s.hunt=newHunt()
 }
 function setSkill(s,d,key,n){

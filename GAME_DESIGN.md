@@ -4,7 +4,19 @@ Ithra is an original fantasy world. The current playable continent is Aelvar. Ai
 
 This file records design intent. The first sections describe the current game. The numbered update sections are kept as history, and ROADMAP.md has the notes for Updates 50–81.
 
-## Current limits (Update 138)
+## Monster types
+
+Normal enemies share a trick by type. Bosses and elites keep their own special attacks instead.
+
+- Beast, bleed: 30% of a hit is added to a bleed that fades each second. Direct hits are 15% weaker.
+- Venomous, poison: up to 5 doses, hurting every 2 seconds until the fight ends. Nature resistance weakens it. Direct hits are 15% weaker.
+- Undead, life drain: heals for 20% of the damage dealt. Shadow resistance weakens it.
+- Shelled, hard shell: the first quarter of its health takes 30% less from weapon hits, less with penetration. Abilities pass through. The rest takes 12% more.
+- Thief, pickpocket: each hit takes 4% of its coin reward from the wallet. Coins return when it falls or the hero leaves, and it pays 15% more. A lost fight keeps them.
+
+Tricks use no random rolls. In a test of 25 enemies with fitting gear, most kill rates changed by less than 5% and the largest change was 9%.
+
+## Current limits (Update 139)
 
 - All twelve skills cap at 60, including Combat and Adventuring. Excess XP on older characters stays on file.
 - The Combat level-gap XP reduction compares the player up to level 60.

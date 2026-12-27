@@ -735,3 +735,41 @@ body[data-page] main .runBody .dungeonActions button{margin:0}
  .runBody .roomStrip>div{flex-direction:row;text-align:left}
  body[data-page] main .runBody .dungeonActions{display:grid;grid-template-columns:1fr 1fr}.runBody .dungeonActions .primary{grid-column:1/-1}
 }
+
+/* Monster types: tags, fight states and rising numbers */
+body[data-page] .typeTag{display:inline-flex;align-items:center;gap:6px;width:auto;min-height:28px;margin:4px 0;padding:3px 10px 3px 7px;border-radius:9px;font-size:13px;font-weight:700}
+.typeTag img,.typeInfo img,.typeList img{image-rendering:pixelated;flex:none}
+.typeInfo{display:flex;align-items:center;gap:16px}
+.typeInfo p{margin:4px 0}
+.typeList{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:8px}
+.typeList span{display:grid;grid-template-columns:40px 1fr;column-gap:10px;align-items:center}
+.typeList img{grid-row:1/3;object-fit:contain}
+.attackLabel em{margin-inline:auto 10px;font-style:normal;font-size:13px;font-weight:700;color:#ff9a8f}
+.stageLife em{margin-left:8px;font-style:normal;font-size:.85em;color:#ffaa9f}
+body[data-theme=parchment] .wilds .attackLabel em{color:#9b2a24}
+.tickText{position:absolute;left:50%;top:-6%;z-index:6;display:flex;align-items:center;gap:3px;font:800 18px/1 Nunito,sans-serif;color:#ff8078;text-shadow:0 2px 0 #14100f,1px 0 0 #14100f,-1px 0 0 #14100f;pointer-events:none;animation:tickRise .9s steps(9) both}
+.tickText.venom{color:#a7ee70}.tickText.drain{color:#d6b0ff}.tickText.coin{color:#ffd98a}
+@keyframes tickRise{from{transform:translate(-50%,0)}70%{opacity:1}to{transform:translate(-50%,-34px);opacity:0}}
+@media(prefers-reduced-motion:reduce){.tickText{animation:none}}
+@media(max-width:760px){.attackLabel em{display:none}}
+
+/* Slot panel on Bag & gear: every row starts at the left edge */
+body[data-page] #slotDetails .option{display:grid;grid-template-columns:auto minmax(0,1fr) auto;justify-content:start;align-items:center;gap:12px;text-align:left}
+body[data-page] #slotDetails .option>div{min-width:0}
+#slotDetails .slotHint{margin:0 0 10px;font-size:14px;opacity:.85}
+#slotDetails .slotGroup{margin:14px 0 2px;font-size:15px}
+#slotDetails details{margin-top:12px}
+
+/* Accepted quests beside the scene */
+#tracker:not([hidden]){position:absolute;z-index:2;top:12px;left:14px;width:270px;display:grid;gap:5px}
+body[data-page] #tracker .tracked{position:relative;display:flex;align-items:center;gap:8px;width:100%;min-height:36px;margin:0;padding:4px 11px 6px;overflow:hidden;border:0;border-radius:11px;background:#0f1512d9;color:#fff;font-size:14px;text-align:left}
+body[data-page] #tracker .tracked:hover{background:#1c2622f0}
+#tracker b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#tracker span{flex:none;color:#f1cf8c;font-weight:700}
+#tracker .tracked>i{position:absolute;left:0;bottom:0;height:3px;background:#f0b050}
+#tracker .ready>i{background:#6fd49a}#tracker .ready span{color:#8debac}
+body[data-page] #tracker .more{justify-content:center;min-height:28px;padding:3px;font-size:13px}
+@media(min-width:1600px){#tracker:not([hidden]){width:min(270px,calc(50% - 470px))}}
+@media(max-width:1599px){#tracker:not([hidden]){width:min(270px,calc(50% - 17vw - 34px))}body[data-page] #tracker .tracked:nth-child(n+2){display:none}}
+@media(max-width:900px){#tracker:not([hidden]){position:static;width:auto}
+ body[data-page] #tracker .tracked{min-height:32px;border-radius:0;background:#141c18}}

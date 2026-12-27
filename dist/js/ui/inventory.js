@@ -30,7 +30,7 @@ export function itemKind(item){
   return item.slot?'gear':item.heal?'food':item.potion?'potions':'materials'
 }
 export function resetInventory(){
-  selected=null;slot='ranged';filter='all';query='';sort='default'
+  selected=null;slot=null;filter='all';query='';sort='default'
   el('searchBag').value=''
   el('orderBag').value=sort
 }
@@ -145,6 +145,8 @@ export function slotTile(s,data,key){
 const sheetClose=`<button class="square sheetClose" data-sheet="close" aria-label="Close details">${icon('x',16)}</button>`
 export function drawEquipment(s,data){
   const {gear,stats,ehp,enemy}=armoryStatsView(s,data)
+  // Start on the weapon this hero fights with.
+  slot??=s.role==='ranger'||!s.role?'ranged':'main'
   const id=s.equipped[slot],item=data.items[id]
   const row=keys=>keys.split(' ').map(key=>slotTile(s,data,key)).join('')
   el('className').textContent=data.classes[s.role]?.jobs[s.job]?.name||data.classes[s.role]?.name||'Wayfarer'
@@ -178,14 +180,21 @@ export function drawEquipment(s,data){
   // Bag copies come first. Wearable pieces lead, then the rest of the collection folds away.
   const others=choices.filter(k=>k!==id||bestGrade(s,k)>wornGrade(s,slot))
   const held=k=>s.items[k]||s.overflow[k]||Object.values(s.equipped).includes(k)
-  const mine=others.filter(held).sort((a,b)=>Number(!s.items[a]||!!gearLock(s,data,a))-Number(!s.items[b]||!!gearLock(s,data,b)))
-  const missing=others.filter(k=>!held(k))
+  // Gear for another class can never be worn here, so it stays out of the way.
+  const foreign=k=>s.role&&![undefined,s.role].includes(data.items[k].weaponRole||data.items[k].role)
+  const mine=others.filter(k=>held(k)&&!foreign(k)).sort((a,b)=>Number(!s.items[a]||!!gearLock(s,data,a))-Number(!s.items[b]||!!gearLock(s,data,b)))
+  const spare=others.filter(k=>held(k)&&foreign(k))
+  const missing=others.filter(k=>!held(k)&&!foreign(k)).sort((a,b)=>(data.items[a].requiredCombat||1)-(data.items[b].requiredCombat||1))
+  const label=data.slots[slot],hero=data.classes[s.role]?.name,never=!item&&choices.every(foreign)
+  const hint=never?hero+'s don’t use this slot. It belongs to another class.':item?'Swap it for something from your bag, or see what else fits here.':'Nothing worn here yet. Equip something from your bag, or see where to find a piece.'
   const unfolded=el('slotDetails').querySelector?.('.otherGear')?.open
-  el('slotDetails').innerHTML=`<div class="between"><h2>${data.slots[slot]}</h2><small>${item?'Equipped':'Empty slot'}</small>${sheetClose}</div>
+  el('slotDetails').innerHTML=`<div class="between"><h2>${label}</h2><small>${item?'Equipped':'Empty slot'}</small>${sheetClose}</div>
+    <p class="slotHint">${hint}</p>
     ${item?itemHeading(data,item)+gearSheet(s,data,item)+boundLabel(s,data,slot)+gradePanel(s,data,id,wornGrade(s,slot))+forgeLinks(s,data,id)+bankItem(s,id)+'<button class="wide" data-remove="'+slot+'">Unequip</button>':''}
     ${!item?boundLabel(s,data,slot):''}
-    ${mine.map(option).join('')||'<p>No other pieces in your bag for this slot.</p>'}
-    ${missing.length?`<details class="otherGear" ${unfolded?'open':''}><summary>Not owned · ${missing.length}</summary>${missing.map(option).join('')}</details>`:''}`
+    ${mine.length?'<h3 class="slotGroup">In your bag</h3>'+mine.map(option).join(''):never?'':'<p>No other pieces in your bag for this slot.</p>'}
+    ${spare.length?`<details class="spareGear"><summary>For other heroes · ${spare.length}</summary>${spare.map(option).join('')}</details>`:''}
+    ${missing.length?`<details class="otherGear" ${unfolded?'open':''}><summary>Where to find more · ${missing.length}</summary>${missing.map(option).join('')}</details>`:''}`
 }
 export function inventoryClick(button,game,data=globalThis.IthraData){
   const d=button.dataset

@@ -65,3 +65,26 @@ for(const [id,normal,hero] of [
   ['moonfall',[150,55,'meal_storm'],[200,75,'meal_ruby']],
   ['bellvault',[225,80,'meal_smoke'],[280,100,'meal_frost']]
 ])globalThis.IthraData.dungeons[id].guidance={normal,hero}
+
+// Monster types. Each normal enemy of a type shares one trick. Percentages are whole numbers.
+// hit lowers its direct blows, so the trick changes how a fight goes more than how hard it is.
+{
+  const d=globalThis.IthraData
+  d.monsterTypes={
+    beast:{name:'Beast',trick:'Bleed',icon:'type-beast.png',hit:85,bleed:30,ids:['wolf','fox','boar','bear','floeFang','vineBoar','hourBeast'],
+      text:'Its bites leave a bleed that keeps hurting for a few seconds.',beat:'Armour makes the bleed smaller. Food heals it.'},
+    venomous:{name:'Venomous',trick:'Poison',icon:'type-venomous.png',hit:85,venom:5,element:'Nature',ids:['scorpion','witch','stalker'],
+      text:'Each hit adds poison, up to 5 doses. Poison hurts every 2 seconds until the fight ends.',beat:'Kill it fast. Nature resistance weakens the poison.'},
+    undead:{name:'Undead',trick:'Life drain',icon:'type-undead.png',hit:100,drain:20,element:'Shadow',ids:['knight','lich','tideBow','wakeLight'],
+      text:'It heals itself for part of the damage it deals.',beat:'Hit hard. Shadow resistance weakens the drain.'},
+    shelled:{name:'Shelled',trick:'Hard shell',icon:'type-shelled.png',hit:100,shell:30,crack:12,ids:['reefCrab','iceClaw','stoneRam','roofFiend','barkBeetle','slagBug','drake'],
+      text:'Your weapon hits deal up to 30% less until it loses a quarter of its health. Then the shell cracks and everything deals 12% more.',beat:'Class abilities go straight through. Armour penetration helps too.'},
+    thief:{name:'Thief',trick:'Pickpocket',icon:'type-thief.png',hit:100,steal:4,extra:15,ids:['bandit','kobold','wrecker','rootThief'],
+      text:'Each hit takes a few coins. Kill it to get them all back, plus 15% more coins than usual.',beat:'Kill it before it gets you. If you lose the fight, the coins are gone.'}
+  }
+  for(const [key,group] of Object.entries(d.monsterTypes)){
+    group.ids=group.ids.filter(id=>d.monsters[id])
+    const {ids,...type}=group
+    for(const id of ids)d.monsters[id].type={key,...type}
+  }
+}

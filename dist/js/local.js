@@ -370,7 +370,7 @@ function fightStats(foe,xp=0,gear={}) {
   const factor=landed+crit*(1+(gear.criticalBonus||0))
   const rotation=gear.job?1+(gear.job.damage/100-1)/Math.ceil(gear.job.cooldown/swing):1
   const extra=gear.proc?landed*gear.proc.chance*gear.proc.power/10000:0
-  return {ward:Math.min(wardCap,gear.wards?.[foe?.move?.element]||0),siphon:gear.siphon||0,proc:gear.proc,min:min+bonus,max:max+bonus,swing,crit,reduction,criticalBonus:gear.criticalBonus||0,health,effectiveHealth,accuracy,penetration,enemyGuard,dodge,parry,block,bypass,
+  return {ward:Math.min(wardCap,gear.wards?.[(foe?.move||foe?.type)?.element]||0),siphon:gear.siphon||0,proc:gear.proc,min:min+bonus,max:max+bonus,swing,crit,reduction,criticalBonus:gear.criticalBonus||0,health,effectiveHealth,accuracy,penetration,enemyGuard,dodge,parry,block,bypass,
     dps:mean*(1-enemyGuard)*(factor*rotation+extra)*1000/swing,
     enemyMin:foe&&Math.round(foe.min*pressure),enemyMax:foe&&Math.round(foe.max*pressure)}
 }
@@ -944,6 +944,25 @@ function specialPower(foe,h,stats){
   const execute=m.execute&&h.injury*2>=stats.health?m.execute:0
   return (m.power+fury+execute)*(100-stats.ward)/100
 }
+// Monster types. Fights use these as they happen, so time away follows the same rules.
+const typeRules={bleedPeriod:1000,venomPeriod:2000,doses:5}
+const bleedTick=pool=>Math.ceil(pool/4)
+function venomTick(foe,stats,doses){
+  if(!doses)return 0
+  const blow=(stats.enemyMin+stats.enemyMax)/2*(1-stats.reduction)
+  return Math.max(1,Math.round(blow*doses*foe.type.venom*(100-stats.ward)/10000))
+}
+// A shell covers the first quarter of the health. Only the part of a blow that lands on it is
+// softened, and abilities pass through. Whatever gets past the shell hits harder.
+const shellCracked=(foe,wound)=>wound*4>=foe.health
+function shellHit(foe,wound,stats,ability,amount){
+  const {shell,crack}=foe.type,left=Math.max(0,foe.health/4-wound)
+  const factor=ability?1:1-shell/100*(1-stats.penetration)
+  const used=Math.min(amount,left/factor)
+  return Math.max(1,Math.round(used*factor+(amount-used)*(1+crack/100)))
+}
+const theft=foe=>Math.max(1,Math.round(foe.copper*foe.type.steal/100))
+const thiefBonus=(a,count)=>Math.round(rewards(a).copper*a.foe.type.extra/100)*count
 function drainHeal(damage){
   return Math.floor(damage*.35)
 }
@@ -4391,21 +4410,58 @@ function encounterSize(action,preferred,room=0){
 }
 
 function newHunt(size=1){
-  return {enemyStep:0,foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,log:[]}
+  return {enemyStep:0,foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,bleed:0,venom:0,ache:0,purse:0,log:[]}
+}
+// Leaving a thief alive hands the coins back. Only a lost fight costs them.
+function returnPurse(s){
+  s.copper+=s.hunt.purse
+  s.hunt.purse=0
+}
+// What a landed blow adds, by monster type.
+function sting(s,foe,stats,hits,amount,actual){
+  const h=s.hunt,type=foe.type
+  if(type.bleed)h.bleed+=Math.round(actual*type.bleed/100)
+  if(type.venom)h.venom=Math.min(typeRules.doses,h.venom+hits)
+  if(type.drain){
+    const heal=Math.floor(amount*type.drain*(100-stats.ward)/10000)
+    if(h.wounds<foe.health)h.wounds=Math.max(0,h.wounds-heal)
+    else{
+      const i=h.others.findIndex(n=>n<foe.health)
+      h.others[i]=Math.max(0,h.others[i]-heal)
+    }
+  }
+  if(type.steal&&s.copper){
+    const coins=Math.min(s.copper,theft(foe)*hits)
+    s.copper-=coins
+    h.purse+=coins
+  }
+}
+// Bleeding and poison hurt on whole seconds of the fight clock.
+function ache(h,foe,stats,potion){
+  let harm=0
+  if(h.bleed&&h.time%typeRules.bleedPeriod===0){
+    harm=bleedTick(h.bleed)
+    h.bleed-=harm
+  }
+  if(h.venom&&h.time%typeRules.venomPeriod===0)harm+=potionHit(venomTick(foe,stats,h.venom),false,potion)
+  harm=Math.min(harm,stats.health-h.injury)
+  h.injury+=harm
+  h.taken+=harm
+  h.ache+=harm
 }
 // A pack attacks together. Each living creature rolls its own hit and takes damage separately.
 function strike(s,foe,stats,outgoing,ability,potion){
   const h=s.hunt
   let variant=0,extra=0
   const charged=!outgoing&&foe.move&&h.enemyStep===foe.move.every-1
-  const percent=outgoing?100:(charged?specialPower(foe,h,stats):100)*(combatPhase(foe,h.wounds)?.power||1)
+  const percent=outgoing?100:(foe.type?.hit??100)/100*(charged?specialPower(foe,h,stats):100)*(combatPhase(foe,h.wounds)?.power||1)
   if(!outgoing&&foe.move)h.enemyStep=charged?0:h.enemyStep+1
   if(ability){
     const wound=[h.wounds,...h.others].find(n=>n<foe.health)
     if(ability.mastery>=10&&wound===0)variant=1
     else if(ability.mastery>=40&&wound>=foe.health/2)variant=2
   }
-  let amount=0,actual=0,targets=0,kills=0,kind='Miss'
+  let amount=0,actual=0,targets=0,kills=0,kind='Miss',landed=0
   for(let i=0;i<=h.others.length;i++){
     const wound=i?h.others[i-1]:h.wounds
     if(wound===foe.health)continue
@@ -4413,6 +4469,8 @@ function strike(s,foe,stats,outgoing,ability,potion){
     targets++
     const hit=rollHit(s,stats,outgoing,ability?ability.damage+[0,15,30][variant]:percent)
     extra+=hit.extra||0
+    if(hit.amount)landed++
+    if(outgoing&&foe.type?.shell&&hit.amount)hit.amount=shellHit(foe,wound,stats,ability,hit.amount-hit.extra)+hit.extra
     if(outgoing&&s.fed&&hit.amount)hit.amount+=s.power
     hit.amount=potionHit(hit.amount,outgoing,potion)
     if(kind!=='Critical'&&(hit.amount||!amount))kind=hit.kind
@@ -4435,6 +4493,7 @@ function strike(s,foe,stats,outgoing,ability,potion){
   }
   else{
     h.taken+=actual
+    if(landed&&foe.type)sting(s,foe,stats,landed,amount,actual)
     if(charged&&foe.move.mode==='drain')h.wounds=Math.max(0,h.wounds-drainHeal(actual))
   }
   h.log.unshift({...(charged?{charged:true}:{}),at:h.time,outgoing,kind,amount,actual,kill:kills>0,kills,targets,...(extra?{extra}:{}),...(variant?{variant}:{}),special:!!ability})
@@ -4519,7 +4578,8 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
       }
       continue
     }
-    const step=Math.min(next,stats.swing-s.elapsed,foe.swing-h.enemyClock)
+    const beat=h.bleed||h.venom?typeRules.bleedPeriod-h.time%typeRules.bleedPeriod:Infinity
+    const step=Math.min(next,stats.swing-s.elapsed,foe.swing-h.enemyClock,beat)
     if(s.fed)s.fed=Math.max(0,s.fed-step)
     ms-=step;passTime(h,step,stats.health,slot,potion);s.elapsed+=step;h.enemyClock+=step
     if(s.elapsed===stats.swing){
@@ -4548,8 +4608,8 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
         }
         stats=fightStats(foe,s.xp[action.skill]+earned,gear)
         if(h.wounds===foe.health && h.others.every(n=>n===foe.health)){
-          h.enemyStep=0
-          h.enemyClock=0
+          h.enemyStep=h.enemyClock=h.bleed=h.venom=0
+          if(h.purse)returnPurse(s)
           if(foe.rare&&data&&!preview){
             s.running=false
             h.wounds=0
@@ -4562,9 +4622,13 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
         }
       }
     }
-    if(h.enemyClock===foe.swing){
-      h.enemyClock=0
-      strike(s,foe,stats,false,null,potion)
+    const hurts=(h.bleed||h.venom)&&h.time%typeRules.bleedPeriod===0,swings=h.enemyClock===foe.swing
+    if(hurts)ache(h,foe,stats,potion)
+    if(hurts||swings){
+      if(swings){
+        h.enemyClock=0
+        if(preview||h.injury<stats.health)strike(s,foe,stats,false,null,potion)
+      }
       if(!preview && h.injury>=stats.health){
         s.defeat={id:s.active,room:h.room}
         s.fed=s.power=0
@@ -4587,7 +4651,7 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
 const simulations=new Map()
 function killPeriod(action,xp,gear,preferred){
   const size=encounterSize(action,preferred)
-  if(!action.foe||(!gear.job&&!gear.proc&&size===1))return duration(action,xp,gear)
+  if(!action.foe||(!gear.job&&!gear.proc&&size===1&&!action.foe.type))return duration(action,xp,gear)
   const {min,max,swing,crit}=fightStats(action.foe,xp,gear)
   const key=[action.rooms?"run":"hunt",action.zone,action.foe.art,action.foe.name,gear.job?.effect,gear.job?.cooldown,gear.job?.targets,gear.job?.damage,gear.job?.mastery,gear.role,gear.block,gear.shield,gear.penetration,gear.strength,gear.agility,gear.intelligence,gear.spellPower,gear.precision,gear.criticalBonus,gear.guard,gear.recovery,gear.siphon,JSON.stringify(gear.wards),gear.proc?.name,gear.meleePower,gear.focusPower,gear.focusCrit,size,min,max,swing,crit].join('/')
   if(!simulations.has(key)){
@@ -4832,6 +4896,7 @@ function createGame(state,data,bus) {
     }
     if(state.raids.active){state.raids.active=null;state.raids.result='interrupted'}
     if(id!==state.active) {
+      returnPurse(state)
       const previous=state.hunt
       state.hunt=newHunt(encounterSize(hunt,state.size))
       if(previous.injury||previous.foodClock){
@@ -4880,6 +4945,7 @@ function createGame(state,data,bus) {
     }
     Object.assign(state,{role,job,size})
     gear=attributes(state.equipped,data,state)
+    returnPurse(state)
     const {room,injury,foodClock}=state.hunt
     state.hunt=newHunt(encounterSize(data.actions[state.active],size,room))
     Object.assign(state.hunt,{room,injury:Math.min(injury,fightStats(null,state.xp.adventuring,gear).health-1),foodClock})
@@ -4984,6 +5050,7 @@ function createGame(state,data,bus) {
       return null
     }
     const pay=rewards(action,count)
+    if(action.foe?.type?.extra)pay.copper+=thiefBonus(action,count)
     if(action.foe)pay.xp=combatGain(action,state.xp[key],count,fortPerk(state,'barracks'))
     if(action.foe&&state.role)Object.assign(pay,trainKills(state,data,action,count))
     if(action.foe&&state.job){
@@ -5576,7 +5643,86 @@ function playBlow(scene,kind,hero,target,strong=false){
 }
 
 
+// ui/monsterTypes.js
+
+
+
+// The tag shown beside an enemy. Clicking it explains the trick.
+function typeTag(foe){
+  const type=foe?.type
+  return type?`<button class="typeTag" data-monster-type="${type.key}" title="${type.text}">${icon(type.icon,18)}${type.name} · ${type.trick}</button>`:''
+}
+function typeWindow(d,key){
+  const type=d.monsterTypes[key]
+  if(!type)return
+  modal(type.name+' · '+type.trick,`<div class="typeInfo">${icon(type.icon,64)}<div><p>${type.text}</p><p><b>How to beat it:</b> ${type.beat}</p></div></div>
+    <h3>Enemies of this type</h3><div class="typeList">${type.ids.map(id=>d.monsters[id]).sort((a,b)=>a.level-b.level).map(f=>`<span>${icon(f.art+'.png',40)}<b>${f.name}</b><small>Lv. ${f.level}</small></span>`).join('')}</div>`)
+}
+// Short words for the state of a trick right now.
+function heroAilment(h){
+  return h.bleed?'Bleeding':h.venom?'Poison ×'+h.venom:''
+}
+function foeState(foe,h){
+  if(h.respawn||!foe.type)return ''
+  if(foe.type.shell)return shellCracked(foe,h.others.length&&h.wounds>=foe.health?h.others.find(n=>n<foe.health)??0:h.wounds)?'Shell cracked':'Hard shell'
+  return h.purse?'Stole '+h.purse:''
+}
+// Small numbers rise from whoever bleeds, heals or loses coins.
+let lastTick=null
+function forgetTicks(){lastTick=null}
+function rise(box,text,kind){
+  const at=el(box)
+  if(!at?.offsetWidth)return
+  const n=document.createElement('span')
+  n.className='tickText '+kind
+  n.innerHTML=text
+  at.append(n)
+  setTimeout(()=>n.remove(),900)
+}
+function showTicks(foe,h){
+  const now={hunt:h,ache:h.ache,purse:h.purse,wounds:h.wounds,time:h.time}
+  const last=lastTick
+  lastTick=now
+  if(!foe.type||!last||last.hunt!==h||h.time-last.time>1500)return
+  if(now.ache>last.ache)rise('playerBox','−'+(now.ache-last.ache),h.venom||foe.type.venom?'venom':'bleed')
+  if(now.purse>last.purse)rise('playerBox','−'+(now.purse-last.purse)+'<i class="coin c2"></i>','coin')
+  if(foe.type.drain&&now.wounds<last.wounds&&!h.respawn&&last.wounds<foe.health)rise('enemyBox','+'+(last.wounds-now.wounds),'drain')
+}
+
+
+// ui/tracker.js
+
+
+
+// Accepted quests beside the scene, so they stay in view on every page.
+let trackerView=''
+function questRoute(d,id,q,ready){
+  if(ready)return q.local?`data-area-key="${q.local}"`:'data-page="city" data-stall="quests"'
+  const a=d.actions[q.actions[0]]
+  // Combat, building, mining and regional gathering open through the quest. Other work opens its recipe.
+  return a.foe||a.fort||a.region||a.skill==='mining'?`data-objective="${id}"`:`data-resource="${q.actions[0]}"`
+}
+// The quest you are working on comes first, then finished ones, then whichever is closest to done.
+function trackedQuests(s,d){
+  return Object.keys(s.quests).filter(id=>s.quests[id]!=='done'&&d.quests[id]).map(id=>{
+    const q=d.quests[id],{stage,count}=questStatus(s,id,q),ready=stage==='ready'
+    return {id,q,ready,part:count/q.goal,tally:ready?'Claim':questTally(q,count),now:s.running&&!ready&&q.actions.includes(s.active)}
+  }).sort((a,b)=>b.now-a.now||b.ready-a.ready||b.part-a.part)
+}
+function drawTracker(s,d){
+  const list=trackedQuests(s,d),room=list.length>3?2:3
+  const html=list.slice(0,room).map(x=>`<button class="tracked${x.ready?' ready':''}" ${questRoute(d,x.id,x.q,x.ready)} title="${x.q.title}">${icon('ui-quest',18)}<b>${x.q.title}</b><span>${x.tally}</span><i style="width:${Math.round(100*x.part)}%"></i></button>`).join('')+
+    (list.length>room?`<button class="tracked more" data-page="city" data-stall="quests">${list.length-room} more quests</button>`:'')
+  if(html===trackerView)return
+  trackerView=html
+  el('tracker').innerHTML=html
+  el('tracker').hidden=!html
+}
+
+
 // ui/stage.js
+
+
 
 
 
@@ -5603,7 +5749,7 @@ function sceneArt(s,d,a){
 }
 const artURL=file=>new URL('art/'+file,document.baseURI).href
 function lifeBar(id,name,size){
-  return `<div class="stageLife ${id}Life"><b>${name}</b>${Array.from({length:size},(_,i)=>`<span class="track redBar"><i id="${id}Bar${i}"></i></span>`).join('')}</div>`
+  return `<div class="stageLife ${id}Life"><b>${name}<em id="${id}Ail"></em></b>${Array.from({length:size},(_,i)=>`<span class="track redBar"><i id="${id}Bar${i}"></i></span>`).join('')}</div>`
 }
 function foeOf(s,a){return a.rooms?.[s.hunt.room]||a.foe}
 
@@ -5628,6 +5774,7 @@ function drawStage(s,d){
     lastBlow=s.hunt.log[0]
     fallen=[]
     raidSeen={}
+    forgetTicks()
     scene.classList.toggle('party',!!party)
     const fighting=foe||boss,job=technique(d,s)
     const file=raid?d.zones[d.raids[raid].zone].art+'.png':sceneArt(s,d,a)
@@ -5680,6 +5827,7 @@ function setLife(id,ratio){
   el(id).style.width=100*Math.max(0,Math.min(1,ratio))+'%'
 }
 function updateStage(s,d){
+  drawTracker(s,d)
   if(s.raids.active){
     const boss=raidBoss(s.raids,d)
     setLife('foeBar0',1-s.raids.wounds/boss.health)
@@ -5717,6 +5865,9 @@ function updateStage(s,d){
     fallen[i]=wounds>=foe.health
     el('mob'+i).classList.toggle('down',wounds>=foe.health)
   }
+  el('heroAil').textContent=heroAilment(h)
+  el('foeAil').textContent=foeState(foe,h)
+  showTicks(foe,h)
   if(lastBlow===h.log[0])return
   const previous=lastBlow
   lastBlow=h.log[0]
@@ -6813,7 +6964,7 @@ function fieldRecords(s,d){
 
 
 const SAVE_KEY='ithra.wayfinding'
-const VERSION=46
+const VERSION=47
 const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
 const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
@@ -7015,7 +7166,9 @@ const migrations={
     }
     return {...old,version:45,items,overflow,found}
   },
-  45: old=>({...old,version:46,fort:freshFort()})
+  45: old=>({...old,version:46,fort:freshFort()}),
+  // Monster types: a fight in progress starts without bleeding, poison or stolen coins.
+  46: old=>({...old,version:47,hunt:{...old.hunt,bleed:0,venom:0,ache:0,purse:0}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -7319,6 +7472,10 @@ function restoreHunt(value,foe,stats,size,job){
   h.enemyStep=number(value.enemyStep??0,(foe.move?.every||1)-1)
   h.enemyClock=number(value.enemyClock,foe.swing-1)
   h.injury=number(value.injury,stats.health-1)
+  h.ache=number(value.ache,h.taken)
+  h.bleed=number(value.bleed,foe.type?.bleed&&!h.respawn?undefined:0)
+  h.venom=number(value.venom,foe.type?.venom?typeRules.doses:0)
+  h.purse=number(value.purse,foe.type?.steal?undefined:0)
   h.wounds=number(value.wounds,foe.health)
   h.respawn=number(value.respawn,balance.respawn+longestRest)
   guard(Array.isArray(value.others) && value.others.length===size-1)
@@ -7397,6 +7554,7 @@ function clearFight(s){
   s.active=s.target=s.zone=s.defeat=null
   s.running=s.scheduled=false
   s.elapsed=s.remainder=0
+  returnPurse(s)
   s.hunt=newHunt()
 }
 function setSkill(s,d,key,n){
@@ -8394,7 +8552,7 @@ function itemKind(item){
   return item.slot?'gear':item.heal?'food':item.potion?'potions':'materials'
 }
 function resetInventory(){
-  selected=null;slot='ranged';filter='all';query='';sort='default'
+  selected=null;slot=null;filter='all';query='';sort='default'
   el('searchBag').value=''
   el('orderBag').value=sort
 }
@@ -8509,6 +8667,8 @@ function slotTile(s,data,key){
 const sheetClose=`<button class="square sheetClose" data-sheet="close" aria-label="Close details">${icon('x',16)}</button>`
 function drawEquipment(s,data){
   const {gear,stats,ehp,enemy}=armoryStatsView(s,data)
+  // Start on the weapon this hero fights with.
+  slot??=s.role==='ranger'||!s.role?'ranged':'main'
   const id=s.equipped[slot],item=data.items[id]
   const row=keys=>keys.split(' ').map(key=>slotTile(s,data,key)).join('')
   el('className').textContent=data.classes[s.role]?.jobs[s.job]?.name||data.classes[s.role]?.name||'Wayfarer'
@@ -8542,14 +8702,21 @@ function drawEquipment(s,data){
   // Bag copies come first. Wearable pieces lead, then the rest of the collection folds away.
   const others=choices.filter(k=>k!==id||bestGrade(s,k)>wornGrade(s,slot))
   const held=k=>s.items[k]||s.overflow[k]||Object.values(s.equipped).includes(k)
-  const mine=others.filter(held).sort((a,b)=>Number(!s.items[a]||!!gearLock(s,data,a))-Number(!s.items[b]||!!gearLock(s,data,b)))
-  const missing=others.filter(k=>!held(k))
+  // Gear for another class can never be worn here, so it stays out of the way.
+  const foreign=k=>s.role&&![undefined,s.role].includes(data.items[k].weaponRole||data.items[k].role)
+  const mine=others.filter(k=>held(k)&&!foreign(k)).sort((a,b)=>Number(!s.items[a]||!!gearLock(s,data,a))-Number(!s.items[b]||!!gearLock(s,data,b)))
+  const spare=others.filter(k=>held(k)&&foreign(k))
+  const missing=others.filter(k=>!held(k)&&!foreign(k)).sort((a,b)=>(data.items[a].requiredCombat||1)-(data.items[b].requiredCombat||1))
+  const label=data.slots[slot],hero=data.classes[s.role]?.name,never=!item&&choices.every(foreign)
+  const hint=never?hero+'s don’t use this slot. It belongs to another class.':item?'Swap it for something from your bag, or see what else fits here.':'Nothing worn here yet. Equip something from your bag, or see where to find a piece.'
   const unfolded=el('slotDetails').querySelector?.('.otherGear')?.open
-  el('slotDetails').innerHTML=`<div class="between"><h2>${data.slots[slot]}</h2><small>${item?'Equipped':'Empty slot'}</small>${sheetClose}</div>
+  el('slotDetails').innerHTML=`<div class="between"><h2>${label}</h2><small>${item?'Equipped':'Empty slot'}</small>${sheetClose}</div>
+    <p class="slotHint">${hint}</p>
     ${item?itemHeading(data,item)+gearSheet(s,data,item)+boundLabel(s,data,slot)+gradePanel(s,data,id,wornGrade(s,slot))+forgeLinks(s,data,id)+bankItem(s,id)+'<button class="wide" data-remove="'+slot+'">Unequip</button>':''}
     ${!item?boundLabel(s,data,slot):''}
-    ${mine.map(option).join('')||'<p>No other pieces in your bag for this slot.</p>'}
-    ${missing.length?`<details class="otherGear" ${unfolded?'open':''}><summary>Not owned · ${missing.length}</summary>${missing.map(option).join('')}</details>`:''}`
+    ${mine.length?'<h3 class="slotGroup">In your bag</h3>'+mine.map(option).join(''):never?'':'<p>No other pieces in your bag for this slot.</p>'}
+    ${spare.length?`<details class="spareGear"><summary>For other heroes · ${spare.length}</summary>${spare.map(option).join('')}</details>`:''}
+    ${missing.length?`<details class="otherGear" ${unfolded?'open':''}><summary>Where to find more · ${missing.length}</summary>${missing.map(option).join('')}</details>`:''}`
 }
 function inventoryClick(button,game,data=globalThis.IthraData){
   const d=button.dataset
@@ -10290,6 +10457,7 @@ let placeTab='town'
 
 
 
+
 let choosing=false,huntView='',previewZone=null
 function viewingMap(s){return choosing||!s.zone}
 function selectMap(value,zone=null,tab="town"){placeTab=tab;choosing=value;previewZone=zone;huntView=''}
@@ -10327,7 +10495,7 @@ function zonePicker(s,data){
     return `<div class="quarry${f.boss?' bossRow':''}">
       <img class="pixel" alt="" src="art/${f.art}.png">
       <div><b>${f.boss?'<span class="bossTag">'+icon('boss-crown.png',19)+' Boss</span> ':''}${f.elite?'<span class="bossTag">Elite</span> ':''}${f.name}</b> <small>Lv. ${f.level} · ${f.health} HP${estimate}</small> ${locked?'':riskLabel(s,data,a)}
-      ${f.move?`<small class="moveHint">${moveInfo(f)}</small>`:''}
+      ${f.move?`<small class="moveHint">${moveInfo(f)}</small>`:f.type?'<div>'+typeTag(f)+'</div>':''}
       <div class="huntGoal ${goal.count===goal.goal?'earned':''}">${goal.count===goal.goal?'✓ ':''}Hunt ${goal.count} / ${goal.goal}${objective?' · '+objective[1].title+' '+questStatus(s,...objective).count+'/'+objective[1].goal:''}</div>
       ${huntRewards(a,data,s)}${award}</div>
       <button class="primary" data-hunt="${id}" ${locked?'disabled':''} aria-label="${locked?f.name+' unlocks at level '+f.level:here?'Return to hunt':a.name}">
@@ -10354,7 +10522,7 @@ function combatant(id,name,attack,extra,link,size=1){
     vitals:`<section class="vitals" aria-label="${name}">
       <div class="between"><h2>${name}</h2><b id="${id}Level"></b></div>
       <div class="healthGroup">${bars}</div>
-      <div class="between attackLabel"><b>${attack}</b><span id="${id}Speed"></span></div>
+      <div class="between attackLabel"><b>${attack}</b><em id="${id}State"></em><span id="${id}Speed"></span></div>
       ${meter(id+'Swing',name+' attack','blueBar')}</section>`,
     body:`<section class="plate fighterBody ${id}Sheet">${extra}${link}</section>`
   }
@@ -10396,6 +10564,7 @@ function battlefield(s,data){
       <div class="between">${a.siege?"Battles won":a.rooms?"Dungeon clears":"Total kills"} <b id="huntCount"></b></div>
       <div class="between">Attack interval <b>${seconds(f.swing)}</b></div>
       ${f.move?`<div class="moveHint">${moveInfo(f)}<strong id="incomingMove"></strong></div>`:''}
+      ${typeTag(f)}
       ${controls}
       <div class="rule">${a.siege?'Loot per win':a.rooms?'Chest per clear':'Loot per kill'}</div>
       ${huntRewards(a,data,s)}
@@ -10514,6 +10683,8 @@ function updateFight(s,data){
   life('player',stats.health,h.injury,active?s.elapsed:0,stats.swing)
   const slain=foe.rare&&s.tracks[action.zone]!==-1
   life('enemy',foe.health,slain?foe.health:h.wounds,h.enemyClock,foe.swing)
+  el('playerState').textContent=active?heroAilment(h):''
+  el('enemyState').textContent=active?foeState(foe,h):''
   const phase=combatPhase(foe,h.wounds)
   if(phase){
     const tag=el('warPhase')
@@ -10863,6 +11034,7 @@ let pendingOutfit
 
 
 let hallSkill='mining',hallWing='orders'
+
 
 
 
@@ -11537,6 +11709,7 @@ document.addEventListener('click',event=>{
   if(b.dataset.adminFold)return foldAdmin()
   if(b.dataset.runFold)return foldRun(b)
   if(b.dataset.questFold)return foldQuest(b)
+  if(b.dataset.monsterType)return typeWindow(data,b.dataset.monsterType)
   if(b.dataset.edit||b.dataset.adminTab||b.dataset.adminRole||b.dataset.adminPart||b.dataset.turn||b.dataset.qty)return adminCommand(b.dataset)
   if(b.dataset.fortTab){
     selectFortTab(b.dataset.fortTab)

@@ -1765,3 +1765,27 @@ test('quests are bars that keep their buttons in view and open on click',()=>{
   assert.equal(bars()[0].join(),'road,false')
   assert.equal(bars().filter(([,open])=>open==='true').length,1)
 })
+
+test('the slot panel opens on the class weapon and lists only wearable gear',()=>{
+  const {mock,element,click}=page('vanguard','reaver')
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'equipment'})
+  assert.match(element('slotDetails').innerHTML,/<h2>Main hand/)
+  assert.doesNotMatch(element('slotDetails').innerHTML.split('class="spareGear"')[0],/Requires (Ranger|Arcanist)/)
+  click({slot:'ranged'})
+  assert.match(element('slotDetails').innerHTML,/Vanguards don’t use this slot/)
+  assert.doesNotMatch(element('slotDetails').innerHTML,/Where to find more/)
+})
+
+test('accepted quests stay in view on every page and lead to their work',()=>{
+  const {mock,element,click}=page('ranger','marksman')
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'city',stall:'quests'})
+  const [,id]=/data-quest="(\w+)" data-verb="accept"/.exec(element('city').innerHTML)||/data-verb="accept"[^>]*data-quest="(\w+)"/.exec(element('city').innerHTML)
+  click({quest:id,verb:'accept',board:'yes'})
+  for(const next of ['equipment','settings','mining']){
+    click({page:next})
+    assert.match(element('tracker').innerHTML,/class="tracked/)
+    assert.equal(element('tracker').hidden,false)
+  }
+})

@@ -45,6 +45,7 @@ import { routeCards, updateTimer, showAdventure, welcome } from './ui/adventure.
 import { navigation,updateSidebar,skillReport,markPlace,markAlerts,skillGroups } from './ui/sidebar.js'
 import { drawStage,updateStage } from './ui/stage.js'
 import { guideFor } from './ui/guides.js'
+import { typeWindow } from './ui/monsterTypes.js'
 import { beginnerPage,drawFirstSteps,hideSteps } from './ui/beginner.js'
 import { skillsPage } from './ui/board.js'
 import { selectFortTab,drawFort,reviewFort,showBuilding } from './ui/fort.js'
@@ -693,6 +694,7 @@ document.addEventListener('click',event=>{
   if(b.dataset.adminFold)return foldAdmin()
   if(b.dataset.runFold)return foldRun(b)
   if(b.dataset.questFold)return foldQuest(b)
+  if(b.dataset.monsterType)return typeWindow(data,b.dataset.monsterType)
   if(b.dataset.edit||b.dataset.adminTab||b.dataset.adminRole||b.dataset.adminPart||b.dataset.turn||b.dataset.qty)return adminCommand(b.dataset)
   if(b.dataset.fortTab){
     selectFortTab(b.dataset.fortTab)

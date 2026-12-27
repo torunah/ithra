@@ -1,4 +1,4 @@
-import { fortPerk,combatPhase,victoryHealing,specialPower,drainHeal,potionHit,potionRegen,combatGain, masteryGoal,masteryLevel,technique,readyFood,foodHealing,balance, fightStats, rollHit, rewards, duration } from '../core/formulas.js'
+import { typeRules,bleedTick,venomTick,shellHit,theft,fortPerk,combatPhase,victoryHealing,specialPower,drainHeal,potionHit,potionRegen,combatGain, masteryGoal,masteryLevel,technique,readyFood,foodHealing,balance, fightStats, rollHit, rewards, duration } from '../core/formulas.js'
 
 // A boss is always alone. Preserve the player's pack preference for the next hunt.
 export function encounterSize(action,preferred,room=0){
@@ -7,21 +7,58 @@ export function encounterSize(action,preferred,room=0){
 }
 
 export function newHunt(size=1){
-  return {enemyStep:0,foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,log:[]}
+  return {enemyStep:0,foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,bleed:0,venom:0,ache:0,purse:0,log:[]}
+}
+// Leaving a thief alive hands the coins back. Only a lost fight costs them.
+export function returnPurse(s){
+  s.copper+=s.hunt.purse
+  s.hunt.purse=0
+}
+// What a landed blow adds, by monster type.
+function sting(s,foe,stats,hits,amount,actual){
+  const h=s.hunt,type=foe.type
+  if(type.bleed)h.bleed+=Math.round(actual*type.bleed/100)
+  if(type.venom)h.venom=Math.min(typeRules.doses,h.venom+hits)
+  if(type.drain){
+    const heal=Math.floor(amount*type.drain*(100-stats.ward)/10000)
+    if(h.wounds<foe.health)h.wounds=Math.max(0,h.wounds-heal)
+    else{
+      const i=h.others.findIndex(n=>n<foe.health)
+      h.others[i]=Math.max(0,h.others[i]-heal)
+    }
+  }
+  if(type.steal&&s.copper){
+    const coins=Math.min(s.copper,theft(foe)*hits)
+    s.copper-=coins
+    h.purse+=coins
+  }
+}
+// Bleeding and poison hurt on whole seconds of the fight clock.
+function ache(h,foe,stats,potion){
+  let harm=0
+  if(h.bleed&&h.time%typeRules.bleedPeriod===0){
+    harm=bleedTick(h.bleed)
+    h.bleed-=harm
+  }
+  if(h.venom&&h.time%typeRules.venomPeriod===0)harm+=potionHit(venomTick(foe,stats,h.venom),false,potion)
+  harm=Math.min(harm,stats.health-h.injury)
+  h.injury+=harm
+  h.taken+=harm
+  h.ache+=harm
 }
 // A pack attacks together. Each living creature rolls its own hit and takes damage separately.
 function strike(s,foe,stats,outgoing,ability,potion){
   const h=s.hunt
   let variant=0,extra=0
   const charged=!outgoing&&foe.move&&h.enemyStep===foe.move.every-1
-  const percent=outgoing?100:(charged?specialPower(foe,h,stats):100)*(combatPhase(foe,h.wounds)?.power||1)
+  const percent=outgoing?100:(foe.type?.hit??100)/100*(charged?specialPower(foe,h,stats):100)*(combatPhase(foe,h.wounds)?.power||1)
   if(!outgoing&&foe.move)h.enemyStep=charged?0:h.enemyStep+1
   if(ability){
     const wound=[h.wounds,...h.others].find(n=>n<foe.health)
     if(ability.mastery>=10&&wound===0)variant=1
     else if(ability.mastery>=40&&wound>=foe.health/2)variant=2
   }
-  let amount=0,actual=0,targets=0,kills=0,kind='Miss'
+  let amount=0,actual=0,targets=0,kills=0,kind='Miss',landed=0
   for(let i=0;i<=h.others.length;i++){
     const wound=i?h.others[i-1]:h.wounds
     if(wound===foe.health)continue
@@ -29,6 +66,8 @@ function strike(s,foe,stats,outgoing,ability,potion){
     targets++
     const hit=rollHit(s,stats,outgoing,ability?ability.damage+[0,15,30][variant]:percent)
     extra+=hit.extra||0
+    if(hit.amount)landed++
+    if(outgoing&&foe.type?.shell&&hit.amount)hit.amount=shellHit(foe,wound,stats,ability,hit.amount-hit.extra)+hit.extra
     if(outgoing&&s.fed&&hit.amount)hit.amount+=s.power
     hit.amount=potionHit(hit.amount,outgoing,potion)
     if(kind!=='Critical'&&(hit.amount||!amount))kind=hit.kind
@@ -51,6 +90,7 @@ function strike(s,foe,stats,outgoing,ability,potion){
   }
   else{
     h.taken+=actual
+    if(landed&&foe.type)sting(s,foe,stats,landed,amount,actual)
     if(charged&&foe.move.mode==='drain')h.wounds=Math.max(0,h.wounds-drainHeal(actual))
   }
   h.log.unshift({...(charged?{charged:true}:{}),at:h.time,outgoing,kind,amount,actual,kill:kills>0,kills,targets,...(extra?{extra}:{}),...(variant?{variant}:{}),special:!!ability})
@@ -135,7 +175,8 @@ export function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
       }
       continue
     }
-    const step=Math.min(next,stats.swing-s.elapsed,foe.swing-h.enemyClock)
+    const beat=h.bleed||h.venom?typeRules.bleedPeriod-h.time%typeRules.bleedPeriod:Infinity
+    const step=Math.min(next,stats.swing-s.elapsed,foe.swing-h.enemyClock,beat)
     if(s.fed)s.fed=Math.max(0,s.fed-step)
     ms-=step;passTime(h,step,stats.health,slot,potion);s.elapsed+=step;h.enemyClock+=step
     if(s.elapsed===stats.swing){
@@ -164,8 +205,8 @@ export function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
         }
         stats=fightStats(foe,s.xp[action.skill]+earned,gear)
         if(h.wounds===foe.health && h.others.every(n=>n===foe.health)){
-          h.enemyStep=0
-          h.enemyClock=0
+          h.enemyStep=h.enemyClock=h.bleed=h.venom=0
+          if(h.purse)returnPurse(s)
           if(foe.rare&&data&&!preview){
             s.running=false
             h.wounds=0
@@ -178,9 +219,13 @@ export function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
         }
       }
     }
-    if(h.enemyClock===foe.swing){
-      h.enemyClock=0
-      strike(s,foe,stats,false,null,potion)
+    const hurts=(h.bleed||h.venom)&&h.time%typeRules.bleedPeriod===0,swings=h.enemyClock===foe.swing
+    if(hurts)ache(h,foe,stats,potion)
+    if(hurts||swings){
+      if(swings){
+        h.enemyClock=0
+        if(preview||h.injury<stats.health)strike(s,foe,stats,false,null,potion)
+      }
       if(!preview && h.injury>=stats.health){
         s.defeat={id:s.active,room:h.room}
         s.fed=s.power=0
@@ -203,7 +248,7 @@ export function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
 const simulations=new Map()
 export function killPeriod(action,xp,gear,preferred){
   const size=encounterSize(action,preferred)
-  if(!action.foe||(!gear.job&&!gear.proc&&size===1))return duration(action,xp,gear)
+  if(!action.foe||(!gear.job&&!gear.proc&&size===1&&!action.foe.type))return duration(action,xp,gear)
   const {min,max,swing,crit}=fightStats(action.foe,xp,gear)
   const key=[action.rooms?"run":"hunt",action.zone,action.foe.art,action.foe.name,gear.job?.effect,gear.job?.cooldown,gear.job?.targets,gear.job?.damage,gear.job?.mastery,gear.role,gear.block,gear.shield,gear.penetration,gear.strength,gear.agility,gear.intelligence,gear.spellPower,gear.precision,gear.criticalBonus,gear.guard,gear.recovery,gear.siphon,JSON.stringify(gear.wards),gear.proc?.name,gear.meleePower,gear.focusPower,gear.focusCrit,size,min,max,swing,crit].join('/')
   if(!simulations.has(key)){

@@ -154,7 +154,7 @@ export function fightStats(foe,xp=0,gear={}) {
   const factor=landed+crit*(1+(gear.criticalBonus||0))
   const rotation=gear.job?1+(gear.job.damage/100-1)/Math.ceil(gear.job.cooldown/swing):1
   const extra=gear.proc?landed*gear.proc.chance*gear.proc.power/10000:0
-  return {ward:Math.min(wardCap,gear.wards?.[foe?.move?.element]||0),siphon:gear.siphon||0,proc:gear.proc,min:min+bonus,max:max+bonus,swing,crit,reduction,criticalBonus:gear.criticalBonus||0,health,effectiveHealth,accuracy,penetration,enemyGuard,dodge,parry,block,bypass,
+  return {ward:Math.min(wardCap,gear.wards?.[(foe?.move||foe?.type)?.element]||0),siphon:gear.siphon||0,proc:gear.proc,min:min+bonus,max:max+bonus,swing,crit,reduction,criticalBonus:gear.criticalBonus||0,health,effectiveHealth,accuracy,penetration,enemyGuard,dodge,parry,block,bypass,
     dps:mean*(1-enemyGuard)*(factor*rotation+extra)*1000/swing,
     enemyMin:foe&&Math.round(foe.min*pressure),enemyMax:foe&&Math.round(foe.max*pressure)}
 }
@@ -728,6 +728,25 @@ export function specialPower(foe,h,stats){
   const execute=m.execute&&h.injury*2>=stats.health?m.execute:0
   return (m.power+fury+execute)*(100-stats.ward)/100
 }
+// Monster types. Fights use these as they happen, so time away follows the same rules.
+export const typeRules={bleedPeriod:1000,venomPeriod:2000,doses:5}
+export const bleedTick=pool=>Math.ceil(pool/4)
+export function venomTick(foe,stats,doses){
+  if(!doses)return 0
+  const blow=(stats.enemyMin+stats.enemyMax)/2*(1-stats.reduction)
+  return Math.max(1,Math.round(blow*doses*foe.type.venom*(100-stats.ward)/10000))
+}
+// A shell covers the first quarter of the health. Only the part of a blow that lands on it is
+// softened, and abilities pass through. Whatever gets past the shell hits harder.
+export const shellCracked=(foe,wound)=>wound*4>=foe.health
+export function shellHit(foe,wound,stats,ability,amount){
+  const {shell,crack}=foe.type,left=Math.max(0,foe.health/4-wound)
+  const factor=ability?1:1-shell/100*(1-stats.penetration)
+  const used=Math.min(amount,left/factor)
+  return Math.max(1,Math.round(used*factor+(amount-used)*(1+crack/100)))
+}
+export const theft=foe=>Math.max(1,Math.round(foe.copper*foe.type.steal/100))
+export const thiefBonus=(a,count)=>Math.round(rewards(a).copper*a.foe.type.extra/100)*count
 export function drainHeal(damage){
   return Math.floor(damage*.35)
 }

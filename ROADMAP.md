@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 139 • Tooth and Venom
+
+Five monster types with one trick each: beasts, venomous, undead, shelled and thieves. Ideas for later: flyers, soldiers, casters, slimes and charged enemies.
+
 ## Update 138 • Spare Change
 
 First steps shows what a shop step still costs and how to earn it: a quest, a sale of spare gear, or a hunt.

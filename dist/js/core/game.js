@@ -10,9 +10,9 @@ import { changeLoadout,protectedItem,sellOffer } from '../systems/organizer.js'
 import { standing,gatherRegion } from '../systems/world.js'
 import { storeItem,roomFor,purchaseBag,collectStack } from '../systems/bags.js'
 import { trainingAction } from '../systems/training.js'
-import { recoverAtRest,eatRation,newHunt,advanceHunt,encounterSize } from '../systems/combat.js'
+import { returnPurse,recoverAtRest,eatRation,newHunt,advanceHunt,encounterSize } from '../systems/combat.js'
 import { redeemGear,swapGear,outfitChange } from '../systems/equipment.js'
-import { siegeOpen,fortPerk,fortSteps,wildlifeReward,professionPay,toolExtras,toolOffer,paidCrafts,workPeriod,apothecaryYield,missingClear,combatGain, invest,masteryLevel,trainKills,fishingDrops,fightStats,craftLimit,craftBatch,skillCurve, miningPeriod, miningDrops, attributes, tradePrice, tradeLimit, rollLoot, balance, duration, level, rewards } from './formulas.js'
+import { thiefBonus,siegeOpen,fortPerk,fortSteps,wildlifeReward,professionPay,toolExtras,toolOffer,paidCrafts,workPeriod,apothecaryYield,missingClear,combatGain, invest,masteryLevel,trainKills,fishingDrops,fightStats,craftLimit,craftBatch,skillCurve, miningPeriod, miningDrops, attributes, tradePrice, tradeLimit, rollLoot, balance, duration, level, rewards } from './formulas.js'
 import { consumeTicks } from './tick.js'
 
 export function createGame(state,data,bus) {
@@ -47,6 +47,7 @@ export function createGame(state,data,bus) {
     }
     if(state.raids.active){state.raids.active=null;state.raids.result='interrupted'}
     if(id!==state.active) {
+      returnPurse(state)
       const previous=state.hunt
       state.hunt=newHunt(encounterSize(hunt,state.size))
       if(previous.injury||previous.foodClock){
@@ -95,6 +96,7 @@ export function createGame(state,data,bus) {
     }
     Object.assign(state,{role,job,size})
     gear=attributes(state.equipped,data,state)
+    returnPurse(state)
     const {room,injury,foodClock}=state.hunt
     state.hunt=newHunt(encounterSize(data.actions[state.active],size,room))
     Object.assign(state.hunt,{room,injury:Math.min(injury,fightStats(null,state.xp.adventuring,gear).health-1),foodClock})
@@ -199,6 +201,7 @@ export function createGame(state,data,bus) {
       return null
     }
     const pay=rewards(action,count)
+    if(action.foe?.type?.extra)pay.copper+=thiefBonus(action,count)
     if(action.foe)pay.xp=combatGain(action,state.xp[key],count,fortPerk(state,'barracks'))
     if(action.foe&&state.role)Object.assign(pay,trainKills(state,data,action,count))
     if(action.foe&&state.job){

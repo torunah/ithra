@@ -4,6 +4,8 @@ import { raidBoss,raidTeam } from '../systems/raids.js'
 import { raidPortrait } from './raids.js'
 import { el,icon,fmt } from './common.js'
 import { blowKind,blowLands,playBlow } from './hitArt.js'
+import { heroAilment,foeState,showTicks,forgetTicks } from './monsterTypes.js'
+import { drawTracker } from './tracker.js'
 import { paintFort } from './fort.js'
 import { dressHeroes,heldGear,heroFrames } from './heroArt.js'
 
@@ -24,7 +26,7 @@ export function sceneArt(s,d,a){
 }
 const artURL=file=>new URL('art/'+file,document.baseURI).href
 function lifeBar(id,name,size){
-  return `<div class="stageLife ${id}Life"><b>${name}</b>${Array.from({length:size},(_,i)=>`<span class="track redBar"><i id="${id}Bar${i}"></i></span>`).join('')}</div>`
+  return `<div class="stageLife ${id}Life"><b>${name}<em id="${id}Ail"></em></b>${Array.from({length:size},(_,i)=>`<span class="track redBar"><i id="${id}Bar${i}"></i></span>`).join('')}</div>`
 }
 function foeOf(s,a){return a.rooms?.[s.hunt.room]||a.foe}
 
@@ -49,6 +51,7 @@ export function drawStage(s,d){
     lastBlow=s.hunt.log[0]
     fallen=[]
     raidSeen={}
+    forgetTicks()
     scene.classList.toggle('party',!!party)
     const fighting=foe||boss,job=technique(d,s)
     const file=raid?d.zones[d.raids[raid].zone].art+'.png':sceneArt(s,d,a)
@@ -101,6 +104,7 @@ function setLife(id,ratio){
   el(id).style.width=100*Math.max(0,Math.min(1,ratio))+'%'
 }
 export function updateStage(s,d){
+  drawTracker(s,d)
   if(s.raids.active){
     const boss=raidBoss(s.raids,d)
     setLife('foeBar0',1-s.raids.wounds/boss.health)
@@ -138,6 +142,9 @@ export function updateStage(s,d){
     fallen[i]=wounds>=foe.health
     el('mob'+i).classList.toggle('down',wounds>=foe.health)
   }
+  el('heroAil').textContent=heroAilment(h)
+  el('foeAil').textContent=foeState(foe,h)
+  showTicks(foe,h)
   if(lastBlow===h.log[0])return
   const previous=lastBlow
   lastBlow=h.log[0]

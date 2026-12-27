@@ -10,6 +10,7 @@ import { currentDifficulty,moveInfo,dungeonCards,roomStrip } from './dungeons.js
 import { timerFill } from './timers.js'
 import { killPeriod,encounterSize,isResting } from '../systems/combat.js'
 import { emblem,describe } from './classes.js'
+import { typeTag,heroAilment,foeState } from './monsterTypes.js'
 import { attributes,balance,lootChance, fightStats, rewards, xpProgress } from '../core/formulas.js'
 import { el, icon, fmt, coins, bar } from './common.js'
 
@@ -50,7 +51,7 @@ function zonePicker(s,data){
     return `<div class="quarry${f.boss?' bossRow':''}">
       <img class="pixel" alt="" src="art/${f.art}.png">
       <div><b>${f.boss?'<span class="bossTag">'+icon('boss-crown.png',19)+' Boss</span> ':''}${f.elite?'<span class="bossTag">Elite</span> ':''}${f.name}</b> <small>Lv. ${f.level} · ${f.health} HP${estimate}</small> ${locked?'':riskLabel(s,data,a)}
-      ${f.move?`<small class="moveHint">${moveInfo(f)}</small>`:''}
+      ${f.move?`<small class="moveHint">${moveInfo(f)}</small>`:f.type?'<div>'+typeTag(f)+'</div>':''}
       <div class="huntGoal ${goal.count===goal.goal?'earned':''}">${goal.count===goal.goal?'✓ ':''}Hunt ${goal.count} / ${goal.goal}${objective?' · '+objective[1].title+' '+questStatus(s,...objective).count+'/'+objective[1].goal:''}</div>
       ${huntRewards(a,data,s)}${award}</div>
       <button class="primary" data-hunt="${id}" ${locked?'disabled':''} aria-label="${locked?f.name+' unlocks at level '+f.level:here?'Return to hunt':a.name}">
@@ -77,7 +78,7 @@ function combatant(id,name,attack,extra,link,size=1){
     vitals:`<section class="vitals" aria-label="${name}">
       <div class="between"><h2>${name}</h2><b id="${id}Level"></b></div>
       <div class="healthGroup">${bars}</div>
-      <div class="between attackLabel"><b>${attack}</b><span id="${id}Speed"></span></div>
+      <div class="between attackLabel"><b>${attack}</b><em id="${id}State"></em><span id="${id}Speed"></span></div>
       ${meter(id+'Swing',name+' attack','blueBar')}</section>`,
     body:`<section class="plate fighterBody ${id}Sheet">${extra}${link}</section>`
   }
@@ -119,6 +120,7 @@ function battlefield(s,data){
       <div class="between">${a.siege?"Battles won":a.rooms?"Dungeon clears":"Total kills"} <b id="huntCount"></b></div>
       <div class="between">Attack interval <b>${seconds(f.swing)}</b></div>
       ${f.move?`<div class="moveHint">${moveInfo(f)}<strong id="incomingMove"></strong></div>`:''}
+      ${typeTag(f)}
       ${controls}
       <div class="rule">${a.siege?'Loot per win':a.rooms?'Chest per clear':'Loot per kill'}</div>
       ${huntRewards(a,data,s)}
@@ -237,6 +239,8 @@ export function updateFight(s,data){
   life('player',stats.health,h.injury,active?s.elapsed:0,stats.swing)
   const slain=foe.rare&&s.tracks[action.zone]!==-1
   life('enemy',foe.health,slain?foe.health:h.wounds,h.enemyClock,foe.swing)
+  el('playerState').textContent=active?heroAilment(h):''
+  el('enemyState').textContent=active?foeState(foe,h):''
   const phase=combatPhase(foe,h.wounds)
   if(phase){
     const tag=el('warPhase')

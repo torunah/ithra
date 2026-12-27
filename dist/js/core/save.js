@@ -10,10 +10,10 @@ import { recoverLedger } from '../systems/collections.js'
 import { regionProgress } from '../systems/quests.js'
 import { veteran,validTraining } from '../systems/training.js'
 import { newHunt,encounterSize,longestRest } from '../systems/combat.js'
-import { siegeOpen,earlierCurves,longRoadCurves,workPeriod,missingClear,gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
+import { typeRules,siegeOpen,earlierCurves,longRoadCurves,workPeriod,missingClear,gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
 
 export const SAVE_KEY='ithra.wayfinding'
-export const VERSION=46
+export const VERSION=47
 const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
 const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
@@ -215,7 +215,9 @@ const migrations={
     }
     return {...old,version:45,items,overflow,found}
   },
-  45: old=>({...old,version:46,fort:freshFort()})
+  45: old=>({...old,version:46,fort:freshFort()}),
+  // Monster types: a fight in progress starts without bleeding, poison or stolen coins.
+  46: old=>({...old,version:47,hunt:{...old.hunt,bleed:0,venom:0,ache:0,purse:0}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -519,6 +521,10 @@ function restoreHunt(value,foe,stats,size,job){
   h.enemyStep=number(value.enemyStep??0,(foe.move?.every||1)-1)
   h.enemyClock=number(value.enemyClock,foe.swing-1)
   h.injury=number(value.injury,stats.health-1)
+  h.ache=number(value.ache,h.taken)
+  h.bleed=number(value.bleed,foe.type?.bleed&&!h.respawn?undefined:0)
+  h.venom=number(value.venom,foe.type?.venom?typeRules.doses:0)
+  h.purse=number(value.purse,foe.type?.steal?undefined:0)
   h.wounds=number(value.wounds,foe.health)
   h.respawn=number(value.respawn,balance.respawn+longestRest)
   guard(Array.isArray(value.others) && value.others.length===size-1)
