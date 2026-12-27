@@ -59,6 +59,10 @@ In a party raid the scene draws one unit per hero. The active hero keeps the pla
 
 Raid bosses (dist/art/raid-*.png) the Bellvault enemies, the later regional bosses and the Sunless Court bosses are drawn by tools/creature-art.py. The boss art key in data/raids.js names the file.
 
+## Backups
+
+js/ui/backup.js keeps the last backup and Later dates in a separate .backup key beside the save. The reminder is decided once when the game opens, so it never pushes the page around during play. It waits for level 10, or 20 while First steps are showing. A test copy never counts as a backup. askKeep requests persistent storage after the player's first click. Firefox shows a permission question for it, so there it waits for Back up.
+
 ## Local admin panel
 
 js/ui/keeper.js hides the panel, F8 and the debug console unless this browser was unlocked. Opening the game with #key= and the private phrase unlocks it and saves ithra.keeper outside the save. Settings has a button to hide the tools again. The repository only holds phraseMark of the phrase, never the phrase. To change it, replace keeperMark. This hides the tools and is not security, because the game runs in the player's browser.

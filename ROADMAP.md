@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 127 • Safe Keeping
+
+Backup files, a quiet backup reminder, a request for persistent storage and one experience bar per screen. Dungeons became a list of bars that open on click.
+
 ## Update 126 • Behind the Curtain
 
 The admin panel, F8 and the debug console only appear in a browser unlocked with the private link.

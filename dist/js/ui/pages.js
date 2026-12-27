@@ -23,7 +23,7 @@ export function journal(s,data) {
     <div class="item">${icon('bag',30)}Coin<strong>${coins(s.copper,s.options.compact,true)}</strong></div></div></div>
     ${Object.entries(data.skills).map(([id,skill])=>milestones(id,skill)).join('')}</div>`
 }
-export function settings(s) {
+export function settings(s,status='') {
   function select(key,label,options) {
     return `<label class="between">${label}<select data-option="${key}">${options.map(([value,name])=>
       `<option value="${value}" ${value===s.options[key]?'selected':''}>${name}</option>`).join('')}</select></label>`
@@ -42,17 +42,17 @@ export function settings(s) {
    </div>
    ${isKeeper()?'<div class="buttons"><button class="primary" data-command="admin">Admin panel · F8</button><button data-command="debug">Debug console</button><button data-command="lockTools">Hide on this browser</button></div>':''}
    </section><section><div class="sectionTitle"><h2>Save management</h2><i></i></div>
-   <div class="panel preferences"><p>Progress stays in this browser. Export a save before moving the folder, changing browsers or switching to a hosted copy.</p>
-   <div class="buttons"><button data-command="export">Export save</button><button data-command="import">Import save</button>
+   <div class="panel preferences"><p>Your save lives only in this browser. Make a backup before changing browsers or devices.</p>${status}
+   <div class="buttons"><button class="primary" data-command="export">Back up save</button><button data-command="import">Import save</button>
    <button class="danger" data-command="reset">Hard reset</button></div></div></section></div>`
 }
 export function exportBox(code) {
-  modal('Export save','<p>Keep this Base64 code somewhere safe.</p><textarea id="code" aria-label="Save code" readonly></textarea><button class="primary wide" data-command="copy">Copy code</button>')
+  modal('Back up save','<p>Download a backup file, or copy the code and paste it somewhere safe. To restore it, use Settings → Import save.</p><textarea id="code" aria-label="Save code" readonly></textarea><div class="buttons"><button class="primary" data-command="download">Download file</button><button data-command="copy">Copy code</button></div>')
   el('code').value=code
   el('code').select()
 }
 export function importBox() {
-  modal('Import save','<p>Paste a Base64 save. A valid import replaces your current progress and preferences.</p><textarea id="code" aria-label="Save code" placeholder="Paste code here"></textarea><p id="issue" role="alert"></p><button class="primary wide" data-command="apply">Replace current save</button>')
+  modal('Import save','<p>Choose a backup file or paste a save code. Importing replaces your current progress and preferences.</p><label class="fileChoice">Backup file <input type="file" id="codeFile" accept=".txt,text/plain"></label><textarea id="code" aria-label="Save code" placeholder="Paste code here"></textarea><p id="issue" role="alert"></p><button class="primary wide" data-command="apply">Replace current save</button>')
   el('code').focus()
 }
 export function resetBox() {

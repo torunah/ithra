@@ -22,6 +22,7 @@ let hallSkill='mining',hallWing='orders'
 import { guildPage } from './ui/professions.js'
 import { talentPage } from './ui/mastery.js'
 import { openForge,selectPattern,drawForge } from './ui/smithing.js'
+import { askKeep,backupStatus,checkKeep,clearBackups,downloadBackup,drawBackupNote,markBackup,openBackupNote,snoozeBackup } from './ui/backup.js'
 import { isKeeper,setKeeper,readKey } from './ui/keeper.js'
 import { debugPanel,debugEdit,debugFilter } from './ui/debug.js'
 import { clearTimers,paintTimers } from './ui/timers.js'
@@ -48,7 +49,7 @@ import { beginnerPage,drawFirstSteps,hideSteps } from './ui/beginner.js'
 import { skillsPage } from './ui/board.js'
 import { selectFortTab,drawFort,reviewFort,showBuilding } from './ui/fort.js'
 import { payFort,nextStage } from './systems/fort.js'
-import { siegeStore,quartermaster,dungeonCards,selectDifficulty } from './ui/dungeons.js'
+import { siegeStore,quartermaster,dungeonCards,foldRun,selectDifficulty } from './ui/dungeons.js'
 import { patchNotes, journal, settings, exportBox, importBox, resetBox } from './ui/pages.js'
 
 import { renderHunts, updateFight, selectMap, viewingMap } from './ui/hunts.js'
@@ -181,6 +182,7 @@ function drawAll() {
   if(page==='classes')classPicker(state,data)
   updateSidebar(state,data)
   drawFirstSteps(state,data)
+  drawBackupNote(SAVE_KEY)
   questBadge(state,data)
   if(page==='dungeons')el('dungeons').innerHTML='<div class="skillHead"><h1>Dungeons</h1></div>'+dungeonCards(state,data)
   drawKitchen(state,data,page==='cooking')
@@ -195,6 +197,8 @@ function drawAll() {
   pace.draw(state,data)
   updateOrders(state,data)
   document.body.dataset.theme=state.options.theme
+  // The bar above already shows this skill's progress.
+  document.body.dataset.sameSkill=page===trainingSkill()?'yes':'no'
   showAdventure(state,data,historyRows,hourly)
   renderHunts(state,data,page==='hunts')
   drawStage(state,data)
@@ -249,7 +253,7 @@ function go(next,stall,selection) {
     shop=stall||Object.keys(data.city.vendors)[0]
     openCity(data,shop)
   }
-  if(page==='settings') settings(state)
+  if(page==='settings') settings(state,backupStatus(SAVE_KEY))
   if(page!==from)scrolledLists.clear()
   render()
   // Picking something on the open page keeps the reader where they are.
@@ -277,7 +281,7 @@ function save(manual=false) {
   } catch {
     el('saved').dataset.warning='true'
     el('saved').textContent='Storage blocked · export to save'
-    if(manual) toast('Storage unavailable. Use Settings → Export save.')
+    if(manual) toast('Storage unavailable. Use Settings → Back up save.')
     return false
   }
 }
@@ -513,7 +517,7 @@ function unlockTools(){
   showTools()
 }
 function showTools(){
-  if(page==='settings')settings(state)
+  if(page==='settings')settings(state,backupStatus(SAVE_KEY))
   render()
 }
 // Leave the test copy first, so the main save is the one that stays open.
@@ -523,6 +527,12 @@ function lockTools(){
   if(adminOpen())el('adminBox').close()
   setKeeper(false)
   toast('Admin panel hidden on this browser')
+  showTools()
+}
+// A test copy is not the player's character, so it never counts as a backup.
+function backedUp(message){
+  if(saveKey===SAVE_KEY)markBackup(SAVE_KEY)
+  toast(message)
   showTools()
 }
 async function command(name) {
@@ -541,13 +551,20 @@ async function command(name) {
   if(name==='meals')return mealPicker(state,data)
   if(name==='log')return openRecord('finds')
   if(name==='reload') return location.reload()
-  if(name==='export') return exportBox(encodeSave(state))
+  if(name==='backupLater'){snoozeBackup(SAVE_KEY);return render()}
+  if(name==='export'){askKeep(true);return exportBox(encodeSave(state))}
+  if(name==='download'){
+    try{downloadBackup(el('code').value)}
+    catch{return toast('Download unavailable. Use Copy code instead.')}
+    el('dialog').close()
+    return backedUp('Backup file saved')
+  }
   if(name==='import') return importBox()
   if(name==='reset') return resetBox()
   if(name==='copy'){
     el('code').select()
     const value=el('code').value
-    try { await navigator.clipboard.writeText(value);el('dialog').close();toast('Save copied') }
+    try { await navigator.clipboard.writeText(value);el('dialog').close();backedUp('Save copied') }
     catch { el('code').select();el('dialog').querySelector('p').textContent='Press Ctrl+C or use Copy to save the selected code.' }
   }
   if(name==='apply' || name==='erase'){
@@ -562,13 +579,17 @@ async function command(name) {
     el('dialog').close()
     undoEdit=null
     load(next)
+    if(saveKey===SAVE_KEY)name==='apply'?markBackup(SAVE_KEY):clearBackups(SAVE_KEY)
     toast(name==='apply'?'Save imported':'Progress reset')
+    render()
   }
 }
 startClickFx()
 document.addEventListener('click',event=>{
   const b=event.target.closest('button')
   if(!b) return
+  // Browsers take this request more seriously after the player has done something.
+  if(state.role)askKeep()
   if(b.hasAttribute('data-close')) return b.closest('dialog').close()
   if(b.dataset.expedition){
     if(el('dialog').open)el('dialog').close()
@@ -670,6 +691,7 @@ document.addEventListener('click',event=>{
     return toast(ok?'Order delivered · '+data.items[b.dataset.deliver].name:'Order unavailable')
   }
   if(b.dataset.adminFold)return foldAdmin()
+  if(b.dataset.runFold)return foldRun(b)
   if(b.dataset.edit||b.dataset.adminTab||b.dataset.adminRole||b.dataset.adminPart||b.dataset.turn||b.dataset.qty)return adminCommand(b.dataset)
   if(b.dataset.fortTab){
     selectFortTab(b.dataset.fortTab)
@@ -979,6 +1001,13 @@ document.addEventListener('input',e=>{
   }
 })
 document.addEventListener('change',e=>{
+  if(e.target.id==='codeFile'){
+    const file=e.target.files[0]
+    if(!file)return
+    if(file.size>2000000){el('issue').textContent='That file is too large to be an Ithra backup.';return}
+    file.text().then(text=>{el('code').value=text.trim();el('issue').textContent=''},()=>{el('issue').textContent='That file could not be read.'})
+    return
+  }
   orderSelect(e.target,state,data)
   const field=e.target.dataset.option
   if(!field || blocked) return
@@ -1021,4 +1050,9 @@ if(blocked) {
   }
 }
 unlockTools()
+checkKeep()
+if(!blocked){
+  openBackupNote(state,SAVE_KEY)
+  drawBackupNote(SAVE_KEY)
+}
 requestAnimationFrame(frame)

@@ -52,6 +52,14 @@ export function dungeonCards(s,data){
     ${warning?'<button data-command="meals">'+icon('dish-chowder',22)+warning+' →</button>':''}</div>`
   return head+Object.entries(data.dungeons).filter(([,a])=>!a.siege&&!!a.heroic===heroic).map(([id,a])=>dungeonCard(s,data,id,a)).join('')
 }
+// Every dungeon is one bar. The running one starts open, and choices last until the game is reloaded.
+const runFolds=new Map()
+export function foldRun(button){
+  const id=button.dataset.runFold,open=button.getAttribute('aria-expanded')!=='true',panel=button.nextElementSibling
+  runFolds.set(id,open)
+  button.setAttribute('aria-expanded',String(open))
+  if(panel)panel.hidden=!open
+}
 export function dungeonCard(s,data,id,a){
     const heroic=!!a.heroic
     const prior=missingClear(s,a)
@@ -61,11 +69,15 @@ export function dungeonCard(s,data,id,a){
     const shut=!siegeOpen(s,a),locked=shut||story||prior||level(s.xp[a.gate],false,a.gate)<a.required,active=s.active===id
     const gate=data.skills[a.gate].name+' '+a.required
     const label=shut?'Build Watchtower '+a.siege:story?'Finish '+data.quests[a.story].title:prior?'Clear '+data.dungeons[prior].name+(prior===a.heroic?' on Normal':''):locked?'Requires '+gate:active&&s.defeat?(a.siege?'Retry battle':'Retry dungeon'):active?(s.running?'Return to run':'Resume run'):a.siege?'Start battle':'Enter dungeon'
-    return `<article class="frame dungeonCard">
-      <div class="dungeonBanner" style="background-image:linear-gradient(90deg,#14100eee,#14100e55),url(art/${a.art}.png)">
-        <span>${a.siege?'Watchtower '+a.siege:'Dungeon'} · ${gate}</span><h2>${a.name}</h2>
-        ${a.lore?`<p>${a.lore}</p>`:''}<small>${fmt(s.counts[id],false)} ${a.siege?'won':'clears'} · Auto-repeat</small>
-      </div>
+    const open=runFolds.get(id)??active,count=s.counts[id],done=a.siege?'won':count===1?'clear':'clears'
+    const state=active?(s.defeat?'Defeated':s.running?'Running':'Paused'):locked?label:'Unlocked'
+    return `<article class="dungeonCard">
+      <button class="runBar" data-run-fold="${id}" aria-expanded="${open}" style="--art:url(${globalThis.document?.baseURI?new URL('art/'+a.art+'.png',document.baseURI).href:'art/'+a.art+'.png'})">
+        <img class="pixel" alt="" src="art/${a.foe.art}.png"><span class="runName"><b>${a.name}</b><small>${gate}</small></span>
+        <span class="runCount">${fmt(count,false)} ${done}</span><span class="runState ${active?'live':locked?'shut':''}">${locked&&!active?icon('lock',14):''}<span>${state}</span></span><i class="runArrow" aria-hidden="true"></i>
+      </button>
+      <div class="runBody" ${open?'':'hidden'}>
+      ${a.lore?`<p class="runLore">${a.lore}</p>`:''}
       ${roomStrip(a,active?s.hunt.room:-1)}
       ${a.guidance?readiness(s,data,a):''}
       ${next?`<button class="wide" data-page="city" data-stall="${next.vendor}">${data.zones[next.zone]?.north?'The Missing Sun':'The Drowned Bell'} · ${next.title} →</button>`:''}
@@ -82,6 +94,7 @@ export function dungeonCard(s,data,id,a){
       <div class="dungeonActions"><button data-loot="${id}">${icon('bag')} ${a.siege?'Loot':'Chest'} odds</button>
       <button ${a.siege?`data-siege-store="${id}"`:`data-quarter="${s.role||'vanguard'}"`}>${icon('seal')} ${a.siege?'Marks':'Quartermaster'} · ${fmt(dungeonMarks(s,a.heroic||id),false)} marks</button>
       <button class="primary" data-hunt="${id}" ${locked?'disabled':''}>${locked?icon('lock',15):icon('play',15)}${label}</button></div>
+      </div>
     </article>`
 }
 // Battle gear fits every class, so its marks have one short list.

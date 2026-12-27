@@ -4,7 +4,7 @@ Tick a box by changing `[ ]` to `[x]`. Nothing here needs a server: the game is 
 
 ## 1. Play it yourself
 
-Use the live game, not the admin panel, and start a new character. Export your real save first (Settings, Export save).
+Use the live game, not the admin panel, and start a new character. Export your real save first (Settings, Back up save).
 
 - [ ] Start fresh and follow only what the game tells you. Write down every moment you were unsure what to do.
 - [ ] Reach level 10 in Combat and in one profession. Did it feel quick and rewarding?
@@ -19,8 +19,8 @@ Use the live game, not the admin panel, and start a new character. Export your r
 ## 2. Must be done before strangers play
 
 - [x] Hide the admin panel, the F8 key and the debug console from players. Done in Update 126.
-- [ ] Remind players to export a save now and then. Clearing the browser deletes their character.
-- [ ] Ask the browser to keep the save (persistent storage).
+- [x] Remind players to export a save now and then. Clearing the browser deletes their character.
+- [x] Ask the browser to keep the save (persistent storage). Done in Update 127.
 - [ ] Give the page a proper title, description and preview picture for shared links.
 - [ ] Add a way to send feedback, such as a form or a Discord link.
 - [ ] Decide on a licence. The code is public, but nothing says what others may do with it.

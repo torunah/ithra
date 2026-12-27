@@ -33,11 +33,6 @@ body[data-page] main :is(.skillHead,.market,.rd,.dungeonCard,.pathLayout,.locked
 body[data-page] main :is(.roster,.atlas,.zoneGrid,.dungeonCard){width:100%;max-width:none}
 body[data-page] .market:has(>.questCard){display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));align-items:start}
 body[data-page] .market:has(>.questCard)>:not(.questCard){grid-column:1/-1;min-width:0}
-@media(min-width:1600px){
- body[data-page] main :is(#dungeons,#dungeonList):has(>.dungeonCard){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
- #dungeons>:not(.dungeonCard),#dungeonList>:not(.dungeonCard){grid-column:1/-1}
- body[data-page] main .dungeonCard{margin:0}
-}
 body[data-page] main>section#settings{max-width:980px;margin-left:0}
 body[data-page] #scene>.clearing{width:100%}
 body[data-page] main :is(#dungeons,#workshop,#mastery,#guild,#hall,#hunts) .skillHead{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
@@ -130,11 +125,11 @@ body .stageLife .track{height:8px}
 #stage #fieldGain{z-index:3;bottom:10px;border:0;border-radius:12px;font:700 15px Tide,sans-serif}
 
 /* ---- First steps ---- */
-#firstSteps:not([hidden]){display:flex;align-items:center;gap:12px;padding:8px clamp(10px,1.6vw,24px);background:var(--card);border-bottom:1px solid var(--card-line);color:var(--ink)}
-#firstSteps>div{flex:1;min-width:0;display:grid;line-height:1.3}
-#firstSteps :is(small,span){font-size:13px;opacity:.82}
-#firstSteps .coins{display:inline-flex;font-size:inherit;opacity:1;vertical-align:middle}#firstSteps .coins>span{display:inline-flex;font-size:inherit;opacity:1}
-#firstSteps button{flex:none;min-height:40px}
+:is(#firstSteps,#backupNote):not([hidden]){display:flex;align-items:center;gap:12px;padding:8px clamp(10px,1.6vw,24px);background:var(--card);border-bottom:1px solid var(--card-line);color:var(--ink)}
+:is(#firstSteps,#backupNote)>div{flex:1;min-width:0;display:grid;line-height:1.3}
+:is(#firstSteps,#backupNote) :is(small,span){font-size:13px;opacity:.82}
+:is(#firstSteps,#backupNote) .coins{display:inline-flex;font-size:inherit;opacity:1;vertical-align:middle}:is(#firstSteps,#backupNote) .coins>span{display:inline-flex;font-size:inherit;opacity:1}
+:is(#firstSteps,#backupNote) button{flex:none;min-height:40px}
 .stepList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:8px;margin:8px 0 18px}
 .stepList article{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--card-line);border-radius:12px;background:var(--card)}
 .stepList article>div{flex:1;min-width:0}
@@ -144,12 +139,16 @@ body .stageLife .track{height:8px}
 .laterQuests{margin:14px 16px}
 .laterQuests>div{display:flex;align-items:center;gap:10px;padding:8px 4px;border-top:1px solid var(--card-line)}
 .laterQuests span{margin-left:auto}
-@media(max-width:600px){#firstSteps:not([hidden]){gap:8px;flex-wrap:wrap}#firstSteps>div{flex:1 1 70%}#firstSteps button:not(.plain){flex:1}}
+@media(max-width:600px){:is(#firstSteps,#backupNote):not([hidden]){gap:8px;flex-wrap:wrap}:is(#firstSteps,#backupNote)>div{flex:1 1 70%}:is(#firstSteps,#backupNote) button:not(.plain){flex:1}}
 
 /* ---- Activity bar ---- */
 #nowbar{position:sticky;top:0;z-index:6;display:grid;grid-template-columns:auto minmax(150px,280px) minmax(170px,1fr) auto auto auto;align-items:center;gap:0 14px;min-height:var(--bar);padding:13px clamp(10px,1.6vw,24px) 9px;background:#1b221e;color:#f1f5ff;border-bottom:1px solid #35413a;--ink:#f1f5ff;--dim:#aab8ae;--teal:oklch(.8 .13 var(--hue))}
 #nowbar .beat{position:absolute;inset:0 0 auto;height:4px;margin:0;border:0;border-radius:0;background:#0c100e}
 body #nowbar :is(#progress,#hudFill){background:var(--tone);border-radius:0 3px 3px 0}
+/* Pale bars time the current action. Coloured bars are experience. */
+body #nowbar #progress,body main .track>i:is([data-recipe],[data-shoal],[data-vein-id]){background:#e6dcc0}
+body[data-theme=parchment] #nowbar #progress,body[data-theme=parchment] main .track>i:is([data-recipe],[data-shoal],[data-vein-id]){background:#8a7550}
+body[data-same-skill=yes] .workLevel .track{display:none}
 #nowbar #pause{width:40px;height:40px;padding:0;border-radius:50%;border:0;background:var(--tone);color:#101512;box-shadow:none}
 body[data-page] #nowbar #follow{grid-column:2;display:grid;width:auto;max-width:none;min-width:0;height:auto;min-height:0;line-height:1.3;padding:0;border:0;background:none;box-shadow:none;text-align:left;color:inherit;justify-content:stretch;justify-items:start;gap:0}
 #nowbar #pause[hidden]+#follow{grid-column:1/3}
@@ -665,4 +664,36 @@ body[data-page] .fight.wilds .vitals>.between:first-child>b{flex:none}
  #stage #fieldGain[data-beat=b]{animation-name:gainStayB}
  @keyframes gainStayA{10%,70%{opacity:1}}
  @keyframes gainStayB{10%,70%{opacity:1}}
+}
+
+.fileChoice{display:grid;gap:6px;margin:0 0 12px}.fileChoice input{max-width:100%;font:inherit;font-size:14px}
+
+/* ---- Dungeon bars ---- */
+body[data-page] main .dungeonCard{margin:0 0 8px;border:1px solid var(--card-line);border-radius:12px;background:var(--card);box-shadow:none;overflow:hidden}
+body[data-page] main .dungeonCard:before,body[data-page] main .dungeonCard:after{content:none}
+body[data-page] main .runBar{display:grid;grid-template-columns:44px minmax(0,1fr) 110px 250px 14px;align-items:center;gap:0 16px;width:100%;min-height:64px;margin:0;padding:8px 18px 8px 14px;border:0;border-radius:0;box-shadow:none;color:#f4ecd8;text-align:left;font-weight:400;background:linear-gradient(90deg,#141a17f5 20%,#141a17b0 55%,#141a17e0),var(--art) center 60%/cover;image-rendering:pixelated}
+body[data-page] main .runBar:hover{filter:brightness(1.15)}
+body[data-page] main .runBar:focus-visible{outline-offset:-3px}
+.runBar>img{width:44px;height:44px;object-fit:contain}
+.runName{display:grid;min-width:0;line-height:1.3}.runName b{font-size:18px}.runBar small,.runCount{font-size:13px;color:#cdc6b4}
+.runCount{font-variant-numeric:tabular-nums}
+.runState{display:flex;align-items:center;gap:7px;min-width:0;font-size:14px;font-weight:700;color:#8debac}
+.runState>span{min-width:0;overflow-wrap:anywhere;line-height:1.25}.runState.shut{color:#e0c48f}.runState :is(svg,img){flex:none}
+.runArrow{width:9px;height:9px;border:solid #f0c478;border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg)}
+.runBar[aria-expanded=true] .runArrow{transform:translateY(2px) rotate(225deg)}
+.runBody:not([hidden]){display:grid;gap:10px;padding:14px;border-top:1px solid var(--card-line)}
+body[data-page] main .runBody>*{width:100%;max-width:none;margin:0}
+.runLore{line-height:1.45}
+body[data-page] main .runBody .roomStrip{display:grid;align-items:stretch;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));padding:0}
+.runBody .roomStrip>div{justify-content:flex-start}
+.runBody :is(.dungeonPay,.dungeonActions){justify-content:flex-start;padding:0}
+body[data-page] main .runBody .dungeonActions button{margin:0}
+@media(prefers-reduced-motion:no-preference){.runArrow{transition:transform .15s}}
+@media(max-width:760px){
+ body[data-page] main .runBar{grid-template-columns:40px minmax(0,1fr) minmax(0,118px) 12px;gap:0 10px;padding:8px 14px 8px 10px;min-height:74px}
+ .runBar>img{width:40px;height:40px}.runName b{font-size:16px;line-height:1.2}.runState{font-size:13px;grid-column:3;grid-row:1}.runArrow{grid-column:4}
+ .runCount{display:none}
+ body[data-page] main .runBody .roomStrip{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .runBody .roomStrip>div{flex-direction:row;text-align:left}
+ body[data-page] main .runBody .dungeonActions{display:grid;grid-template-columns:1fr 1fr}.runBody .dungeonActions .primary{grid-column:1/-1}
 }

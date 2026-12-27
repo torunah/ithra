@@ -6267,6 +6267,14 @@ function dungeonCards(s,data){
     ${warning?'<button data-command="meals">'+icon('dish-chowder',22)+warning+' →</button>':''}</div>`
   return head+Object.entries(data.dungeons).filter(([,a])=>!a.siege&&!!a.heroic===heroic).map(([id,a])=>dungeonCard(s,data,id,a)).join('')
 }
+// Every dungeon is one bar. The running one starts open, and choices last until the game is reloaded.
+const runFolds=new Map()
+function foldRun(button){
+  const id=button.dataset.runFold,open=button.getAttribute('aria-expanded')!=='true',panel=button.nextElementSibling
+  runFolds.set(id,open)
+  button.setAttribute('aria-expanded',String(open))
+  if(panel)panel.hidden=!open
+}
 function dungeonCard(s,data,id,a){
     const heroic=!!a.heroic
     const prior=missingClear(s,a)
@@ -6276,11 +6284,15 @@ function dungeonCard(s,data,id,a){
     const shut=!siegeOpen(s,a),locked=shut||story||prior||level(s.xp[a.gate],false,a.gate)<a.required,active=s.active===id
     const gate=data.skills[a.gate].name+' '+a.required
     const label=shut?'Build Watchtower '+a.siege:story?'Finish '+data.quests[a.story].title:prior?'Clear '+data.dungeons[prior].name+(prior===a.heroic?' on Normal':''):locked?'Requires '+gate:active&&s.defeat?(a.siege?'Retry battle':'Retry dungeon'):active?(s.running?'Return to run':'Resume run'):a.siege?'Start battle':'Enter dungeon'
-    return `<article class="frame dungeonCard">
-      <div class="dungeonBanner" style="background-image:linear-gradient(90deg,#14100eee,#14100e55),url(art/${a.art}.png)">
-        <span>${a.siege?'Watchtower '+a.siege:'Dungeon'} · ${gate}</span><h2>${a.name}</h2>
-        ${a.lore?`<p>${a.lore}</p>`:''}<small>${fmt(s.counts[id],false)} ${a.siege?'won':'clears'} · Auto-repeat</small>
-      </div>
+    const open=runFolds.get(id)??active,count=s.counts[id],done=a.siege?'won':count===1?'clear':'clears'
+    const state=active?(s.defeat?'Defeated':s.running?'Running':'Paused'):locked?label:'Unlocked'
+    return `<article class="dungeonCard">
+      <button class="runBar" data-run-fold="${id}" aria-expanded="${open}" style="--art:url(${globalThis.document?.baseURI?new URL('art/'+a.art+'.png',document.baseURI).href:'art/'+a.art+'.png'})">
+        <img class="pixel" alt="" src="art/${a.foe.art}.png"><span class="runName"><b>${a.name}</b><small>${gate}</small></span>
+        <span class="runCount">${fmt(count,false)} ${done}</span><span class="runState ${active?'live':locked?'shut':''}">${locked&&!active?icon('lock',14):''}<span>${state}</span></span><i class="runArrow" aria-hidden="true"></i>
+      </button>
+      <div class="runBody" ${open?'':'hidden'}>
+      ${a.lore?`<p class="runLore">${a.lore}</p>`:''}
       ${roomStrip(a,active?s.hunt.room:-1)}
       ${a.guidance?readiness(s,data,a):''}
       ${next?`<button class="wide" data-page="city" data-stall="${next.vendor}">${data.zones[next.zone]?.north?'The Missing Sun':'The Drowned Bell'} · ${next.title} →</button>`:''}
@@ -6297,6 +6309,7 @@ function dungeonCard(s,data,id,a){
       <div class="dungeonActions"><button data-loot="${id}">${icon('bag')} ${a.siege?'Loot':'Chest'} odds</button>
       <button ${a.siege?`data-siege-store="${id}"`:`data-quarter="${s.role||'vanguard'}"`}>${icon('seal')} ${a.siege?'Marks':'Quartermaster'} · ${fmt(dungeonMarks(s,a.heroic||id),false)} marks</button>
       <button class="primary" data-hunt="${id}" ${locked?'disabled':''}>${locked?icon('lock',15):icon('play',15)}${label}</button></div>
+      </div>
     </article>`
 }
 // Battle gear fits every class, so its marks have one short list.
@@ -8627,6 +8640,86 @@ function cutNote(s,d,id){
 }
 
 
+// ui/backup.js
+
+
+
+// Reminds players to keep a copy of their save. The dates live beside the save, never inside it.
+const day=86400000
+const backupEvery=14*day,backupLater=5*day
+let keepState=null,noteOpen=false,keepAsked=false
+function readBackups(key){
+  try{
+    const v=JSON.parse(localStorage.getItem(key+'.backup'))
+    return {at:Number.isFinite(v?.at)?v.at:0,quiet:Number.isFinite(v?.quiet)?v.quiet:0}
+  }catch{return {at:0,quiet:0}}
+}
+function writeBackups(key,record){
+  try{localStorage.setItem(key+'.backup',JSON.stringify(record))}catch{/* The reminder simply returns next visit. */}
+}
+function markBackup(key,now=Date.now()){
+  noteOpen=false
+  writeBackups(key,{at:now,quiet:0})
+}
+function snoozeBackup(key,now=Date.now()){
+  noteOpen=false
+  writeBackups(key,{...readBackups(key),quiet:now+backupLater})
+}
+function clearBackups(key){
+  noteOpen=false
+  writeBackups(key,{at:0,quiet:0})
+}
+// Worth a reminder once a character has something to lose. New players finish their first steps in peace.
+function backupDue(s,record,now,busy=false){
+  const best=Math.max(...Object.keys(s.xp).map(skill=>level(s.xp[skill],false,skill)))
+  if(!s.role||best<(busy?20:10))return false
+  // A clock moved backwards must not silence the reminder for good.
+  const quiet=record.quiet>now&&record.quiet<=now+backupLater
+  return !quiet&&(record.at>now||now-record.at>=backupEvery)
+}
+// Decided once per visit, so the line never appears in the middle of play.
+function openBackupNote(s,key,now=Date.now()){
+  noteOpen=backupDue(s,readBackups(key),now,!el('firstSteps').hidden)
+}
+function drawBackupNote(key){
+  const node=el('backupNote')
+  node.hidden=!noteOpen
+  if(!noteOpen){node.innerHTML='';return}
+  el('firstSteps').hidden=true
+  if(node.innerHTML)return
+  node.innerHTML=`${icon('save',30)}<div><small>${readBackups(key).at?'Last backup: '+backupAge(key):'No backup yet'}</small><b>Back up your character</b><span>Your save lives only in this browser. Clearing browser data deletes it.</span></div>
+    <button class="primary" data-command="export">Back up</button><button data-command="backupLater">Later</button>`
+}
+function backupAge(key,now=Date.now()){
+  const {at}=readBackups(key)
+  if(!at||at>now)return at?'today':'never'
+  const days=Math.floor((now-at)/day)
+  return days<1?'today':days===1?'yesterday':days+' days ago'
+}
+function backupStatus(key){
+  return `<p>Last backup: <b>${backupAge(key)}</b><br>${keepState===true?'This browser has agreed not to clear your save by itself when space runs low.':'If this device runs low on space, the browser may clear your save.'} Clearing browser data always deletes it, so keep a backup.</p>`
+}
+async function checkKeep(){
+  try{keepState=await globalThis.navigator?.storage?.persisted?.()??null}catch{keepState=null}
+}
+// Firefox shows a permission question, so there it waits until the player asks for a backup.
+async function askKeep(byPlayer=false){
+  if(keepState===true||keepAsked||!byPlayer&&'mozInnerScreenX' in globalThis)return
+  keepAsked=true
+  try{keepState=await globalThis.navigator?.storage?.persist?.()??null}catch{/* The save still works without it. */}
+}
+const backupName=(now=new Date())=>'ithra-backup-'+[now.getFullYear(),now.getMonth()+1,now.getDate()].map(n=>String(n).padStart(2,'0')).join('-')+'.txt'
+function downloadBackup(code){
+  const url=URL.createObjectURL(new Blob([code],{type:'text/plain'})),link=document.createElement('a')
+  link.href=url
+  link.download=backupName()
+  document.body.append(link)
+  link.click()
+  link.remove()
+  setTimeout(()=>URL.revokeObjectURL(url),60000)
+}
+
+
 // ui/keeper.js
 // The maker's private way into the admin panel. Opening the game with #key=<phrase> unlocks this browser.
 // Only a fingerprint of the phrase is stored here. This keeps the tools out of sight; it cannot stop someone
@@ -9981,7 +10074,7 @@ function journal(s,data) {
     <div class="item">${icon('bag',30)}Coin<strong>${coins(s.copper,s.options.compact,true)}</strong></div></div></div>
     ${Object.entries(data.skills).map(([id,skill])=>milestones(id,skill)).join('')}</div>`
 }
-function settings(s) {
+function settings(s,status='') {
   function select(key,label,options) {
     return `<label class="between">${label}<select data-option="${key}">${options.map(([value,name])=>
       `<option value="${value}" ${value===s.options[key]?'selected':''}>${name}</option>`).join('')}</select></label>`
@@ -10000,17 +10093,17 @@ function settings(s) {
    </div>
    ${isKeeper()?'<div class="buttons"><button class="primary" data-command="admin">Admin panel · F8</button><button data-command="debug">Debug console</button><button data-command="lockTools">Hide on this browser</button></div>':''}
    </section><section><div class="sectionTitle"><h2>Save management</h2><i></i></div>
-   <div class="panel preferences"><p>Progress stays in this browser. Export a save before moving the folder, changing browsers or switching to a hosted copy.</p>
-   <div class="buttons"><button data-command="export">Export save</button><button data-command="import">Import save</button>
+   <div class="panel preferences"><p>Your save lives only in this browser. Make a backup before changing browsers or devices.</p>${status}
+   <div class="buttons"><button class="primary" data-command="export">Back up save</button><button data-command="import">Import save</button>
    <button class="danger" data-command="reset">Hard reset</button></div></div></section></div>`
 }
 function exportBox(code) {
-  modal('Export save','<p>Keep this Base64 code somewhere safe.</p><textarea id="code" aria-label="Save code" readonly></textarea><button class="primary wide" data-command="copy">Copy code</button>')
+  modal('Back up save','<p>Download a backup file, or copy the code and paste it somewhere safe. To restore it, use Settings → Import save.</p><textarea id="code" aria-label="Save code" readonly></textarea><div class="buttons"><button class="primary" data-command="download">Download file</button><button data-command="copy">Copy code</button></div>')
   el('code').value=code
   el('code').select()
 }
 function importBox() {
-  modal('Import save','<p>Paste a Base64 save. A valid import replaces your current progress and preferences.</p><textarea id="code" aria-label="Save code" placeholder="Paste code here"></textarea><p id="issue" role="alert"></p><button class="primary wide" data-command="apply">Replace current save</button>')
+  modal('Import save','<p>Choose a backup file or paste a save code. Importing replaces your current progress and preferences.</p><label class="fileChoice">Backup file <input type="file" id="codeFile" accept=".txt,text/plain"></label><textarea id="code" aria-label="Save code" placeholder="Paste code here"></textarea><p id="issue" role="alert"></p><button class="primary wide" data-command="apply">Replace current save</button>')
   el('code').focus()
 }
 function resetBox() {
@@ -10763,6 +10856,7 @@ let hallSkill='mining',hallWing='orders'
 
 
 
+
 const data=globalThis.IthraData
 const bus=createBus()
 const pace=paceTracker()
@@ -10883,6 +10977,7 @@ function drawAll() {
   if(page==='classes')classPicker(state,data)
   updateSidebar(state,data)
   drawFirstSteps(state,data)
+  drawBackupNote(SAVE_KEY)
   questBadge(state,data)
   if(page==='dungeons')el('dungeons').innerHTML='<div class="skillHead"><h1>Dungeons</h1></div>'+dungeonCards(state,data)
   drawKitchen(state,data,page==='cooking')
@@ -10897,6 +10992,8 @@ function drawAll() {
   pace.draw(state,data)
   updateOrders(state,data)
   document.body.dataset.theme=state.options.theme
+  // The bar above already shows this skill's progress.
+  document.body.dataset.sameSkill=page===trainingSkill()?'yes':'no'
   showAdventure(state,data,historyRows,hourly)
   renderHunts(state,data,page==='hunts')
   drawStage(state,data)
@@ -10951,7 +11048,7 @@ function go(next,stall,selection) {
     shop=stall||Object.keys(data.city.vendors)[0]
     openCity(data,shop)
   }
-  if(page==='settings') settings(state)
+  if(page==='settings') settings(state,backupStatus(SAVE_KEY))
   if(page!==from)scrolledLists.clear()
   render()
   // Picking something on the open page keeps the reader where they are.
@@ -10979,7 +11076,7 @@ function save(manual=false) {
   } catch {
     el('saved').dataset.warning='true'
     el('saved').textContent='Storage blocked · export to save'
-    if(manual) toast('Storage unavailable. Use Settings → Export save.')
+    if(manual) toast('Storage unavailable. Use Settings → Back up save.')
     return false
   }
 }
@@ -11215,7 +11312,7 @@ function unlockTools(){
   showTools()
 }
 function showTools(){
-  if(page==='settings')settings(state)
+  if(page==='settings')settings(state,backupStatus(SAVE_KEY))
   render()
 }
 // Leave the test copy first, so the main save is the one that stays open.
@@ -11225,6 +11322,12 @@ function lockTools(){
   if(adminOpen())el('adminBox').close()
   setKeeper(false)
   toast('Admin panel hidden on this browser')
+  showTools()
+}
+// A test copy is not the player's character, so it never counts as a backup.
+function backedUp(message){
+  if(saveKey===SAVE_KEY)markBackup(SAVE_KEY)
+  toast(message)
   showTools()
 }
 async function command(name) {
@@ -11243,13 +11346,20 @@ async function command(name) {
   if(name==='meals')return mealPicker(state,data)
   if(name==='log')return openRecord('finds')
   if(name==='reload') return location.reload()
-  if(name==='export') return exportBox(encodeSave(state))
+  if(name==='backupLater'){snoozeBackup(SAVE_KEY);return render()}
+  if(name==='export'){askKeep(true);return exportBox(encodeSave(state))}
+  if(name==='download'){
+    try{downloadBackup(el('code').value)}
+    catch{return toast('Download unavailable. Use Copy code instead.')}
+    el('dialog').close()
+    return backedUp('Backup file saved')
+  }
   if(name==='import') return importBox()
   if(name==='reset') return resetBox()
   if(name==='copy'){
     el('code').select()
     const value=el('code').value
-    try { await navigator.clipboard.writeText(value);el('dialog').close();toast('Save copied') }
+    try { await navigator.clipboard.writeText(value);el('dialog').close();backedUp('Save copied') }
     catch { el('code').select();el('dialog').querySelector('p').textContent='Press Ctrl+C or use Copy to save the selected code.' }
   }
   if(name==='apply' || name==='erase'){
@@ -11264,13 +11374,17 @@ async function command(name) {
     el('dialog').close()
     undoEdit=null
     load(next)
+    if(saveKey===SAVE_KEY)name==='apply'?markBackup(SAVE_KEY):clearBackups(SAVE_KEY)
     toast(name==='apply'?'Save imported':'Progress reset')
+    render()
   }
 }
 startClickFx()
 document.addEventListener('click',event=>{
   const b=event.target.closest('button')
   if(!b) return
+  // Browsers take this request more seriously after the player has done something.
+  if(state.role)askKeep()
   if(b.hasAttribute('data-close')) return b.closest('dialog').close()
   if(b.dataset.expedition){
     if(el('dialog').open)el('dialog').close()
@@ -11372,6 +11486,7 @@ document.addEventListener('click',event=>{
     return toast(ok?'Order delivered · '+data.items[b.dataset.deliver].name:'Order unavailable')
   }
   if(b.dataset.adminFold)return foldAdmin()
+  if(b.dataset.runFold)return foldRun(b)
   if(b.dataset.edit||b.dataset.adminTab||b.dataset.adminRole||b.dataset.adminPart||b.dataset.turn||b.dataset.qty)return adminCommand(b.dataset)
   if(b.dataset.fortTab){
     selectFortTab(b.dataset.fortTab)
@@ -11681,6 +11796,13 @@ document.addEventListener('input',e=>{
   }
 })
 document.addEventListener('change',e=>{
+  if(e.target.id==='codeFile'){
+    const file=e.target.files[0]
+    if(!file)return
+    if(file.size>2000000){el('issue').textContent='That file is too large to be an Ithra backup.';return}
+    file.text().then(text=>{el('code').value=text.trim();el('issue').textContent=''},()=>{el('issue').textContent='That file could not be read.'})
+    return
+  }
   orderSelect(e.target,state,data)
   const field=e.target.dataset.option
   if(!field || blocked) return
@@ -11723,6 +11845,11 @@ if(blocked) {
   }
 }
 unlockTools()
+checkKeep()
+if(!blocked){
+  openBackupNote(state,SAVE_KEY)
+  drawBackupNote(SAVE_KEY)
+}
 requestAnimationFrame(frame)
 
 

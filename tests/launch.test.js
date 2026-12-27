@@ -58,6 +58,7 @@ function page(role,job,supplied=false,keeper=true){
   function click(dataset,id=''){
     handlers.click({target:{closest:()=>({dataset,id,hasAttribute:()=>false})}})
   }
+  click.on=node=>handlers.click({target:{closest:()=>node}})
   return {mock,element,click,run:ms=>{clock+=ms;frame()},handlers,
     read:()=>JSON.parse(storage.get(SAVE_KEY))}
 }
@@ -1726,4 +1727,22 @@ test('the tools can be hidden again, leaving the test copy first',()=>{
   assert.equal(mock.localStorage.getItem('ithra.keeper'),'no')
   click({page:'settings'})
   assert.doesNotMatch(element('settings').innerHTML,/admin/i)
+})
+
+test('dungeons are bars that open on click and stay open when redrawn',()=>{
+  const {mock,element,click}=page('ranger','marksman')
+  vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
+  click({page:'dungeons'})
+  const bars=()=>[...element('dungeons').innerHTML.matchAll(/data-run-fold="(\w+)" aria-expanded="(\w+)"/g)].map(m=>[m[1],m[2]])
+  assert.ok(bars().length>4)
+  assert.ok(bars().every(([,open])=>open==='false'))
+  assert.equal(element('dungeons').innerHTML.match(/class="runBody" hidden/g).length,bars().length)
+  const id=bars()[1][0],attrs={'aria-expanded':'false'},panel={hidden:true}
+  const bar={dataset:{runFold:id},hasAttribute:()=>false,getAttribute:k=>attrs[k],setAttribute:(k,v)=>{attrs[k]=v},nextElementSibling:panel}
+  click.on(bar)
+  assert.deepEqual([attrs['aria-expanded'],panel.hidden],['true',false])
+  click({page:'dungeons'})
+  assert.deepEqual(bars().filter(([,open])=>open==='true').map(([key])=>key),[id])
+  click.on(bar)
+  assert.equal(panel.hidden,true)
 })
