@@ -45,7 +45,7 @@ for(const [zone,palette,names,types] of zones){
  rect(0,81,240,29,ink)
  for(let i=0;i<340;i++)rect(rand(240),81+rand(29),rand(10),1,i%12?shade:mid)
  for(const x of [0,14,223,236]){rect(x,12+rand(24),9,75,dark);tri(x+4,3,14,37,dark)}
- save(zone,400)
+ if(zone!=='court')save(zone,400) // court.png is a finished picture now.
  names.split(' ').forEach((key,index)=>{
   const t=types.split(' ')[index],eye=zone==='cinder'?white:gold
   begin(40,40)

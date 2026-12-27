@@ -671,7 +671,14 @@ body[data-page] .fight.wilds .vitals>.between:first-child>b{flex:none}
 /* ---- Dungeon bars ---- */
 body[data-page] main .dungeonCard{margin:0 0 8px;border:1px solid var(--card-line);border-radius:12px;background:var(--card);box-shadow:none;overflow:hidden}
 body[data-page] main .dungeonCard:before,body[data-page] main .dungeonCard:after{content:none}
-body[data-page] main .runBar{display:grid;grid-template-columns:44px minmax(0,1fr) 110px 250px 14px;align-items:center;gap:0 16px;width:100%;min-height:64px;margin:0;padding:8px 18px 8px 14px;border:0;border-radius:0;box-shadow:none;color:#f4ecd8;text-align:left;font-weight:400;background:linear-gradient(90deg,#141a17f5 20%,#141a17b0 55%,#141a17e0),var(--art) center 60%/cover;image-rendering:pixelated}
+body[data-page] main .runBar{display:grid;grid-template-columns:44px minmax(0,1fr) 110px 250px 14px;align-items:center;gap:0 16px;width:100%;min-height:64px;margin:0;padding:8px 18px 8px 14px;border:0;border-radius:0;box-shadow:none;color:#f4ecd8;text-align:left;font-weight:400;text-shadow:0 1px 2px #000;background:linear-gradient(90deg,#101513f2 14%,#1015134d 42%,#1015134d 58%,#101513d9 74%),var(--art) center var(--art-y,60%)/cover;image-rendering:pixelated}
+/* Each bar shows the most recognisable strip of its dungeon picture. */
+.runBar[data-run-fold$=hollowdeep]{--art-y:41%}
+.runBar[data-run-fold$=belfry]{--art-y:32%}
+.runBar[data-run-fold$=moonfall]{--art-y:12%}
+.runBar[data-run-fold$=bellvault]{--art-y:30%}
+.runBar[data-run-fold$=cellar]{--art-y:38%}
+.runBar[data-run-fold$=court]{--art-y:20%}
 body[data-page] main .runBar:hover{filter:brightness(1.15)}
 body[data-page] main .runBar:focus-visible{outline-offset:-3px}
 .runBar>img{width:44px;height:44px;object-fit:contain}
@@ -690,7 +697,7 @@ body[data-page] main .runBody .roomStrip{display:grid;align-items:stretch;grid-t
 body[data-page] main .runBody .dungeonActions button{margin:0}
 @media(prefers-reduced-motion:no-preference){.runArrow{transition:transform .15s}}
 @media(max-width:760px){
- body[data-page] main .runBar{grid-template-columns:40px minmax(0,1fr) minmax(0,118px) 12px;gap:0 10px;padding:8px 14px 8px 10px;min-height:74px}
+ body[data-page] main .runBar{background-image:linear-gradient(90deg,#101513e0 45%,#101513a6),var(--art);grid-template-columns:40px minmax(0,1fr) minmax(0,118px) 12px;gap:0 10px;padding:8px 14px 8px 10px;min-height:74px}
  .runBar>img{width:40px;height:40px}.runName b{font-size:16px;line-height:1.2}.runState{font-size:13px;grid-column:3;grid-row:1}.runArrow{grid-column:4}
  .runCount{display:none}
  body[data-page] main .runBody .roomStrip{grid-template-columns:repeat(2,minmax(0,1fr))}

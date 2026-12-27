@@ -126,18 +126,4 @@ atlas()
 
 // Bellvault
 sprite('pell','jade','gold','...z..z.....c/..cyccy....cb/.cbbbbb..ccbb/cbWobbbcbyyab/bbbbybbcbya...c/.aayyybbba...bc/...zyybbbbaabb/...abbaaabbaa/..zz....zz')
-function vault(){
- const grid=[]
- for(let y=0;y<176;y++)for(let x=0;x<480;x++){
-   const h=Math.abs(x%96-48),r=Math.hypot(h,Math.min(0,y-74))
-   let c=y>141?(y%9===0?'101726':random()<.02?'427276':'1c3641'):
-    r>40?'141329':r>32?'695040':r>28?'342238':h%11<2?'172030':y<86?'386e80':'50afa0'
-   if(y<141&&y>62&&h>34)c=h>42?'19182d':'47354a'
-   if(h===40&&y<98)c='c29255'
-   if(h<4&&y>95&&y<121)c='fff2b0'
-   if(y>=132&&y<142)c=y%5?'292031':'8e6849'
-   grid.push(c)
- }
- write('vaultHall',480,176,grid)
-}
-vault()
+// vaultHall.png is a finished picture now. See Dungeon scenes in ARCHITECTURE.md.

@@ -156,3 +156,7 @@ paintFort in js/ui/fort.js owns the picture on the fort page and on the stage. I
 Fort battles siege1 to siege3 are dungeon entries with a siege field that names the Watchtower level they need. siegeOpen in js/core/formulas.js is the one check, used by game.choose, the queue and save validation. They share rooms, marks and offline play with dungeons, but stay off the Dungeons page and out of the dungeon run records. Their loot tables may add up to less than a full roll, so a win can drop no gear. siegeStore in js/ui/dungeons.js sells battle gear for marks. The tower fire shows once quest fort4 is done, so the tower artwork itself has a cold brazier.
 
 tools/atlas/siege.py draws the six Unlit, the yard at night and the fire. It imports fort.py for the buildings.
+
+## Dungeon scenes
+
+Each dungeon's art key names one file in dist/art, used behind its fights and in its bar on the Dungeons page. mine.png and belfry.png are also page and workshop backdrops. All six pictures are 480 pixels wide with 40 colours and no transparency, so one picture pixel is close to one hero pixel. They were reduced from larger generated or painted originals, which are not kept in the current tree. Match that width and colour count when replacing one. The --art-y values in stage.css choose which strip of the picture a bar shows.

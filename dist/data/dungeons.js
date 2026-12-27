@@ -58,7 +58,7 @@
     {title:'The Lens',name:'Maelis, Star Eater',art:'seluneir',attack:'Falling star',level:30,health:780,min:36,max:55,swing:2700,boss:true,
       loot:{lensShard:470000,orbitBand:470000,fallingStar:20000,glassEye:20000,nightPrism:20000}}
   ]
-  d.actions.moonfall=d.dungeons.moonfall={name:'Moonfall Observatory',art:'grove',gate:'wayfinding',required:30,
+  d.actions.moonfall=d.dungeons.moonfall={name:'Moonfall Observatory',art:'observatory',gate:'wayfinding',required:30,
     requiresClears:['hollowdeep','belfry'],rooms,skill:'adventuring',zone:'moonfall',foe:rooms.at(-1),xp:4800,copper:1850,items:{},
     lore:'The great lens once charted the heavens. Now Maelis turns it on the villages below.'}
   for(const [id,name,slot,stats,role] of [

@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 128 • Six Halls
+
+New scenes for the four plainer dungeons, and all six pictures brought to one chunky pixel style. Next in line are the seven later hunting zones that still use simple scenes.
+
 ## Update 127 • Safe Keeping
 
 Backup files, a quiet backup reminder, a request for persistent storage and one experience bar per screen. Dungeons became a list of bars that open on click.
