@@ -1664,7 +1664,7 @@ test('every tab opens its page in place and never a pop-up',()=>{
   for(const start of [{page:'journey'},{page:'inventory'},{page:'dungeons'},{page:'city',stall:'quests'}]){
     click(start)
     const tabs=[...element('places').innerHTML.matchAll(/<button ([^>]*)>/g)].map(m=>m[1])
-    assert.ok(tabs.length>4)
+    assert.ok(tabs.length>3)
     for(const tab of tabs){
       const dataset=Object.fromEntries([...tab.matchAll(/data-(\w+)="([^"]*)"/g)].map(m=>[m[1],m[2]]))
       assert.ok(dataset.page||dataset.world,tab)
@@ -1796,6 +1796,8 @@ test('places in the menu unfold one at a time and fold on a second click',()=>{
   for(const key of ['world','bag','town','hero'])element('place-'+key).setAttribute=(name,v)=>{said[key]=v}
   vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),vm.createContext(mock))
   assert.match(element('nav').innerHTML,/id="sub-world" hidden>.*data-page="fort" data-sub="world\/fort"/)
+  // Skills already have their own row, so no place lists them again.
+  assert.equal([...element('nav').innerHTML.matchAll(/data-page="(hunts|home)"/g)].length,2)
   click({page:'mining'})
   click({world:'yes',foldPlace:'world'})
   assert.deepEqual([element('sub-world').hidden,said.world,element('hunts').hidden],[false,'true',false])

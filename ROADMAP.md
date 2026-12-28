@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 142 • No Doubles
+
+The World menu no longer repeats Combat and Adventuring.
+
 ## Update 141 • Foul Play
 
 Monster tricks are separate named attacks, used by chance beside the normal attack.

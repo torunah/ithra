@@ -16,7 +16,7 @@ Normal enemies of a type have a separate special attack beside their normal one.
 
 The choice uses the saved random state, so time away gives the same fights. In a test of 25 enemies with fitting gear, most kill rates changed by less than 5%. The largest changes were 11%, and 23% for an Arcanist hunting packs of Redcrest Lizards that otherwise fall in one blow.
 
-## Current limits (Update 141)
+## Current limits (Update 142)
 
 - All twelve skills cap at 60, including Combat and Adventuring. Excess XP on older characters stays on file.
 - The Combat level-gap XP reduction compares the player up to level 60.
