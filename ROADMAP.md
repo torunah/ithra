@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 143 • Open Wounds
+
+The swing bar names special attacks while they wind up. Bleeding, poison, raised shells and stolen coins show as icons beside the health bars.
+
 ## Update 142 • No Doubles
 
 The World menu no longer repeats Combat and Adventuring.

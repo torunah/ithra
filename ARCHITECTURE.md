@@ -11,7 +11,7 @@ The runtime is entirely in dist. index.html loads data scripts in order into glo
 
 ## Persistence
 
-js/core/save.js stores version 48 at ithra.wayfinding. VERSION in that file is the source of truth. Older saves run through one migration per version, then restore validates every field. An unreadable save is kept for recovery and blocks writing. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
+js/core/save.js stores version 49 at ithra.wayfinding. VERSION in that file is the source of truth. Older saves run through one migration per version, then restore validates every field. An unreadable save is kept for recovery and blocks writing. The v22 migration rebases the old XP curve, retaining rank and fractional progress to integer precision. The historical ID adventuring means Combat. The ID wayfinding means Adventuring. Use skill-aware level and xpProgress calls. Class training uses class. Professions retain the original curve.
 
 ## Assets and validation
 
@@ -127,7 +127,7 @@ earlierCurves in js/core/formulas.js holds the version 42 thresholds and must ne
 
 heroArt.js draws the heroes. heroBodies are the three bodies without a weapon, and each frame adds an arm plus an item turned around the hand. Weapons and shields come from their inventory pictures, so new gear needs no extra artwork. heroFrames returns the scene frames: work frames loop in CSS, and fight frames play when stage.js marks a blow. dressHeroes publishes each hero's portrait as --look-<role>, which classes.css reads, with the original SVG as the fallback. A hero with an empty weapon slot shows a plain training weapon.
 
-Monster types live in monsterTypes in data/tactics.js, their rules beside typeRules in formulas.js and their timing in systems/combat.js. The hunt keeps bleed, venom, ache (total harm over time) and purse (stolen coins) since save version 47, and shell (one bit per creature with a raised shell) since version 48. On its turn each creature draws once from the saved random state to pick its normal or special attack; specials are logged with trick. Bleed and poison fall on whole seconds of hunt.time, so live play and time away agree. js/ui/tracker.js lists accepted quests beside the scene. js/ui/monsterTypes.js draws the tags and rising numbers.
+Monster types live in monsterTypes in data/tactics.js, their rules beside typeRules in formulas.js and their timing in systems/combat.js. The hunt keeps bleed, venom, ache (total harm over time) and purse (stolen coins) since save version 47, and shell (one bit per creature with a raised shell) since version 48. Each creature draws once from the saved random state as its swing begins and plan (version 49, one bit per creature, null before choosing) keeps the choice so the swing bar can name it; specials are logged with trick. Bleed and poison fall on whole seconds of hunt.time, so live play and time away agree. js/ui/tracker.js lists accepted quests beside the scene. js/ui/monsterTypes.js draws the tags and rising numbers.
 
 questCard in js/ui/quests.js draws each quest as a bar with a hidden body. questFolds keeps what the player opened until the game is reloaded, so it is not part of the save. The board and each shop remember their own bars.
 

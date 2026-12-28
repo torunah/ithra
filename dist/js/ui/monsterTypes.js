@@ -1,3 +1,4 @@
+import { bleedTick,venomTick,typeRules } from '../core/formulas.js'
 import { el,icon,modal } from './common.js'
 
 // The tag shown beside an enemy. Clicking it explains the trick.
@@ -11,14 +12,43 @@ export function typeWindow(d,key){
   modal(type.name+' · '+type.trick,`<div class="typeInfo">${icon(type.icon,64)}<div><p>Beside its normal attack, it has a special one. Each turn it has a ${type.chance}% chance to use that instead.</p><p>${type.text}</p><p><b>How to beat it:</b> ${type.beat}</p></div></div>
     <h3>Enemies of this type</h3><div class="typeList">${type.ids.map(id=>d.monsters[id]).sort((a,b)=>a.level-b.level).map(f=>`<span>${icon(f.art+'.png',40)}<b>${f.name}</b><small>Lv. ${f.level} · ${f.type.move}</small></span>`).join('')}</div>`)
 }
-// Short words for the state of a trick right now.
-export function heroAilment(h){
-  return h.bleed?'Bleeding':h.venom?'Poison ×'+h.venom:''
+// The attack being wound up right now. A pack counts how many creatures use their special.
+export function drawMove(foe,h,active){
+  if(!foe.type||active&&!h.respawn&&h.plan===null)return
+  const uses=active&&!h.respawn?[h.wounds,...h.others].filter((n,i)=>n<foe.health&&h.plan>>i&1).length:0
+  const name=uses?foe.type.move+(uses>1?' ×'+uses:''):foe.attack,node=el('enemyMove')
+  if(node.textContent!==name)node.textContent=name
+  el('enemySwing').parentNode.classList?.toggle('windup',!!uses)
+  node.classList.toggle('windup',!!uses)
 }
-export function foeState(foe,h){
-  if(h.respawn||!foe.type)return ''
-  if(foe.type.shell)return h.shell>>[h.wounds,...h.others].findIndex(n=>n<foe.health)&1?'Shell up':''
-  return h.purse?'Stole '+h.purse:''
+// What the hero suffers from, and what the enemy is up to, as small icons beside the health bars.
+// The number is the seconds a bleed has left, the doses of poison, or the coins stolen.
+export function heroDebuff(foe,h,stats){
+  if(h.bleed){
+    let left=h.bleed,time=0
+    while(left>0){left-=bleedTick(left);time++}
+    return {key:'beast',kind:'bleed',count:time+'s',label:`Bleeding · ${h.bleed} damage left over ${time}s`}
+  }
+  if(h.venom)return {key:'venomous',kind:'venom',count:'×'+h.venom,label:`Poison ×${h.venom} · ${venomTick(foe,stats,h.venom)} damage every ${typeRules.venomPeriod/1000}s until the fight ends`}
+}
+export function foeStatus(foe,h){
+  if(h.respawn||!foe.type)return
+  const front=[h.wounds,...h.others].findIndex(n=>n<foe.health)
+  if(h.shell>>front&1)return {key:'shelled',kind:'shell',count:'−'+foe.type.shell+'%',label:`Shell up · your next weapon hit deals ${foe.type.shell}% less`}
+  if(h.purse)return {key:'thief',kind:'coin',count:h.purse,label:`Stole ${h.purse} copper · win to get it back`}
+}
+// The button stays in place while its number changes, so a click is never lost.
+export function drawStatus(id,state,d){
+  const node=el(id)
+  if(node.dataset.kind!==(state?.kind||'')){
+    node.dataset.kind=state?.kind||''
+    node.innerHTML=state?`<button class="debuff" data-monster-type="${state.key}">${icon(d.monsterTypes[state.key].icon,20)}<span></span></button>`:''
+  }
+  const chip=state&&node.querySelector?.('.debuff')
+  if(!chip||chip.title===state.label)return
+  chip.title=state.label
+  chip.setAttribute('aria-label',state.label)
+  chip.lastChild.textContent=state.count
 }
 // Small numbers rise from whoever bleeds, heals or loses coins.
 let lastTick=null

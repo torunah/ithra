@@ -6,7 +6,7 @@ This file records design intent. The first sections describe the current game. T
 
 ## Monster types
 
-Normal enemies of a type have a separate special attack beside their normal one. On its turn each creature has a 25% chance to use the special instead. Each of the 25 enemies has its own name for it. Normal attacks are never changed. Bosses and elites keep their own patterns.
+Normal enemies of a type have a separate special attack beside their normal one. As each swing begins, a creature has a 25% chance to wind up the special instead, and the swing bar names it. Each of the 25 enemies has its own name for it. Normal attacks are never changed. Bosses and elites keep their own patterns.
 
 - Beast, bleed: 60% damage, and the same again as a bleed that fades each second.
 - Venomous, poison: 60% damage and 2 doses, up to 5, hurting every 2 seconds until the fight ends. Nature resistance weakens it.
@@ -16,7 +16,7 @@ Normal enemies of a type have a separate special attack beside their normal one.
 
 The choice uses the saved random state, so time away gives the same fights. In a test of 25 enemies with fitting gear, most kill rates changed by less than 5%. The largest changes were 11%, and 23% for an Arcanist hunting packs of Redcrest Lizards that otherwise fall in one blow.
 
-## Current limits (Update 142)
+## Current limits (Update 143)
 
 - All twelve skills cap at 60, including Combat and Adventuring. Excess XP on older characters stays on file.
 - The Combat level-gap XP reduction compares the player up to level 60.

@@ -4405,7 +4405,7 @@ function encounterSize(action,preferred,room=0){
 }
 
 function newHunt(size=1){
-  return {enemyStep:0,foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,bleed:0,venom:0,ache:0,purse:0,shell:0,log:[]}
+  return {enemyStep:0,foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,bleed:0,venom:0,ache:0,purse:0,shell:0,plan:null,log:[]}
 }
 // shell holds one bit for each creature of the pack.
 // Leaving a thief alive hands the coins back. Only a lost fight costs them.
@@ -4445,11 +4445,18 @@ function ache(h,foe,stats,potion){
   h.taken+=harm
   h.ache+=harm
 }
-// Typed enemies choose between their normal attack and their special one, each creature for itself.
+// Typed enemies pick their next attack as the swing begins, each creature for itself, so the bar can
+// name it. plan holds one bit for each creature using its special; null means not chosen yet.
+function planTurn(s,foe){
+  const h=s.hunt
+  h.plan=0
+  for(let i=0;i<=h.others.length;i++)if((i?h.others[i-1]:h.wounds)<foe.health&&usesTrick(s,foe))h.plan|=1<<i
+}
 function foeTurn(s,foe,stats,potion){
   if(!foe.type)return strike(s,foe,stats,false,null,potion)
   const h=s.hunt,normal=[],special=[]
-  for(let i=0;i<=h.others.length;i++)if((i?h.others[i-1]:h.wounds)<foe.health)(usesTrick(s,foe)?special:normal).push(i)
+  for(let i=0;i<=h.others.length;i++)if((i?h.others[i-1]:h.wounds)<foe.health)(h.plan>>i&1?special:normal).push(i)
+  h.plan=null
   if(normal.length)strike(s,foe,stats,false,null,potion,normal)
   if(special.length)strike(s,foe,stats,false,null,potion,special,true)
 }
@@ -4589,6 +4596,7 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
       }
       continue
     }
+    if(foe.type&&h.plan===null)planTurn(s,foe)
     const beat=h.bleed||h.venom?typeRules.bleedPeriod-h.time%typeRules.bleedPeriod:Infinity
     const step=Math.min(next,stats.swing-s.elapsed,foe.swing-h.enemyClock,beat)
     if(s.fed)s.fed=Math.max(0,s.fed-step)
@@ -4620,6 +4628,7 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
         stats=fightStats(foe,s.xp[action.skill]+earned,gear)
         if(h.wounds===foe.health && h.others.every(n=>n===foe.health)){
           h.enemyStep=h.enemyClock=h.bleed=h.venom=h.shell=0
+          h.plan=null
           if(h.purse)returnPurse(s)
           if(foe.rare&&data&&!preview){
             s.running=false
@@ -5657,6 +5666,7 @@ function playBlow(scene,kind,hero,target,strong=false){
 // ui/monsterTypes.js
 
 
+
 // The tag shown beside an enemy. Clicking it explains the trick.
 function typeTag(foe){
   const type=foe?.type
@@ -5668,14 +5678,43 @@ function typeWindow(d,key){
   modal(type.name+' · '+type.trick,`<div class="typeInfo">${icon(type.icon,64)}<div><p>Beside its normal attack, it has a special one. Each turn it has a ${type.chance}% chance to use that instead.</p><p>${type.text}</p><p><b>How to beat it:</b> ${type.beat}</p></div></div>
     <h3>Enemies of this type</h3><div class="typeList">${type.ids.map(id=>d.monsters[id]).sort((a,b)=>a.level-b.level).map(f=>`<span>${icon(f.art+'.png',40)}<b>${f.name}</b><small>Lv. ${f.level} · ${f.type.move}</small></span>`).join('')}</div>`)
 }
-// Short words for the state of a trick right now.
-function heroAilment(h){
-  return h.bleed?'Bleeding':h.venom?'Poison ×'+h.venom:''
+// The attack being wound up right now. A pack counts how many creatures use their special.
+function drawMove(foe,h,active){
+  if(!foe.type||active&&!h.respawn&&h.plan===null)return
+  const uses=active&&!h.respawn?[h.wounds,...h.others].filter((n,i)=>n<foe.health&&h.plan>>i&1).length:0
+  const name=uses?foe.type.move+(uses>1?' ×'+uses:''):foe.attack,node=el('enemyMove')
+  if(node.textContent!==name)node.textContent=name
+  el('enemySwing').parentNode.classList?.toggle('windup',!!uses)
+  node.classList.toggle('windup',!!uses)
 }
-function foeState(foe,h){
-  if(h.respawn||!foe.type)return ''
-  if(foe.type.shell)return h.shell>>[h.wounds,...h.others].findIndex(n=>n<foe.health)&1?'Shell up':''
-  return h.purse?'Stole '+h.purse:''
+// What the hero suffers from, and what the enemy is up to, as small icons beside the health bars.
+// The number is the seconds a bleed has left, the doses of poison, or the coins stolen.
+function heroDebuff(foe,h,stats){
+  if(h.bleed){
+    let left=h.bleed,time=0
+    while(left>0){left-=bleedTick(left);time++}
+    return {key:'beast',kind:'bleed',count:time+'s',label:`Bleeding · ${h.bleed} damage left over ${time}s`}
+  }
+  if(h.venom)return {key:'venomous',kind:'venom',count:'×'+h.venom,label:`Poison ×${h.venom} · ${venomTick(foe,stats,h.venom)} damage every ${typeRules.venomPeriod/1000}s until the fight ends`}
+}
+function foeStatus(foe,h){
+  if(h.respawn||!foe.type)return
+  const front=[h.wounds,...h.others].findIndex(n=>n<foe.health)
+  if(h.shell>>front&1)return {key:'shelled',kind:'shell',count:'−'+foe.type.shell+'%',label:`Shell up · your next weapon hit deals ${foe.type.shell}% less`}
+  if(h.purse)return {key:'thief',kind:'coin',count:h.purse,label:`Stole ${h.purse} copper · win to get it back`}
+}
+// The button stays in place while its number changes, so a click is never lost.
+function drawStatus(id,state,d){
+  const node=el(id)
+  if(node.dataset.kind!==(state?.kind||'')){
+    node.dataset.kind=state?.kind||''
+    node.innerHTML=state?`<button class="debuff" data-monster-type="${state.key}">${icon(d.monsterTypes[state.key].icon,20)}<span></span></button>`:''
+  }
+  const chip=state&&node.querySelector?.('.debuff')
+  if(!chip||chip.title===state.label)return
+  chip.title=state.label
+  chip.setAttribute('aria-label',state.label)
+  chip.lastChild.textContent=state.count
 }
 // Small numbers rise from whoever bleeds, heals or loses coins.
 let lastTick=null
@@ -5761,7 +5800,7 @@ function sceneArt(s,d,a){
 }
 const artURL=file=>new URL('art/'+file,document.baseURI).href
 function lifeBar(id,name,size){
-  return `<div class="stageLife ${id}Life"><b>${name}<em id="${id}Ail"></em></b>${Array.from({length:size},(_,i)=>`<span class="track redBar"><i id="${id}Bar${i}"></i></span>`).join('')}</div>`
+  return `<div class="stageLife ${id}Life"><b>${name}</b><em class="debuffs" id="${id}Ail"></em>${Array.from({length:size},(_,i)=>`<span class="track redBar"><i id="${id}Bar${i}"></i></span>`).join('')}</div>`
 }
 function foeOf(s,a){return a.rooms?.[s.hunt.room]||a.foe}
 
@@ -5864,9 +5903,9 @@ function updateStage(s,d){
   const a=d.actions[s.active]
   if(!a?.foe||!staged)return
   const foe=foeOf(s,a),h=s.hunt
-  const {health}=fightStats(foe,s.xp.adventuring,attributes(s.equipped,d,s))
+  const stats=fightStats(foe,s.xp.adventuring,attributes(s.equipped,d,s))
   const slain=foe.rare&&s.tracks[a.zone]!==-1
-  setLife('heroBar0',1-h.injury/health)
+  setLife('heroBar0',1-h.injury/stats.health)
   let aim=''
   const standing=[]
   for(let i=0;i<encounterSize(a,s.size,h.room);i++){
@@ -5877,8 +5916,8 @@ function updateStage(s,d){
     fallen[i]=wounds>=foe.health
     el('mob'+i).classList.toggle('down',wounds>=foe.health)
   }
-  el('heroAil').textContent=heroAilment(h)
-  el('foeAil').textContent=foeState(foe,h)
+  drawStatus('heroAil',heroDebuff(foe,h,stats),d)
+  drawStatus('foeAil',foeStatus(foe,h),d)
   showTicks(foe,h)
   if(lastBlow===h.log[0])return
   const previous=lastBlow
@@ -6976,7 +7015,7 @@ function fieldRecords(s,d){
 
 
 const SAVE_KEY='ithra.wayfinding'
-const VERSION=48
+const VERSION=49
 const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
 const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
@@ -7182,7 +7221,9 @@ const migrations={
   // Monster types: a fight in progress starts without bleeding, poison or stolen coins.
   46: old=>({...old,version:47,hunt:{...old.hunt,bleed:0,venom:0,ache:0,purse:0}}),
   // Shells became a special attack that softens one hit.
-  47: old=>({...old,version:48,hunt:{...old.hunt,shell:0}})
+  47: old=>({...old,version:48,hunt:{...old.hunt,shell:0}}),
+  // Typed enemies choose their next attack ahead, so its name can be shown.
+  48: old=>({...old,version:49,hunt:{...old.hunt,plan:null}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -7491,6 +7532,7 @@ function restoreHunt(value,foe,stats,size,job){
   h.venom=number(value.venom,foe.type?.venom?typeRules.doses:0)
   h.purse=number(value.purse,foe.type?.steal?undefined:0)
   h.shell=number(value.shell,foe.type?.shell&&!value.respawn?2**size-1:0)
+  h.plan=value.plan===null?null:number(value.plan,foe.type?2**size-1:0)
   h.wounds=number(value.wounds,foe.health)
   h.respawn=number(value.respawn,balance.respawn+longestRest)
   guard(Array.isArray(value.others) && value.others.length===size-1)
@@ -10558,7 +10600,7 @@ function combatant(id,name,attack,extra,link,size=1){
     vitals:`<section class="vitals" aria-label="${name}">
       <div class="between"><h2>${name}</h2><b id="${id}Level"></b></div>
       <div class="healthGroup">${bars}</div>
-      <div class="between attackLabel"><b>${attack}</b><em id="${id}State"></em><span id="${id}Speed"></span></div>
+      <div class="between attackLabel"><b id="${id}Move">${attack}</b><em id="${id}State"></em><span id="${id}Speed"></span></div>
       ${meter(id+'Swing',name+' attack','blueBar')}</section>`,
     body:`<section class="plate fighterBody ${id}Sheet">${extra}${link}</section>`
   }
@@ -10600,7 +10642,7 @@ function battlefield(s,data){
       <div class="between">${a.siege?"Battles won":a.rooms?"Dungeon clears":"Total kills"} <b id="huntCount"></b></div>
       <div class="between">Attack interval <b>${seconds(f.swing)}</b></div>
       ${f.move?`<div class="moveHint">${moveInfo(f)}<strong id="incomingMove"></strong></div>`:''}
-      ${typeTag(f)}
+      ${f.type?`<div class="attackPair"><span>Normal attack<b>${f.attack}</b></span><span title="Used instead of the normal attack">Special · ${f.type.chance}%<b>${f.type.move}</b></span></div>`:''}${typeTag(f)}
       ${controls}
       <div class="rule">${a.siege?'Loot per win':a.rooms?'Chest per clear':'Loot per kill'}</div>
       ${huntRewards(a,data,s)}
@@ -10719,8 +10761,9 @@ function updateFight(s,data){
   life('player',stats.health,h.injury,active?s.elapsed:0,stats.swing)
   const slain=foe.rare&&s.tracks[action.zone]!==-1
   life('enemy',foe.health,slain?foe.health:h.wounds,h.enemyClock,foe.swing)
-  el('playerState').textContent=active?heroAilment(h):''
-  el('enemyState').textContent=active?foeState(foe,h):''
+  drawMove(foe,h,active)
+  drawStatus('playerState',active?heroDebuff(foe,h,stats):null,data)
+  drawStatus('enemyState',active?foeStatus(foe,h):null,data)
   const phase=combatPhase(foe,h.wounds)
   if(phase){
     const tag=el('warPhase')

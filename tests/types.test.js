@@ -93,6 +93,8 @@ test('the special is its own attack: it comes by chance and normal attacks add n
       const before={...s.hunt}
       g.advance(100)
       const blow=s.hunt.log[0]
+      // What the bar promised is what lands.
+      if(blow&&blow!==last&&!blow.outgoing)assert.equal(!!blow.trick,before.plan===1)
       if(!blow||blow===last)continue
       last=blow
       if(blow.outgoing)continue
@@ -126,7 +128,7 @@ test('a thief returns every coin when it falls or you leave, and keeps them if y
 })
 test('a version 47 save keeps its fight',()=>{
   const {s,g}=hero('vanguard',idOf('drake'));g.advance(3300)
-  const old=JSON.parse(JSON.stringify(s));old.version=47;delete old.hunt.shell
+  const old=JSON.parse(JSON.stringify(s));old.version=47;delete old.hunt.shell;delete old.hunt.plan
   for(const e of old.hunt.log)delete e.trick
   const next=restore(JSON.stringify(old),d)
   assert.equal(next.hunt.shell,0);assert.equal(next.hunt.wounds,s.hunt.wounds)
@@ -135,11 +137,25 @@ test('a version 47 save keeps its fight',()=>{
 test('a version 46 save keeps its fight and starts without any ailment',()=>{
   const {s,g}=hero('ranger','fox');g.advance(5300)
   const old=JSON.parse(JSON.stringify(s))
-  old.version=46;for(const k of ['bleed','venom','ache','purse','shell'])delete old.hunt[k]
+  old.version=46;for(const k of ['bleed','venom','ache','purse','shell','plan'])delete old.hunt[k]
   const next=restore(JSON.stringify(old),d)
-  assert.equal(next.version,48)
-  assert.deepEqual(next.hunt,{...s.hunt,bleed:0,venom:0,ache:0,purse:0,shell:0})
+  assert.equal(next.version,49)
+  assert.deepEqual(next.hunt,{...s.hunt,bleed:0,venom:0,ache:0,purse:0,shell:0,plan:null})
   assert.deepEqual([next.xp,next.copper,next.items],[s.xp,s.copper,s.items])
   const bad=JSON.parse(JSON.stringify(s));bad.hunt.venom=3
   assert.throws(()=>restore(JSON.stringify(bad),d))
+})
+test('debuffs show the seconds left on a bleed and the doses of poison',async()=>{
+  const {heroDebuff,foeStatus}=await import('../dist/js/ui/monsterTypes.js')
+  const calm={bleed:0,venom:0,shell:0,purse:0,wounds:0,others:[],respawn:0},stats={enemyMin:100,enemyMax:100,reduction:0,ward:0}
+  const bear=d.monsters.bear,witch=d.monsters.witch,drake=d.monsters.drake
+  assert.equal(heroDebuff(bear,calm,stats),undefined)
+  assert.equal(heroDebuff(bear,{...calm,bleed:3},stats).count,'3s')
+  assert.match(heroDebuff(bear,{...calm,bleed:10},stats).label,/10 damage left over 6s/)
+  assert.match(heroDebuff(witch,{...calm,venom:4},stats).label,/×4 · 20 damage every 2s/)
+  assert.equal(foeStatus(drake,calm),undefined)
+  assert.equal(foeStatus(drake,{...calm,shell:1}).kind,'shell')
+  // Only the creature you are striking counts.
+  assert.equal(foeStatus(drake,{...calm,wounds:drake.health,others:[0,0],shell:4}),undefined)
+  assert.equal(foeStatus(d.monsters.bandit,{...calm,purse:4}).count,4)
 })

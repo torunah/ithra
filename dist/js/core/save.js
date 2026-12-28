@@ -13,7 +13,7 @@ import { newHunt,encounterSize,longestRest } from '../systems/combat.js'
 import { typeRules,siegeOpen,earlierCurves,longRoadCurves,workPeriod,missingClear,gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
 
 export const SAVE_KEY='ithra.wayfinding'
-export const VERSION=48
+export const VERSION=49
 const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
 const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
@@ -219,7 +219,9 @@ const migrations={
   // Monster types: a fight in progress starts without bleeding, poison or stolen coins.
   46: old=>({...old,version:47,hunt:{...old.hunt,bleed:0,venom:0,ache:0,purse:0}}),
   // Shells became a special attack that softens one hit.
-  47: old=>({...old,version:48,hunt:{...old.hunt,shell:0}})
+  47: old=>({...old,version:48,hunt:{...old.hunt,shell:0}}),
+  // Typed enemies choose their next attack ahead, so its name can be shown.
+  48: old=>({...old,version:49,hunt:{...old.hunt,plan:null}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -528,6 +530,7 @@ function restoreHunt(value,foe,stats,size,job){
   h.venom=number(value.venom,foe.type?.venom?typeRules.doses:0)
   h.purse=number(value.purse,foe.type?.steal?undefined:0)
   h.shell=number(value.shell,foe.type?.shell&&!value.respawn?2**size-1:0)
+  h.plan=value.plan===null?null:number(value.plan,foe.type?2**size-1:0)
   h.wounds=number(value.wounds,foe.health)
   h.respawn=number(value.respawn,balance.respawn+longestRest)
   guard(Array.isArray(value.others) && value.others.length===size-1)

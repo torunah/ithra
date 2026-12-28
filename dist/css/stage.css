@@ -744,14 +744,10 @@ body[data-page] .typeTag{display:inline-flex;align-items:center;gap:6px;width:au
 .typeList{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:8px;margin-top:8px}
 .typeList span{display:grid;grid-template-columns:40px 1fr;column-gap:10px;align-items:center}
 .typeList img{grid-row:1/3;object-fit:contain}
-.attackLabel em{margin-inline:auto 10px;font-style:normal;font-size:13px;font-weight:700;color:#ff9a8f}
-.stageLife em{margin-left:8px;font-style:normal;font-size:.85em;color:#ffaa9f}
-body[data-theme=parchment] .wilds .attackLabel em{color:#9b2a24}
 .tickText{position:absolute;left:50%;top:-6%;z-index:6;display:flex;align-items:center;gap:3px;font:800 18px/1 Nunito,sans-serif;color:#ff8078;text-shadow:0 2px 0 #14100f,1px 0 0 #14100f,-1px 0 0 #14100f;pointer-events:none;animation:tickRise .9s steps(9) both}
 .tickText.venom{color:#a7ee70}.tickText.drain{color:#d6b0ff}.tickText.coin{color:#ffd98a}
 @keyframes tickRise{from{transform:translate(-50%,0)}70%{opacity:1}to{transform:translate(-50%,-34px);opacity:0}}
 @media(prefers-reduced-motion:reduce){.tickText{animation:none}}
-@media(max-width:760px){.attackLabel em{display:none}}
 
 /* Slot panel on Bag & gear: every row starts at the left edge */
 body[data-page] #slotDetails .option{display:grid;grid-template-columns:auto minmax(0,1fr) auto;justify-content:start;align-items:center;gap:12px;text-align:left}
@@ -792,3 +788,26 @@ body[data-page] #nav .navSub button.alertDot:after{left:auto;right:8px;top:calc(
 .tickText.move{top:-20%;white-space:nowrap;color:#ffc36b;animation-duration:1.4s}
 .logLine.trick span{color:#ffc36b;font-weight:700}
 body[data-theme=parchment] .logLine.trick span{color:#8a4a08}
+
+/* Debuffs beside the health bars. They hang outside the box, so nothing moves when they appear */
+body[data-page] .debuff{display:inline-flex;align-items:center;gap:5px;width:auto;min-height:0;height:26px;margin:0;padding:0 8px 0 4px;border:1px solid #c9473f;border-radius:7px;background:#2a1210f2;box-shadow:none;color:#ffc2bb;font:800 14px/1 Nunito,sans-serif;font-style:normal}
+body[data-page] .debuff:hover{filter:brightness(1.2)}
+.debuff img{width:18px;height:18px;image-rendering:pixelated}
+[data-kind=venom]>.debuff.debuff{border-color:#5f9a37;background:#14240ff2;color:#c3f39b}
+[data-kind=shell]>.debuff.debuff{border-color:#8a97a0;background:#1a2126f2;color:#dfe7ec}
+[data-kind=coin]>.debuff.debuff{border-color:#a97b2c;background:#2a1f0df2;color:#ffd98a}
+.stageLife .debuffs{position:absolute;left:0;top:calc(100% + 5px);z-index:4}
+.attackLabel{position:relative}
+.attackLabel em{margin-inline:auto 8px;font-style:normal}
+body[data-page] .attackLabel .debuff{height:20px;margin-block:-3px;padding:0 6px 0 3px;font-size:12px}
+.attackLabel .debuff img{width:14px;height:14px}
+@media(max-width:900px){.stageLife .debuffs{top:auto;bottom:calc(100% + 3px)}body[data-page] .stageLife .debuff{height:22px;font-size:12px;padding:0 6px 0 3px}.stageLife .debuff img{width:15px;height:15px}}
+
+/* The special attack being wound up */
+body .attackLabel b.windup{color:#ff9d5c}
+.windup>#enemySwing{background:linear-gradient(#ffb067,#e0561f)}
+.attackPair{display:grid;gap:4px;margin:6px 0 8px}
+.attackPair span{display:flex;justify-content:space-between;gap:8px;padding:7px 8px;border-radius:4px;background:#0000002e;font-size:14px}
+.attackPair b{text-align:right}
+.attackPair span+span b{color:#ffb27a}
+body[data-theme=parchment] .attackPair span+span b{color:#9a4310}

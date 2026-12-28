@@ -36,7 +36,7 @@ import '../dist/data/fort.js'
 import '../dist/data/patches.js'
 import { fresh,SAVE_KEY, decodeSave, encodeSave } from '../dist/js/core/save.js'
 
-function page(role,job,supplied=false,keeper=true){
+function page(role,job,supplied=false,keeper=true,roll){
   const nodes={},handlers={},storage=new Map(keeper?[['ithra.keeper','yes']]:[])
   function element(id) {
     return nodes[id]??={id,style:{setProperty(){}},parentNode:{setAttribute(){}},dataset:{},
@@ -47,6 +47,8 @@ function page(role,job,supplied=false,keeper=true){
   let clock=1_000_000, frame
   if(role)storage.set(SAVE_KEY,JSON.stringify({...fresh(globalThis.IthraData,clock),version:16,role,job,size:globalThis.IthraData.classes[role].jobs[job].targets}))
   if(supplied){const seed=JSON.parse(storage.get(SAVE_KEY));seed.items.ration=1000;storage.set(SAVE_KEY,JSON.stringify(seed))}
+  // A fixed seed keeps exact fights the same when other dice are added.
+  if(roll!==undefined){const seed=JSON.parse(storage.get(SAVE_KEY));seed.roll=roll;storage.set(SAVE_KEY,JSON.stringify(seed))}
   const mock={
     URL,document:{baseURI:'https://ithra.example/game/',body:element('body'),getElementById:element,querySelectorAll:()=>[],addEventListener:listen},
     window:{addEventListener:listen,scrollTo(){}},
@@ -119,7 +121,7 @@ for(const mode of ['file','modules']){
 }
 
 test('combat HUD follows attacks, zone changes, rewards and the journal',()=>{
-  const {mock,element,click,run,read}=page('ranger','marksman')
+  const {mock,element,click,run,read}=page('ranger','marksman',false,true,145)
   const context=vm.createContext(mock)
   vm.runInContext(fs.readFileSync('dist/js/local.js','utf8'),context)
   assert.match(element('hunts').innerHTML,/Choose your starting zone/)
@@ -130,11 +132,11 @@ test('combat HUD follows attacks, zone changes, rewards and the journal',()=>{
   assert.equal(element('hitPlayer').textContent,'Miss')
   assert.equal(element('playerHP').textContent,'50 / 50')
   run(1100)
-  assert.equal(element('hitFoe').textContent,'6')
+  assert.equal(element('hitFoe').textContent,'Miss')
   run(1000)
-  assert.equal(element('playerHP').textContent,'47 / 50')
+  assert.equal(element('playerHP').textContent,'48 / 50')
   assert.equal(element('playerBox').dataset.pulse,'a')
-  assert.equal(element('takenDps').textContent,'0.71 DPS')
+  assert.equal(element('takenDps').textContent,'0.48 DPS')
   run(2200)
   assert.equal(element('enemyHP').textContent,'0 / 18')
   assert.equal(element('dealtDps').textContent,'2.81 DPS')

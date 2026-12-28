@@ -4,7 +4,7 @@ import { raidBoss,raidTeam } from '../systems/raids.js'
 import { raidPortrait } from './raids.js'
 import { el,icon,fmt } from './common.js'
 import { blowKind,blowLands,playBlow } from './hitArt.js'
-import { heroAilment,foeState,showTicks,forgetTicks } from './monsterTypes.js'
+import { heroDebuff,foeStatus,drawStatus,showTicks,forgetTicks } from './monsterTypes.js'
 import { drawTracker } from './tracker.js'
 import { paintFort } from './fort.js'
 import { dressHeroes,heldGear,heroFrames } from './heroArt.js'
@@ -26,7 +26,7 @@ export function sceneArt(s,d,a){
 }
 const artURL=file=>new URL('art/'+file,document.baseURI).href
 function lifeBar(id,name,size){
-  return `<div class="stageLife ${id}Life"><b>${name}<em id="${id}Ail"></em></b>${Array.from({length:size},(_,i)=>`<span class="track redBar"><i id="${id}Bar${i}"></i></span>`).join('')}</div>`
+  return `<div class="stageLife ${id}Life"><b>${name}</b><em class="debuffs" id="${id}Ail"></em>${Array.from({length:size},(_,i)=>`<span class="track redBar"><i id="${id}Bar${i}"></i></span>`).join('')}</div>`
 }
 function foeOf(s,a){return a.rooms?.[s.hunt.room]||a.foe}
 
@@ -129,9 +129,9 @@ export function updateStage(s,d){
   const a=d.actions[s.active]
   if(!a?.foe||!staged)return
   const foe=foeOf(s,a),h=s.hunt
-  const {health}=fightStats(foe,s.xp.adventuring,attributes(s.equipped,d,s))
+  const stats=fightStats(foe,s.xp.adventuring,attributes(s.equipped,d,s))
   const slain=foe.rare&&s.tracks[a.zone]!==-1
-  setLife('heroBar0',1-h.injury/health)
+  setLife('heroBar0',1-h.injury/stats.health)
   let aim=''
   const standing=[]
   for(let i=0;i<encounterSize(a,s.size,h.room);i++){
@@ -142,8 +142,8 @@ export function updateStage(s,d){
     fallen[i]=wounds>=foe.health
     el('mob'+i).classList.toggle('down',wounds>=foe.health)
   }
-  el('heroAil').textContent=heroAilment(h)
-  el('foeAil').textContent=foeState(foe,h)
+  drawStatus('heroAil',heroDebuff(foe,h,stats),d)
+  drawStatus('foeAil',foeStatus(foe,h),d)
   showTicks(foe,h)
   if(lastBlow===h.log[0])return
   const previous=lastBlow

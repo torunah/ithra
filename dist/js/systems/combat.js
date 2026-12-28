@@ -7,7 +7,7 @@ export function encounterSize(action,preferred,room=0){
 }
 
 export function newHunt(size=1){
-  return {enemyStep:0,foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,bleed:0,venom:0,ache:0,purse:0,shell:0,log:[]}
+  return {enemyStep:0,foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,bleed:0,venom:0,ache:0,purse:0,shell:0,plan:null,log:[]}
 }
 // shell holds one bit for each creature of the pack.
 // Leaving a thief alive hands the coins back. Only a lost fight costs them.
@@ -47,11 +47,18 @@ function ache(h,foe,stats,potion){
   h.taken+=harm
   h.ache+=harm
 }
-// Typed enemies choose between their normal attack and their special one, each creature for itself.
+// Typed enemies pick their next attack as the swing begins, each creature for itself, so the bar can
+// name it. plan holds one bit for each creature using its special; null means not chosen yet.
+function planTurn(s,foe){
+  const h=s.hunt
+  h.plan=0
+  for(let i=0;i<=h.others.length;i++)if((i?h.others[i-1]:h.wounds)<foe.health&&usesTrick(s,foe))h.plan|=1<<i
+}
 function foeTurn(s,foe,stats,potion){
   if(!foe.type)return strike(s,foe,stats,false,null,potion)
   const h=s.hunt,normal=[],special=[]
-  for(let i=0;i<=h.others.length;i++)if((i?h.others[i-1]:h.wounds)<foe.health)(usesTrick(s,foe)?special:normal).push(i)
+  for(let i=0;i<=h.others.length;i++)if((i?h.others[i-1]:h.wounds)<foe.health)(h.plan>>i&1?special:normal).push(i)
+  h.plan=null
   if(normal.length)strike(s,foe,stats,false,null,potion,normal)
   if(special.length)strike(s,foe,stats,false,null,potion,special,true)
 }
@@ -191,6 +198,7 @@ export function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
       }
       continue
     }
+    if(foe.type&&h.plan===null)planTurn(s,foe)
     const beat=h.bleed||h.venom?typeRules.bleedPeriod-h.time%typeRules.bleedPeriod:Infinity
     const step=Math.min(next,stats.swing-s.elapsed,foe.swing-h.enemyClock,beat)
     if(s.fed)s.fed=Math.max(0,s.fed-step)
@@ -222,6 +230,7 @@ export function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
         stats=fightStats(foe,s.xp[action.skill]+earned,gear)
         if(h.wounds===foe.health && h.others.every(n=>n===foe.health)){
           h.enemyStep=h.enemyClock=h.bleed=h.venom=h.shell=0
+          h.plan=null
           if(h.purse)returnPurse(s)
           if(foe.rare&&data&&!preview){
             s.running=false

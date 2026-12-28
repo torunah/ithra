@@ -155,7 +155,7 @@ test('v41 professions keep every level and progress on the longer curves',()=>{
     const old=curve[rank]+Math.floor(part*((curve[rank+1]||0)-curve[rank]))
     for(const key of trades)state.xp[key]=old
     const next=load(state)
-    assert.equal(next.version,48)
+    assert.equal(next.version,49)
     for(const key of trades){
       const now=xpProgress(next.xp[key],false,key)
       assert.equal(now.rank,rank,key)
@@ -198,7 +198,7 @@ test('v42 saves keep every level and progress for all skills and resting heroes'
     for(const key of keys)state.xp[key]=at(earlierCurves[key])
     state.reserves[resting].xp=at(earlierCurves.adventuring)
     const next=load(state)
-    assert.equal(next.version,48)
+    assert.equal(next.version,49)
     for(const [xp,key] of [...keys.map(k=>[next.xp[k],k]),[next.reserves[resting].xp,'adventuring']]){
       const now=xpProgress(xp,false,key)
       assert.equal(now.rank,rank,key)
