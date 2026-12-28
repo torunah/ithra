@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 141 • Foul Play
+
+Monster tricks are separate named attacks, used by chance beside the normal attack.
+
 ## Update 140 • Open House
 
 The four places in the side menu unfold into their tabs, one at a time.

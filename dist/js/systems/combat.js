@@ -1,4 +1,4 @@
-import { typeRules,bleedTick,venomTick,shellHit,theft,fortPerk,combatPhase,victoryHealing,specialPower,drainHeal,potionHit,potionRegen,combatGain, masteryGoal,masteryLevel,technique,readyFood,foodHealing,balance, fightStats, rollHit, rewards, duration } from '../core/formulas.js'
+import { typeRules,bleedTick,venomTick,shellHit,usesTrick,theft,fortPerk,combatPhase,victoryHealing,specialPower,drainHeal,potionHit,potionRegen,combatGain, masteryGoal,masteryLevel,technique,readyFood,foodHealing,balance, fightStats, rollHit, rewards, duration } from '../core/formulas.js'
 
 // A boss is always alone. Preserve the player's pack preference for the next hunt.
 export function encounterSize(action,preferred,room=0){
@@ -7,18 +7,19 @@ export function encounterSize(action,preferred,room=0){
 }
 
 export function newHunt(size=1){
-  return {enemyStep:0,foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,bleed:0,venom:0,ache:0,purse:0,log:[]}
+  return {enemyStep:0,foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,bleed:0,venom:0,ache:0,purse:0,shell:0,log:[]}
 }
+// shell holds one bit for each creature of the pack.
 // Leaving a thief alive hands the coins back. Only a lost fight costs them.
 export function returnPurse(s){
   s.copper+=s.hunt.purse
   s.hunt.purse=0
 }
-// What a landed blow adds, by monster type.
+// What a landed special attack adds, by monster type.
 function sting(s,foe,stats,hits,amount,actual){
   const h=s.hunt,type=foe.type
   if(type.bleed)h.bleed+=Math.round(actual*type.bleed/100)
-  if(type.venom)h.venom=Math.min(typeRules.doses,h.venom+hits)
+  if(type.venom)h.venom=Math.min(typeRules.doses,h.venom+hits*type.doses)
   if(type.drain){
     const heal=Math.floor(amount*type.drain*(100-stats.ward)/10000)
     if(h.wounds<foe.health)h.wounds=Math.max(0,h.wounds-heal)
@@ -46,12 +47,20 @@ function ache(h,foe,stats,potion){
   h.taken+=harm
   h.ache+=harm
 }
+// Typed enemies choose between their normal attack and their special one, each creature for itself.
+function foeTurn(s,foe,stats,potion){
+  if(!foe.type)return strike(s,foe,stats,false,null,potion)
+  const h=s.hunt,normal=[],special=[]
+  for(let i=0;i<=h.others.length;i++)if((i?h.others[i-1]:h.wounds)<foe.health)(usesTrick(s,foe)?special:normal).push(i)
+  if(normal.length)strike(s,foe,stats,false,null,potion,normal)
+  if(special.length)strike(s,foe,stats,false,null,potion,special,true)
+}
 // A pack attacks together. Each living creature rolls its own hit and takes damage separately.
-function strike(s,foe,stats,outgoing,ability,potion){
+function strike(s,foe,stats,outgoing,ability,potion,only,trick){
   const h=s.hunt
   let variant=0,extra=0
   const charged=!outgoing&&foe.move&&h.enemyStep===foe.move.every-1
-  const percent=outgoing?100:(foe.type?.hit??100)/100*(charged?specialPower(foe,h,stats):100)*(combatPhase(foe,h.wounds)?.power||1)
+  const percent=outgoing?100:(trick?foe.type.hit:100)/100*(charged?specialPower(foe,h,stats):100)*(combatPhase(foe,h.wounds)?.power||1)
   if(!outgoing&&foe.move)h.enemyStep=charged?0:h.enemyStep+1
   if(ability){
     const wound=[h.wounds,...h.others].find(n=>n<foe.health)
@@ -61,13 +70,16 @@ function strike(s,foe,stats,outgoing,ability,potion){
   let amount=0,actual=0,targets=0,kills=0,kind='Miss',landed=0
   for(let i=0;i<=h.others.length;i++){
     const wound=i?h.others[i-1]:h.wounds
-    if(wound===foe.health)continue
+    if(wound===foe.health||only&&!only.includes(i))continue
     if(outgoing && targets>=(ability?.targets||1))break
     targets++
     const hit=rollHit(s,stats,outgoing,ability?ability.damage+[0,15,30][variant]:percent)
     extra+=hit.extra||0
     if(hit.amount)landed++
-    if(outgoing&&foe.type?.shell&&hit.amount)hit.amount=shellHit(foe,wound,stats,ability,hit.amount-hit.extra)+hit.extra
+    if(outgoing&&h.shell>>i&1&&!ability&&hit.amount){
+      hit.amount=shellHit(foe,stats,hit.amount-hit.extra)+hit.extra
+      h.shell-=1<<i
+    }
     if(outgoing&&s.fed&&hit.amount)hit.amount+=s.power
     hit.amount=potionHit(hit.amount,outgoing,potion)
     if(kind!=='Critical'&&(hit.amount||!amount))kind=hit.kind
@@ -77,7 +89,10 @@ function strike(s,foe,stats,outgoing,ability,potion){
       actual+=dealt
       if(i)h.others[i-1]+=dealt
       else h.wounds+=dealt
-      if(wound+dealt===foe.health)kills++
+      if(wound+dealt===foe.health){
+        kills++
+        h.shell&=~(1<<i)
+      }
     }else{
       const taken=Math.min(hit.amount,stats.health-h.injury)
       actual+=taken
@@ -90,10 +105,11 @@ function strike(s,foe,stats,outgoing,ability,potion){
   }
   else{
     h.taken+=actual
-    if(landed&&foe.type)sting(s,foe,stats,landed,amount,actual)
+    if(trick&&foe.type.shell)for(const i of only)h.shell|=1<<i
+    if(trick&&landed)sting(s,foe,stats,landed,amount,actual)
     if(charged&&foe.move.mode==='drain')h.wounds=Math.max(0,h.wounds-drainHeal(actual))
   }
-  h.log.unshift({...(charged?{charged:true}:{}),at:h.time,outgoing,kind,amount,actual,kill:kills>0,kills,targets,...(extra?{extra}:{}),...(variant?{variant}:{}),special:!!ability})
+  h.log.unshift({...(charged?{charged:true}:{}),...(trick?{trick:true}:{}),at:h.time,outgoing,kind,amount,actual,kill:kills>0,kills,targets,...(extra?{extra}:{}),...(variant?{variant}:{}),special:!!ability})
   if(h.log.length>6)h.log.pop()
   return kills
 }
@@ -205,7 +221,7 @@ export function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
         }
         stats=fightStats(foe,s.xp[action.skill]+earned,gear)
         if(h.wounds===foe.health && h.others.every(n=>n===foe.health)){
-          h.enemyStep=h.enemyClock=h.bleed=h.venom=0
+          h.enemyStep=h.enemyClock=h.bleed=h.venom=h.shell=0
           if(h.purse)returnPurse(s)
           if(foe.rare&&data&&!preview){
             s.running=false
@@ -224,7 +240,7 @@ export function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
     if(hurts||swings){
       if(swings){
         h.enemyClock=0
-        if(preview||h.injury<stats.health)strike(s,foe,stats,false,null,potion)
+        if(preview||h.injury<stats.health)foeTurn(s,foe,stats,potion)
       }
       if(!preview && h.injury>=stats.health){
         s.defeat={id:s.active,room:h.room}

@@ -6,17 +6,17 @@ This file records design intent. The first sections describe the current game. T
 
 ## Monster types
 
-Normal enemies share a trick by type. Bosses and elites keep their own special attacks instead.
+Normal enemies of a type have a separate special attack beside their normal one. On its turn each creature has a 25% chance to use the special instead. Each of the 25 enemies has its own name for it. Normal attacks are never changed. Bosses and elites keep their own patterns.
 
-- Beast, bleed: 30% of a hit is added to a bleed that fades each second. Direct hits are 15% weaker.
-- Venomous, poison: up to 5 doses, hurting every 2 seconds until the fight ends. Nature resistance weakens it. Direct hits are 15% weaker.
-- Undead, life drain: heals for 20% of the damage dealt. Shadow resistance weakens it.
-- Shelled, hard shell: the first quarter of its health takes 30% less from weapon hits, less with penetration. Abilities pass through. The rest takes 12% more.
-- Thief, pickpocket: each hit takes 4% of its coin reward from the wallet. Coins return when it falls or the hero leaves, and it pays 15% more. A lost fight keeps them.
+- Beast, bleed: 60% damage, and the same again as a bleed that fades each second.
+- Venomous, poison: 60% damage and 2 doses, up to 5, hurting every 2 seconds until the fight ends. Nature resistance weakens it.
+- Undead, life drain: full damage, and heals for 80% of it. Shadow resistance weakens it.
+- Shelled, hard shell: 60% damage and a raised shell. The next weapon hit on that creature deals 30% less, less with penetration. Abilities pass through.
+- Thief, pickpocket: 60% damage and takes 16% of its coin reward from the wallet. Coins return when it falls or the hero leaves, and it pays 15% more. A lost fight keeps them.
 
-Tricks use no random rolls. In a test of 25 enemies with fitting gear, most kill rates changed by less than 5% and the largest change was 9%.
+The choice uses the saved random state, so time away gives the same fights. In a test of 25 enemies with fitting gear, most kill rates changed by less than 5%. The largest changes were 11%, and 23% for an Arcanist hunting packs of Redcrest Lizards that otherwise fall in one blow.
 
-## Current limits (Update 140)
+## Current limits (Update 141)
 
 - All twelve skills cap at 60, including Combat and Adventuring. Excess XP on older characters stays on file.
 - The Combat level-gap XP reduction compares the player up to level 60.

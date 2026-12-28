@@ -736,15 +736,10 @@ export function venomTick(foe,stats,doses){
   const blow=(stats.enemyMin+stats.enemyMax)/2*(1-stats.reduction)
   return Math.max(1,Math.round(blow*doses*foe.type.venom*(100-stats.ward)/10000))
 }
-// A shell covers the first quarter of the health. Only the part of a blow that lands on it is
-// softened, and abilities pass through. Whatever gets past the shell hits harder.
-export const shellCracked=(foe,wound)=>wound*4>=foe.health
-export function shellHit(foe,wound,stats,ability,amount){
-  const {shell,crack}=foe.type,left=Math.max(0,foe.health/4-wound)
-  const factor=ability?1:1-shell/100*(1-stats.penetration)
-  const used=Math.min(amount,left/factor)
-  return Math.max(1,Math.round(used*factor+(amount-used)*(1+crack/100)))
-}
+// A raised shell softens one weapon hit. Penetration cuts through part of it.
+export const shellHit=(foe,stats,amount)=>Math.max(1,Math.round(amount*(1-foe.type.shell/100*(1-stats.penetration))))
+// Each creature decides on its own turn whether to use its special attack.
+export const usesTrick=(s,foe)=>draw(s)*100<foe.type.chance
 export const theft=foe=>Math.max(1,Math.round(foe.copper*foe.type.steal/100))
 export const thiefBonus=(a,count)=>Math.round(rewards(a).copper*a.foe.type.extra/100)*count
 export function drainHeal(damage){

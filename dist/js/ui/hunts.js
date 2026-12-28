@@ -220,7 +220,7 @@ function showHits(h,foe,role,job){
   // Always five rows, so the panels below keep their place.
   const blank=Math.max(0,5-Math.max(1,h.log.length))
   el('combatLog').innerHTML=(h.log.length?h.log.slice(0,5).map(e=>
-    `<div title="${e.extra?'Weapon effect · +'+e.extra+' damage included':''}" class="logLine ${e.outgoing?'out':'in'}"><span>${e.charged?foe.move.name:e.variant?job.moves[e.variant]:e.special?job.ability:e.outgoing?(role?.attack||'Bow shot'):foe.attack}${e.targets>1?' ×'+e.targets:''}</span>
+    `<div title="${e.extra?'Weapon effect · +'+e.extra+' damage included':''}" class="logLine ${e.outgoing?'out':'in'}${e.trick?' trick':''}"><span>${e.trick?foe.type.move:e.charged?foe.move.name:e.variant?job.moves[e.variant]:e.special?job.ability:e.outgoing?(role?.attack||'Bow shot'):foe.attack}${e.targets>1?' ×'+e.targets:''}</span>
       <small>${e.extra?'✦ +'+e.extra+' ':''}${e.kill?(e.kills>1?e.kills+' kills':'Kill'):['Critical','Block'].includes(e.kind)?e.kind:''}</small><b>${hitText(e)}</b></div>`).join(''):
     '<div class="logLine"><span>Hits will appear here.</span></div>')+'<div class="logLine blank"></div>'.repeat(blank)
 }

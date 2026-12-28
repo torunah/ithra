@@ -787,3 +787,8 @@ body[data-page] #nav .navSub button{min-height:29px;gap:7px;padding-inline:8px 4
 body[data-page] #nav .navSub button :is(.emblem38,.emblemArt,img,svg){width:20px;height:20px}
 body[data-page] #nav .navSub button.alertDot:after{left:auto;right:8px;top:calc(50% - 5px);width:9px;height:9px}
 @media(max-width:900px){body[data-page] #nav .navSub button{min-height:40px}}
+
+/* Special attacks of typed enemies: named over the enemy and in the combat log */
+.tickText.move{top:-20%;white-space:nowrap;color:#ffc36b;animation-duration:1.4s}
+.logLine.trick span{color:#ffc36b;font-weight:700}
+body[data-theme=parchment] .logLine.trick span{color:#8a4a08}

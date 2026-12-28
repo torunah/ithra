@@ -67,15 +67,44 @@ test('nature resistance weakens poison and shadow resistance weakens the drain',
   assert.equal(fightStats(d.actions[idOf('knight')].foe,0,gear).ward,24)
   assert.equal(fightStats(d.actions.vale.foe,0,gear).ward,0)
 })
-test('a shell softens only what lands on it',()=>{
-  const foe={health:400,type:{shell:30,crack:12}},stats={penetration:0}
-  assert.equal(shellHit(foe,0,stats,null,50),35)
-  assert.equal(shellHit(foe,0,{penetration:.5},null,50),43)
-  assert.equal(shellHit(foe,0,stats,{},50),50)
-  assert.equal(shellHit(foe,100,stats,null,50),56)
-  // A blow that breaks through carries the rest past the shell.
-  assert.equal(shellHit(foe,0,stats,null,400),388)
-  assert.equal(shellHit(foe,0,stats,null,1),1)
+test('a raised shell softens one weapon hit and penetration helps',()=>{
+  const foe={health:400,type:{shell:30}}
+  assert.equal(shellHit(foe,{penetration:0},50),35)
+  assert.equal(shellHit(foe,{penetration:.5},50),43)
+  assert.equal(shellHit(foe,{penetration:0},1),1)
+  // Each creature of a pack keeps its own shell until it is struck or falls.
+  const {s,g}=hero('vanguard',idOf('drake'),3);s.items.ration=500;s.autoEat=70
+  let raised=0
+  for(let i=0;i<6000;i++){
+    g.advance(100)
+    const h=s.hunt
+    if(h.shell)raised++
+    ;[h.wounds,...h.others].forEach((n,k)=>{if(n>=d.actions[s.active].foe.health)assert.equal(h.shell>>k&1,0)})
+  }
+  assert.ok(raised>0)
+})
+test('the special is its own attack: it comes by chance and normal attacks add nothing',()=>{
+  for(const m of ['bear','scorpion','bandit','knight','reefCrab']){
+    const {s,g}=hero('ranger',idOf(m)),type=d.monsters[m].type
+    assert.ok(type.move&&type.move!==d.monsters[m].attack)
+    s.items.ration=2000;s.autoEat=70
+    let normal=0,special=0,last=null
+    for(let i=0;i<30000&&s.running;i++){
+      const before={...s.hunt}
+      g.advance(100)
+      const blow=s.hunt.log[0]
+      if(!blow||blow===last)continue
+      last=blow
+      if(blow.outgoing)continue
+      if(blow.trick)special++
+      else{
+        normal++
+        assert.ok(s.hunt.bleed<=before.bleed&&s.hunt.venom<=before.venom&&s.hunt.purse<=before.purse&&s.hunt.shell<=before.shell,m)
+      }
+    }
+    const share=special/(special+normal)
+    assert.ok(normal+special>200&&share>.15&&share<.35,m+' '+share+' of '+(normal+special))
+  }
 })
 test('a thief returns every coin when it falls or you leave, and keeps them if you lose',()=>{
   const id='bandit',run=()=>{const x=hero('ranger',id);x.s.hunt.injury=0;for(let i=0;i<900&&!x.s.hunt.purse;i++)x.g.advance(100);assert.ok(x.s.hunt.purse>0);return x}
@@ -95,13 +124,21 @@ test('a thief returns every coin when it falls or you leave, and keeps them if y
   const poor=hero('ranger',id);poor.s.copper=0
   for(let i=0;i<300&&!poor.s.counts[id];i++){poor.g.advance(100);assert.ok(poor.s.copper>=0)}
 })
+test('a version 47 save keeps its fight',()=>{
+  const {s,g}=hero('vanguard',idOf('drake'));g.advance(3300)
+  const old=JSON.parse(JSON.stringify(s));old.version=47;delete old.hunt.shell
+  for(const e of old.hunt.log)delete e.trick
+  const next=restore(JSON.stringify(old),d)
+  assert.equal(next.hunt.shell,0);assert.equal(next.hunt.wounds,s.hunt.wounds)
+  assert.deepEqual([next.xp,next.copper,next.items],[s.xp,s.copper,s.items])
+})
 test('a version 46 save keeps its fight and starts without any ailment',()=>{
   const {s,g}=hero('ranger','fox');g.advance(5300)
   const old=JSON.parse(JSON.stringify(s))
-  old.version=46;for(const k of ['bleed','venom','ache','purse'])delete old.hunt[k]
+  old.version=46;for(const k of ['bleed','venom','ache','purse','shell'])delete old.hunt[k]
   const next=restore(JSON.stringify(old),d)
-  assert.equal(next.version,47)
-  assert.deepEqual(next.hunt,{...s.hunt,bleed:0,venom:0,ache:0,purse:0})
+  assert.equal(next.version,48)
+  assert.deepEqual(next.hunt,{...s.hunt,bleed:0,venom:0,ache:0,purse:0,shell:0})
   assert.deepEqual([next.xp,next.copper,next.items],[s.xp,s.copper,s.items])
   const bad=JSON.parse(JSON.stringify(s));bad.hunt.venom=3
   assert.throws(()=>restore(JSON.stringify(bad),d))

@@ -13,7 +13,7 @@ import { newHunt,encounterSize,longestRest } from '../systems/combat.js'
 import { typeRules,siegeOpen,earlierCurves,longRoadCurves,workPeriod,missingClear,gearLock,skillCurve, masteryGoal,validBuild,pointBudget,technique,curve,miningPeriod,balance,duration,fightStats,level,attributes,fits } from './formulas.js'
 
 export const SAVE_KEY='ithra.wayfinding'
-export const VERSION=47
+export const VERSION=48
 const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
 const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
@@ -217,7 +217,9 @@ const migrations={
   },
   45: old=>({...old,version:46,fort:freshFort()}),
   // Monster types: a fight in progress starts without bleeding, poison or stolen coins.
-  46: old=>({...old,version:47,hunt:{...old.hunt,bleed:0,venom:0,ache:0,purse:0}})
+  46: old=>({...old,version:47,hunt:{...old.hunt,bleed:0,venom:0,ache:0,purse:0}}),
+  // Shells became a special attack that softens one hit.
+  47: old=>({...old,version:48,hunt:{...old.hunt,shell:0}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -525,6 +527,7 @@ function restoreHunt(value,foe,stats,size,job){
   h.bleed=number(value.bleed,foe.type?.bleed&&!h.respawn?undefined:0)
   h.venom=number(value.venom,foe.type?.venom?typeRules.doses:0)
   h.purse=number(value.purse,foe.type?.steal?undefined:0)
+  h.shell=number(value.shell,foe.type?.shell&&!value.respawn?2**size-1:0)
   h.wounds=number(value.wounds,foe.health)
   h.respawn=number(value.respawn,balance.respawn+longestRest)
   guard(Array.isArray(value.others) && value.others.length===size-1)
@@ -535,14 +538,15 @@ function restoreHunt(value,foe,stats,size,job){
   guard(h.cooldown%balance.tick===0)
   guard((h.wounds===foe.health && h.others.every(n=>n===foe.health))===(h.respawn>0))
   guard(h.enemyClock%balance.tick===0 && h.respawn%balance.tick===0)
-  h.log=value.log.map(({at,outgoing,kind,amount,actual,kill,kills,targets,special,variant,extra,charged})=>{
+  h.log=value.log.map(({at,outgoing,kind,amount,actual,kill,kills,targets,special,variant,extra,charged,trick})=>{
     guard(typeof outgoing==='boolean' && typeof kill==='boolean')
     guard(['Hit','Critical','Miss','Dodge','Block','Parry'].includes(kind))
     guard(typeof special==='boolean' && (!special || (job && outgoing)) && targets>=1)
     guard(variant===undefined||special&&job?.moves&&[1,2].includes(variant))
     if(extra!==undefined)guard(outgoing&&number(extra,amount)>0)
     guard(charged===undefined||charged===true&&!outgoing&&foe.move)
-    return {...(charged?{charged:true}:{}),...(extra?{extra}:{}),...(variant?{variant}:{}),kills:number(kills,size),targets:number(targets,size),special,at:number(at,h.time),outgoing,kind,amount:number(amount),actual:number(actual,amount),kill}
+    guard(trick===undefined||trick===true&&!outgoing&&foe.type)
+    return {...(trick?{trick:true}:{}),...(charged?{charged:true}:{}),...(extra?{extra}:{}),...(variant?{variant}:{}),kills:number(kills,size),targets:number(targets,size),special,at:number(at,h.time),outgoing,kind,amount:number(amount),actual:number(actual,amount),kill}
   })
   return h
 }

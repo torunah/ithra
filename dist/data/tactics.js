@@ -66,25 +66,31 @@ for(const [id,normal,hero] of [
   ['bellvault',[225,80,'meal_smoke'],[280,100,'meal_frost']]
 ])globalThis.IthraData.dungeons[id].guidance={normal,hero}
 
-// Monster types. Each normal enemy of a type shares one trick. Percentages are whole numbers.
-// hit lowers its direct blows, so the trick changes how a fight goes more than how hard it is.
+// Monster types. Each normal enemy of a type has a separate special attack beside its normal one.
+// On its turn it uses the special instead with the chance below. Percentages are whole numbers.
+// hit is the special's direct damage. Normal attacks are never changed.
 {
   const d=globalThis.IthraData
   d.monsterTypes={
-    beast:{name:'Beast',trick:'Bleed',icon:'type-beast.png',hit:85,bleed:30,ids:['wolf','fox','boar','bear','floeFang','vineBoar','hourBeast'],
-      text:'Its bites leave a bleed that keeps hurting for a few seconds.',beat:'Armour makes the bleed smaller. Food heals it.'},
-    venomous:{name:'Venomous',trick:'Poison',icon:'type-venomous.png',hit:85,venom:5,element:'Nature',ids:['scorpion','witch','stalker'],
-      text:'Each hit adds poison, up to 5 doses. Poison hurts every 2 seconds until the fight ends.',beat:'Kill it fast. Nature resistance weakens the poison.'},
-    undead:{name:'Undead',trick:'Life drain',icon:'type-undead.png',hit:100,drain:20,element:'Shadow',ids:['knight','lich','tideBow','wakeLight'],
-      text:'It heals itself for part of the damage it deals.',beat:'Hit hard. Shadow resistance weakens the drain.'},
-    shelled:{name:'Shelled',trick:'Hard shell',icon:'type-shelled.png',hit:100,shell:30,crack:12,ids:['reefCrab','iceClaw','stoneRam','roofFiend','barkBeetle','slagBug','drake'],
-      text:'Your weapon hits deal up to 30% less until it loses a quarter of its health. Then the shell cracks and everything deals 12% more.',beat:'Class abilities go straight through. Armour penetration helps too.'},
-    thief:{name:'Thief',trick:'Pickpocket',icon:'type-thief.png',hit:100,steal:4,extra:15,ids:['bandit','kobold','wrecker','rootThief'],
-      text:'Each hit takes a few coins. Kill it to get them all back, plus 15% more coins than usual.',beat:'Kill it before it gets you. If you lose the fight, the coins are gone.'}
+    beast:{name:'Beast',trick:'Bleed',icon:'type-beast.png',chance:25,hit:60,bleed:100,
+      moves:{wolf:'Rending bite',fox:'Raking claws',boar:'Tusk rip',bear:'Bleeding bite',floeFang:'Frostfang tear',vineBoar:'Thorn gouge',hourBeast:'Vein bite'},
+      text:'The wound it leaves keeps bleeding for a few seconds.',beat:'Armour makes the bleed smaller. Food heals it.'},
+    venomous:{name:'Venomous',trick:'Poison',icon:'type-venomous.png',chance:25,hit:60,venom:5,doses:2,element:'Nature',
+      moves:{scorpion:'Venom sting',witch:'Venom mist',stalker:'Poisoned arrow'},
+      text:'It adds 2 doses of poison, up to 5. Poison hurts every 2 seconds until the fight ends.',beat:'Kill it fast. Nature resistance weakens the poison.'},
+    undead:{name:'Undead',trick:'Life drain',icon:'type-undead.png',chance:25,hit:100,drain:80,element:'Shadow',
+      moves:{knight:'Grave drain',lich:'Soul drain',tideBow:'Drowning grasp',wakeLight:'Stolen warmth'},
+      text:'It heals itself for most of the damage this attack deals.',beat:'Hit hard. Shadow resistance weakens the drain.'},
+    shelled:{name:'Shelled',trick:'Hard shell',icon:'type-shelled.png',chance:25,hit:60,shell:30,
+      moves:{reefCrab:'Shell slam',iceClaw:'Ice guard',stoneRam:'Stone brace',roofFiend:'Stoneskin',barkBeetle:'Bark guard',slagBug:'Slag crust',drake:'Scale curl'},
+      text:'A light blow from behind its shell. Your next weapon hit on it deals 30% less.',beat:'Class abilities go straight through. Armour penetration helps too.'},
+    thief:{name:'Thief',trick:'Pickpocket',icon:'type-thief.png',chance:25,hit:60,steal:16,extra:15,
+      moves:{bandit:'Cut purse',kobold:'Pocket dive',wrecker:'Hook and grab',rootThief:'Quick fingers'},
+      text:'A light blow that takes some of your coins. Kill it to get them all back. Thieves also pay 15% more coins than usual.',beat:'Kill it before it gets you. If you lose the fight, the coins are gone.'}
   }
   for(const [key,group] of Object.entries(d.monsterTypes)){
-    group.ids=group.ids.filter(id=>d.monsters[id])
-    const {ids,...type}=group
-    for(const id of ids)d.monsters[id].type={key,...type}
+    group.ids=Object.keys(group.moves).filter(id=>d.monsters[id])
+    const {ids,moves,...type}=group
+    for(const id of ids)d.monsters[id].type={key,...type,move:moves[id]}
   }
 }

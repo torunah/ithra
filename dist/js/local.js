@@ -952,15 +952,10 @@ function venomTick(foe,stats,doses){
   const blow=(stats.enemyMin+stats.enemyMax)/2*(1-stats.reduction)
   return Math.max(1,Math.round(blow*doses*foe.type.venom*(100-stats.ward)/10000))
 }
-// A shell covers the first quarter of the health. Only the part of a blow that lands on it is
-// softened, and abilities pass through. Whatever gets past the shell hits harder.
-const shellCracked=(foe,wound)=>wound*4>=foe.health
-function shellHit(foe,wound,stats,ability,amount){
-  const {shell,crack}=foe.type,left=Math.max(0,foe.health/4-wound)
-  const factor=ability?1:1-shell/100*(1-stats.penetration)
-  const used=Math.min(amount,left/factor)
-  return Math.max(1,Math.round(used*factor+(amount-used)*(1+crack/100)))
-}
+// A raised shell softens one weapon hit. Penetration cuts through part of it.
+const shellHit=(foe,stats,amount)=>Math.max(1,Math.round(amount*(1-foe.type.shell/100*(1-stats.penetration))))
+// Each creature decides on its own turn whether to use its special attack.
+const usesTrick=(s,foe)=>draw(s)*100<foe.type.chance
 const theft=foe=>Math.max(1,Math.round(foe.copper*foe.type.steal/100))
 const thiefBonus=(a,count)=>Math.round(rewards(a).copper*a.foe.type.extra/100)*count
 function drainHeal(damage){
@@ -4410,18 +4405,19 @@ function encounterSize(action,preferred,room=0){
 }
 
 function newHunt(size=1){
-  return {enemyStep:0,foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,bleed:0,venom:0,ache:0,purse:0,log:[]}
+  return {enemyStep:0,foodClock:0,room:0,enemyClock:0,injury:0,wounds:0,others:Array(size-1).fill(0),cooldown:0,respawn:0,time:0,dealt:0,taken:0,bleed:0,venom:0,ache:0,purse:0,shell:0,log:[]}
 }
+// shell holds one bit for each creature of the pack.
 // Leaving a thief alive hands the coins back. Only a lost fight costs them.
 function returnPurse(s){
   s.copper+=s.hunt.purse
   s.hunt.purse=0
 }
-// What a landed blow adds, by monster type.
+// What a landed special attack adds, by monster type.
 function sting(s,foe,stats,hits,amount,actual){
   const h=s.hunt,type=foe.type
   if(type.bleed)h.bleed+=Math.round(actual*type.bleed/100)
-  if(type.venom)h.venom=Math.min(typeRules.doses,h.venom+hits)
+  if(type.venom)h.venom=Math.min(typeRules.doses,h.venom+hits*type.doses)
   if(type.drain){
     const heal=Math.floor(amount*type.drain*(100-stats.ward)/10000)
     if(h.wounds<foe.health)h.wounds=Math.max(0,h.wounds-heal)
@@ -4449,12 +4445,20 @@ function ache(h,foe,stats,potion){
   h.taken+=harm
   h.ache+=harm
 }
+// Typed enemies choose between their normal attack and their special one, each creature for itself.
+function foeTurn(s,foe,stats,potion){
+  if(!foe.type)return strike(s,foe,stats,false,null,potion)
+  const h=s.hunt,normal=[],special=[]
+  for(let i=0;i<=h.others.length;i++)if((i?h.others[i-1]:h.wounds)<foe.health)(usesTrick(s,foe)?special:normal).push(i)
+  if(normal.length)strike(s,foe,stats,false,null,potion,normal)
+  if(special.length)strike(s,foe,stats,false,null,potion,special,true)
+}
 // A pack attacks together. Each living creature rolls its own hit and takes damage separately.
-function strike(s,foe,stats,outgoing,ability,potion){
+function strike(s,foe,stats,outgoing,ability,potion,only,trick){
   const h=s.hunt
   let variant=0,extra=0
   const charged=!outgoing&&foe.move&&h.enemyStep===foe.move.every-1
-  const percent=outgoing?100:(foe.type?.hit??100)/100*(charged?specialPower(foe,h,stats):100)*(combatPhase(foe,h.wounds)?.power||1)
+  const percent=outgoing?100:(trick?foe.type.hit:100)/100*(charged?specialPower(foe,h,stats):100)*(combatPhase(foe,h.wounds)?.power||1)
   if(!outgoing&&foe.move)h.enemyStep=charged?0:h.enemyStep+1
   if(ability){
     const wound=[h.wounds,...h.others].find(n=>n<foe.health)
@@ -4464,13 +4468,16 @@ function strike(s,foe,stats,outgoing,ability,potion){
   let amount=0,actual=0,targets=0,kills=0,kind='Miss',landed=0
   for(let i=0;i<=h.others.length;i++){
     const wound=i?h.others[i-1]:h.wounds
-    if(wound===foe.health)continue
+    if(wound===foe.health||only&&!only.includes(i))continue
     if(outgoing && targets>=(ability?.targets||1))break
     targets++
     const hit=rollHit(s,stats,outgoing,ability?ability.damage+[0,15,30][variant]:percent)
     extra+=hit.extra||0
     if(hit.amount)landed++
-    if(outgoing&&foe.type?.shell&&hit.amount)hit.amount=shellHit(foe,wound,stats,ability,hit.amount-hit.extra)+hit.extra
+    if(outgoing&&h.shell>>i&1&&!ability&&hit.amount){
+      hit.amount=shellHit(foe,stats,hit.amount-hit.extra)+hit.extra
+      h.shell-=1<<i
+    }
     if(outgoing&&s.fed&&hit.amount)hit.amount+=s.power
     hit.amount=potionHit(hit.amount,outgoing,potion)
     if(kind!=='Critical'&&(hit.amount||!amount))kind=hit.kind
@@ -4480,7 +4487,10 @@ function strike(s,foe,stats,outgoing,ability,potion){
       actual+=dealt
       if(i)h.others[i-1]+=dealt
       else h.wounds+=dealt
-      if(wound+dealt===foe.health)kills++
+      if(wound+dealt===foe.health){
+        kills++
+        h.shell&=~(1<<i)
+      }
     }else{
       const taken=Math.min(hit.amount,stats.health-h.injury)
       actual+=taken
@@ -4493,10 +4503,11 @@ function strike(s,foe,stats,outgoing,ability,potion){
   }
   else{
     h.taken+=actual
-    if(landed&&foe.type)sting(s,foe,stats,landed,amount,actual)
+    if(trick&&foe.type.shell)for(const i of only)h.shell|=1<<i
+    if(trick&&landed)sting(s,foe,stats,landed,amount,actual)
     if(charged&&foe.move.mode==='drain')h.wounds=Math.max(0,h.wounds-drainHeal(actual))
   }
-  h.log.unshift({...(charged?{charged:true}:{}),at:h.time,outgoing,kind,amount,actual,kill:kills>0,kills,targets,...(extra?{extra}:{}),...(variant?{variant}:{}),special:!!ability})
+  h.log.unshift({...(charged?{charged:true}:{}),...(trick?{trick:true}:{}),at:h.time,outgoing,kind,amount,actual,kill:kills>0,kills,targets,...(extra?{extra}:{}),...(variant?{variant}:{}),special:!!ability})
   if(h.log.length>6)h.log.pop()
   return kills
 }
@@ -4608,7 +4619,7 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
         }
         stats=fightStats(foe,s.xp[action.skill]+earned,gear)
         if(h.wounds===foe.health && h.others.every(n=>n===foe.health)){
-          h.enemyStep=h.enemyClock=h.bleed=h.venom=0
+          h.enemyStep=h.enemyClock=h.bleed=h.venom=h.shell=0
           if(h.purse)returnPurse(s)
           if(foe.rare&&data&&!preview){
             s.running=false
@@ -4627,7 +4638,7 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
     if(hurts||swings){
       if(swings){
         h.enemyClock=0
-        if(preview||h.injury<stats.health)strike(s,foe,stats,false,null,potion)
+        if(preview||h.injury<stats.health)foeTurn(s,foe,stats,potion)
       }
       if(!preview && h.injury>=stats.health){
         s.defeat={id:s.active,room:h.room}
@@ -5646,17 +5657,16 @@ function playBlow(scene,kind,hero,target,strong=false){
 // ui/monsterTypes.js
 
 
-
 // The tag shown beside an enemy. Clicking it explains the trick.
 function typeTag(foe){
   const type=foe?.type
-  return type?`<button class="typeTag" data-monster-type="${type.key}" title="${type.text}">${icon(type.icon,18)}${type.name} · ${type.trick}</button>`:''
+  return type?`<button class="typeTag" data-monster-type="${type.key}" title="${type.move}: ${type.text}">${icon(type.icon,18)}${type.name} · ${type.trick}</button>`:''
 }
 function typeWindow(d,key){
   const type=d.monsterTypes[key]
   if(!type)return
-  modal(type.name+' · '+type.trick,`<div class="typeInfo">${icon(type.icon,64)}<div><p>${type.text}</p><p><b>How to beat it:</b> ${type.beat}</p></div></div>
-    <h3>Enemies of this type</h3><div class="typeList">${type.ids.map(id=>d.monsters[id]).sort((a,b)=>a.level-b.level).map(f=>`<span>${icon(f.art+'.png',40)}<b>${f.name}</b><small>Lv. ${f.level}</small></span>`).join('')}</div>`)
+  modal(type.name+' · '+type.trick,`<div class="typeInfo">${icon(type.icon,64)}<div><p>Beside its normal attack, it has a special one. Each turn it has a ${type.chance}% chance to use that instead.</p><p>${type.text}</p><p><b>How to beat it:</b> ${type.beat}</p></div></div>
+    <h3>Enemies of this type</h3><div class="typeList">${type.ids.map(id=>d.monsters[id]).sort((a,b)=>a.level-b.level).map(f=>`<span>${icon(f.art+'.png',40)}<b>${f.name}</b><small>Lv. ${f.level} · ${f.type.move}</small></span>`).join('')}</div>`)
 }
 // Short words for the state of a trick right now.
 function heroAilment(h){
@@ -5664,7 +5674,7 @@ function heroAilment(h){
 }
 function foeState(foe,h){
   if(h.respawn||!foe.type)return ''
-  if(foe.type.shell)return shellCracked(foe,h.others.length&&h.wounds>=foe.health?h.others.find(n=>n<foe.health)??0:h.wounds)?'Shell cracked':'Hard shell'
+  if(foe.type.shell)return h.shell>>[h.wounds,...h.others].findIndex(n=>n<foe.health)&1?'Shell up':''
   return h.purse?'Stole '+h.purse:''
 }
 // Small numbers rise from whoever bleeds, heals or loses coins.
@@ -5677,13 +5687,15 @@ function rise(box,text,kind){
   n.className='tickText '+kind
   n.innerHTML=text
   at.append(n)
-  setTimeout(()=>n.remove(),900)
+  setTimeout(()=>n.remove(),kind==='move'?1400:900)
 }
 function showTicks(foe,h){
-  const now={hunt:h,ache:h.ache,purse:h.purse,wounds:h.wounds,time:h.time}
+  const move=h.log.find(e=>e.trick)
+  const now={hunt:h,move,ache:h.ache,purse:h.purse,wounds:h.wounds,time:h.time}
   const last=lastTick
   lastTick=now
   if(!foe.type||!last||last.hunt!==h||h.time-last.time>1500)return
+  if(move&&move!==last.move&&h.time-move.at<400)rise('enemyBox',foe.type.move,'move')
   if(now.ache>last.ache)rise('playerBox','−'+(now.ache-last.ache),h.venom||foe.type.venom?'venom':'bleed')
   if(now.purse>last.purse)rise('playerBox','−'+(now.purse-last.purse)+'<i class="coin c2"></i>','coin')
   if(foe.type.drain&&now.wounds<last.wounds&&!h.respawn&&last.wounds<foe.health)rise('enemyBox','+'+(last.wounds-now.wounds),'drain')
@@ -6964,7 +6976,7 @@ function fieldRecords(s,d){
 
 
 const SAVE_KEY='ithra.wayfinding'
-const VERSION=47
+const VERSION=48
 const wildlifeBook=now=>({visits:{},pets:[],follower:null,wildSeed:(now^0xba78394e)>>>0})
 const newTown=now=>({...wildlifeBook(now),built:[],charters:[],rep:{},deliveries:{}})
 function emptyTable(source) {
@@ -7168,7 +7180,9 @@ const migrations={
   },
   45: old=>({...old,version:46,fort:freshFort()}),
   // Monster types: a fight in progress starts without bleeding, poison or stolen coins.
-  46: old=>({...old,version:47,hunt:{...old.hunt,bleed:0,venom:0,ache:0,purse:0}})
+  46: old=>({...old,version:47,hunt:{...old.hunt,bleed:0,venom:0,ache:0,purse:0}}),
+  // Shells became a special attack that softens one hit.
+  47: old=>({...old,version:48,hunt:{...old.hunt,shell:0}})
 }
 function guard(ok) {
   if(!ok) throw Error('Invalid or incompatible save. Your current progress was not replaced.')
@@ -7476,6 +7490,7 @@ function restoreHunt(value,foe,stats,size,job){
   h.bleed=number(value.bleed,foe.type?.bleed&&!h.respawn?undefined:0)
   h.venom=number(value.venom,foe.type?.venom?typeRules.doses:0)
   h.purse=number(value.purse,foe.type?.steal?undefined:0)
+  h.shell=number(value.shell,foe.type?.shell&&!value.respawn?2**size-1:0)
   h.wounds=number(value.wounds,foe.health)
   h.respawn=number(value.respawn,balance.respawn+longestRest)
   guard(Array.isArray(value.others) && value.others.length===size-1)
@@ -7486,14 +7501,15 @@ function restoreHunt(value,foe,stats,size,job){
   guard(h.cooldown%balance.tick===0)
   guard((h.wounds===foe.health && h.others.every(n=>n===foe.health))===(h.respawn>0))
   guard(h.enemyClock%balance.tick===0 && h.respawn%balance.tick===0)
-  h.log=value.log.map(({at,outgoing,kind,amount,actual,kill,kills,targets,special,variant,extra,charged})=>{
+  h.log=value.log.map(({at,outgoing,kind,amount,actual,kill,kills,targets,special,variant,extra,charged,trick})=>{
     guard(typeof outgoing==='boolean' && typeof kill==='boolean')
     guard(['Hit','Critical','Miss','Dodge','Block','Parry'].includes(kind))
     guard(typeof special==='boolean' && (!special || (job && outgoing)) && targets>=1)
     guard(variant===undefined||special&&job?.moves&&[1,2].includes(variant))
     if(extra!==undefined)guard(outgoing&&number(extra,amount)>0)
     guard(charged===undefined||charged===true&&!outgoing&&foe.move)
-    return {...(charged?{charged:true}:{}),...(extra?{extra}:{}),...(variant?{variant}:{}),kills:number(kills,size),targets:number(targets,size),special,at:number(at,h.time),outgoing,kind,amount:number(amount),actual:number(actual,amount),kill}
+    guard(trick===undefined||trick===true&&!outgoing&&foe.type)
+    return {...(trick?{trick:true}:{}),...(charged?{charged:true}:{}),...(extra?{extra}:{}),...(variant?{variant}:{}),kills:number(kills,size),targets:number(targets,size),special,at:number(at,h.time),outgoing,kind,amount:number(amount),actual:number(actual,amount),kill}
   })
   return h
 }
@@ -10684,7 +10700,7 @@ function showHits(h,foe,role,job){
   // Always five rows, so the panels below keep their place.
   const blank=Math.max(0,5-Math.max(1,h.log.length))
   el('combatLog').innerHTML=(h.log.length?h.log.slice(0,5).map(e=>
-    `<div title="${e.extra?'Weapon effect · +'+e.extra+' damage included':''}" class="logLine ${e.outgoing?'out':'in'}"><span>${e.charged?foe.move.name:e.variant?job.moves[e.variant]:e.special?job.ability:e.outgoing?(role?.attack||'Bow shot'):foe.attack}${e.targets>1?' ×'+e.targets:''}</span>
+    `<div title="${e.extra?'Weapon effect · +'+e.extra+' damage included':''}" class="logLine ${e.outgoing?'out':'in'}${e.trick?' trick':''}"><span>${e.trick?foe.type.move:e.charged?foe.move.name:e.variant?job.moves[e.variant]:e.special?job.ability:e.outgoing?(role?.attack||'Bow shot'):foe.attack}${e.targets>1?' ×'+e.targets:''}</span>
       <small>${e.extra?'✦ +'+e.extra+' ':''}${e.kill?(e.kills>1?e.kills+' kills':'Kill'):['Critical','Block'].includes(e.kind)?e.kind:''}</small><b>${hitText(e)}</b></div>`).join(''):
     '<div class="logLine"><span>Hits will appear here.</span></div>')+'<div class="logLine blank"></div>'.repeat(blank)
 }

@@ -14,7 +14,7 @@ globalThis.IthraData.monsters = {
     loot:{bead:40000,totem:10000,skyward:6000,tempest:1000}},
   troll:{name:'Marsh Troll',plural:'marsh trolls',art:'troll',attack:'Spear jab',level:20,health:108,min:13,max:20,swing:2200,xp:218,copper:95,items:{reed:1},
     loot:{waders:40000,marshhide:10000,reedguard:6000,barbed:1000}},
-  witch:{name:'Bog Witch',plural:'bog witches',art:'witch',attack:'Venom mist',level:25,health:132,min:16,max:22,swing:2100,xp:300,copper:139,items:{moss:1},
+  witch:{name:'Bog Witch',plural:'bog witches',art:'witch',attack:'Hex bolt',level:25,health:132,min:16,max:22,swing:2100,xp:300,copper:139,items:{moss:1},
     loot:{hood:40000,vines:10000,hagstone:6000,swamp:1000}},
   stalker:{name:'Elf Stalker',plural:'elf stalkers',art:'stalker',attack:'Barbed shot',level:30,health:160,min:17,max:24,swing:1800,xp:412,copper:192,items:{silk:1},
     loot:{silkglove:40000,dusk:10000,starbow:6000,veil:1000,nightfall:200}},
