@@ -9,14 +9,16 @@ This file records design intent. The first sections describe the current game. T
 Normal enemies of a type have a separate special attack beside their normal one. As each swing begins, a creature has a 25% chance to wind up the special instead, and the swing bar names it. Each of the 25 enemies has its own name for it. Normal attacks are never changed. Bosses and elites keep their own patterns.
 
 - Beast, bleed: 60% damage, and the same again as a bleed that fades each second.
-- Venomous, poison: 60% damage and 2 doses, up to 5, hurting every 2 seconds until the fight ends. Nature resistance weakens it.
+- Venomous, poison: 60% damage and 2 doses, up to 5. It hurts every 2 seconds for 12% of a normal hit per dose, and one dose wears off each time. Nature resistance weakens it.
 - Undead, life drain: full damage, and heals for 80% of it. Shadow resistance weakens it.
 - Shelled, hard shell: 60% damage and a raised shell. The next weapon hit on that creature deals 30% less, less with penetration. Abilities pass through.
 - Thief, pickpocket: 60% damage and takes 16% of its coin reward from the wallet. Coins return when it falls or the hero leaves, and it pays 15% more. A lost fight keeps them.
 
+Bleeding and poison carry over when an enemy falls and keep hurting between enemies, but never take the last point of health there. Leaving the hunt ends them.
+
 The choice uses the saved random state, so time away gives the same fights. In a test of 25 enemies with fitting gear, most kill rates changed by less than 5%. The largest changes were 11%, and 23% for an Arcanist hunting packs of Redcrest Lizards that otherwise fall in one blow.
 
-## Current limits (Update 143)
+## Current limits (Update 144)
 
 - All twelve skills cap at 60, including Combat and Adventuring. Excess XP on older characters stays on file.
 - The Combat level-gap XP reduction compares the player up to level 60.

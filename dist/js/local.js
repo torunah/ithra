@@ -4432,15 +4432,19 @@ function sting(s,foe,stats,hits,amount,actual){
     h.purse+=coins
   }
 }
-// Bleeding and poison hurt on whole seconds of the fight clock.
-function ache(h,foe,stats,potion){
+// Bleeding and poison hurt on whole seconds of the fight clock and carry over to the next enemy.
+// Between enemies they never take the last point of health.
+function ache(h,foe,stats,potion,between){
   let harm=0
   if(h.bleed&&h.time%typeRules.bleedPeriod===0){
     harm=bleedTick(h.bleed)
     h.bleed-=harm
   }
-  if(h.venom&&h.time%typeRules.venomPeriod===0)harm+=potionHit(venomTick(foe,stats,h.venom),false,potion)
-  harm=Math.min(harm,stats.health-h.injury)
+  if(h.venom&&h.time%typeRules.venomPeriod===0){
+    harm+=potionHit(venomTick(foe,stats,h.venom),false,potion)
+    h.venom--
+  }
+  harm=Math.max(0,Math.min(harm,stats.health-h.injury-(between?1:0)))
   h.injury+=harm
   h.taken+=harm
   h.ache+=harm
@@ -4577,10 +4581,13 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
     autoEat(s,stats.health,data)
     const next=Math.min(ms,slot?.remaining||Infinity,balance.regenPeriod-h.time%balance.regenPeriod,h.foodClock||Infinity)
     if(isResting(h)&&(h.injury===0||canEat(s,data)))h.respawn=balance.respawn
+    const beat=h.bleed||h.venom?typeRules.bleedPeriod-h.time%typeRules.bleedPeriod:Infinity
+    const hurting=()=>(h.bleed||h.venom)&&h.time%typeRules.bleedPeriod===0
     if(h.respawn){
-      const step=Math.min(next,h.respawn)
+      const step=Math.min(next,h.respawn,beat)
       if(s.fed)s.fed=Math.max(0,s.fed-step)
       ms-=step;passTime(h,step,stats.health,slot,potion);h.respawn-=step
+      if(hurting())ache(h,foe,stats,potion,true)
       if(!h.respawn){
         h.injury=Math.max(0,h.injury-victoryHealing(stats.health,gear.recovery))
         h.wounds=0
@@ -4597,7 +4604,6 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
       continue
     }
     if(foe.type&&h.plan===null)planTurn(s,foe)
-    const beat=h.bleed||h.venom?typeRules.bleedPeriod-h.time%typeRules.bleedPeriod:Infinity
     const step=Math.min(next,stats.swing-s.elapsed,foe.swing-h.enemyClock,beat)
     if(s.fed)s.fed=Math.max(0,s.fed-step)
     ms-=step;passTime(h,step,stats.health,slot,potion);s.elapsed+=step;h.enemyClock+=step
@@ -4627,7 +4633,8 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
         }
         stats=fightStats(foe,s.xp[action.skill]+earned,gear)
         if(h.wounds===foe.health && h.others.every(n=>n===foe.health)){
-          h.enemyStep=h.enemyClock=h.bleed=h.venom=h.shell=0
+          h.enemyStep=h.enemyClock=h.shell=0
+          if(hurting())ache(h,foe,stats,potion,true)
           h.plan=null
           if(h.purse)returnPurse(s)
           if(foe.rare&&data&&!preview){
@@ -4642,7 +4649,7 @@ function advanceHunt(s,action,ms,gear,preview=false,data,limit=Infinity){
         }
       }
     }
-    const hurts=(h.bleed||h.venom)&&h.time%typeRules.bleedPeriod===0,swings=h.enemyClock===foe.swing
+    const hurts=hurting(),swings=h.enemyClock===foe.swing
     if(hurts)ache(h,foe,stats,potion)
     if(hurts||swings){
       if(swings){
@@ -5695,7 +5702,7 @@ function heroDebuff(foe,h,stats){
     while(left>0){left-=bleedTick(left);time++}
     return {key:'beast',kind:'bleed',count:time+'s',label:`Bleeding · ${h.bleed} damage left over ${time}s`}
   }
-  if(h.venom)return {key:'venomous',kind:'venom',count:'×'+h.venom,label:`Poison ×${h.venom} · ${venomTick(foe,stats,h.venom)} damage every ${typeRules.venomPeriod/1000}s until the fight ends`}
+  if(h.venom)return {key:'venomous',kind:'venom',count:'×'+h.venom,label:`Poison ×${h.venom} · ${venomTick(foe,stats,h.venom)} damage next, one dose wears off every ${typeRules.venomPeriod/1000}s`}
 }
 function foeStatus(foe,h){
   if(h.respawn||!foe.type)return

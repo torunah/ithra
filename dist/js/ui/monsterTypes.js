@@ -29,7 +29,7 @@ export function heroDebuff(foe,h,stats){
     while(left>0){left-=bleedTick(left);time++}
     return {key:'beast',kind:'bleed',count:time+'s',label:`Bleeding · ${h.bleed} damage left over ${time}s`}
   }
-  if(h.venom)return {key:'venomous',kind:'venom',count:'×'+h.venom,label:`Poison ×${h.venom} · ${venomTick(foe,stats,h.venom)} damage every ${typeRules.venomPeriod/1000}s until the fight ends`}
+  if(h.venom)return {key:'venomous',kind:'venom',count:'×'+h.venom,label:`Poison ×${h.venom} · ${venomTick(foe,stats,h.venom)} damage next, one dose wears off every ${typeRules.venomPeriod/1000}s`}
 }
 export function foeStatus(foe,h){
   if(h.respawn||!foe.type)return

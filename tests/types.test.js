@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs'
 for(const [,file] of readFileSync(new URL('../dist/index.html',import.meta.url),'utf8').matchAll(/src="(data\/[^"?]+)/g))await import('../dist/'+file)
 const d=globalThis.IthraData
 const { fresh,restore }=await import('../dist/js/core/save.js')
-const { skillCurve,shellHit,venomTick,fightStats,thiefBonus,rewards }=await import('../dist/js/core/formulas.js')
+const { skillCurve,shellHit,venomTick,fightStats,attributes,thiefBonus,rewards }=await import('../dist/js/core/formulas.js')
 const { createGame }=await import('../dist/js/core/game.js')
 const { createBus }=await import('../dist/js/core/events.js')
 
@@ -42,25 +42,40 @@ test('small steps, saves and one long batch give the same fights',()=>{
     if(back.running&&half.s.running)assert.deepEqual([back.hunt,back.copper,back.counts[id]],[bulk.s.hunt,bulk.s.copper,bulk.s.counts[id]],m)
   }
 })
-test('bleeding and poison hurt over time and end with the fight',()=>{
+test('bleeding and poison hurt over time and follow the hero to the next enemy',()=>{
   for(const [m,key] of [['fox','bleed'],['scorpion','venom']]){
     const {s,g}=hero('ranger',idOf(m))
     s.items.ration=500;s.autoEat=70
-    let most=0
+    let most=0,between=0,carried=0,left=0
     for(let i=0;i<9000;i++){
+      const waiting=s.hunt.respawn,ache=s.hunt.ache
       g.advance(100)
       most=Math.max(most,s.hunt[key])
-      if(s.hunt.respawn)assert.equal(s.hunt[key],0)
+      if(s.hunt.respawn&&s.hunt[key])between++
+      if(waiting&&!s.hunt.respawn&&s.hunt[key])carried++
+      if(waiting&&s.hunt.ache>ache)left++
     }
-    assert.ok(most>0&&s.hunt.ache>0,m)
+    assert.ok(most>0&&between&&carried&&left,m)
     assert.ok(s.hunt.ache<s.hunt.taken*.5)
     if(key==='venom')assert.ok(most<=5)
   }
 })
+test('wounds wear off, and between enemies they leave the last point of health',()=>{
+  for(const [m,key,amount] of [['fox','bleed',4000],['scorpion','venom',5]]){
+    const {s,g}=hero('ranger',idOf(m)),h=s.hunt,foe=d.actions[s.active].foe
+    s.autoEat=0;h.wounds=foe.health;h.respawn=800;h[key]=amount
+    const health=fightStats(foe,s.xp.adventuring,attributes(s.equipped,d,s)).health
+    h.injury=health-1
+    for(let i=0;i<7;i++){g.advance(100);assert.ok(!s.defeat&&s.hunt.injury<health)}
+  }
+  // Five doses are gone after ten seconds.
+  const {s,g}=hero('vanguard',idOf('scorpion'));s.hunt.venom=5;s.hunt.wounds=d.actions[s.active].foe.health;s.hunt.respawn=30000;s.hunt.injury=100
+  g.advance(10000);assert.equal(s.hunt.venom,0)
+})
 test('nature resistance weakens poison and shadow resistance weakens the drain',()=>{
   const foe=d.actions[idOf('witch')].foe,stats={enemyMin:100,enemyMax:100,reduction:0,ward:0}
-  assert.equal(venomTick(foe,stats,5),25)
-  assert.equal(venomTick(foe,{...stats,ward:40},5),15)
+  assert.equal(venomTick(foe,stats,5),60)
+  assert.equal(venomTick(foe,{...stats,ward:40},5),36)
   assert.equal(venomTick(foe,stats,0),0)
   const gear={weapon:{min:1,max:2,swing:2000},stamina:0,armour:0,wards:{Nature:12,Shadow:24}}
   assert.equal(fightStats(foe,0,gear).ward,12)
@@ -152,7 +167,7 @@ test('debuffs show the seconds left on a bleed and the doses of poison',async()=
   assert.equal(heroDebuff(bear,calm,stats),undefined)
   assert.equal(heroDebuff(bear,{...calm,bleed:3},stats).count,'3s')
   assert.match(heroDebuff(bear,{...calm,bleed:10},stats).label,/10 damage left over 6s/)
-  assert.match(heroDebuff(witch,{...calm,venom:4},stats).label,/×4 · 20 damage every 2s/)
+  assert.match(heroDebuff(witch,{...calm,venom:4},stats).label,/×4 · 48 damage next, one dose wears off every 2s/)
   assert.equal(foeStatus(drake,calm),undefined)
   assert.equal(foeStatus(drake,{...calm,shell:1}).kind,'shell')
   // Only the creature you are striking counts.

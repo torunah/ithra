@@ -1,5 +1,9 @@
 # Development roadmap
 
+## Update 144 • Lasting Marks
+
+Bleeding and poison carry over from one enemy to the next.
+
 ## Update 143 • Open Wounds
 
 The swing bar names special attacks while they wind up. Bleeding, poison, raised shells and stolen coins show as icons beside the health bars.

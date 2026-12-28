@@ -74,10 +74,10 @@ for(const [id,normal,hero] of [
   d.monsterTypes={
     beast:{name:'Beast',trick:'Bleed',icon:'type-beast.png',chance:25,hit:60,bleed:100,
       moves:{wolf:'Rending bite',fox:'Raking claws',boar:'Tusk rip',bear:'Bleeding bite',floeFang:'Frostfang tear',vineBoar:'Thorn gouge',hourBeast:'Vein bite'},
-      text:'The wound it leaves keeps bleeding for a few seconds.',beat:'Armour makes the bleed smaller. Food heals it.'},
-    venomous:{name:'Venomous',trick:'Poison',icon:'type-venomous.png',chance:25,hit:60,venom:5,doses:2,element:'Nature',
+      text:'The wound it leaves keeps bleeding for a few seconds, even after the beast falls.',beat:'Armour makes the bleed smaller. Food heals it.'},
+    venomous:{name:'Venomous',trick:'Poison',icon:'type-venomous.png',chance:25,hit:60,venom:12,doses:2,element:'Nature',
       moves:{scorpion:'Venom sting',witch:'Venom mist',stalker:'Poisoned arrow'},
-      text:'It adds 2 doses of poison, up to 5. Poison hurts every 2 seconds until the fight ends.',beat:'Kill it fast. Nature resistance weakens the poison.'},
+      text:'It adds 2 doses of poison, up to 5. Poison hurts every 2 seconds, and each time one dose wears off. It stays with you when the enemy falls.',beat:'More doses hurt more, so kill it fast. Nature resistance weakens the poison.'},
     undead:{name:'Undead',trick:'Life drain',icon:'type-undead.png',chance:25,hit:100,drain:80,element:'Shadow',
       moves:{knight:'Grave drain',lich:'Soul drain',tideBow:'Drowning grasp',wakeLight:'Stolen warmth'},
       text:'It heals itself for most of the damage this attack deals.',beat:'Hit hard. Shadow resistance weakens the drain.'},
